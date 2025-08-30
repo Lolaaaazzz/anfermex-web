@@ -11,12 +11,7 @@ load_dotenv()
 
 app = FastAPI(title="ANFERMEX Web")
 
-# Serve frontend (static) from ./static
-static_dir = os.path.join(os.path.dirname(__file__), "static")
-os.makedirs(static_dir, exist_ok=True)
-app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
-
-# CORS (si quisieras consumir desde otro dominio)
+# CORS
 origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")]
 app.add_middleware(
     CORSMiddleware,
@@ -82,3 +77,8 @@ def list_operadores(db: Session = Depends(get_db)):
 def list_empresas(db: Session = Depends(get_db)):
     rows = db.execute(text("SELECT id_empresa AS id, nombre_empresa AS nombre FROM empresas ORDER BY nombre_empresa")).mappings().all()
     return {"items": rows}
+
+# ⬇⬇⬇ MONTAR ESTÁTICOS AL FINAL ⬇⬇⬇
+static_dir = os.path.join(os.path.dirname(__file__), "static")
+os.makedirs(static_dir, exist_ok=True)
+app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
