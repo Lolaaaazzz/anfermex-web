@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ANFERMEX Web</title>
+    <style>
+      body{font-family: system-ui, Arial, sans-serif;margin:0;padding:20px;background:#f6f7fb;}
+      header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+      header img{height:36px}
+      .card{background:white;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.06);padding:16px;margin-bottom:16px}
+      table{width:100%;border-collapse:collapse}
+      th,td{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;font-size:14px}
+      th{background:#f1f5f9}
+      .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+      input,select,button{padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+      button{background:#0ea5e9;color:white;border:none;cursor:pointer}
+      button:hover{opacity:.9}
+      .pill{background:#e2e8f0;padding:2px 8px;border-radius:999px;font-size:12px}
+      .muted{color:#64748b}
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="https://dummyimage.com/120x36/0ea5e9/ffffff&text=ANFERMEX" alt="logo" />
+      <h3 class="muted">ANFERMEX Web</h3>
+      <span class="pill" id="health"></span>
+    </header>
+
+    <div class="card">
+      <h3>Descargas</h3>
+      <div class="row">
+        <input type="date" id="d_from" />
+        <input type="date" id="d_to" />
+        <button onclick="fetchDescargas()">Consultar</button>
+      </div>
+      <table id="descargas">
+        <thead><tr>
+          <th>Folio</th><th>Fecha</th><th>Destino</th><th>Operador</th>
+          <th>G1</th><th>G2</th><th>M3 Mina</th><th>M3 G1</th><th>M3 G2</th>
+          <th>Total M3</th><th>DIF</th><th>Ticket G1</th><th>Ticket G2</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Cargas</h3>
+      <div class="row">
+        <input type="date" id="c_from" />
+        <input type="date" id="c_to" />
+        <button onclick="fetchCargas()">Consultar</button>
+      </div>
+      <table id="cargas">
+        <thead><tr>
+          <th>Folio</th><th>Fecha</th><th>Hora</th><th>Operador</th><th>Tel</th>
+          <th>Tracto</th><th>G1</th><th>G2</th><th>Destino</th><th>M3</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <script>
+      const api = (path, q={}) => {
+        const url = new URL(path, location.origin); // mismo dominio
+        Object.entries(q).forEach(([k,v]) => v && url.searchParams.set(k,v));
+        return fetch(url).then(r => r.json());
+      };
+      (async ()=>{
+        try{
+          const r = await api("/api/health");
+          document.getElementById("health").textContent = r.ok ? "API OK" : "API DOWN";
+        }catch(e){
+          document.getElementById("health").textContent = "API DOWN";
+        }
+      })();
+
+      function fmt(v){ return v==null ? "" : v; }
+      async function fetchDescargas(){
+        const df = document.getElementById("d_from").value;
+        const dt = document.getElementById("d_to").value;
+        const data = await api("/api/descargas",{date_from:df,date_to:dt});
+        const tb = document.querySelector("#descargas tbody");
+        tb.innerHTML = data.items.map(x => `<tr>
+          <td>${fmt(x.folio)}</td><td>${fmt(x.fecha)}</td><td>${fmt(x.destino)}</td><td>${fmt(x.operador)}</td>
+          <td>${fmt(x.placa_g1)}</td><td>${fmt(x.placa_g2)}</td><td>${fmt(x.m3_mina)}</td>
+          <td>${fmt(x.m3_desc_g1)}</td><td>${fmt(x.m3_desc_g2)}</td><td>${fmt(x.total_m3)}</td>
+          <td>${fmt(x.dif)}</td><td>${fmt(x.ticket_g1)}</td><td>${fmt(x.ticket_g2)}</td>
+        </tr>`).join("");
+      }
+
+      async function fetchCargas(){
+        const df = document.getElementById("c_from").value;
+        const dt = document.getElementById("c_to").value;
+        const data = await api("/api/cargas",{date_from:df,date_to:dt});
+        const tb = document.querySelector("#cargas tbody");
+        tb.innerHTML = data.items.map(x => `<tr>
+          <td>${fmt(x.folio)}</td><td>${fmt(x.fecha)}</td><td>${fmt(x.hora)}</td><td>${fmt(x.operador)}</td>
+          <td>${fmt(x.tel_operador)}</td><td>${fmt(x.placas_tracto)}</td><td>${fmt(x.gondola1)}</td>
+          <td>${fmt(x.gondola2)}</td><td>${fmt(x.destino)}</td><td>${fmt(x.m3_cargados)}</td>
+        </tr>`).join("");
+      }
+    </script>
+  </body>
+</html>
