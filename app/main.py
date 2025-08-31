@@ -44,28 +44,42 @@ def list_cargas(date_from: str = Query(None), date_to: str = Query(None), db: Se
     return {"items": rows}
 
 @app.get(f"{API_PREFIX}/descargas")
-def list_descargas(date_from: str = Query(None), date_to: str = Query(None), db: Session = Depends(get_db)):
+def list_descargas(
+    date_from: str = Query(None),
+    date_to: str = Query(None),
+    db: Session = Depends(get_db),
+):
+    # Leemos desde la VISTA descargas_api (shape ya mapeado)
     sql = """
-        SELECT id_descarga AS id, folio, fecha_descarga AS fecha,
-               destino, operador, placa_g1, placa_g2,
-               m3_carga_mina AS m3_mina, m3_desc_g1, m3_desc_g2,
-               (COALESCE(m3_desc_g1,0)+COALESCE(m3_desc_g2,0)) AS total_m3,
-               ((COALESCE(m3_desc_g1,0)+COALESCE(m3_desc_g2,0)) - COALESCE(m3_carga_mina,0)) AS dif,
-               ticket_g1, ticket_g2
-        FROM descargas
+        SELECT
+          id, folio, fecha,               -- fecha ya viene mapeada en la vista
+          destino, operador,
+          placa_g1, placa_g2,
+          m3_carga_mina AS m3_mina,
+          m3_desc_g1, m3_desc_g2,
+          m3_total_desc AS total_m3,
+          (m3_total_desc - COALESCE(m3_carga_mina, 0)) AS dif,
+          ticket_g1, ticket_g2
+        FROM descargas_api
         WHERE 1=1 {df} {dt}
-        ORDER BY fecha_descarga, folio
+        ORDER BY fecha, folio
     """
-    df = "AND fecha_descarga >= :df" if date_from else ""
-    dt = "AND fecha_descarga <= :dt" if date_to else ""
-    rows = db.execute(text(sql.format(df=df, dt=dt)), {"df": date_from, "dt": date_to}).mappings().all()
+    df = "AND fecha >= :df" if date_from else ""
+    dt = "AND fecha <= :dt" if date_to else ""
+    rows = db.execute(
+        text(sql.format(df=df, dt=dt)),
+        {"df": date_from, "dt": date_to}
+    ).mappings().all()
     return {"items": rows}
 
 @app.get(f"{API_PREFIX}/operadores")
 def list_operadores(db: Session = Depends(get_db)):
     sql = """
-        SELECT o.id_operador AS id, o.nombre_operador AS nombre, o.numero_telefono AS telefono,
-               e.nombre_empresa AS empresa
+        SELECT
+          o.numero_operador AS id,
+          o.nombre_operador AS nombre,
+          o.numero_telefono AS telefono,
+          e.nombre_empresa  AS empresa
         FROM operadores o
         LEFT JOIN empresas e ON e.id_empresa = o.id_empresa
         ORDER BY o.nombre_operador
@@ -73,10 +87,7 @@ def list_operadores(db: Session = Depends(get_db)):
     rows = db.execute(text(sql)).mappings().all()
     return {"items": rows}
 
-@app.get(f"{API_PREFIX}/empresas")
-def list_empresas(db: Session = Depends(get_db)):
-    rows = db.execute(text("SELECT id_empresa AS id, nombre_empresa AS nombre FROM empresas ORDER BY nombre_empresa")).mappings().all()
-    return {"items": rows}
+
 
 # ⬇⬇⬇ MONTAR ESTÁTICOS AL FINAL ⬇⬇⬇
 static_dir = os.path.join(os.path.dirname(__file__), "static")
