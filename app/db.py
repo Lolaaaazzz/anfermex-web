@@ -1,17 +1,21 @@
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from dotenv import load_dotenv
 
-load_dotenv()
+DB_URL = os.getenv("DB_URL", "").strip()
 
-# Toma DB_URL y, si viene como mysql://, la convierte a mysql+pymysql://
-raw = os.getenv("DB_URL", "mysql+pymysql://root:password@127.0.0.1:3306/sedena")
-if raw.startswith("mysql://"):  # Railway suele dar mysql://
-    raw = raw.replace("mysql://", "mysql+pymysql://", 1)
-DB_URL = raw
-engine = create_engine(DB_URL, pool_pre_ping=True, pool_recycle=3600)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+# Normaliza a mysql+pymysql:// si viene como mysql://
+if DB_URL.startswith("mysql://"):
+    DB_URL = "mysql+pymysql://" + DB_URL[len("mysql://"):]
+
+engine = create_engine(
+    DB_URL,
+    pool_pre_ping=True,
+    pool_recycle=3600,
+    future=True,
+)
+
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
 
 def get_db():
     db = SessionLocal()
