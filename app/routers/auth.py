@@ -1,27 +1,23 @@
-# app/auth.py
-import os
-import hashlib
-from datetime import datetime, timedelta, timezone
-import jwt  # PyJWT
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from ..db import get_db
+from ..auth import create_token, hash_plain
 
-JWT_SECRET = os.getenv("JWT_SECRET", "PLEASE_CHANGE_ME_SUPER_SECRET")
-JWT_ALG = "HS256"
-JWT_TTL_MIN = int(os.getenv("JWT_TTL_MIN", "720"))  # 12h
+router = APIRouter(tags=["auth"])
 
-def hash_plain(password: str) -> str:
-    """Hash SHA-256 en hex (igual que SHA2(...,256) en MySQL)."""
-    if password is None:
-        return ""
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+class LoginIn(BaseModel):
+    username: str
+    password: str
 
-def create_token(user_id: int, username: str, role: str) -> str:
-    """Crea un JWT HS256 con sub, username, role, iat y exp."""
-    now = datetime.now(timezone.utc)
-    payload = {
-        "sub": str(user_id),
-        "username": username,
-        "role": role,
-        "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(minutes=JWT_TTL_MIN)).timestamp()),
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+@router.post("/auth/login")
+def login(data: LoginIn, db: Session = Depends(get_db)):
+    row = db.execute(text("SELECT id_usuario, nombre_usuario, contrasena, rol FROM usuarios WHERE nombre_usuario=:u"), {"u": data.username}).mappings().first()
+    if not row:
+        raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
+    # compara hash SHA-256 hex
+    if hash_plain(data.password) != (row["contrasena"] or ""):
+        raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
+    token = create_token({"sub": str(row["id_usuario"]), "username": row["nombre_usuario"], "role": row["rol"]})
+    return {"access_token": token, "token_type": "bearer", "user": {"id": row["id_usuario"], "username": row["nombre_usuario"], "rol": row["rol"]}}
