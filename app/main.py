@@ -1,10 +1,14 @@
+# app/main.py
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from .db import get_db
 from .routers import auth, cargas, descargas, operadores, empresas, reportes
 
-app = FastAPI(title="ANFERMEX Web" )
+app = FastAPI(title="ANFERMEX Web")
 
 origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")]
 app.add_middleware(
@@ -15,12 +19,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth.router, prefix="/api")
-app.include_router(cargas.router, prefix="/api")
-app.include_router(descargas.router, prefix="/api")
-app.include_router(operadores.router, prefix="/api")
-app.include_router(empresas.router, prefix="/api")
-app.include_router(reportes.router, prefix="/api")
+API_PREFIX = "/api"
+
+@app.get(f"{API_PREFIX}/health")
+def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"ok": True}
+
+app.include_router(auth.router)
+app.include_router(cargas.router)
+app.include_router(descargas.router)
+app.include_router(operadores.router)
+app.include_router(empresas.router)
+app.include_router(reportes.router)
 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 os.makedirs(static_dir, exist_ok=True)
