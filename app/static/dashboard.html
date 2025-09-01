@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Dashboard</title>
-  <link rel="stylesheet" href="/static/assets/style.css?v=1" />
+  <link rel="stylesheet" href="/assets/style.css?v=1" />
 </head>
 <body data-page="dashboard">
   <header class="topbar">
@@ -18,7 +18,7 @@
   </header>
 
   <main>
-    <!-- PANEL CARGAS -->
+    <!-- Cargas -->
     <section data-panel="cargas" class="panel">
       <div class="panel-head">
         <h2>Cargas</h2>
@@ -40,7 +40,7 @@
       </table>
     </section>
 
-    <!-- PANEL DESCARGAS -->
+    <!-- Descargas -->
     <section data-panel="descargas" class="panel hide">
       <div class="panel-head">
         <h2>Descargas</h2>
@@ -62,30 +62,29 @@
       </table>
     </section>
 
-    <!-- PANEL OPERADORES -->
+    <!-- Operadores -->
     <section data-panel="operadores" class="panel hide">
       <h2>Operadores</h2>
       <table id="gridOperadores" class="grid">
         <thead>
-          <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Acciones</th></tr>
+        <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Acciones</th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </section>
 
-    <!-- PANEL EMPRESAS -->
+    <!-- Empresas -->
     <section data-panel="empresas" class="panel hide">
       <h2>Empresas</h2>
       <table id="gridEmpresas" class="grid">
         <thead>
-          <tr><th>ID</th><th>Nombre</th><th>Acciones</th></tr>
+        <tr><th>ID</th><th>Nombre</th><th>Acciones</th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </section>
   </main>
 
-  <!-- JS con anti-cache -->
-  <script src="/static/assets/app.js?v=dashboard-1"></script>
+  <script src="/assets/app.js?v=dashboard-2"></script>
 </body>
 </html>
