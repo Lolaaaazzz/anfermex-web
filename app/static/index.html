@@ -1,25 +1,66 @@
-
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>ANFERMEX - Login</title>
-  <link rel="stylesheet" href="/assets/style.css"/>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ANFERMEX · Login</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+  <style>
+    /* Por si tu style.css no define algo similar */
+    :root { color-scheme: dark; }
+    body{
+      margin:0; min-height:100dvh; display:grid; place-items:center;
+      background:#0b1220; font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif; color:#e6edf3;
+    }
+    .wrap{ width:min(420px, 92vw); background:#0f172a; padding:28px 24px; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.35);}
+    .brand{ display:flex; align-items:center; gap:10px; margin-bottom:22px;}
+    .logo{ width:36px; height:36px; border-radius:10px; background:#2563eb; display:grid; place-items:center; font-weight:800;}
+    h1{ margin:0; font-size:22px; letter-spacing:.6px;}
+    form{ display:grid; gap:12px; }
+    label{ font-size:.92rem; opacity:.8;}
+    input{
+      width:100%; padding:12px 14px; border:1px solid #27324a; border-radius:10px;
+      background:#0b1220; color:#e6edf3; outline:none;
+    }
+    input:focus{ border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.25); }
+    .actions{ margin-top:8px; display:flex; justify-content:flex-end; }
+    button{
+      padding:10px 16px; border:0; border-radius:10px; cursor:pointer;
+      background:#3b82f6; color:white; font-weight:600;
+    }
+    .muted{ font-size:.8rem; opacity:.7; text-align:center; margin-top:12px; }
+  </style>
 </head>
-<body class="login">
-  <div class="card">
-    <h1>ANFERMEX</h1>
-    <h2>Iniciar sesión</h2>
-    <form id="loginForm">
-      <label>Usuario</label>
-      <input id="username" required/>
-      <label>Contraseña</label>
-      <input id="password" type="password" required/>
-      <button>Entrar</button>
+<body data-page="login">
+  <main class="wrap">
+    <div class="brand">
+      <div class="logo">A</div>
+      <h1>ANFERMEX · Iniciar sesión</h1>
+    </div>
+
+    <!-- FORMULARIO: IDs que espera app.js -->
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div>
+        <label for="user">Usuario</label>
+        <input id="user" name="username" type="text" placeholder="Admin_RV"
+               autocomplete="username" required />
+      </div>
+
+      <div>
+        <label for="pass">Contraseña</label>
+        <input id="pass" name="password" type="password" placeholder="••••••••"
+               autocomplete="current-password" required />
+      </div>
+
+      <div class="actions">
+        <button type="submit">Entrar</button>
+      </div>
     </form>
-    <p id="msg" class="msg"></p>
-  </div>
-  <script src="/assets/app.js"></script>
+
+    <p class="muted">Usa tu usuario y contraseña de la tabla <code>usuarios</code> de MySQL.</p>
+  </main>
+
+  <!-- Tu lógica de login vive aquí -->
+  <script src="/assets/app.js" defer></script>
 </body>
 </html>
