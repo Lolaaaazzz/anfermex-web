@@ -32,8 +32,7 @@ def list_descargas(
         ORDER BY d.fecha_descarga, c.folio
     """
 
-    params = {"df": date_from, "dt": date_to}
-    rows = db.execute(text(sql), params).mappings().all()
+    rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
 @router.delete("/descargas/{id_descarga}")
