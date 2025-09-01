@@ -22,7 +22,8 @@ def _fetch_cargas(db: Session, date_from: str|None, date_to: str|None):
       WHERE 1=1 {df} {dt}
       ORDER BY c.fecha_carga, c.hora_carga, c.folio
     """
-    return db.execute(text(sql), {"df": date_from, "dt": date_to}).fetchall()
+    rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
+    return [dict(r) for r in rows]
 
 def _fetch_descargas(db: Session, date_from: str|None, date_to: str|None):
     df = "AND d.fecha_descarga >= :df" if date_from else ""
@@ -41,7 +42,8 @@ def _fetch_descargas(db: Session, date_from: str|None, date_to: str|None):
       WHERE 1=1 {df} {dt}
       ORDER BY d.fecha_descarga, c.folio
     """
-    return db.execute(text(sql), {"df": date_from, "dt": date_to}).fetchall()
+    rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
+    return [dict (r) for r in rows]
 
 def _table(pdf: canvas.Canvas, data, col_widths, title: str):
     pdf.setFont("Helvetica-Bold", 12)

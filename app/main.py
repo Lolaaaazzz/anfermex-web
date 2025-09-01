@@ -26,7 +26,7 @@ app.add_middleware(
 )
 
 @app.get("/api/health")
-def health(db: Session = get_db()):
+def health(db: Session = Depends(get_db)):
     # simple ping
     return {"ok": True}
 
