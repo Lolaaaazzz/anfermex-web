@@ -1,27 +1,33 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ANFERMEX • Iniciar sesión</title>
-
-  <!-- OJO: sin /static; es /assets/... -->
-  <link rel="stylesheet" href="/assets/style.css?v=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANFERMEX • Login</title>
+  <link rel="stylesheet" href="/assets/style.css">
 </head>
-<body data-page="login">
-  <div class="login-card">
-    <h1>ANFERMEX • Iniciar sesión</h1>
-    <form id="loginForm" autocomplete="off">
-      <label>Usuario</label>
-      <input id="user" name="user" type="text" placeholder="ALdrin_RV" required />
-      <label>Contraseña</label>
-      <input id="pass" name="pass" type="password" required />
-      <button type="submit" class="btn">Entrar</button>
-    </form>
-    <p class="hint">Usa tu usuario y contraseña de la tabla <b>usuarios</b> de MySQL.</p>
+<body>
+  <div class="container">
+    <div class="card" style="max-width:520px;margin:60px auto;">
+      <div class="brand"><div class="logo"></div><h1>ANFERMEX • Iniciar sesión</h1></div>
+      <form id="loginForm">
+        <div class="row">
+          <div>
+            <label>Usuario</label>
+            <input type="text" id="user" placeholder="ALdrin_RV" autofocus>
+          </div>
+          <div>
+            <label>Contraseña</label>
+            <input type="password" id="pass" placeholder="••••••••">
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" type="submit">Entrar</button>
+        </div>
+      </form>
+      <div class="note">Usa tu usuario y contraseña de la tabla <b>usuarios</b> de MySQL.</div>
+    </div>
   </div>
-
-  <!-- OJO: sin /static; es /assets/... -->
-  <script src="/static/assets/app.js?v=2025-08-31"></script>
+  <script src="/assets/app.js"></script>
 </body>
 </html>

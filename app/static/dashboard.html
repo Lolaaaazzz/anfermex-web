@@ -1,90 +1,85 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ANFERMEX • Dashboard</title>
-  <link rel="stylesheet" href="/assets/style.css?v=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANFERMEX • Panel</title>
+  <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body data-page="dashboard">
-  <header class="topbar">
-    <div class="brand">ANFERMEX</div>
-    <nav class="tabs">
-      <button id="tab-cargas">Cargas</button>
-      <button id="tab-descargas">Descargas</button>
-      <button id="tab-operadores">Operadores</button>
-      <button id="tab-empresas">Empresas</button>
-    </nav>
-  </header>
+  <div class="container">
+    <div class="header">
+      <div class="brand"><div class="logo"></div><h1>ANFERMEX • Panel</h1></div>
+      <button id="logout" class="btn secondary">Salir</button>
+    </div>
 
-  <main>
-    <!-- Cargas -->
-    <section data-panel="cargas" class="panel">
-      <div class="panel-head">
-        <h2>Cargas</h2>
-        <div class="filters">
-          <input id="filtroFechaDesdeC" type="date" />
-          <input id="filtroFechaHastaC" type="date" />
-          <button onclick="loadCargas()">Filtrar</button>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="cargas">Cargas</button>
+        <button class="tab" data-tab="descargas">Descargas</button>
+        <button class="tab" data-tab="operadores">Operadores</button>
+        <button class="tab" data-tab="empresas">Empresas</button>
+      </div>
+
+      <!-- Cargas -->
+      <div data-panel="cargas">
+        <div class="topbar">
+          <label>Desde <input id="df_c" type="date"></label>
+          <label>Hasta <input id="dt_c" type="date"></label>
+          <button class="btn" id="filtrar_c">Filtrar</button>
+        </div>
+        <div style="overflow:auto">
+          <table class="table" id="tblCargas">
+            <thead><tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th>
+              <th>Operador</th><th>Tracto</th><th>Góndola 1</th><th>Góndola 2</th><th class="num">M³</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
-      <table id="gridCargas" class="grid">
-        <thead>
-          <tr>
-            <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th>
-            <th>Operador</th><th>Tracto</th><th>Góndola 1</th><th>Góndola 2</th>
-            <th>M³</th><th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
 
-    <!-- Descargas -->
-    <section data-panel="descargas" class="panel hide">
-      <div class="panel-head">
-        <h2>Descargas</h2>
-        <div class="filters">
-          <input id="filtroFechaDesdeD" type="date" />
-          <input id="filtroFechaHastaD" type="date" />
-          <button onclick="loadDescargas()">Filtrar</button>
+      <!-- Descargas -->
+      <div class="hide" data-panel="descargas">
+        <div class="topbar">
+          <label>Desde <input id="df_d" type="date"></label>
+          <label>Hasta <input id="dt_d" type="date"></label>
+          <button class="btn" id="filtrar_d">Filtrar</button>
+        </div>
+        <div style="overflow:auto">
+          <table class="table" id="tblDescargas">
+            <thead><tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
+              <th class="num">M³ Mina</th><th class="num">G1</th><th class="num">G2</th>
+              <th class="num">Total</th><th class="num">Dif</th><th>Ticket G1</th><th>Ticket G2</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
         </div>
       </div>
-      <table id="gridDescargas" class="grid">
-        <thead>
-          <tr>
-            <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
-            <th>M³ Mina</th><th>M³ G1</th><th>M³ G2</th><th>Total M³</th>
-            <th>DIF</th><th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
 
-    <!-- Operadores -->
-    <section data-panel="operadores" class="panel hide">
-      <h2>Operadores</h2>
-      <table id="gridOperadores" class="grid">
-        <thead>
-        <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Acciones</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
+      <!-- Operadores -->
+      <div class="hide" data-panel="operadores">
+        <div style="overflow:auto">
+          <table class="table" id="tblOperadores">
+            <thead><tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
 
-    <!-- Empresas -->
-    <section data-panel="empresas" class="panel hide">
-      <h2>Empresas</h2>
-      <table id="gridEmpresas" class="grid">
-        <thead>
-        <tr><th>ID</th><th>Nombre</th><th>Acciones</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </section>
-  </main>
+      <!-- Empresas -->
+      <div class="hide" data-panel="empresas">
+        <div style="overflow:auto">
+          <table class="table" id="tblEmpresas">
+            <thead><tr><th>ID</th><th>Nombre</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
 
-  <script src="/assets/app.js?v=dashboard-2"></script>
+    </div>
+  </div>
+  <script src="/assets/app.js"></script>
 </body>
 </html>
