@@ -1,44 +1,40 @@
 import os
-from fastapi import FastAPI, Depends, Query 
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 from .db import get_db
-from .auth import router as auth_router
-# Estos routers ya existen en tu repo (no se incluyen en este patch)
-from .routers.cargas import router as cargas_router
-from .routers.descargas import router as descargas_router
-from .routers.operadores import router as operadores_router
-from .routers.empresas import router as empresas_router
-from .routers.reportes import router as reportes_router
-from .routers.catalogos import router as catalogos_router
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from .routers import auth, cargas, descargas, operadores, empresas
 
 app = FastAPI(title="ANFERMEX Web")
 
-origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Routers
+app.include_router(auth.router, prefix="/api")
+app.include_router(cargas.router, prefix="/api")
+app.include_router(descargas.router, prefix="/api")
+app.include_router(operadores.router, prefix="/api")
+app.include_router(empresas.router, prefix="/api")
+
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
-    # simple ping
+    db.execute(text("SELECT 1"))
     return {"ok": True}
 
-# Routers API
-app.include_router(auth_router)
-app.include_router(cargas_router, prefix="/api")
-app.include_router(descargas_router, prefix="/api")
-app.include_router(operadores_router, prefix="/api")
-app.include_router(empresas_router, prefix="/api")
-app.include_router(reportes_router, prefix="/api")
-app.include_router(catalogos_router, prefix="/api")
-
-# Static files
+# Static
 static_dir = os.path.join(os.path.dirname(__file__), "static")
-app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
+os.makedirs(static_dir, exist_ok=True)
+
+# Serve /assets and html at root
+app.mount("/assets", StaticFiles(directory=os.path.join(static_dir, "assets")), name="assets")
+app.mount("/", StaticFiles(directory=static_dir, html=True), name="root")
