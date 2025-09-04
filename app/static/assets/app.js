@@ -68,32 +68,59 @@ function openTab(name) {
   });
 })();
 
-// ===== Dashboard =====
+// ===== Dashboard (delegación robusta) =====
 (function () {
   if (document.body.dataset.page !== "dashboard") return;
   if (!getToken()) { location.href = "/"; return; }
 
-  on($("#tab-cargas"), () => { openTab("cargas"); loadCargas(); });
-  on($("#tab-descargas"), () => { openTab("descargas"); loadDescargas(); });
-  on($("#tab-operadores"), () => { openTab("operadores"); loadOperadores(); });
-  on($("#tab-empresas"), () => { openTab("empresas"); loadEmpresas(); });
-  on($("#btn-logout"), () => { clearToken(); location.href = "/"; });
+  const tabKeyFromEl = (el) => {
+    let key = (el.dataset.tab || el.dataset.target || el.id || "").toLowerCase();
+    if (key.startsWith("tab-")) key = key.slice(4);
+    if (!key) {
+      const txt = (el.textContent || "").trim().toLowerCase();
+      if (txt.includes("cargas")) key = "cargas";
+      else if (txt.includes("descargas")) key = "descargas";
+      else if (txt.includes("operadores")) key = "operadores";
+      else if (txt.includes("empresas")) key = "empresas";
+    }
+    return key;
+  };
 
-  on($("#btnFiltrarC"), loadCargas);
-  on($("#btnFiltrarD"), loadDescargas);
+  document.addEventListener("click", (e) => {
+    const btnTab = e.target.closest(".tab, [data-tab], [data-target]");
+    if (btnTab) {
+      const key = tabKeyFromEl(btnTab);
+      if (!key) return;
+      e.preventDefault();
+      openTab(key);
+      if (key === "cargas") loadCargas();
+      else if (key === "descargas") loadDescargas();
+      else if (key === "operadores") loadOperadores();
+      else if (key === "empresas") loadEmpresas();
+      return;
+    }
 
-  on($("#btnNewCarga"), () => openCargaForm());
-  on($("#btnNewDescarga"), () => openDescargaForm());
-  on($("#btnNewOperador"), () => openOperadorForm());
-  on($("#btnNewEmpresa"), () => openEmpresaForm());
+    const btnLogout = e.target.closest("#btn-logout");
+    if (btnLogout) { e.preventDefault(); clearToken(); location.href = "/"; return; }
 
-  on($("#btnPdfCargas"), () => openPdf("cargas"));
-  on($("#btnPdfDescargas"), () => openPdf("descargas"));
-  on($("#btnPlantillaC"), () => openPlantilla("cargas"));
-  on($("#btnPlantillaD"), () => openPlantilla("descargas"));
+    if (e.target.closest("#btnNewCarga")) { e.preventDefault(); openCargaForm(); return; }
+    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); openDescargaForm(); return; }
+    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); openOperadorForm(); return; }
+    if (e.target.closest("#btnNewEmpresa")) { e.preventDefault(); openEmpresaForm(); return; }
 
-  openTab("cargas");
-  loadCargas();
+    if (e.target.closest("#btnFiltrarC")) { e.preventDefault(); loadCargas(); return; }
+    if (e.target.closest("#btnFiltrarD")) { e.preventDefault(); loadDescargas(); return; }
+
+    if (e.target.closest("#btnPdfCargas")) { e.preventDefault(); openPdf("cargas"); return; }
+    if (e.target.closest("#btnPdfDescargas")) { e.preventDefault(); openPdf("descargas"); return; }
+    if (e.target.closest("#btnPlantillaC")) { e.preventDefault(); openPlantilla("cargas"); return; }
+    if (e.target.closest("#btnPlantillaD")) { e.preventDefault(); openPlantilla("descargas"); return; }
+  });
+
+  window.requestAnimationFrame(() => {
+    openTab("cargas");
+    loadCargas();
+  });
 })();
 
 // ===== Loaders =====
