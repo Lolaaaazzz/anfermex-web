@@ -43,16 +43,53 @@ async function fetchJSON(url, opts = {}) {
 const pick = (obj, ...keys) => {
   for (const k of keys) {
     const v = obj?.[k];
-    if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+    if (v !== undefined && v !== null && String(v).trim?.() !== "") return v;
   }
   return "";
 };
 
-// Limpia nombre de operador removiendo el teléfono si viene como "Nombre | 555-..." (solo para Descargas)
+// Case-insensitive + alias fallback
+const pickCI = (obj, ...keys) => {
+  if (!obj) return "";
+  const map = Object.fromEntries(Object.keys(obj).map(k => [k.toLowerCase(), k]));
+  for (const k of keys) {
+    if (k in obj && obj[k] !== null && obj[k] !== undefined && String(obj[k]).trim() !== "") return obj[k];
+    const real = map[k.toLowerCase()];
+    if (real && obj[real] !== null && obj[real] !== undefined && String(obj[real]).trim() !== "") return obj[real];
+  }
+  return "";
+};
+
+// Limpia nombre de operador removiendo teléfono si viene como "Nombre | 555-..." (para Descargas)
 const cleanOperadorName = (txt) => {
   if (!txt) return "";
-  const left = String(txt).split("|")[0];   // corta después del pipe
-  return left.trim();
+  return String(txt).split("|")[0].trim();
+};
+
+// Formato de hora robusto (segundos ó HHMMSS/HHMM -> HH:MM:SS)
+const formatHora = (val) => {
+  if (val === null || val === undefined || val === "") return "";
+  const n = Number(val);
+  if (Number.isFinite(n)) {
+    // caso "segundos desde 00:00"
+    if (n >= 0 && n <= 86400) {
+      const hh = Math.floor(n / 3600);
+      const mm = Math.floor((n % 3600) / 60);
+      const ss = Math.floor(n % 60);
+      return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
+    }
+    // podría venir como HHMMSS sin ceros iniciales
+    let s = String(n);
+    if (s.length <= 6) {
+      s = s.padStart(6, "0"); // 70500 -> 070500
+      return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
+    }
+  }
+  // strings tipo "0705" (HHMM)
+  let s = String(val).replace(/\D/g, "");
+  if (s.length === 4) return `${s.slice(0,2)}:${s.slice(2,4)}:00`;
+  if (s.length === 6) return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
+  return String(val);
 };
 
 function openTab(name) {
@@ -72,8 +109,8 @@ const refreshEmpresas = async () => {
     const { items = [] } = await fetchJSON(`${API}/empresas`);
     CACHE.empresas.clear();
     items.forEach(e => {
-      const id = String(pick(e,"id","id_empresa","empresa_id"));
-      if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa","razon_social") || "");
+      const id = String(pickCI(e,"id","id_empresa","empresa_id"));
+      if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || "");
     });
     CACHE.empresasLoaded = true;
   } catch (e) {
@@ -82,8 +119,7 @@ const refreshEmpresas = async () => {
 };
 const empresaName = (id) => {
   if (!id && id !== 0) return "";
-  const n = CACHE.empresas.get(String(id));
-  return n || "";
+  return CACHE.empresas.get(String(id)) || "";
 };
 
 // ===== Login =====
@@ -108,12 +144,11 @@ const empresaName = (id) => {
   });
 })();
 
-// ===== Dashboard (delegación + enganche directo) =====
+// ===== Dashboard =====
 (function () {
   if (document.body.dataset.page !== "dashboard") return;
   if (!getToken()) { location.href = "/"; return; }
 
-  // Pre-cargar Empresas para mostrar nombres y para el select del formulario de Operadores
   refreshEmpresas();
 
   const tabKeyFromEl = (el) => {
@@ -129,7 +164,6 @@ const empresaName = (id) => {
     return key;
   };
 
-  // Delegación
   document.addEventListener("click", (e) => {
     const btnTab = e.target.closest(".tab, [data-tab], [data-target]");
     if (btnTab) {
@@ -161,14 +195,12 @@ const empresaName = (id) => {
     if (e.target.closest("#btnPlantillaD")) { e.preventDefault(); openPlantilla("descargas"); return; }
   });
 
-  // Enganche directo
   const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
   bindIf("#tab-cargas",     () => { openTab("cargas");     loadCargas(); });
   bindIf("#tab-descargas",  () => { openTab("descargas");  loadDescargas(); });
   bindIf("#tab-operadores", () => { openTab("operadores"); loadOperadores(); });
   bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
 
-  // Activación inicial
   window.requestAnimationFrame(() => {
     openTab("cargas");
     loadCargas();
@@ -184,25 +216,27 @@ async function loadCargas() {
   const dt = $("#filtroFechaHastaC")?.value || ""; if (dt) qs.set("date_to", dt);
   const { items = [] } = await fetchJSON(`${API}/cargas?${qs.toString()}`);
   tbody.innerHTML = items.map(r => {
-    const operador = pick(r, "operador", "nombre_operador", "conductor", "nombre");
-    const tracto   = pick(r, "placas_tracto", "placas_tractocamion", "tracto");
-    const g1       = pick(r, "gondola1", "placas_gondola1", "g1");
-    const g2       = pick(r, "gondola2", "placas_gondola2", "g2");
+    const operador = pickCI(r, "operador", "nombre_operador", "conductor", "nombre");
+    const tracto   = pickCI(r, "placas_tracto", "placas_tractocamion", "tracto");
+    const g1       = pickCI(r, "gondola1", "placas_gondola1", "g1");
+    const g2       = pickCI(r, "gondola2", "placas_gondola2", "g2");
+    const horaRaw  = pickCI(r, "hora", "time");
+    const horaFmt  = formatHora(horaRaw);
     return `
       <tr>
-        <td>${pick(r,"id","id_carga")}</td>
-        <td>${pick(r,"folio","id_folio")}</td>
-        <td>${pick(r,"fecha","date")}</td>
-        <td>${pick(r,"hora","time")}</td>
+        <td>${pickCI(r,"id","id_carga")}</td>
+        <td>${pickCI(r,"folio","id_folio")}</td>
+        <td>${pickCI(r,"fecha","date")}</td>
+        <td>${horaFmt || "<span class='muted'>—</span>"}</td>
         <td>${operador || "<span class='muted'>—</span>"}</td>
         <td>${tracto   || "<span class='muted'>—</span>"}</td>
         <td>${g1       || "<span class='muted'>—</span>"}</td>
         <td>${g2       || "<span class='muted'>—</span>"}</td>
-        <td class="num">${pick(r,"m3_cargados","m3_mina","m3") || "<span class='muted'>—</span>"}</td>
-        <td>${pick(r,"destino","ubicacion") || "<span class='muted'>—</span>"}</td>
+        <td class="num">${pickCI(r,"m3_cargados","m3_mina","m3") || "<span class='muted'>—</span>"}</td>
+        <td>${pickCI(r,"destino","ubicacion") || "<span class='muted'>—</span>"}</td>
         <td>
-          <button class="btn-sm" onclick="openCargaForm(${JSON.stringify(pick(r,"id","id_carga"))})">Editar</button>
-          <button class="btn-sm danger" onclick="delCarga(${JSON.stringify(pick(r,"id","id_carga"))})">Eliminar</button>
+          <button class="btn-sm" onclick="openCargaForm(${JSON.stringify(pickCI(r,"id","id_carga"))})">Editar</button>
+          <button class="btn-sm danger" onclick="delCarga(${JSON.stringify(pickCI(r,"id","id_carga"))})">Eliminar</button>
         </td>
       </tr>`;
   }).join("");
@@ -216,33 +250,33 @@ async function loadDescargas() {
   const dt = $("#filtroFechaHastaD")?.value || ""; if (dt) qs.set("date_to", dt);
   const { items = [] } = await fetchJSON(`${API}/descargas?${qs.toString()}`);
   tbody.innerHTML = items.map(r => {
-    const mMina = Number(pick(r,"m3_mina","m3_cargados") || 0);
-    const g1 = Number(pick(r,"m3_desc_g1","m3_g1") || 0);
-    const g2 = Number(pick(r,"m3_desc_g2","m3_g2") || 0);
+    const mMina = Number(pickCI(r,"m3_mina","m3_cargados") || 0);
+    const g1 = Number(pickCI(r,"m3_desc_g1","m3_g1") || 0);
+    const g2 = Number(pickCI(r,"m3_desc_g2","m3_g2") || 0);
     const total = +(g1 + g2).toFixed(2);
     const dif = +(total - mMina).toFixed(2);
     const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
 
-    // Operador SIN teléfono (si viene en la cadena después del pipe)
-    const opRaw = pick(r,"operador","nombre_operador") || "";
+    // Operador SIN teléfono
+    const opRaw = pickCI(r,"operador","nombre_operador") || "";
     const operador = cleanOperadorName(opRaw);
 
     return `
       <tr>
-        <td>${pick(r,"id","id_descarga")}</td>
-        <td>${pick(r,"folio","id_folio")}</td>
-        <td>${pick(r,"fecha","date")}</td>
+        <td>${pickCI(r,"id","id_descarga")}</td>
+        <td>${pickCI(r,"folio","id_folio")}</td>
+        <td>${pickCI(r,"fecha","date")}</td>
         <td>${operador || "<span class='muted'>—</span>"}</td>
         <td class="num">${mMina || "<span class='muted'>—</span>"}</td>
         <td class="num">${g1 || "<span class='muted'>—</span>"}</td>
         <td class="num">${g2 || "<span class='muted'>—</span>"}</td>
         <td class="num">${total.toFixed(2)}</td>
         <td class="num"><span class="badge ${difCls}">${dif.toFixed(2)}</span></td>
-        <td class="mono ellipsis" title="${pick(r,"ticket_g1","g1_ticket") || ""}">${pick(r,"ticket_g1","g1_ticket") || "—"}</td>
-        <td class="mono ellipsis" title="${pick(r,"ticket_g2","g2_ticket") || ""}">${pick(r,"ticket_g2","g2_ticket") || "—"}</td>
+        <td class="mono ellipsis" title="${pickCI(r,"ticket_g1","g1_ticket") || ""}">${pickCI(r,"ticket_g1","g1_ticket") || "—"}</td>
+        <td class="mono ellipsis" title="${pickCI(r,"ticket_g2","g2_ticket") || ""}">${pickCI(r,"ticket_g2","g2_ticket") || "—"}</td>
         <td>
-          <button class="btn-sm" onclick="openDescargaForm(${JSON.stringify(pick(r,"id","id_descarga"))})">Editar</button>
-          <button class="btn-sm danger" onclick="delDescarga(${JSON.stringify(pick(r,"id","id_descarga"))})">Eliminar</button>
+          <button class="btn-sm" onclick="openDescargaForm(${JSON.stringify(pickCI(r,"id","id_descarga"))})">Editar</button>
+          <button class="btn-sm danger" onclick="delDescarga(${JSON.stringify(pickCI(r,"id","id_descarga"))})">Eliminar</button>
         </td>
       </tr>`;
   }).join("");
@@ -253,14 +287,14 @@ async function loadOperadores() {
   tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
   const { items = [] } = await fetchJSON(`${API}/operadores`);
   tb.innerHTML = items.map(o => {
-    const id       = pick(o, "id", "id_operador", "numero_operador");
-    const nombre   = pick(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
-    const tel      = pick(o, "telefono", "numero_telefono", "tel");
-    const idEmp    = pick(o, "id_empresa", "empresa_id", "idEmp");
-    const empNom   = pick(o, "empresa", "nombre_empresa") || empresaName(idEmp);
-    const tracto   = pick(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
-    const g1       = pick(o, "placas_gondola1", "gondola1", "placas_g1");
-    const g2       = pick(o, "placas_gondola2", "gondola2", "placas_g2");
+    const id       = pickCI(o, "id", "id_operador", "numero_operador");
+    const nombre   = pickCI(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
+    const tel      = pickCI(o, "telefono", "numero_telefono", "tel");
+    const idEmp    = pickCI(o, "id_empresa", "empresa_id", "idEmp");
+    const empNom   = pickCI(o, "empresa", "nombre_empresa") || empresaName(idEmp);
+    const tracto   = pickCI(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
+    const g1       = pickCI(o, "placas_gondola1", "gondola1", "placas_g1");
+    const g2       = pickCI(o, "placas_gondola2", "gondola2", "placas_g2");
     return `
       <tr>
         <td>${id}</td>
@@ -287,17 +321,17 @@ async function loadEmpresas() {
   // refresca cache para Operadores
   CACHE.empresas.clear();
   items.forEach(e => {
-    const id = String(pick(e,"id","id_empresa","empresa_id"));
-    if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa","razon_social") || "");
+    const id = String(pickCI(e,"id","id_empresa","empresa_id"));
+    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || "");
   });
   CACHE.empresasLoaded = true;
 
   tb.innerHTML = items.map(e => {
-    const id     = pick(e,"id","id_empresa","empresa_id");
-    const nombre = pick(e,"nombre","empresa","razon_social");
-    const plazo  = pick(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diasPago","plazo_pago");
-    const cuenta = pick(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta");
-    const banco  = pick(e,"banco","nombre_banco","bank","institucion","banco_nombre");
+    const id     = pickCI(e,"id","id_empresa","empresa_id");
+    const nombre = pickCI(e,"nombre","empresa","razon_social");
+    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago");
+    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta");
+    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre");
     return `
       <tr>
         <td>${id}</td>
@@ -328,7 +362,7 @@ async function openCargaForm(id = null) {
     <div class="form-grid">
       <label>Folio <input id="c_folio" value="${r.folio || ""}"></label>
       <label>Fecha <input type="date" id="c_fecha" value="${r.fecha || ""}"></label>
-      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHmmss"></label>
+      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHmmss o segundos"></label>
       <label>ID Operador <input id="c_idop" value="${r.id_operador || ""}"></label>
       <label>Operador <input id="c_operador" value="${r.operador || ""}" disabled></label>
       <label>Tracto <input id="c_tracto" value="${r.placas_tracto || ""}"></label>
@@ -373,7 +407,7 @@ async function openDescargaForm(id = null) {
       <label>ID Carga <input id="d_idc" value="${r.id_carga || ""}"></label>
       <label>Folio <input id="d_folio" value="${r.folio || ""}" disabled></label>
       <label>Fecha <input type="date" id="d_fecha" value="${r.fecha || ""}"></label>
-      <label>Hora <input id="d_hora" value="${r.hora || ""}" placeholder="HHmmss"></label>
+      <label>Hora <input id="d_hora" value="${formatHora(r.hora || "")}" disabled></label>
       <label>Operador <input id="d_operador" value="${cleanOperadorName(r.operador || "")}" disabled></label>
       <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
       <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
@@ -437,30 +471,29 @@ async function delDescarga(id) {
 }
 
 async function openOperadorForm(id = null) {
-  // asegurar empresas en cache
   if (!CACHE.empresasLoaded) await refreshEmpresas();
 
   let o = { id: "", nombre: "", telefono: "", id_empresa: "", placas_tractocamion: "", placas_gondola1: "", placas_gondola2: "" };
   if (id) o = await fetchJSON(`${API}/operadores/${id}`);
 
-  const idEmp = pick(o,"id_empresa","empresa_id","idEmp");
+  const idEmp = pickCI(o,"id_empresa","empresa_id","idEmp");
   const opts = [`<option value="">— Sin empresa —</option>`]
     .concat(Array.from(CACHE.empresas.entries()).map(([k,v]) =>
       `<option value="${k}" ${String(idEmp)===String(k)?"selected":""}>${v}</option>`)).join("");
 
   const html = `
     <div class="form-grid">
-      <label>ID <input id="o_id" value="${pick(o,"id","numero_operador")}" ${id ? "disabled" : ""}></label>
-      <label>Nombre <input id="o_nom" value="${pick(o,"nombre","nombre_operador") }"></label>
-      <label>Teléfono <input id="o_tel" value="${pick(o,"telefono","numero_telefono") }"></label>
+      <label>ID <input id="o_id" value="${pickCI(o,"id","numero_operador")}" ${id ? "disabled" : ""}></label>
+      <label>Nombre <input id="o_nom" value="${pickCI(o,"nombre","nombre_operador") }"></label>
+      <label>Teléfono <input id="o_tel" value="${pickCI(o,"telefono","numero_telefono") }"></label>
       <label>Empresa
         <select id="o_emp">${opts}</select>
       </label>
-      <label>Tracto <input id="o_tracto" value="${pick(o,"placas_tractocamion","placas_tracto")}"></label>
-      <label>G1 <input id="o_g1" value="${pick(o,"placas_gondola1","gondola1")}"></label>
-      <label>G2 <input id="o_g2" value="${pick(o,"placas_gondola2","gondola2")}"></label>
+      <label>Tracto <input id="o_tracto" value="${pickCI(o,"placas_tractocamion","placas_tracto")}"></label>
+      <label>G1 <input id="o_g1" value="${pickCI(o,"placas_gondola1","gondola1")}"></label>
+      <label>G2 <input id="o_g2" value="${pickCI(o,"placas_gondola2","gondola2")}"></label>
     </div>`;
-  openModal(id ? `Editar operador #${pick(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
+  openModal(id ? `Editar operador #${pickCI(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
     const payload = {
       id: $("#o_id").value.trim(),
       nombre: $("#o_nom").value.trim(),
@@ -486,10 +519,10 @@ async function openEmpresaForm(id = null) {
   if (id) {
     const raw = await fetchJSON(`${API}/empresas/${id}`);
     e = {
-      nombre: pick(raw,"nombre","empresa","razon_social") || "",
-      plazo:  Number(pick(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diasPago","plazo_pago") || 10),
-      cuenta: pick(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || "",
-      banco:  pick(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || ""
+      nombre: pickCI(raw,"nombre","empresa","razon_social") || "",
+      plazo:  Number(pickCI(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || 10),
+      cuenta: pickCI(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || "",
+      banco:  pickCI(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || ""
     };
   }
 
@@ -512,7 +545,7 @@ async function openEmpresaForm(id = null) {
 
     await loadEmpresas();
     await refreshEmpresas();
-    await loadOperadores(); // por si cambia el nombre usado en Operadores
+    await loadOperadores();
   });
 }
 async function delEmpresa(id) {
