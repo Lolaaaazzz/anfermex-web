@@ -55,6 +55,30 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + name));
 }
 
+// ===== Cache simple (Empresas) =====
+const CACHE = {
+  empresas: new Map(), // id -> nombre
+  empresasLoaded: false,
+};
+const refreshEmpresas = async () => {
+  try {
+    const { items = [] } = await fetchJSON(`${API}/empresas`);
+    CACHE.empresas.clear();
+    items.forEach(e => {
+      const id = String(pick(e,"id"));
+      if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa") || "");
+    });
+    CACHE.empresasLoaded = true;
+  } catch (e) {
+    console.warn("No pude cargar empresas:", e.message);
+  }
+};
+const empresaName = (id) => {
+  if (!id && id !== 0) return "";
+  const n = CACHE.empresas.get(String(id));
+  return n || "";
+};
+
 // ===== Login =====
 (function () {
   if (document.body.dataset.page !== "login") return;
@@ -81,6 +105,9 @@ function openTab(name) {
 (function () {
   if (document.body.dataset.page !== "dashboard") return;
   if (!getToken()) { location.href = "/"; return; }
+
+  // Pre-cargar Empresas para mostrar nombres y para el select del formulario de Operadores
+  refreshEmpresas();
 
   const tabKeyFromEl = (el) => {
     let key = (el.dataset.tab || el.dataset.target || el.id || "").toLowerCase();
@@ -127,14 +154,14 @@ function openTab(name) {
     if (e.target.closest("#btnPlantillaD")) { e.preventDefault(); openPlantilla("descargas"); return; }
   });
 
-  // Enganche directo (por si el HTML/DOM cambia y la delegación no caza)
+  // Enganche directo
   const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
   bindIf("#tab-cargas",     () => { openTab("cargas");     loadCargas(); });
   bindIf("#tab-descargas",  () => { openTab("descargas");  loadDescargas(); });
   bindIf("#tab-operadores", () => { openTab("operadores"); loadOperadores(); });
   bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
 
-  // Activación inicial segura
+  // Activación inicial
   window.requestAnimationFrame(() => {
     openTab("cargas");
     loadCargas();
@@ -217,7 +244,8 @@ async function loadOperadores() {
     const id       = pick(o, "id", "id_operador", "numero_operador");
     const nombre   = pick(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
     const tel      = pick(o, "telefono", "numero_telefono", "tel");
-    const empresa  = pick(o, "empresa", "nombre_empresa");
+    const idEmp    = pick(o, "id_empresa", "empresa_id", "idEmp");
+    const empNom   = pick(o, "empresa", "nombre_empresa") || empresaName(idEmp);
     const tracto   = pick(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
     const g1       = pick(o, "placas_gondola1", "gondola1", "placas_g1");
     const g2       = pick(o, "placas_gondola2", "gondola2", "placas_g2");
@@ -226,7 +254,7 @@ async function loadOperadores() {
         <td>${id}</td>
         <td>${nombre || "<span class='muted'>—</span>"}</td>
         <td>${tel || "<span class='muted'>—</span>"}</td>
-        <td>${empresa || "<span class='muted'>—</span>"}</td>
+        <td>${empNom || "<span class='muted'>—</span>"}</td>
         <td>${tracto || "<span class='muted'>—</span>"}</td>
         <td>${g1 || "<span class='muted'>—</span>"}</td>
         <td>${g2 || "<span class='muted'>—</span>"}</td>
@@ -242,6 +270,14 @@ async function loadEmpresas() {
   const tb = $("#gridEmpresas tbody"); if (!tb) return;
   tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
   const { items = [] } = await fetchJSON(`${API}/empresas`);
+  // refresca cache para que Operadores quede enlazado siempre
+  CACHE.empresas.clear();
+  items.forEach(e => {
+    const id = String(pick(e,"id"));
+    if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa") || "");
+  });
+  CACHE.empresasLoaded = true;
+
   tb.innerHTML = items.map(e => `
     <tr>
       <td>${e.id}</td>
@@ -380,23 +416,38 @@ async function delDescarga(id) {
 }
 
 async function openOperadorForm(id = null) {
+  // asegurar empresas en cache
+  if (!CACHE.empresasLoaded) await refreshEmpresas();
+
   let o = { id: "", nombre: "", telefono: "", id_empresa: "", placas_tractocamion: "", placas_gondola1: "", placas_gondola2: "" };
   if (id) o = await fetchJSON(`${API}/operadores/${id}`);
+
+  const idEmp = pick(o,"id_empresa","empresa_id","idEmp");
+  const opts = [`<option value="">— Sin empresa —</option>`]
+    .concat(Array.from(CACHE.empresas.entries()).map(([k,v]) =>
+      `<option value="${k}" ${String(idEmp)===String(k)?"selected":""}>${v}</option>`)).join("");
+
   const html = `
     <div class="form-grid">
-      <label>ID <input id="o_id" value="${o.id || o.numero_operador || ""}" ${id ? "disabled" : ""}></label>
-      <label>Nombre <input id="o_nom" value="${o.nombre || o.nombre_operador || ""}"></label>
-      <label>Teléfono <input id="o_tel" value="${o.telefono || o.numero_telefono || ""}"></label>
-      <label>ID Empresa <input id="o_emp" value="${o.id_empresa || ""}"></label>
-      <label>Tracto <input id="o_tracto" value="${o.placas_tractocamion || ""}"></label>
-      <label>G1 <input id="o_g1" value="${o.placas_gondola1 || ""}"></label>
-      <label>G2 <input id="o_g2" value="${o.placas_gondola2 || ""}"></label>
+      <label>ID <input id="o_id" value="${pick(o,"id","numero_operador")}" ${id ? "disabled" : ""}></label>
+      <label>Nombre <input id="o_nom" value="${pick(o,"nombre","nombre_operador") }"></label>
+      <label>Teléfono <input id="o_tel" value="${pick(o,"telefono","numero_telefono") }"></label>
+      <label>Empresa
+        <select id="o_emp">${opts}</select>
+      </label>
+      <label>Tracto <input id="o_tracto" value="${pick(o,"placas_tractocamion","placas_tracto")}"></label>
+      <label>G1 <input id="o_g1" value="${pick(o,"placas_gondola1","gondola1")}"></label>
+      <label>G2 <input id="o_g2" value="${pick(o,"placas_gondola2","gondola2")}"></label>
     </div>`;
-  openModal(id ? `Editar operador #${id}` : "Nuevo operador", html, async () => {
+  openModal(id ? `Editar operador #${pick(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
     const payload = {
-      id: $("#o_id").value.trim(), nombre: $("#o_nom").value.trim(), telefono: $("#o_tel").value.trim(),
-      id_empresa: $("#o_emp").value.trim(), placas_tractocamion: $("#o_tracto").value.trim(),
-      placas_gondola1: $("#o_g1").value.trim(), placas_gondola2: $("#o_g2").value.trim()
+      id: $("#o_id").value.trim(),
+      nombre: $("#o_nom").value.trim(),
+      telefono: $("#o_tel").value.trim(),
+      id_empresa: $("#o_emp").value.trim() || null,
+      placas_tractocamion: $("#o_tracto").value.trim(),
+      placas_gondola1: $("#o_g1").value.trim(),
+      placas_gondola2: $("#o_g2").value.trim()
     };
     if (id) await fetchJSON(`${API}/operadores/${id}`, { method: "PUT", body: JSON.stringify(payload) });
     else await fetchJSON(`${API}/operadores`, { method: "POST", body: JSON.stringify(payload) });
@@ -428,13 +479,17 @@ async function openEmpresaForm(id = null) {
     };
     if (id) await fetchJSON(`${API}/empresas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
     else await fetchJSON(`${API}/empresas`, { method: "POST", body: JSON.stringify(payload) });
-    loadEmpresas();
+    await loadEmpresas();
+    await refreshEmpresas();
+    await loadOperadores(); // para que refleje el nombre nuevo
   });
 }
 async function delEmpresa(id) {
   if (!confirm("¿Eliminar empresa " + id + "?")) return;
   await fetchJSON(`${API}/empresas/${id}`, { method: "DELETE" });
-  loadEmpresas();
+  await loadEmpresas();
+  await refreshEmpresas();
+  await loadOperadores();
 }
 
 // ===== Reportes (PDF/Plantillas) =====
