@@ -39,7 +39,7 @@ async function fetchJSON(url, opts = {}) {
   return body;
 }
 
-// Devuelve el primer valor "bueno" (no null/undefined/"")
+// Primer valor válido (no null/undefined/"")
 const pick = (obj, ...keys) => {
   for (const k of keys) {
     const v = obj?.[k];
@@ -48,7 +48,7 @@ const pick = (obj, ...keys) => {
   return "";
 };
 
-// Case-insensitive + alias fallback
+// Case-insensitive + alias directo
 const pickCI = (obj, ...keys) => {
   if (!obj) return "";
   const map = Object.fromEntries(Object.keys(obj).map(k => [k.toLowerCase(), k]));
@@ -60,36 +60,58 @@ const pickCI = (obj, ...keys) => {
   return "";
 };
 
+// Detección difusa: busca por "contiene" (case-insensitive)
+const fuzzyPick = (obj, ...needles) => {
+  if (!obj) return "";
+  const entries = Object.entries(obj);
+  for (const n of needles) {
+    const nlc = String(n).toLowerCase();
+    const hit = entries.find(([k, v]) =>
+      k && String(k).toLowerCase().includes(nlc) &&
+      v !== undefined && v !== null && String(v).trim() !== ""
+    );
+    if (hit) return hit[1];
+  }
+  return "";
+};
+
 // Limpia nombre de operador removiendo teléfono si viene como "Nombre | 555-..." (para Descargas)
 const cleanOperadorName = (txt) => {
   if (!txt) return "";
   return String(txt).split("|")[0].trim();
 };
 
-// Formato de hora robusto (segundos ó HHMMSS/HHMM -> HH:MM:SS)
-const formatHora = (val) => {
+// Formato hora base (devuelve HH:MM:SS)
+const formatHoraFull = (val) => {
   if (val === null || val === undefined || val === "") return "";
   const n = Number(val);
   if (Number.isFinite(n)) {
-    // caso "segundos desde 00:00"
+    // segundos desde 00:00
     if (n >= 0 && n <= 86400) {
       const hh = Math.floor(n / 3600);
       const mm = Math.floor((n % 3600) / 60);
       const ss = Math.floor(n % 60);
       return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
     }
-    // podría venir como HHMMSS sin ceros iniciales
+    // HHMMSS sin ceros iniciales
     let s = String(n);
     if (s.length <= 6) {
-      s = s.padStart(6, "0"); // 70500 -> 070500
+      s = s.padStart(6, "0");
       return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
     }
   }
-  // strings tipo "0705" (HHMM)
+  // strings tipo "HHMM" o "HHMMSS"
   let s = String(val).replace(/\D/g, "");
   if (s.length === 4) return `${s.slice(0,2)}:${s.slice(2,4)}:00`;
   if (s.length === 6) return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
   return String(val);
+};
+
+// Versión corta para tabla (HH:MM)
+const formatHoraShort = (val) => {
+  const full = formatHoraFull(val);
+  if (!full) return "";
+  return full.slice(0,5); // HH:MM
 };
 
 function openTab(name) {
@@ -99,7 +121,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + name));
 }
 
-// ===== Cache simple (Empresas) =====
+// ===== Cache (Empresas) =====
 const CACHE = {
   empresas: new Map(), // id -> nombre
   empresasLoaded: false,
@@ -109,8 +131,8 @@ const refreshEmpresas = async () => {
     const { items = [] } = await fetchJSON(`${API}/empresas`);
     CACHE.empresas.clear();
     items.forEach(e => {
-      const id = String(pickCI(e,"id","id_empresa","empresa_id"));
-      if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || "");
+      const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
+      if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
     });
     CACHE.empresasLoaded = true;
   } catch (e) {
@@ -220,8 +242,8 @@ async function loadCargas() {
     const tracto   = pickCI(r, "placas_tracto", "placas_tractocamion", "tracto");
     const g1       = pickCI(r, "gondola1", "placas_gondola1", "g1");
     const g2       = pickCI(r, "gondola2", "placas_gondola2", "g2");
-    const horaRaw  = pickCI(r, "hora", "time");
-    const horaFmt  = formatHora(horaRaw);
+    const horaFmt  = formatHoraShort(pickCI(r, "hora", "time"));
+    const m3       = pickCI(r,"m3_cargados","m3_mina","m3");
     return `
       <tr>
         <td>${pickCI(r,"id","id_carga")}</td>
@@ -232,7 +254,7 @@ async function loadCargas() {
         <td>${tracto   || "<span class='muted'>—</span>"}</td>
         <td>${g1       || "<span class='muted'>—</span>"}</td>
         <td>${g2       || "<span class='muted'>—</span>"}</td>
-        <td class="num">${pickCI(r,"m3_cargados","m3_mina","m3") || "<span class='muted'>—</span>"}</td>
+        <td class="num">${(m3 || m3 === 0) ? m3 : "<span class='muted'>—</span>"}</td>
         <td>${pickCI(r,"destino","ubicacion") || "<span class='muted'>—</span>"}</td>
         <td>
           <button class="btn-sm" onclick="openCargaForm(${JSON.stringify(pickCI(r,"id","id_carga"))})">Editar</button>
@@ -258,8 +280,7 @@ async function loadDescargas() {
     const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
 
     // Operador SIN teléfono
-    const opRaw = pickCI(r,"operador","nombre_operador") || "";
-    const operador = cleanOperadorName(opRaw);
+    const operador = cleanOperadorName(pickCI(r,"operador","nombre_operador") || "");
 
     return `
       <tr>
@@ -267,9 +288,9 @@ async function loadDescargas() {
         <td>${pickCI(r,"folio","id_folio")}</td>
         <td>${pickCI(r,"fecha","date")}</td>
         <td>${operador || "<span class='muted'>—</span>"}</td>
-        <td class="num">${mMina || "<span class='muted'>—</span>"}</td>
-        <td class="num">${g1 || "<span class='muted'>—</span>"}</td>
-        <td class="num">${g2 || "<span class='muted'>—</span>"}</td>
+        <td class="num">${(mMina || mMina === 0) ? mMina : "<span class='muted'>—</span>"}</td>
+        <td class="num">${(g1 || g1 === 0) ? g1 : "<span class='muted'>—</span>"}</td>
+        <td class="num">${(g2 || g2 === 0) ? g2 : "<span class='muted'>—</span>"}</td>
         <td class="num">${total.toFixed(2)}</td>
         <td class="num"><span class="badge ${difCls}">${dif.toFixed(2)}</span></td>
         <td class="mono ellipsis" title="${pickCI(r,"ticket_g1","g1_ticket") || ""}">${pickCI(r,"ticket_g1","g1_ticket") || "—"}</td>
@@ -321,17 +342,20 @@ async function loadEmpresas() {
   // refresca cache para Operadores
   CACHE.empresas.clear();
   items.forEach(e => {
-    const id = String(pickCI(e,"id","id_empresa","empresa_id"));
-    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || "");
+    const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
+    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
   });
   CACHE.empresasLoaded = true;
 
   tb.innerHTML = items.map(e => {
-    const id     = pickCI(e,"id","id_empresa","empresa_id");
-    const nombre = pickCI(e,"nombre","empresa","razon_social");
-    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago");
-    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta");
-    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre");
+    const id     = pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id");
+    const nombre = pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre");
+    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago")
+                || fuzzyPick(e,"plazo","dias","credito");
+    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta")
+                || fuzzyPick(e,"cuenta","bancaria");
+    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre")
+                || fuzzyPick(e,"banco","bank","institucion");
     return `
       <tr>
         <td>${id}</td>
@@ -362,7 +386,7 @@ async function openCargaForm(id = null) {
     <div class="form-grid">
       <label>Folio <input id="c_folio" value="${r.folio || ""}"></label>
       <label>Fecha <input type="date" id="c_fecha" value="${r.fecha || ""}"></label>
-      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHmmss o segundos"></label>
+      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHMMSS / HHMM / segundos"></label>
       <label>ID Operador <input id="c_idop" value="${r.id_operador || ""}"></label>
       <label>Operador <input id="c_operador" value="${r.operador || ""}" disabled></label>
       <label>Tracto <input id="c_tracto" value="${r.placas_tracto || ""}"></label>
@@ -407,7 +431,7 @@ async function openDescargaForm(id = null) {
       <label>ID Carga <input id="d_idc" value="${r.id_carga || ""}"></label>
       <label>Folio <input id="d_folio" value="${r.folio || ""}" disabled></label>
       <label>Fecha <input type="date" id="d_fecha" value="${r.fecha || ""}"></label>
-      <label>Hora <input id="d_hora" value="${formatHora(r.hora || "")}" disabled></label>
+      <label>Hora <input id="d_hora" value="${formatHoraShort(r.hora || "")}" disabled></label>
       <label>Operador <input id="d_operador" value="${cleanOperadorName(r.operador || "")}" disabled></label>
       <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
       <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
@@ -519,10 +543,10 @@ async function openEmpresaForm(id = null) {
   if (id) {
     const raw = await fetchJSON(`${API}/empresas/${id}`);
     e = {
-      nombre: pickCI(raw,"nombre","empresa","razon_social") || "",
-      plazo:  Number(pickCI(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || 10),
-      cuenta: pickCI(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || "",
-      banco:  pickCI(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || ""
+      nombre: pickCI(raw,"nombre","empresa","razon_social") || fuzzyPick(raw,"razon","empresa","nombre") || "",
+      plazo:  Number(pickCI(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || fuzzyPick(raw,"plazo","dias","credito") || 10),
+      cuenta: pickCI(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || fuzzyPick(raw,"cuenta","bancaria") || "",
+      banco:  pickCI(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || fuzzyPick(raw,"banco","bank","institucion") || ""
     };
   }
 
