@@ -1,18 +1,23 @@
 :root{
-  --bg:#0f172a; --panel:#131c2f; --muted:#94a3b8; --card:#0b1222;
+  --bg:#0f172a; --panel:#121a2e; --muted:#94a3b8; --card:#0b1222;
   --line:#1f2a44; --txt:#e2e8f0; --accent:#22c55e; --danger:#ef4444;
+  --warn:#f59e0b; --ok:#10b981; --bad:#ef4444;
   --radius:14px; --pad:14px;
 }
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 html,body{height:100%} body{margin:0;background:var(--bg);color:var(--txt)}
 .hide{display:none}
+.muted{color:var(--muted)}
+.mono{font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+.ellipsis{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.topbar{display:flex;align-items:center;gap:12px;padding:10px var(--pad);border-bottom:1px solid var(--line);background:var(--card)}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px var(--pad);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b1222,#0e1629)}
 .brand{font-weight:800;letter-spacing:.5px}
 .tabs{display:flex;gap:8px}
-.tab{background:#1f2937;color:#fff;border:0;border-radius:12px;padding:8px 12px;cursor:pointer}
+.tab{background:#1f2937;color:#fff;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;transition:.15s}
+.tab:hover{filter:brightness(1.1)}
 .tab.active{background:#334155}
-.btn{background:var(--accent);color:#0b1222;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700}
+.btn{background:var(--accent);color:#0b1222;border:0;border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:700}
 .btn:hover{filter:brightness(1.08)}
 .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
 .btn-sm{padding:6px 10px;border-radius:10px}
@@ -24,19 +29,21 @@ html,body{height:100%} body{margin:0;background:var(--bg);color:var(--txt)}
 .filters{display:flex;gap:8px;margin-left:auto}
 .filters input{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:8px 10px;border-radius:10px;min-width:140px}
 
-.table-wrapper{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel)}
+.table-wrapper{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 table.grid{width:100%;border-collapse:collapse}
-.grid th,.grid td{border-bottom:1px solid var(--line);padding:10px 12px;font-size:14px}
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:10px 12px;font-size:14px;vertical-align:middle}
 .grid thead th{position:sticky;top:0;background:#0e1628;z-index:1}
+.grid tbody tr:nth-child(odd){background:rgba(255,255,255,.02)}
 .grid td.num{text-align:right}
 .grid tbody tr:hover{background:#0e1628}
+.grid td .badge{display:inline-block;min-width:54px;text-align:center;padding:4px 8px;border-radius:999px;font-weight:700}
+.grid td .badge.pos{background:rgba(16,185,129,.12);color:#10b981}
+.grid td .badge.neg{background:rgba(239,68,68,.12);color:#ef4444}
+.grid td .badge.neu{background:rgba(148,163,184,.15);color:#94a3b8}
 
 dialog#modal::backdrop{background:rgba(0,0,0,.6)}
-.modal{min-width:320px;max-width:720px;padding:var(--pad);background:var(--card);border-radius:14px}
+.modal{min-width:320px;max-width:720px;padding:var(--pad);background:var(--card);border-radius:14px;border:1px solid var(--line)}
 .modal h3{margin:0 0 12px}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .form-grid input{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-
-/* === Requisito mínimo para tabs === */
-.hide { display: none; }
