@@ -39,6 +39,15 @@ async function fetchJSON(url, opts = {}) {
   return body;
 }
 
+// Devuelve el primer valor "bueno" (no null/undefined/"")
+const pick = (obj, ...keys) => {
+  for (const k of keys) {
+    const v = obj?.[k];
+    if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+  }
+  return "";
+};
+
 function openTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
   const p = document.querySelector(`[data-panel="${name}"]`);
@@ -140,16 +149,29 @@ async function loadCargas() {
   const df = $("#filtroFechaDesdeC")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaC")?.value || ""; if (dt) qs.set("date_to", dt);
   const { items = [] } = await fetchJSON(`${API}/cargas?${qs.toString()}`);
-  tbody.innerHTML = items.map(r => `
-    <tr>
-      <td>${r.id ?? ""}</td><td>${r.folio ?? ""}</td><td>${r.fecha ?? ""}</td><td>${r.hora ?? ""}</td>
-      <td>${r.operador ?? ""}</td><td>${r.placas_tracto ?? ""}</td><td>${r.gondola1 ?? ""}</td><td>${r.gondola2 ?? ""}</td>
-      <td class="num">${r.m3_cargados ?? ""}</td><td>${r.destino ?? ""}</td>
-      <td>
-        <button class="btn-sm" onclick="openCargaForm(${r.id})">Editar</button>
-        <button class="btn-sm danger" onclick="delCarga(${r.id})">Eliminar</button>
-      </td>
-    </tr>`).join("");
+  tbody.innerHTML = items.map(r => {
+    const operador = pick(r, "operador", "nombre_operador", "conductor", "nombre");
+    const tracto   = pick(r, "placas_tracto", "placas_tractocamion", "tracto");
+    const g1       = pick(r, "gondola1", "placas_gondola1", "g1");
+    const g2       = pick(r, "gondola2", "placas_gondola2", "g2");
+    return `
+      <tr>
+        <td>${pick(r,"id","id_carga")}</td>
+        <td>${pick(r,"folio","id_folio")}</td>
+        <td>${pick(r,"fecha","date")}</td>
+        <td>${pick(r,"hora","time")}</td>
+        <td>${operador || "<span class='muted'>—</span>"}</td>
+        <td>${tracto   || "<span class='muted'>—</span>"}</td>
+        <td>${g1       || "<span class='muted'>—</span>"}</td>
+        <td>${g2       || "<span class='muted'>—</span>"}</td>
+        <td class="num">${pick(r,"m3_cargados","m3_mina","m3") || "<span class='muted'>—</span>"}</td>
+        <td>${pick(r,"destino","ubicacion") || "<span class='muted'>—</span>"}</td>
+        <td>
+          <button class="btn-sm" onclick="openCargaForm(${JSON.stringify(pick(r,"id","id_carga"))})">Editar</button>
+          <button class="btn-sm danger" onclick="delCarga(${JSON.stringify(pick(r,"id","id_carga"))})">Eliminar</button>
+        </td>
+      </tr>`;
+  }).join("");
 }
 
 async function loadDescargas() {
@@ -160,17 +182,30 @@ async function loadDescargas() {
   const dt = $("#filtroFechaHastaD")?.value || ""; if (dt) qs.set("date_to", dt);
   const { items = [] } = await fetchJSON(`${API}/descargas?${qs.toString()}`);
   tbody.innerHTML = items.map(r => {
-    const total = (Number(r.m3_desc_g1 || 0) + Number(r.m3_desc_g2 || 0)).toFixed(2);
-    const dif = (Number(total) - Number(r.m3_mina || 0)).toFixed(2);
-    const cls = Number(dif) < 0 ? "neg" : "pos";
-    return `<tr>
-      <td>${r.id ?? ""}</td><td>${r.folio ?? ""}</td><td>${r.fecha ?? ""}</td><td>${r.operador ?? ""}</td>
-      <td class="num">${r.m3_mina ?? ""}</td><td class="num">${r.m3_desc_g1 ?? ""}</td><td class="num">${r.m3_desc_g2 ?? ""}</td>
-      <td class="num">${total}</td><td class="num ${cls}">${dif}</td>
-      <td>${r.ticket_g1 ?? ""}</td><td>${r.ticket_g2 ?? ""}</td>
-      <td><button class="btn-sm" onclick="openDescargaForm(${r.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delDescarga(${r.id})">Eliminar</button></td>
-    </tr>`;
+    const mMina = Number(pick(r,"m3_mina","m3_cargados") || 0);
+    const g1 = Number(pick(r,"m3_desc_g1","m3_g1") || 0);
+    const g2 = Number(pick(r,"m3_desc_g2","m3_g2") || 0);
+    const total = +(g1 + g2).toFixed(2);
+    const dif = +(total - mMina).toFixed(2);
+    const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
+    return `
+      <tr>
+        <td>${pick(r,"id","id_descarga")}</td>
+        <td>${pick(r,"folio","id_folio")}</td>
+        <td>${pick(r,"fecha","date")}</td>
+        <td>${pick(r,"operador","nombre_operador") || "<span class='muted'>—</span>"}</td>
+        <td class="num">${mMina || "<span class='muted'>—</span>"}</td>
+        <td class="num">${g1 || "<span class='muted'>—</span>"}</td>
+        <td class="num">${g2 || "<span class='muted'>—</span>"}</td>
+        <td class="num">${total.toFixed(2)}</td>
+        <td class="num"><span class="badge ${difCls}">${dif.toFixed(2)}</span></td>
+        <td class="mono ellipsis" title="${pick(r,"ticket_g1","g1_ticket") || ""}">${pick(r,"ticket_g1","g1_ticket") || "—"}</td>
+        <td class="mono ellipsis" title="${pick(r,"ticket_g2","g2_ticket") || ""}">${pick(r,"ticket_g2","g2_ticket") || "—"}</td>
+        <td>
+          <button class="btn-sm" onclick="openDescargaForm(${JSON.stringify(pick(r,"id","id_descarga"))})">Editar</button>
+          <button class="btn-sm danger" onclick="delDescarga(${JSON.stringify(pick(r,"id","id_descarga"))})">Eliminar</button>
+        </td>
+      </tr>`;
   }).join("");
 }
 
@@ -178,13 +213,29 @@ async function loadOperadores() {
   const tb = $("#gridOperadores tbody"); if (!tb) return;
   tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
   const { items = [] } = await fetchJSON(`${API}/operadores`);
-  tb.innerHTML = items.map(o => `
-    <tr>
-      <td>${o.id}</td><td>${o.nombre}</td><td>${o.telefono || ""}</td><td>${o.empresa || ""}</td>
-      <td>${o.placas_tractocamion || ""}</td><td>${o.placas_gondola1 || ""}</td><td>${o.placas_gondola2 || ""}</td>
-      <td><button class="btn-sm" onclick="openOperadorForm(${o.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delOperador(${o.id})">Eliminar</button></td>
-    </tr>`).join("");
+  tb.innerHTML = items.map(o => {
+    const id       = pick(o, "id", "id_operador", "numero_operador");
+    const nombre   = pick(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
+    const tel      = pick(o, "telefono", "numero_telefono", "tel");
+    const empresa  = pick(o, "empresa", "nombre_empresa");
+    const tracto   = pick(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
+    const g1       = pick(o, "placas_gondola1", "gondola1", "placas_g1");
+    const g2       = pick(o, "placas_gondola2", "gondola2", "placas_g2");
+    return `
+      <tr>
+        <td>${id}</td>
+        <td>${nombre || "<span class='muted'>—</span>"}</td>
+        <td>${tel || "<span class='muted'>—</span>"}</td>
+        <td>${empresa || "<span class='muted'>—</span>"}</td>
+        <td>${tracto || "<span class='muted'>—</span>"}</td>
+        <td>${g1 || "<span class='muted'>—</span>"}</td>
+        <td>${g2 || "<span class='muted'>—</span>"}</td>
+        <td>
+          <button class="btn-sm" onclick="openOperadorForm(${JSON.stringify(id)})">Editar</button>
+          <button class="btn-sm danger" onclick="delOperador(${JSON.stringify(id)})">Eliminar</button>
+        </td>
+      </tr>`;
+  }).join("");
 }
 
 async function loadEmpresas() {
@@ -193,9 +244,13 @@ async function loadEmpresas() {
   const { items = [] } = await fetchJSON(`${API}/empresas`);
   tb.innerHTML = items.map(e => `
     <tr>
-      <td>${e.id}</td><td>${e.nombre}</td><td>${e.plazo || ""}</td><td>${e.cuenta || ""}</td><td>${e.banco || ""}</td>
-      <td><button class="btn-sm" onclick="openEmpresaForm(${e.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delEmpresa(${e.id})">Eliminar</button></td>
+      <td>${e.id}</td>
+      <td>${pick(e,"nombre","empresa") || "<span class='muted'>—</span>"}</td>
+      <td>${pick(e,"plazo") || "<span class='muted'>—</span>"}</td>
+      <td>${pick(e,"cuenta") || "<span class='muted'>—</span>"}</td>
+      <td>${pick(e,"banco") || "<span class='muted'>—</span>"}</td>
+      <td><button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(pick(e,"id"))})">Editar</button>
+          <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(pick(e,"id"))})">Eliminar</button></td>
     </tr>`).join("");
 }
 
