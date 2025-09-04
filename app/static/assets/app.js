@@ -48,6 +48,13 @@ const pick = (obj, ...keys) => {
   return "";
 };
 
+// Limpia nombre de operador removiendo el teléfono si viene como "Nombre | 555-..." (solo para Descargas)
+const cleanOperadorName = (txt) => {
+  if (!txt) return "";
+  const left = String(txt).split("|")[0];   // corta después del pipe
+  return left.trim();
+};
+
 function openTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
   const p = document.querySelector(`[data-panel="${name}"]`);
@@ -65,8 +72,8 @@ const refreshEmpresas = async () => {
     const { items = [] } = await fetchJSON(`${API}/empresas`);
     CACHE.empresas.clear();
     items.forEach(e => {
-      const id = String(pick(e,"id"));
-      if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa") || "");
+      const id = String(pick(e,"id","id_empresa","empresa_id"));
+      if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa","razon_social") || "");
     });
     CACHE.empresasLoaded = true;
   } catch (e) {
@@ -122,7 +129,7 @@ const empresaName = (id) => {
     return key;
   };
 
-  // Delegación (soporta .tab / data-tab / data-target)
+  // Delegación
   document.addEventListener("click", (e) => {
     const btnTab = e.target.closest(".tab, [data-tab], [data-target]");
     if (btnTab) {
@@ -215,12 +222,17 @@ async function loadDescargas() {
     const total = +(g1 + g2).toFixed(2);
     const dif = +(total - mMina).toFixed(2);
     const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
+
+    // Operador SIN teléfono (si viene en la cadena después del pipe)
+    const opRaw = pick(r,"operador","nombre_operador") || "";
+    const operador = cleanOperadorName(opRaw);
+
     return `
       <tr>
         <td>${pick(r,"id","id_descarga")}</td>
         <td>${pick(r,"folio","id_folio")}</td>
         <td>${pick(r,"fecha","date")}</td>
-        <td>${pick(r,"operador","nombre_operador") || "<span class='muted'>—</span>"}</td>
+        <td>${operador || "<span class='muted'>—</span>"}</td>
         <td class="num">${mMina || "<span class='muted'>—</span>"}</td>
         <td class="num">${g1 || "<span class='muted'>—</span>"}</td>
         <td class="num">${g2 || "<span class='muted'>—</span>"}</td>
@@ -269,25 +281,34 @@ async function loadOperadores() {
 async function loadEmpresas() {
   const tb = $("#gridEmpresas tbody"); if (!tb) return;
   tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
+
   const { items = [] } = await fetchJSON(`${API}/empresas`);
-  // refresca cache para que Operadores quede enlazado siempre
+
+  // refresca cache para Operadores
   CACHE.empresas.clear();
   items.forEach(e => {
-    const id = String(pick(e,"id"));
-    if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa") || "");
+    const id = String(pick(e,"id","id_empresa","empresa_id"));
+    if (id) CACHE.empresas.set(id, pick(e,"nombre","empresa","razon_social") || "");
   });
   CACHE.empresasLoaded = true;
 
-  tb.innerHTML = items.map(e => `
-    <tr>
-      <td>${e.id}</td>
-      <td>${pick(e,"nombre","empresa") || "<span class='muted'>—</span>"}</td>
-      <td>${pick(e,"plazo") || "<span class='muted'>—</span>"}</td>
-      <td>${pick(e,"cuenta") || "<span class='muted'>—</span>"}</td>
-      <td>${pick(e,"banco") || "<span class='muted'>—</span>"}</td>
-      <td><button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(pick(e,"id"))})">Editar</button>
-          <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(pick(e,"id"))})">Eliminar</button></td>
-    </tr>`).join("");
+  tb.innerHTML = items.map(e => {
+    const id     = pick(e,"id","id_empresa","empresa_id");
+    const nombre = pick(e,"nombre","empresa","razon_social");
+    const plazo  = pick(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diasPago","plazo_pago");
+    const cuenta = pick(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta");
+    const banco  = pick(e,"banco","nombre_banco","bank","institucion","banco_nombre");
+    return `
+      <tr>
+        <td>${id}</td>
+        <td>${nombre || "<span class='muted'>—</span>"}</td>
+        <td>${(plazo || plazo === 0) ? plazo : "<span class='muted'>—</span>"}</td>
+        <td>${cuenta || "<span class='muted'>—</span>"}</td>
+        <td>${banco  || "<span class='muted'>—</span>"}</td>
+        <td><button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(id)})">Editar</button>
+            <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(id)})">Eliminar</button></td>
+      </tr>`;
+  }).join("");
 }
 
 // ===== Modal helper =====
@@ -353,7 +374,7 @@ async function openDescargaForm(id = null) {
       <label>Folio <input id="d_folio" value="${r.folio || ""}" disabled></label>
       <label>Fecha <input type="date" id="d_fecha" value="${r.fecha || ""}"></label>
       <label>Hora <input id="d_hora" value="${r.hora || ""}" placeholder="HHmmss"></label>
-      <label>Operador <input id="d_operador" value="${r.operador || ""}" disabled></label>
+      <label>Operador <input id="d_operador" value="${cleanOperadorName(r.operador || "")}" disabled></label>
       <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
       <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
       <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2 || ""}"></label>
@@ -376,7 +397,7 @@ async function openDescargaForm(id = null) {
     try {
       const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
       $("#d_folio").value = c?.folio || "";
-      $("#d_operador").value = c?.operador || "";
+      $("#d_operador").value = cleanOperadorName(c?.operador || "");
       $("#d_mina").value = c?.m3_cargados || "";
       $("#d_destino").value = c?.destino || "";
     } catch (e) { console.warn(e); }
@@ -462,26 +483,36 @@ async function delOperador(id) {
 
 async function openEmpresaForm(id = null) {
   let e = { nombre: "", plazo: 10, cuenta: "", banco: "" };
-  if (id) e = await fetchJSON(`${API}/empresas/${id}`);
+  if (id) {
+    const raw = await fetchJSON(`${API}/empresas/${id}`);
+    e = {
+      nombre: pick(raw,"nombre","empresa","razon_social") || "",
+      plazo:  Number(pick(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diasPago","plazo_pago") || 10),
+      cuenta: pick(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || "",
+      banco:  pick(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || ""
+    };
+  }
+
   const html = `
     <div class="form-grid">
-      <label>Nombre <input id="em_nom" value="${e.nombre || ""}"></label>
-      <label>Plazo (días) <input id="em_plazo" type="number" value="${e.plazo || 10}"></label>
-      <label>Cuenta <input id="em_cuenta" value="${e.cuenta || ""}"></label>
-      <label>Banco <input id="em_banco" value="${e.banco || ""}"></label>
+      <label>Nombre <input id="em_nom" value="${e.nombre}"></label>
+      <label>Plazo (días) <input id="em_plazo" type="number" value="${e.plazo}"></label>
+      <label>Cuenta <input id="em_cuenta" value="${e.cuenta}"></label>
+      <label>Banco <input id="em_banco" value="${e.banco}"></label>
     </div>`;
   openModal(id ? `Editar empresa #${id}` : "Nueva empresa", html, async () => {
     const payload = {
       nombre: $("#em_nom").value.trim(),
-      plazo: Number($("#em_plazo").value || 0),
+      plazo:  Number($("#em_plazo").value || 0),
       cuenta: $("#em_cuenta").value.trim(),
-      banco: $("#em_banco").value.trim()
+      banco:  $("#em_banco").value.trim()
     };
     if (id) await fetchJSON(`${API}/empresas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/empresas`, { method: "POST", body: JSON.stringify(payload) });
+    else     await fetchJSON(`${API}/empresas`,        { method: "POST", body: JSON.stringify(payload) });
+
     await loadEmpresas();
     await refreshEmpresas();
-    await loadOperadores(); // para que refleje el nombre nuevo
+    await loadOperadores(); // por si cambia el nombre usado en Operadores
   });
 }
 async function delEmpresa(id) {
