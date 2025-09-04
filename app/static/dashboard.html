@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body data-page="dashboard">
+
   <header class="topbar">
     <div class="brand">ANFERMEX</div>
     <nav class="tabs">
@@ -14,120 +15,110 @@
       <button id="tab-descargas" class="tab">Descargas</button>
       <button id="tab-operadores" class="tab">Operadores</button>
       <button id="tab-empresas" class="tab">Empresas</button>
-      <button id="btn-logout" class="tab">Salir</button>
     </nav>
+    <div class="spacer"></div>
+    <button id="btn-logout" class="btn btn-ghost">Salir</button>
   </header>
 
-  <!-- Cargas -->
-  <section data-panel="cargas" class="panel">
-    <div class="panel-actions">
-      <button id="btnNewCarga">➕ Crear carga</button>
-      <div class="filters">
-        <input type="date" id="filtroFechaDesdeC" />
-        <input type="date" id="filtroFechaHastaC" />
-        <button id="btnFiltrarC">Filtrar</button>
+  <main class="container">
+
+    <!-- ========== PANEL CARGAS ========== -->
+    <section data-panel="cargas">
+      <div class="toolbar">
+        <button id="btnNewCarga" class="btn">+ Crear carga</button>
+        <div class="filters">
+          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
+          <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
+        </div>
       </div>
-    </div>
-    <div class="table-wrap">
-      <table id="gridCargas" class="grid">
-        <thead>
-          <tr>
-            <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th><th>Operador</th>
-            <th>Tracto</th><th>G1</th><th>G2</th><th>M³</th><th>Destino</th><th></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
 
-  <!-- Descargas -->
-  <section data-panel="descargas" class="panel hide">
-    <div class="panel-actions">
-      <button id="btnNewDescarga">➕ Crear descarga</button>
-      <div class="filters">
-        <input type="date" id="filtroFechaDesdeD" />
-        <input type="date" id="filtroFechaHastaD" />
-        <button id="btnFiltrarD">Filtrar</button>
+      <div class="table-wrapper">
+        <table id="gridCargas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th>
+              <th>Operador</th><th>Tracto</th><th>G1</th><th>G2</th>
+              <th>M³</th><th>Destino</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="11">—</td></tr></tbody>
+        </table>
       </div>
-    </div>
-    <div class="table-wrap">
-      <table id="gridDescargas" class="grid">
-        <thead>
-          <tr>
-            <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
-            <th>M³ mina</th><th>M³ G1</th><th>M³ G2</th><th>Total</th><th>DIF</th>
-            <th>Ticket G1</th><th>Ticket G2</th><th></th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
+    </section>
 
-    <div class="reportes">
-      <h3>Reportes</h3>
-      <div class="filters">
-        <label>Desde <input type="date" id="repFrom" /></label>
-        <label>Hasta <input type="date" id="repTo" /></label>
-        <select id="repTipo">
-          <option value="">(simple)</option>
-          <option value="daily">Diario</option>
-          <option value="weekly">Semanal</option>
-          <option value="monthly">Mensual</option>
-        </select>
-        <button id="btnPdfCargas">PDF Cargas</button>
-        <button id="btnPdfDescargas">PDF Descargas</button>
-        <select id="plantillaRows">
-          <option value="20">20 filas</option>
-          <option value="50">50 filas</option>
-          <option value="100">100 filas</option>
-          <option value="200">200 filas</option>
-          <option value="500">500 filas</option>
-        </select>
-        <button id="btnPlantillaC">Plantilla Cargas</button>
-        <button id="btnPlantillaD">Plantilla Descargas</button>
+    <!-- ========== PANEL DESCARGAS ========== -->
+    <section data-panel="descargas" class="hide">
+      <div class="toolbar">
+        <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
+        <div class="filters">
+          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
+          <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <!-- Operadores -->
-  <section data-panel="operadores" class="panel hide">
-    <div class="panel-actions">
-      <button id="btnNewOperador">➕ Nuevo operador</button>
-    </div>
-    <div class="table-wrap">
-      <table id="gridOperadores" class="grid">
-        <thead>
-          <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Tracto</th><th>G1</th><th>G2</th><th></th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
+      <div class="table-wrapper">
+        <table id="gridDescargas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
+              <th class="num">M³ mina</th><th class="num">M³ G1</th><th class="num">M³ G2</th>
+              <th class="num">TOTAL</th><th class="num">DIF</th>
+              <th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="12">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-  <!-- Empresas -->
-  <section data-panel="empresas" class="panel hide">
-    <div class="panel-actions">
-      <button id="btnNewEmpresa">➕ Nueva empresa</button>
-    </div>
-    <div class="table-wrap">
-      <table id="gridEmpresas" class="grid">
-        <thead>
-          <tr><th>ID</th><th>Nombre</th><th>Plazo (d)</th><th>Cuenta</th><th>Banco</th><th></th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
+    <!-- ========== PANEL OPERADORES ========== -->
+    <section data-panel="operadores" class="hide">
+      <div class="toolbar">
+        <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
+      </div>
 
-  <!-- Modal -->
+      <div class="table-wrapper">
+        <table id="gridOperadores" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th>
+              <th>Tracto</th><th>G1</th><th>G2</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="8">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== PANEL EMPRESAS ========== -->
+    <section data-panel="empresas" class="hide">
+      <div class="toolbar">
+        <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="gridEmpresas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Plazo</th><th>Cuenta</th><th>Banco</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="6">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== MODAL (requerido por app.js) ========== -->
   <dialog id="modal">
-    <form method="dialog" class="modal-card">
-      <h3 id="modalTitle">Editar</h3>
+    <form method="dialog" class="modal">
+      <h3 id="modalTitle">Título</h3>
       <div id="modalBody"></div>
-      <menu>
-        <button value="cancel" class="btn ghost">Cancelar</button>
-        <button id="modalOk" value="ok" class="btn">Guardar</button>
+      <menu class="modal-actions">
+        <button class="btn btn-ghost">Cancelar</button>
+        <button id="modalOk" class="btn" value="ok">Guardar</button>
       </menu>
     </form>
   </dialog>
