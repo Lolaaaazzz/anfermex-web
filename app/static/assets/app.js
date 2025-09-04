@@ -1,327 +1,128 @@
-// ===== Helpers =====
-const API = "/api";
-const $ = (s)=>document.querySelector(s);
-const on = (el,ev,fn)=>el&&el.addEventListener(ev,fn);
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ANFERMEX • Panel</title>
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body data-page="dashboard">
 
-function getToken(){ return localStorage.getItem("token"); }
-function setToken(t){ localStorage.setItem("token", t); }
-function clearToken(){ localStorage.removeItem("token"); }
+  <header class="topbar">
+    <div class="brand">ANFERMEX</div>
+    <nav class="tabs">
+      <button id="tab-cargas" class="tab active">Cargas</button>
+      <button id="tab-descargas" class="tab">Descargas</button>
+      <button id="tab-operadores" class="tab">Operadores</button>
+      <button id="tab-empresas" class="tab">Empresas</button>
+    </nav>
+    <div class="spacer"></div>
+    <button id="btn-logout" class="btn btn-ghost">Salir</button>
+  </header>
 
-function authHeaders(){ const t=getToken(); return t?{Authorization:"Bearer "+t}:{ }; }
-async function fetchJSON(url, opts={}){
-  const res = await fetch(url, {...opts, headers:{ "Content-Type":"application/json", ...(opts.headers||{}), ...authHeaders() }});
-  const ct = res.headers.get("content-type")||"";
-  let body = ct.includes("application/json") ? await res.json() : await res.text();
-  if(!res.ok){ const msg = body?.detail || (typeof body==="string"? body : JSON.stringify(body)); throw new Error(msg); }
-  return body;
-}
-function openTab(name){
-  document.querySelectorAll("[data-panel]").forEach(p=>p.classList.add("hide"));
-  const p = document.querySelector(`[data-panel="${name}"]`);
-  if(p) p.classList.remove("hide");
-  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.id==="tab-"+name));
-}
+  <main class="container">
 
-// ===== Login =====
-(function(){
-  if(document.body.dataset.page!=="login") return;
-  const form = $("#loginForm");
-  on(form,"submit", async (e)=>{
-    e.preventDefault();
-    const username = $("#user").value.trim();
-    const password = $("#pass").value;
-    if(!username || !password) return alert("Escribe usuario y contraseña");
-    try{
-      const data = await fetchJSON(`${API}/auth/login`, { method:"POST", body: JSON.stringify({ username, password }) });
-      setToken(data.access_token);
-      location.href = "/dashboard.html";
-    }catch(err){
-      alert("Login inválido: "+err.message);
-    }
-  });
-})();
+    <!-- ========== PANEL CARGAS ========== -->
+    <section data-panel="cargas">
+      <div class="toolbar">
+        <button id="btnNewCarga" class="btn">+ Crear carga</button>
+        <div class="filters">
+          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
+          <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
+        </div>
+      </div>
 
-// ===== Dashboard =====
-(function(){
-  if(document.body.dataset.page!=="dashboard") return;
-  if(!getToken()){ location.href="/"; return; }
+      <div class="table-wrapper">
+        <table id="gridCargas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th>
+              <th>Operador</th><th>Tracto</th><th>G1</th><th>G2</th>
+              <th>M³</th><th>Destino</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="11">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-  on($("#tab-cargas"), ()=>{ openTab("cargas"); loadCargas(); });
-  on($("#tab-descargas"), ()=>{ openTab("descargas"); loadDescargas(); });
-  on($("#tab-operadores"), ()=>{ openTab("operadores"); loadOperadores(); });
-  on($("#tab-empresas"), ()=>{ openTab("empresas"); loadEmpresas(); });
-  on($("#btn-logout"), ()=>{ clearToken(); location.href="/"; });
+    <!-- ========== PANEL DESCARGAS ========== -->
+    <section data-panel="descargas" class="hide">
+      <div class="toolbar">
+        <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
+        <div class="filters">
+          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
+          <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
+        </div>
+      </div>
 
-  on($("#btnFiltrarC"), loadCargas);
-  on($("#btnFiltrarD"), loadDescargas);
+      <div class="table-wrapper">
+        <table id="gridDescargas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
+              <th class="num">M³ mina</th><th class="num">M³ G1</th><th class="num">M³ G2</th>
+              <th class="num">TOTAL</th><th class="num">DIF</th>
+              <th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="12">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-  on($("#btnNewCarga"), ()=> openCargaForm());
-  on($("#btnNewDescarga"), ()=> openDescargaForm());
-  on($("#btnNewOperador"), ()=> openOperadorForm());
-  on($("#btnNewEmpresa"), ()=> openEmpresaForm());
+    <!-- ========== PANEL OPERADORES ========== -->
+    <section data-panel="operadores" class="hide">
+      <div class="toolbar">
+        <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
+      </div>
 
-  on($("#btnPdfCargas"), ()=>openPdf("cargas"));
-  on($("#btnPdfDescargas"), ()=>openPdf("descargas"));
-  on($("#btnPlantillaC"), ()=>openPlantilla("cargas"));
-  on($("#btnPlantillaD"), ()=>openPlantilla("descargas"));
+      <div class="table-wrapper">
+        <table id="gridOperadores" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th>
+              <th>Tracto</th><th>G1</th><th>G2</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="8">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
 
-  openTab("cargas");
-  loadCargas();
-})();
+    <!-- ========== PANEL EMPRESAS ========== -->
+    <section data-panel="empresas" class="hide">
+      <div class="toolbar">
+        <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
+      </div>
 
-// ===== Loaders =====
-async function loadCargas(){
-  const tbody = $("#gridCargas tbody"); if(!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="11">Cargando...</td></tr>`;
-  const qs = new URLSearchParams();
-  const df = $("#filtroFechaDesdeC")?.value || ""; if(df) qs.set("date_from", df);
-  const dt = $("#filtroFechaHastaC")?.value || ""; if(dt) qs.set("date_to", dt);
-  const {items=[]} = await fetchJSON(`${API}/cargas?${qs.toString()}`);
-  tbody.innerHTML = items.map(r=>`
-    <tr>
-      <td>${r.id??""}</td><td>${r.folio??""}</td><td>${r.fecha??""}</td><td>${r.hora??""}</td>
-      <td>${r.operador??""}</td><td>${r.placas_tracto??""}</td><td>${r.gondola1??""}</td><td>${r.gondola2??""}</td>
-      <td class="num">${r.m3_cargados??""}</td><td>${r.destino??""}</td>
-      <td>
-        <button class="btn-sm" onclick="openCargaForm(${r.id})">Editar</button>
-        <button class="btn-sm danger" onclick="delCarga(${r.id})">Eliminar</button>
-      </td>
-    </tr>`).join("");
-}
+      <div class="table-wrapper">
+        <table id="gridEmpresas" class="grid">
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Plazo</th><th>Cuenta</th><th>Banco</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="6">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
-async function loadDescargas(){
-  const tbody = $("#gridDescargas tbody"); if(!tbody) return;
-  tbody.innerHTML = `<tr><td colspan="12">Cargando...</td></tr>`;
-  const qs = new URLSearchParams();
-  const df = $("#filtroFechaDesdeD")?.value || ""; if(df) qs.set("date_from", df);
-  const dt = $("#filtroFechaHastaD")?.value || ""; if(dt) qs.set("date_to", dt);
-  const {items=[]} = await fetchJSON(`${API}/descargas?${qs.toString()}`);
-  tbody.innerHTML = items.map(r=>{
-    const total = (Number(r.m3_desc_g1||0)+Number(r.m3_desc_g2||0)).toFixed(2);
-    const dif = (Number(total)-Number(r.m3_mina||0)).toFixed(2);
-    const cls = Number(dif)<0 ? "neg":"pos";
-    return `<tr>
-      <td>${r.id??""}</td><td>${r.folio??""}</td><td>${r.fecha??""}</td><td>${r.operador??""}</td>
-      <td class="num">${r.m3_mina??""}</td><td class="num">${r.m3_desc_g1??""}</td><td class="num">${r.m3_desc_g2??""}</td>
-      <td class="num">${total}</td><td class="num ${cls}">${dif}</td>
-      <td>${r.ticket_g1??""}</td><td>${r.ticket_g2??""}</td>
-      <td><button class="btn-sm" onclick="openDescargaForm(${r.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delDescarga(${r.id})">Eliminar</button></td>
-    </tr>`;
-  }).join("");
-}
+  <!-- ========== MODAL (requerido por app.js) ========== -->
+  <dialog id="modal">
+    <form method="dialog" class="modal">
+      <h3 id="modalTitle">Título</h3>
+      <div id="modalBody"></div>
+      <menu class="modal-actions">
+        <button class="btn btn-ghost">Cancelar</button>
+        <button id="modalOk" class="btn" value="ok">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
 
-async function loadOperadores(){
-  const tb = $("#gridOperadores tbody"); if(!tb) return;
-  tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
-  const {items=[]} = await fetchJSON(`${API}/operadores`);
-  tb.innerHTML = items.map(o=>`
-    <tr>
-      <td>${o.id}</td><td>${o.nombre}</td><td>${o.telefono||""}</td><td>${o.empresa||""}</td>
-      <td>${o.placas_tractocamion||""}</td><td>${o.placas_gondola1||""}</td><td>${o.placas_gondola2||""}</td>
-      <td><button class="btn-sm" onclick="openOperadorForm(${o.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delOperador(${o.id})">Eliminar</button></td>
-    </tr>`).join("");
-}
-
-async function loadEmpresas(){
-  const tb = $("#gridEmpresas tbody"); if(!tb) return;
-  tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
-  const {items=[]} = await fetchJSON(`${API}/empresas`);
-  tb.innerHTML = items.map(e=>`
-    <tr>
-      <td>${e.id}</td><td>${e.nombre}</td><td>${e.plazo||""}</td><td>${e.cuenta||""}</td><td>${e.banco||""}</td>
-      <td><button class="btn-sm" onclick="openEmpresaForm(${e.id})">Editar</button>
-          <button class="btn-sm danger" onclick="delEmpresa(${e.id})">Eliminar</button></td>
-    </tr>`).join("");
-}
-
-// ===== Modal helper =====
-function openModal(title, inner, onok){
-  const dlg = $("#modal"), body=$("#modalBody"), ttl=$("#modalTitle"), ok=$("#modalOk");
-  ttl.textContent = title; body.innerHTML = inner;
-  const handler = (ev)=>{ ev.preventDefault(); dlg.close("ok"); ok.removeEventListener("click", handler); onok && onok(); };
-  ok.addEventListener("click", handler);
-  dlg.showModal();
-}
-
-// ===== Forms CRUD =====
-async function openCargaForm(id=null){
-  let r = { fecha:new Date().toISOString().slice(0,10) };
-  if(id) r = await fetchJSON(`${API}/cargas/${id}`);
-  const html = `
-    <div class="form-grid">
-      <label>Folio <input id="c_folio" value="${r.folio||""}"></label>
-      <label>Fecha <input type="date" id="c_fecha" value="${r.fecha||""}"></label>
-      <label>Hora <input id="c_hora" value="${r.hora||""}" placeholder="HHmmss"></label>
-      <label>ID Operador <input id="c_idop" value="${r.id_operador||""}"></label>
-      <label>Operador <input id="c_operador" value="${r.operador||""}" disabled></label>
-      <label>Tracto <input id="c_tracto" value="${r.placas_tracto||""}"></label>
-      <label>Góndola 1 <input id="c_g1" value="${r.gondola1||""}"></label>
-      <label>Góndola 2 <input id="c_g2" value="${r.gondola2||""}"></label>
-      <label>M³ cargados <input id="c_m3" value="${r.m3_cargados||""}"></label>
-      <label>Destino <input id="c_destino" value="${r.destino||""}"></label>
-    </div>`;
-  openModal(id?`Editar carga #${id}`:"Crear carga", html, async ()=>{
-    const payload = {
-      folio: $("#c_folio").value.trim(), fecha: $("#c_fecha").value, hora: $("#c_hora").value,
-      id_operador: $("#c_idop").value.trim(), placas_tracto: $("#c_tracto").value.trim(),
-      gondola1: $("#c_g1").value.trim(), gondola2: $("#c_g2").value.trim(),
-      m3_cargados: $("#c_m3").value.trim(), destino: $("#c_destino").value.trim()
-    };
-    if(id) await fetchJSON(`${API}/cargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/cargas`, { method:"POST", body: JSON.stringify(payload) });
-    loadCargas();
-  });
-  on($("#c_idop"), "change", async (e)=>{
-    const id = e.target.value.trim(); if(!id) return;
-    try{
-      const op = await fetchJSON(`${API}/operadores/${encodeURIComponent(id)}`);
-      $("#c_operador").value = op?.nombre_operador || op?.nombre || "";
-      $("#c_tracto").value = op?.placas_tractocamion || "";
-      $("#c_g1").value = op?.placas_gondola1 || "";
-      $("#c_g2").value = op?.placas_gondola2 || "";
-    }catch(err){ console.warn(err); }
-  });
-}
-async function delCarga(id){
-  if(!confirm("¿Eliminar carga "+id+"?")) return;
-  await fetchJSON(`${API}/cargas/${id}`, { method:"DELETE" });
-  loadCargas();
-}
-
-async function openDescargaForm(id=null){
-  let r = { fecha:new Date().toISOString().slice(0,10) };
-  if(id) r = await fetchJSON(`${API}/descargas/${id}`);
-  const html = `
-    <div class="form-grid">
-      <label>ID Carga <input id="d_idc" value="${r.id_carga||""}"></label>
-      <label>Folio <input id="d_folio" value="${r.folio||""}" disabled></label>
-      <label>Fecha <input type="date" id="d_fecha" value="${r.fecha||""}"></label>
-      <label>Hora <input id="d_hora" value="${r.hora||""}" placeholder="HHmmss"></label>
-      <label>Operador <input id="d_operador" value="${r.operador||""}" disabled></label>
-      <label>M³ mina <input id="d_mina" value="${r.m3_mina||""}"></label>
-      <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1||""}"></label>
-      <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2||""}"></label>
-      <label>Ticket G1 <div class="scanrow"><input id="d_t1" value="${r.ticket_g1||""}"><button type="button" class="btn-sm" id="scan1">📷</button></div></label>
-      <label>Ticket G2 <div class="scanrow"><input id="d_t2" value="${r.ticket_g2||""}"><button type="button" class="btn-sm" id="scan2">📷</button></div></label>
-      <label>Destino <input id="d_destino" value="${r.destino||""}"></label>
-    </div>`;
-  openModal(id?`Editar descarga #${id}`:"Crear descarga", html, async ()=>{
-    const payload = {
-      id_carga: $("#d_idc").value.trim(), fecha: $("#d_fecha").value, hora: $("#d_hora").value,
-      m3_mina: $("#d_mina").value, m3_desc_g1: $("#d_g1").value, m3_desc_g2: $("#d_g2").value,
-      ticket_g1: $("#d_t1").value.trim(), ticket_g2: $("#d_t2").value.trim(), destino: $("#d_destino").value.trim()
-    };
-    if(id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/descargas`, { method:"POST", body: JSON.stringify(payload) });
-    loadDescargas();
-  });
-  on($("#d_idc"), "change", async ()=>{
-    const v = $("#d_idc").value.trim(); if(!v) return;
-    try{
-      const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
-      $("#d_folio").value = c?.folio || "";
-      $("#d_operador").value = c?.operador || "";
-      $("#d_mina").value = c?.m3_cargados || "";
-      $("#d_destino").value = c?.destino || "";
-    }catch(e){ console.warn(e); }
-  });
-  const scanTicket = async (inputId)=>{
-    const el = document.getElementById(inputId);
-    if("BarcodeDetector" in window){
-      try{
-        const detector = new BarcodeDetector({formats:["code_128","ean_13","ean_8","qr_code"]});
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        const video = document.createElement("video");
-        video.srcObject = stream; video.playsInline = true; await video.play();
-        const canvas = document.createElement("canvas"); const ctx = canvas.getContext("2d");
-        const tick=async()=>{
-          if(video.readyState===4){
-            canvas.width=video.videoWidth; canvas.height=video.videoHeight;
-            ctx.drawImage(video,0,0);
-            const bmp = await createImageBitmap(canvas);
-            const codes = await detector.detect(bmp);
-            if(codes.length){ el.value = codes[0].rawValue||codes[0].raw||""; stream.getTracks().forEach(t=>t.stop()); return; }
-          }
-          requestAnimationFrame(tick);
-        };
-        tick();
-      }catch(e){ el.focus(); alert("Activa cámara o usa pistola láser."); }
-    }else{ el.focus(); alert("Con pistola láser: enfoca el input y escanea."); }
-  };
-  on($("#scan1"), ()=>scanTicket("d_t1"));
-  on($("#scan2"), ()=>scanTicket("d_t2"));
-}
-async function delDescarga(id){
-  if(!confirm("¿Eliminar descarga "+id+"?")) return;
-  await fetchJSON(`${API}/descargas/${id}`, { method:"DELETE" });
-  loadDescargas();
-}
-
-async function openOperadorForm(id=null){
-  let o = { id:"", nombre:"", telefono:"", id_empresa:"", placas_tractocamion:"", placas_gondola1:"", placas_gondola2:"" };
-  if(id) o = await fetchJSON(`${API}/operadores/${id}`);
-  const html = `
-    <div class="form-grid">
-      <label>ID <input id="o_id" value="${o.id||o.numero_operador||""}" ${id?"disabled":""}></label>
-      <label>Nombre <input id="o_nom" value="${o.nombre||o.nombre_operador||""}"></label>
-      <label>Teléfono <input id="o_tel" value="${o.telefono||o.numero_telefono||""}"></label>
-      <label>ID Empresa <input id="o_emp" value="${o.id_empresa||""}"></label>
-      <label>Tracto <input id="o_tracto" value="${o.placas_tractocamion||""}"></label>
-      <label>G1 <input id="o_g1" value="${o.placas_gondola1||""}"></label>
-      <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
-    </div>`;
-  openModal(id?`Editar operador #${id}`:"Nuevo operador", html, async ()=>{
-    const payload = {
-      id: $("#o_id").value.trim(), nombre: $("#o_nom").value.trim(), telefono: $("#o_tel").value.trim(),
-      id_empresa: $("#o_emp").value.trim(), placas_tractocamion: $("#o_tracto").value.trim(),
-      placas_gondola1: $("#o_g1").value.trim(), placas_gondola2: $("#o_g2").value.trim()
-    };
-    if(id) await fetchJSON(`${API}/operadores/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/operadores`, { method:"POST", body: JSON.stringify(payload) });
-    loadOperadores();
-  });
-}
-async function delOperador(id){
-  if(!confirm("¿Eliminar operador "+id+"?")) return;
-  await fetchJSON(`${API}/operadores/${id}`, { method:"DELETE" });
-  loadOperadores();
-}
-
-async function openEmpresaForm(id=null){
-  let e = { nombre:"", plazo:10, cuenta:"", banco:"" };
-  if(id) e = await fetchJSON(`${API}/empresas/${id}`);
-  const html = `
-    <div class="form-grid">
-      <label>Nombre <input id="em_nom" value="${e.nombre||""}"></label>
-      <label>Plazo (días) <input id="em_plazo" type="number" value="${e.plazo||10}"></label>
-      <label>Cuenta <input id="em_cuenta" value="${e.cuenta||""}"></label>
-      <label>Banco <input id="em_banco" value="${e.banco||""}"></label>
-    </div>`;
-  openModal(id?`Editar empresa #${id}`:"Nueva empresa", html, async ()=>{
-    const payload = { nombre: $("#em_nom").value.trim(), plazo: Number($("#em_plazo").value||0), cuenta: $("#em_cuenta").value.trim(), banco: $("#em_banco").value.trim() };
-    if(id) await fetchJSON(`${API}/empresas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/empresas`, { method:"POST", body: JSON.stringify(payload) });
-    loadEmpresas();
-  });
-}
-async function delEmpresa(id){
-  if(!confirm("¿Eliminar empresa "+id+"?")) return;
-  await fetchJSON(`${API}/empresas/${id}`, { method:"DELETE" });
-  loadEmpresas();
-}
-
-// ===== Reportes (PDF/Plantillas) =====
-function openPdf(tipo){
-  const from = $("#repFrom")?.value || "";
-  const to = $("#repTo")?.value || "";
-  const agg = $("#repTipo")?.value || "";
-  const qs = new URLSearchParams(); if(from) qs.set("from", from); if(to) qs.set("to", to); if(agg) qs.set("tipo", agg);
-  window.open(`${API}/reportes/${tipo}/pdf?${qs.toString()}`, "_blank");
-}
-function openPlantilla(tipo){
-  const rows = $("#plantillaRows")?.value || "50";
-  const qs = new URLSearchParams({ rows });
-  window.open(`${API}/reportes/${tipo}/plantilla?${qs.toString()}`, "_blank");
-}
+  <script src="/assets/app.js"></script>
+</body>
+</html>
