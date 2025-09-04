@@ -4,19 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Iniciar sesión</title>
-  <link rel="stylesheet" href="/assets/style.css" />
+  <link rel="stylesheet" href="/assets/style.css?v=3" />
 </head>
 <body data-page="login">
-  <div class="login-card">
-    <h1>ANFERMEX • Iniciar sesión</h1>
-    <form id="loginForm" autocomplete="off">
-      <label>Usuario</label>
-      <input id="user" name="user" type="text" required />
-      <label>Contraseña</label>
-      <input id="pass" name="pass" type="password" required />
-      <button type="submit" class="btn">Entrar</button>
-    </form>
-  </div>
-  <script src="/assets/app.js"></script>
+  <main class="auth">
+    <section class="auth-card">
+      <div class="auth-brand">ANFERMEX</div>
+      <h1 class="auth-title">Iniciar sesión</h1>
+      <form id="loginForm" class="auth-form">
+        <label class="auth-label">
+          <span>Usuario</span>
+          <input id="user" autocomplete="username" />
+        </label>
+        <label class="auth-label">
+          <span>Contraseña</span>
+          <input id="pass" type="password" autocomplete="current-password" />
+        </label>
+        <button class="btn auth-btn" type="submit">Entrar</button>
+      </form>
+      <p class="auth-foot muted">© <span id="y"></span> Anfermex. Todos los derechos reservados.</p>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('y').textContent = new Date().getFullYear();
+  </script>
+  <script src="/assets/app.js?v=4"></script>
 </body>
 </html>
