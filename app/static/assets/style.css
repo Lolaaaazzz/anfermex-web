@@ -37,3 +37,6 @@ dialog#modal::backdrop{background:rgba(0,0,0,.6)}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .form-grid input{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+/* === Requisito mínimo para tabs === */
+.hide { display: none; }
