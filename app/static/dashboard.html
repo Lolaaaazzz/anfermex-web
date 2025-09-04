@@ -11,10 +11,10 @@
   <header class="topbar">
     <div class="brand">ANFERMEX</div>
     <nav class="tabs">
-      <button id="tab-cargas" class="tab active">Cargas</button>
-      <button id="tab-descargas" class="tab">Descargas</button>
-      <button id="tab-operadores" class="tab">Operadores</button>
-      <button id="tab-empresas" class="tab">Empresas</button>
+      <button id="tab-cargas" class="tab active" data-tab="cargas">Cargas</button>
+      <button id="tab-descargas" class="tab" data-tab="descargas">Descargas</button>
+      <button id="tab-operadores" class="tab" data-tab="operadores">Operadores</button>
+      <button id="tab-empresas" class="tab" data-tab="empresas">Empresas</button>
     </nav>
     <div class="spacer"></div>
     <button id="btn-logout" class="btn btn-ghost">Salir</button>
@@ -123,6 +123,7 @@
     </form>
   </dialog>
 
-  <script src="/assets/app.js"></script>
+  <!-- cache-buster v=3 -->
+  <script src="/assets/app.js?v=3"></script>
 </body>
 </html>
