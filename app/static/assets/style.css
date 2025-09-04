@@ -5,12 +5,14 @@
   --radius:14px; --pad:14px;
 }
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-html,body{height:100%} body{margin:0;background:var(--bg);color:var(--txt)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt)}
 .hide{display:none}
 .muted{color:var(--muted)}
 .mono{font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
 .ellipsis{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ---------- Topbar / Tabs / Botones ---------- */
 .topbar{display:flex;align-items:center;gap:12px;padding:10px var(--pad);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b1222,#0e1629)}
 .brand{font-weight:800;letter-spacing:.5px}
 .tabs{display:flex;gap:8px}
@@ -24,11 +26,13 @@ html,body{height:100%} body{margin:0;background:var(--bg);color:var(--txt)}
 .btn-sm.danger{background:var(--danger);color:#fff;border:0}
 .spacer{flex:1}
 
+/* ---------- Layout paneles ---------- */
 .container{padding:var(--pad)}
 .toolbar{display:flex;align-items:center;gap:10px;margin:8px 0 12px}
 .filters{display:flex;gap:8px;margin-left:auto}
 .filters input{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:8px 10px;border-radius:10px;min-width:140px}
 
+/* ---------- Tablas ---------- */
 .table-wrapper{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 table.grid{width:100%;border-collapse:collapse}
 .grid th,.grid td{border-bottom:1px solid var(--line);padding:10px 12px;font-size:14px;vertical-align:middle}
@@ -41,9 +45,23 @@ table.grid{width:100%;border-collapse:collapse}
 .grid td .badge.neg{background:rgba(239,68,68,.12);color:#ef4444}
 .grid td .badge.neu{background:rgba(148,163,184,.15);color:#94a3b8}
 
+/* ---------- Modal ---------- */
 dialog#modal::backdrop{background:rgba(0,0,0,.6)}
 .modal{min-width:320px;max-width:720px;padding:var(--pad);background:var(--card);border-radius:14px;border:1px solid var(--line)}
 .modal h3{margin:0 0 12px}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.form-grid input{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px}
+.form-grid input,.form-grid select{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+/* ---------- LOGIN ---------- */
+.auth{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.auth-card{width:100%;max-width:520px;background:linear-gradient(180deg,#0b1222,#0f182d);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.auth-brand{font-weight:900;letter-spacing:.8px;margin-bottom:4px}
+.auth-title{margin:0 0 18px}
+.auth-form{display:grid;gap:14px}
+.auth-label{display:grid;gap:6px}
+.auth-label span{font-size:14px;color:var(--muted)}
+.auth-label input{background:#101a30;border:1px solid var(--line);color:var(--txt);padding:12px;border-radius:12px;outline:none}
+.auth-label input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+.auth-btn{margin-top:6px}
+.auth-foot{margin:18px 0 0;text-align:center;font-size:12px}
