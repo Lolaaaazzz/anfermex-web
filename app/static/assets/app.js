@@ -68,7 +68,7 @@ function openTab(name) {
   });
 })();
 
-// ===== Dashboard (delegación robusta) =====
+// ===== Dashboard (delegación + enganche directo) =====
 (function () {
   if (document.body.dataset.page !== "dashboard") return;
   if (!getToken()) { location.href = "/"; return; }
@@ -86,6 +86,7 @@ function openTab(name) {
     return key;
   };
 
+  // Delegación (soporta .tab / data-tab / data-target)
   document.addEventListener("click", (e) => {
     const btnTab = e.target.closest(".tab, [data-tab], [data-target]");
     if (btnTab) {
@@ -117,6 +118,14 @@ function openTab(name) {
     if (e.target.closest("#btnPlantillaD")) { e.preventDefault(); openPlantilla("descargas"); return; }
   });
 
+  // Enganche directo (por si el HTML/DOM cambia y la delegación no caza)
+  const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
+  bindIf("#tab-cargas",     () => { openTab("cargas");     loadCargas(); });
+  bindIf("#tab-descargas",  () => { openTab("descargas");  loadDescargas(); });
+  bindIf("#tab-operadores", () => { openTab("operadores"); loadOperadores(); });
+  bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
+
+  // Activación inicial segura
   window.requestAnimationFrame(() => {
     openTab("cargas");
     loadCargas();
