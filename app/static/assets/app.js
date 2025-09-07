@@ -593,3 +593,33 @@ function openPlantilla(tipo) {
   const qs = new URLSearchParams({ rows });
   window.open(`${API}/reportes/${tipo}/plantilla?${qs.toString()}`, "_blank");
 }
+
+/* ===== UX extra para ESCÁNER HID (pistola) =====
+   - Selecciona el texto al enfocar inputs (para sobreescribir rápido)
+   - F7 -> enfoca Ticket G1; F8 -> Ticket G2 (cuando existan)
+   - Enter dentro de un modal -> Guardar (equivalente click en "Guardar")
+*/
+document.addEventListener("focusin", (e) => {
+  if (e.target.matches("input[type='text'], input:not([type]), input[type='number']")) {
+    e.target.select?.();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  const dlg = document.querySelector("#modal[open]");
+  if (!dlg) return;
+
+  if (e.key === "F7" && document.querySelector("#d_t1")) {
+    e.preventDefault();
+    document.querySelector("#d_t1").focus();
+    return;
+  }
+  if (e.key === "F8" && document.querySelector("#d_t2")) {
+    e.preventDefault();
+    document.querySelector("#d_t2").focus();
+    return;
+  }
+  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+    e.preventDefault();
+    document.querySelector("#modalOk")?.click();
+  }
+});
