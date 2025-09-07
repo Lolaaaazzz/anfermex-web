@@ -11,13 +11,9 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 from app.db import get_db  # tu dependencia de DB (conn)
 
-# Fallback interno sin red
-try:
-    from fastapi.testclient import TestClient
-    from app.main import app as fastapi_app
-    _CLIENT = TestClient(fastapi_app)
-except Exception:
-    _CLIENT = None
+# No inicializamos TestClient aquí para evitar import circular.
+# Lo construimos LAZILY cuando lo necesitemos.
+_CLIENT = None
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
@@ -55,7 +51,7 @@ def _fmt_hora(val) -> str:
     if val in (None, ""):
         return ""
     s = str(val).strip()
-    # num -> HH:MM
+    # num -> HH:MM (segundos o HHMMSS)
     try:
         n = int(s)
         if 0 <= n <= 86400:
@@ -98,43 +94,112 @@ def _rows_from_cursor(cur) -> List[Dict[str, Any]]:
     rows = cur.fetchall()
     if not rows:
         return []
-    # Ya dicts
     if isinstance(rows[0], dict):
         return rows
-    # Tuplas -> dict por columnas
     cols = [c[0] if isinstance(c, (list, tuple)) else str(c) for c in getattr(cur, "description", [])]
     return [dict(zip(cols, r)) for r in rows]
 
 def _query_sql(kind: str, conn, dfrom: Optional[date], dto: Optional[date]) -> Optional[List[Dict[str, Any]]]:
+    """Fallback SQL (intenta tablas típicas). Úsalo si no jalan funciones ni HTTP interno."""
     try:
-        # Cursor dict si existe
+        # Cursor dict si existe; si no, cursor normal.
         try:
-            cur = conn.cursor(dictionary=True)
+            cur = conn.connection.cursor()  # SQLAlchemy Session -> raw connection
         except Exception:
-            # PyMySQL
-            try:
-                import pymysql  # type: ignore
-                cur = conn.cursor(pymysql.cursors.DictCursor)  # type: ignore
-            except Exception:
-                cur = conn.cursor()
-        table = kind  # cargas/descargas/operadores/empresas
-        sql = f"SELECT * FROM {table} WHERE 1=1"
-        params: List[Any] = []
-        if kind in ("cargas", "descargas"):
+            cur = conn.cursor()
+
+        # Cargas en tu esquema vienen de 'cargasdescargas'
+        if kind == "cargas":
+            sql = """
+            SELECT
+              c.id_carga  AS id,
+              c.folio     AS folio,
+              c.fecha_carga AS fecha,
+              c.hora_carga  AS hora,
+              COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
+              c.placas_tractocamion AS placas_tracto,
+              c.placas_gondola1 AS gondola1,
+              c.placas_gondola2 AS gondola2,
+              c.destino,
+              c.total_m3_cargados AS m3_cargados
+            FROM cargasdescargas c
+            LEFT JOIN operadores o ON o.numero_operador = c.id_operador
+            WHERE 1=1
+              {DF} {DT}
+            ORDER BY c.fecha_carga, c.hora_carga, c.folio
+            """
+            params = {}
+            DF = DT = ""
             if dfrom:
-                sql += " AND fecha >= %s"; params.append(dfrom)
+                DF = "AND c.fecha_carga >= :df"
+                params["df"] = dfrom
             if dto:
-                sql += " AND fecha <= %s"; params.append(dto)
-            sql += " ORDER BY fecha, id"
+                DT = "AND c.fecha_carga <= :dt"
+                params["dt"] = dto
+            sql = sql.replace("{DF}", DF).replace("{DT}", DT)
+        elif kind == "descargas":
+            sql = """
+            SELECT
+              d.id_descarga AS id,
+              c.folio       AS folio,
+              d.fecha_descarga AS fecha,
+              COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
+              COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
+              d.m3_descargados_g1 AS m3_desc_g1,
+              d.m3_descargados_g2 AS m3_desc_g2,
+              d.codigo_barras_ticket_descarga   AS ticket_g1,
+              d.codigo_barras_ticket_descarga_1 AS ticket_g2
+            FROM descargas d
+            JOIN cargasdescargas c ON c.id_carga = d.id_carga
+            WHERE 1=1
+              {DF} {DT}
+            ORDER BY d.fecha_descarga, c.folio
+            """
+            params = {}
+            DF = DT = ""
+            if dfrom:
+                DF = "AND d.fecha_descarga >= :df"
+                params["df"] = dfrom
+            if dto:
+                DT = "AND d.fecha_descarga <= :dt"
+                params["dt"] = dto
+            sql = sql.replace("{DF}", DF).replace("{DT}", DT)
+        elif kind == "operadores":
+            sql = """
+            SELECT
+              numero_operador AS id,
+              nombre_operador,
+              numero_telefono,
+              id_empresa,
+              placas_tractocamion,
+              placas_gondola1,
+              placas_gondola2
+            FROM operadores
+            ORDER BY nombre_operador
+            """
+            params = {}
+        elif kind == "empresas":
+            # Si faltan columnas en tu DB, al menos devolvemos id/nombre.
+            sql = """
+            SELECT
+              id_empresa AS id,
+              nombre_empresa AS nombre
+            FROM empresas
+            ORDER BY nombre_empresa
+            """
+            params = {}
         else:
-            sql += " ORDER BY id"
-        cur.execute(sql, params)
-        return _rows_from_cursor(cur)
+            return None
+
+        # Ejecuta con SQLAlchemy session (compatible con MySQL)
+        from sqlalchemy import text as _text
+        res = conn.execute(_text(sql), params).mappings().all()
+        return [dict(r) for r in res]
     except Exception:
         return None
 
 def _query_functions(kind: str, conn, dfrom: Optional[date], dto: Optional[date]) -> Optional[List[Dict[str, Any]]]:
-    """Intenta llamar funciones internas en tus routers: list_cargas/list_descargas/..."""
+    """Intenta llamar funciones internas en tus routers: list_cargas/list_descargas/... y extrae items."""
     def _try(mod: str, fn: str):
         try:
             m = __import__(mod, fromlist=[fn])
@@ -150,16 +215,25 @@ def _query_functions(kind: str, conn, dfrom: Optional[date], dto: Optional[date]
         f = _try(mod, fn)
         if f:
             try:
-                return f(db=conn, date_from=dfrom, date_to=dto)
+                res = f(db=conn, date_from=dfrom, date_to=dto)
+                return res.get("items", res) if isinstance(res, dict) else res
             except TypeError:
-                return f(db=conn)
+                res = f(db=conn)
+                return res.get("items", res) if isinstance(res, dict) else res
             except Exception:
                 return None
     return None
 
 def _query_internal_http(kind: str, dfrom: Optional[date], dto: Optional[date]) -> Optional[List[Dict[str, Any]]]:
-    """Usa TestClient contra /api/<kind>, sin red externa."""
-    if _CLIENT is None:
+    """Usa TestClient contra /api/<kind>, sin red externa, evitando import circular."""
+    global _CLIENT
+    try:
+        if _CLIENT is None:
+            from fastapi.testclient import TestClient  # type: ignore
+            # Importa aquí para evitar ciclo: main -> reportes -> main
+            from app.main import app as fastapi_app  # type: ignore
+            _CLIENT = TestClient(fastapi_app)
+    except Exception:
         return None
     qs = {}
     if kind in ("cargas", "descargas"):
@@ -176,7 +250,7 @@ async def _get_items(kind: str, conn, dfrom: Optional[date], dto: Optional[date]
     got = _query_functions(kind, conn, dfrom, dto)
     if isinstance(got, list):
         return got
-    # 2) SQL directo
+    # 2) SQL directo (según tus tablas reales)
     got = _query_sql(kind, conn, dfrom, dto)
     if isinstance(got, list):
         return got
@@ -186,10 +260,12 @@ async def _get_items(kind: str, conn, dfrom: Optional[date], dto: Optional[date]
         return got
     raise HTTPException(status_code=500, detail=f"No pude obtener datos de '{kind}'. Revisa funciones, tablas o endpoints.")
 
+
 # ---------- HEALTH ----------
 @router.get("/health")
 def health():
     return {"ok": True, "testclient": _CLIENT is not None}
+
 
 # ---------- PDF CARGAS ----------
 @router.get("/cargas/pdf")
@@ -235,6 +311,7 @@ async def pdf_cargas(
     response.headers["Content-Disposition"] = 'inline; filename="cargas.pdf"'
     response.media_type = "application/pdf"
     return pdf
+
 
 # ---------- PDF DESCARGAS ----------
 @router.get("/descargas/pdf")
@@ -283,6 +360,7 @@ async def pdf_descargas(
     response.media_type = "application/pdf"
     return pdf
 
+
 # ---------- PDF OPERADORES ----------
 @router.get("/operadores/pdf")
 async def pdf_operadores(response: Response, db = Depends(get_db)):
@@ -291,15 +369,15 @@ async def pdf_operadores(response: Response, db = Depends(get_db)):
     elements += _header("Catálogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     data = [["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]]
     for o in rows:
-      data.append([
-          o.get("id") or o.get("id_operador") or o.get("numero_operador"),
-          o.get("nombre") or o.get("nombre_operador") or "",
-          o.get("telefono") or o.get("numero_telefono") or "",
-          o.get("empresa") or o.get("nombre_empresa") or "",
-          o.get("placas_tractocamion") or o.get("placas_tracto") or "",
-          o.get("placas_gondola1") or o.get("gondola1") or "",
-          o.get("placas_gondola2") or o.get("gondola2") or "",
-      ])
+        data.append([
+            o.get("id") or o.get("id_operador") or o.get("numero_operador"),
+            o.get("nombre") or o.get("nombre_operador") or "",
+            o.get("telefono") or o.get("numero_telefono") or "",
+            o.get("empresa") or o.get("nombre_empresa") or "",
+            o.get("placas_tractocamion") or o.get("placas_tracto") or "",
+            o.get("placas_gondola1") or o.get("gondola1") or "",
+            o.get("placas_gondola2") or o.get("gondola2") or "",
+        ])
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
@@ -315,6 +393,7 @@ async def pdf_operadores(response: Response, db = Depends(get_db)):
     response.media_type = "application/pdf"
     return pdf
 
+
 # ---------- PDF EMPRESAS ----------
 @router.get("/empresas/pdf")
 async def pdf_empresas(response: Response, db = Depends(get_db)):
@@ -323,13 +402,13 @@ async def pdf_empresas(response: Response, db = Depends(get_db)):
     elements += _header("Catálogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     data = [["ID","Nombre","Plazo","Cuenta","Banco"]]
     for e in rows:
-      data.append([
-          e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
-          e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
-          e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
-          e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
-          e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
-      ])
+        data.append([
+            e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
+            e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
+            e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
+            e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
+            e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
+        ])
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
@@ -344,6 +423,7 @@ async def pdf_empresas(response: Response, db = Depends(get_db)):
     response.headers["Content-Disposition"] = 'inline; filename="empresas.pdf"'
     response.media_type = "application/pdf"
     return pdf
+
 
 # ---------- PLANTILLAS ----------
 def _csv_response(filename: str, headers: List[str], rows: List[List[Any]]) -> Response:
