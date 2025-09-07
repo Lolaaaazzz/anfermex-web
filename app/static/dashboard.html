@@ -4,18 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
-  <!-- cache-buster para asegurar última versión de estilos -->
-  <link rel="stylesheet" href="/assets/style.css?v=2" />
+  <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body data-page="dashboard">
 
   <header class="topbar">
     <div class="brand">ANFERMEX</div>
     <nav class="tabs">
-      <button id="tab-cargas" class="tab active" data-tab="cargas">Cargas</button>
-      <button id="tab-descargas" class="tab" data-tab="descargas">Descargas</button>
-      <button id="tab-operadores" class="tab" data-tab="operadores">Operadores</button>
-      <button id="tab-empresas" class="tab" data-tab="empresas">Empresas</button>
+      <button id="tab-cargas" class="tab active">Cargas</button>
+      <button id="tab-descargas" class="tab">Descargas</button>
+      <button id="tab-operadores" class="tab">Operadores</button>
+      <button id="tab-empresas" class="tab">Empresas</button>
+      <!-- NUEVA pestaña -->
+      <button id="tab-reportes" class="tab">Reportes</button>
     </nav>
     <div class="spacer"></div>
     <button id="btn-logout" class="btn btn-ghost">Salir</button>
@@ -110,6 +111,25 @@
         </table>
       </div>
     </section>
+
+    <!-- ========== PANEL REPORTES (NUEVO) ========== -->
+    <section data-panel="reportes" class="hide">
+      <div class="card" style="padding:16px; margin-bottom:16px;">
+        <h3 style="margin:0 0 12px;">Generar PDF / Plantillas</h3>
+        <div class="filters" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <label>Desde <input id="repFrom" type="date"></label>
+          <label>Hasta <input id="repTo" type="date"></label>
+          <!-- opcional: tipo de agregación -->
+          <!-- <select id="repTipo"><option value="">Detalle</option><option value="dia">Por día</option></select> -->
+          <button id="btnPdfCargas" class="btn">PDF Cargas</button>
+          <button id="btnPdfDescargas" class="btn">PDF Descargas</button>
+          <button id="btnPlantillaC" class="btn btn-ghost">Plantilla Cargas</button>
+          <button id="btnPlantillaD" class="btn btn-ghost">Plantilla Descargas</button>
+        </div>
+        <p class="muted" style="margin-top:8px;">Los PDFs abren en una pestaña nueva. Las plantillas descargan un CSV/XLSX si lo implementas en backend.</p>
+      </div>
+    </section>
+
   </main>
 
   <!-- ========== MODAL (requerido por app.js) ========== -->
@@ -124,7 +144,6 @@
     </form>
   </dialog>
 
-  <!-- cache-buster para asegurar última versión del JS -->
-  <script src="/assets/app.js?v=4"></script>
+  <script src="/assets/app.js"></script>
 </body>
 </html>
