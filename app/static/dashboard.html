@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
-  <link rel="stylesheet" href="/assets/style.css" />
+  <link rel="stylesheet" href="/app/static/assets/style.css" />
 </head>
 <body data-page="dashboard">
 
@@ -23,14 +23,13 @@
   </header>
 
   <main class="container">
-
     <!-- ========== PANEL CARGAS ========== -->
     <section data-panel="cargas">
       <div class="toolbar">
         <button id="btnNewCarga" class="btn">+ Crear carga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaDesdeC" type="date" />
+          <input id="filtroFechaHastaC" type="date" />
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
@@ -54,8 +53,8 @@
       <div class="toolbar">
         <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaDesdeD" type="date" />
+          <input id="filtroFechaHastaD" type="date" />
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
@@ -115,21 +114,36 @@
     <!-- ========== PANEL REPORTES (NUEVO) ========== -->
     <section data-panel="reportes" class="hide">
       <div class="card" style="padding:16px; margin-bottom:16px;">
-        <h3 style="margin:0 0 12px;">Generar PDF / Plantillas</h3>
-        <div class="filters" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <h3 style="margin:0 0 12px;">Reportes y plantillas</h3>
+
+        <div class="filters" style="display:flex; gap:8px; flex-wrap:wrap; align-items:end;">
+          <label>Periodo
+            <select id="repPeriod">
+              <option value="today">Diario (hoy)</option>
+              <option value="week">Semanal</option>
+              <option value="month">Mensual</option>
+              <option value="custom">Personalizado</option>
+            </select>
+          </label>
           <label>Desde <input id="repFrom" type="date"></label>
           <label>Hasta <input id="repTo" type="date"></label>
-          <!-- opcional: tipo de agregación -->
-          <!-- <select id="repTipo"><option value="">Detalle</option><option value="dia">Por día</option></select> -->
-          <button id="btnPdfCargas" class="btn">PDF Cargas</button>
-          <button id="btnPdfDescargas" class="btn">PDF Descargas</button>
-          <button id="btnPlantillaC" class="btn btn-ghost">Plantilla Cargas</button>
-          <button id="btnPlantillaD" class="btn btn-ghost">Plantilla Descargas</button>
+
+          <button class="btn" id="pdfCargas">PDF Cargas</button>
+          <button class="btn" id="pdfDescargas">PDF Descargas</button>
+          <button class="btn" id="pdfOperadores">PDF Operadores</button>
+          <button class="btn" id="pdfEmpresas">PDF Empresas</button>
+
+          <button class="btn btn-ghost" id="csvCargas">Plantilla Cargas</button>
+          <button class="btn btn-ghost" id="csvDescargas">Plantilla Descargas</button>
+          <button class="btn btn-ghost" id="csvOperadores">Plantilla Operadores</button>
+          <button class="btn btn-ghost" id="csvEmpresas">Plantilla Empresas</button>
         </div>
-        <p class="muted" style="margin-top:8px;">Los PDFs abren en una pestaña nueva. Las plantillas descargan un CSV/XLSX si lo implementas en backend.</p>
+
+        <p class="muted" style="margin-top:8px;">
+          El periodo “Personalizado” usa las fechas de arriba. Los demás ignoran fechas.
+        </p>
       </div>
     </section>
-
   </main>
 
   <!-- ========== MODAL (requerido por app.js) ========== -->
@@ -144,6 +158,6 @@
     </form>
   </dialog>
 
-  <script src="/assets/app.js"></script>
+  <script src="/app/static/assets/app.js"></script>
 </body>
 </html>
