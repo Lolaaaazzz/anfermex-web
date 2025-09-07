@@ -4,31 +4,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Iniciar sesión</title>
-  <link rel="stylesheet" href="/assets/style.css?v=3" />
+  <!-- OJO: ruta correcta a los assets estáticos -->
+  <link rel="stylesheet" href="/app/static/assets/style.css" />
 </head>
 <body data-page="login">
-  <main class="auth">
-    <section class="auth-card">
-      <div class="auth-brand">ANFERMEX</div>
-      <h1 class="auth-title">Iniciar sesión</h1>
-      <form id="loginForm" class="auth-form">
-        <label class="auth-label">
-          <span>Usuario</span>
-          <input id="user" autocomplete="username" />
-        </label>
-        <label class="auth-label">
-          <span>Contraseña</span>
-          <input id="pass" type="password" autocomplete="current-password" />
-        </label>
-        <button class="btn auth-btn" type="submit">Entrar</button>
-      </form>
-      <p class="auth-foot muted">© <span id="y"></span> Anfermex. Todos los derechos reservados.</p>
-    </section>
+
+  <main class="container auth">
+    <h1 class="brand">ANFERMEX</h1>
+    <h2>Iniciar sesión</h2>
+
+    <form id="loginForm" class="card" method="post" autocomplete="on">
+      <label>Usuario
+        <input id="user" name="username" placeholder="Usuario" required />
+      </label>
+
+      <label>Contraseña
+        <input id="pass" name="password" type="password" placeholder="********" required />
+      </label>
+
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+
+    <p class="muted">© 2025 Anfermex. Todos los derechos reservados.</p>
   </main>
 
-  <script>
-    document.getElementById('y').textContent = new Date().getFullYear();
-  </script>
-  <script src="/assets/app.js?v=4"></script>
+  <!-- OJO: ruta correcta del JS -->
+  <script src="/app/static/assets/app.js"></script>
 </body>
 </html>
