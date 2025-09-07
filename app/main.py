@@ -31,7 +31,10 @@ app.include_router(cargas.router)
 app.include_router(descargas.router)
 app.include_router(operadores.router)
 app.include_router(empresas.router)
+from app.routers import reportes
 app.include_router(reportes.router)
+
+
 
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 os.makedirs(static_dir, exist_ok=True)
