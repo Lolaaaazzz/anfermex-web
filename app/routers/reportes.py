@@ -1,68 +1,219 @@
-from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy.orm import Session
-from sqlalchemy import text
-from ..db import get_db
-from reportlab.lib.pagesizes import letter
+# app/routers/reportes.py
+from io import BytesIO
+from datetime import datetime, date
+from typing import Optional, List, Dict, Any, Callable
+
+from fastapi import APIRouter, Depends, Query, Response, HTTPException
+from reportlab.lib.pagesizes import LETTER, landscape
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 from reportlab.lib.styles import getSampleStyleSheet
-from io import BytesIO
 
-router = APIRouter(tags=["reportes"])
+from app.db import get_db  # <- tu dep de DB (como ya la usas en el resto)
 
-def _pdf(title, headers, rows):
-    buf = BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=22, rightMargin=22, topMargin=24, bottomMargin=24)
-    styles = getSampleStyleSheet()
-    flow = [Paragraph(title, styles["Title"]), Spacer(1, 10)]
-    table = Table([headers] + rows, repeatRows=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND",(0,0),(-1,0), colors.HexColor("#12365c")),
-        ("TEXTCOLOR",(0,0),(-1,0), colors.whitesmoke),
-        ("ALIGN",(0,0),(-1,-1), "CENTER"),
-        ("GRID",(0,0),(-1,-1), 0.25, colors.HexColor("#355a8e")),
-        ("BACKGROUND",(0,1),(-1,-1), colors.HexColor("#0b1422")),
-        ("TEXTCOLOR",(0,1),(-1,-1), colors.whitesmoke),
-    ]))
-    flow.append(table)
-    doc.build(flow)
-    return buf.getvalue()
+router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
-@router.get("/reportes/cargas/pdf")
-def rep_cargas(from_: str | None = Query(None, alias="from"), to: str | None = None, tipo: str | None = None, db: Session = Depends(get_db)):
-    df = "AND c.fecha_carga >= :df" if from_ else ""
-    dt = "AND c.fecha_carga <= :dt" if to else ""
-    sql = text(f"""      SELECT c.fecha_carga, c.hora_carga, c.folio, c.nombre_operador, c.placas_gondola1, c.placas_gondola2, c.total_m3_cargados, c.destino
-      FROM cargasdescargas c WHERE 1=1 {df} {dt}
-      ORDER BY c.fecha_carga, c.hora_carga, c.folio
-    """)
-    rows = db.execute(sql, {"df": from_, "dt": to}).all()
-    data = [[str(r[0]), str(r[1] or ""), str(r[2] or ""), r[3], r[4], r[5], float(r[6] or 0), r[7]] for r in rows]
-    pdf = _pdf("Cargas", ["Fecha","Hora","Folio","Operador","G1","G2","M3","Destino"], data)
-    return Response(content=pdf, media_type="application/pdf")
 
-@router.get("/reportes/descargas/pdf")
-def rep_descargas(from_: str | None = Query(None, alias="from"), to: str | None = None, tipo: str | None = None, db: Session = Depends(get_db)):
-    df = "AND d.fecha_descarga >= :df" if from_ else ""
-    dt = "AND d.fecha_descarga <= :dt" if to else ""
-    sql = text(f"""      SELECT d.fecha_descarga, c.folio, COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
-             COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
-             d.m3_descargados_g1, d.m3_descargados_g2, d.m3_descargados,
-             d.codigo_barras_ticket_descarga, d.codigo_barras_ticket_descarga_1
-      FROM descargas d JOIN cargasdescargas c ON c.id_carga=d.id_carga
-      WHERE 1=1 {df} {dt}
-      ORDER BY d.fecha_descarga, c.folio
-    """)
-    rows = db.execute(sql, {"df": from_, "dt": to}).all()
-    data = [[str(r[0]), str(r[1] or ""), r[2], float(r[3] or 0), float(r[4] or 0), float(r[5] or 0), float(r[6] or 0), str(r[7] or ""), str(r[8] or "")] for r in rows]
-    pdf = _pdf("Descargas", ["Fecha","Folio","Operador","M3 mina","M3 G1","M3 G2","Total","Ticket G1","Ticket G2"], data)
-    return Response(content=pdf, media_type="application/pdf")
+# ========= Helpers =========
+def _parse_date(s: Optional[str]) -> Optional[date]:
+  if not s:
+    return None
+  try:
+    return datetime.strptime(s, "%Y-%m-%d").date()
+  except Exception:
+    return None
 
-@router.get("/reportes/{tipo}/plantilla")
-def plantilla(tipo: str, rows: int = Query(50, ge=1, le=500)):
-    headers_c = ["Fecha","Hora","Folio","Operador","G1","G2","M3","Destino"]
-    headers_d = ["Fecha","Folio","Operador","M3 mina","M3 G1","M3 G2","Total","Ticket G1","Ticket G2"]
-    headers = headers_c if tipo=="cargas" else headers_d
-    data = [["" for _ in headers] for _ in range(rows)]
-    pdf = _pdf(f"Plantilla {tipo}", headers, data)
-    return Response(content=pdf, media_type="application/pdf")
+def _fmt_hora(val) -> str:
+  if val in (None, ""):
+    return ""
+  try:
+    n = int(val)
+    # segundos
+    if 0 <= n <= 86400:
+      hh = n // 3600
+      mm = (n % 3600) // 60
+      return f"{hh:02d}:{mm:02d}"
+    # HHMMSS/HHMM sin ceros
+    s = str(n).rjust(6, "0")
+    return f"{s[:2]}:{s[2:4]}"
+  except Exception:
+    # ya viene “hh:mm”
+    return str(val)[:5]
+
+def _header(title: str, subtitle: str):
+  styles = getSampleStyleSheet()
+  return [
+    Paragraph(f"<b>{title}</b>", styles["Title"]),
+    Paragraph(subtitle, styles["Normal"]),
+    Spacer(1, 12),
+  ]
+
+def _build_pdf(elements) -> bytes:
+  buff = BytesIO()
+  doc = SimpleDocTemplate(
+    buff,
+    pagesize=landscape(LETTER),
+    leftMargin=20, rightMargin=20, topMargin=16, bottomMargin=16,
+    title="Reporte",
+  )
+  doc.build(elements)
+  pdf = buff.getvalue()
+  buff.close()
+  return pdf
+
+
+# ========= Adaptadores de datos =========
+# Intentamos reutilizar tus funciones de lista (si existen).
+# Si en tu proyecto se llaman distinto, dime los nombres y lo ajusto.
+def _get_loader(module_name: str, func_name: str) -> Optional[Callable]:
+  try:
+    mod = __import__(module_name, fromlist=[func_name])
+    return getattr(mod, func_name)
+  except Exception:
+    return None
+
+def _query_cargas(db, dfrom: Optional[date], dto: Optional[date]) -> List[Dict[str, Any]]:
+  # 1) Usa función existente si la tienes
+  for cand in [("app.routers.cargas", "list_cargas"),
+               ("app.routers.cargas", "get_list"),
+               ("app.routers.cargas", "listar")]:
+    f = _get_loader(*cand)
+    if f:
+      return f(db=db, date_from=dfrom, date_to=dto)  # firma esperada
+
+  # 2) Fallback SQL genérico (ajusta nombres si difieren)
+  try:
+    cur = db.cursor(dictionary=True)
+    sql = "SELECT * FROM cargas WHERE 1=1"
+    params = []
+    if dfrom:
+      sql += " AND fecha >= %s"; params.append(dfrom)
+    if dto:
+      sql += " AND fecha <= %s"; params.append(dto)
+    sql += " ORDER BY fecha, folio"
+    cur.execute(sql, params)
+    rows = cur.fetchall()
+    cur.close()
+    return rows
+  except Exception as e:
+    raise HTTPException(status_code=500, detail=f"No se pudieron obtener cargas: {e}")
+
+def _query_descargas(db, dfrom: Optional[date], dto: Optional[date]) -> List[Dict[str, Any]]:
+  for cand in [("app.routers.descargas", "list_descargas"),
+               ("app.routers.descargas", "get_list"),
+               ("app.routers.descargas", "listar")]:
+    f = _get_loader(*cand)
+    if f:
+      return f(db=db, date_from=dfrom, date_to=dto)
+
+  try:
+    cur = db.cursor(dictionary=True)
+    sql = "SELECT * FROM descargas WHERE 1=1"
+    params = []
+    if dfrom:
+      sql += " AND fecha >= %s"; params.append(dfrom)
+    if dto:
+      sql += " AND fecha <= %s"; params.append(dto)
+    sql += " ORDER BY fecha, folio"
+    cur.execute(sql, params)
+    rows = cur.fetchall()
+    cur.close()
+    return rows
+  except Exception as e:
+    raise HTTPException(status_code=500, detail=f"No se pudieron obtener descargas: {e}")
+
+
+# ========= Endpoints =========
+@router.get("/cargas/pdf")
+def pdf_cargas(
+  response: Response,
+  db = Depends(get_db),
+  from_: Optional[str] = Query(None, alias="from"),
+  to_: Optional[str]   = Query(None, alias="to"),
+):
+  dfrom, dto = _parse_date(from_), _parse_date(to_)
+  rows = _query_cargas(db, dfrom, dto)
+
+  elements = []
+  elements += _header("Reporte de Cargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+
+  data = [["ID", "Folio", "Fecha", "Hora", "Operador", "Tracto", "G1", "G2", "M³", "Destino"]]
+  for r in rows:
+    data.append([
+      r.get("id") or r.get("id_carga"),
+      r.get("folio") or r.get("id_folio"),
+      r.get("fecha") or r.get("date"),
+      _fmt_hora(r.get("hora") or r.get("time")),
+      r.get("operador") or r.get("nombre_operador") or "",
+      r.get("placas_tracto") or r.get("placas_tractocamion") or "",
+      r.get("gondola1") or r.get("placas_gondola1") or "",
+      r.get("gondola2") or r.get("placas_gondola2") or "",
+      r.get("m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
+      r.get("destino") or r.get("ubicacion") or "",
+    ])
+
+  tbl = Table(data, repeatRows=1)
+  tbl.setStyle(TableStyle([
+    ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
+    ("TEXTCOLOR",  (0,0), (-1,0), colors.white),
+    ("FONTNAME",   (0,0), (-1,0), "Helvetica-Bold"),
+    ("FONTSIZE",   (0,0), (-1,0), 10),
+    ("GRID",       (0,0), (-1,-1), 0.25, colors.HexColor("#1f3b57")),
+    ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+    ("ALIGN", (-2,1), (-2,-1), "RIGHT"),
+  ]))
+  elements.append(tbl)
+
+  pdf = _build_pdf(elements)
+  response.headers["Content-Disposition"] = 'inline; filename="cargas.pdf"'
+  response.media_type = "application/pdf"
+  return pdf
+
+
+@router.get("/descargas/pdf")
+def pdf_descargas(
+  response: Response,
+  db = Depends(get_db),
+  from_: Optional[str] = Query(None, alias="from"),
+  to_: Optional[str]   = Query(None, alias="to"),
+):
+  dfrom, dto = _parse_date(from_), _parse_date(to_)
+  rows = _query_descargas(db, dfrom, dto)
+
+  elements = []
+  elements += _header("Reporte de Descargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+
+  data = [["ID", "Folio", "Fecha", "Operador", "M³ mina", "M³ G1", "M³ G2", "TOTAL", "DIF", "Ticket G1", "Ticket G2"]]
+  for r in rows:
+    m1 = float(r.get("m3_desc_g1") or r.get("m3_g1") or 0)
+    m2 = float(r.get("m3_desc_g2") or r.get("m3_g2") or 0)
+    total = round(m1 + m2, 2)
+    mmina = float(r.get("m3_mina") or r.get("m3_cargados") or 0)
+    dif = round(total - mmina, 2)
+
+    data.append([
+      r.get("id") or r.get("id_descarga"),
+      r.get("folio") or r.get("id_folio"),
+      r.get("fecha") or r.get("date"),
+      (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
+      mmina, m1, m2, total, dif,
+      r.get("ticket_g1") or r.get("g1_ticket") or "",
+      r.get("ticket_g2") or r.get("g2_ticket") or "",
+    ])
+
+  tbl = Table(data, repeatRows=1)
+  tbl.setStyle(TableStyle([
+    ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
+    ("TEXTCOLOR",  (0,0), (-1,0), colors.white),
+    ("FONTNAME",   (0,0), (-1,0), "Helvetica-Bold"),
+    ("FONTSIZE",   (0,0), (-1,0), 10),
+    ("GRID",       (0,0), (-1,-1), 0.25, colors.HexColor("#1f3b57")),
+    ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+    ("ALIGN", (4,1), (8,-1), "RIGHT"),
+  ]))
+  elements.append(tbl)
+
+  pdf = _build_pdf(elements)
+  response.headers["Content-Disposition"] = 'inline; filename="descargas.pdf"'
+  response.media_type = "application/pdf"
+  return pdf
