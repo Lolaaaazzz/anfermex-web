@@ -111,40 +111,55 @@
       </div>
     </section>
 
-    <!-- ========== PANEL REPORTES (NUEVO) ========== -->
-    <section data-panel="reportes" class="hide">
-      <div class="card" style="padding:16px; margin-bottom:16px;">
-        <h3 style="margin:0 0 12px;">Reportes y plantillas</h3>
+  <!-- ========== PANEL REPORTES (NUEVO LAYOUT) ========== -->
+<section data-panel="reportes" class="hide">
+  <div class="card" style="padding:16px; margin-bottom:16px;">
+    <h3 style="margin:0 0 12px;">Reportes y plantillas</h3>
 
-        <div class="filters" style="display:flex; gap:8px; flex-wrap:wrap; align-items:end;">
-          <label>Periodo
-            <select id="repPeriod">
-              <option value="today">Diario (hoy)</option>
-              <option value="week">Semanal</option>
-              <option value="month">Mensual</option>
-              <option value="custom">Personalizado</option>
-            </select>
-          </label>
-          <label>Desde <input id="repFrom" type="date"></label>
-          <label>Hasta <input id="repTo" type="date"></label>
+    <div class="filters" style="display:grid; grid-template-columns: repeat(12, 1fr); gap:12px; align-items:end;">
+      <label style="grid-column: span 3;">
+        Periodo
+        <select id="repPeriod">
+          <option value="today">Diario (hoy)</option>
+          <option value="week">Semanal</option>
+          <option value="month">Mensual</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </label>
 
-          <button class="btn" id="pdfCargas">PDF Cargas</button>
-          <button class="btn" id="pdfDescargas">PDF Descargas</button>
-          <button class="btn" id="pdfOperadores">PDF Operadores</button>
-          <button class="btn" id="pdfEmpresas">PDF Empresas</button>
+      <label style="grid-column: span 3;">
+        Desde
+        <input id="repFrom" type="date">
+      </label>
 
-          <button class="btn btn-ghost" id="csvCargas">Plantilla Cargas</button>
-          <button class="btn btn-ghost" id="csvDescargas">Plantilla Descargas</button>
-          <button class="btn btn-ghost" id="csvOperadores">Plantilla Operadores</button>
-          <button class="btn btn-ghost" id="csvEmpresas">Plantilla Empresas</button>
-        </div>
+      <label style="grid-column: span 3;">
+        Hasta
+        <input id="repTo" type="date">
+      </label>
 
-        <p class="muted" style="margin-top:8px;">
-          El periodo “Personalizado” usa las fechas de arriba. Los demás ignoran fechas.
-        </p>
+      <div style="grid-column: span 12; height:1px; background:#203149; opacity:.5;"></div>
+
+      <div style="grid-column: span 6; display:grid; grid-template-columns: repeat(2, minmax(140px,1fr)); gap:10px;">
+        <button class="btn" id="pdfCargas">PDF Cargas</button>
+        <button class="btn" id="pdfDescargas">PDF Descargas</button>
+        <button class="btn" id="pdfOperadores">PDF Operadores</button>
+        <button class="btn" id="pdfEmpresas">PDF Empresas</button>
       </div>
-    </section>
-  </main>
+
+      <div style="grid-column: span 6; display:grid; grid-template-columns: repeat(2, minmax(140px,1fr)); gap:10px;">
+        <button class="btn btn-ghost" id="csvCargas">Plantilla Cargas</button>
+        <button class="btn btn-ghost" id="csvDescargas">Plantilla Descargas</button>
+        <button class="btn btn-ghost" id="csvOperadores">Plantilla Operadores</button>
+        <button class="btn btn-ghost" id="csvEmpresas">Plantilla Empresas</button>
+      </div>
+    </div>
+
+    <p class="muted" style="margin-top:10px">
+      El periodo “Personalizado” usa las fechas. Los demás ignoran fechas y calculan el rango automáticamente.
+    </p>
+  </div>
+</section>
+
 
   <!-- ========== MODAL (requerido por app.js) ========== -->
   <dialog id="modal">
