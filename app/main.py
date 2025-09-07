@@ -1,41 +1,49 @@
 # app/main.py
-import os
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-from .db import get_db
-from .routers import auth, cargas, descargas, operadores, empresas, reportes
+from starlette.responses import RedirectResponse
+
+# Routers existentes
+from app.routers import auth, cargas, descargas, operadores, empresas
+# NUEVO: reportes centralizado
+from app.routers import reportes
 
 app = FastAPI(title="ANFERMEX Web")
 
-origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")]
+# CORS (ajusta orígenes si quieres restringir)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-API_PREFIX = "/api"
+# Static (sirve /app/static/*)
+app.mount("/app/static", StaticFiles(directory="app/static"), name="static")
 
-@app.get(f"{API_PREFIX}/health")
-def health(db: Session = Depends(get_db)):
-    db.execute(text("SELECT 1"))
+# Home -> login
+@app.get("/")
+def root():
+    return RedirectResponse(url="/app/static/index.html")
+
+# Dashboard directo (por si navegas manualmente)
+@app.get("/panel")
+def panel():
+    return RedirectResponse(url="/app/static/dashboard.html")
+
+# Routers REST
+app.include_router(auth.router)        # /api/auth/...
+app.include_router(cargas.router)      # /api/cargas/...
+app.include_router(descargas.router)   # /api/descargas/...
+app.include_router(operadores.router)  # /api/operadores/...
+app.include_router(empresas.router)    # /api/empresas/...
+
+# Router de reportes (PDF + plantillas)
+app.include_router(reportes.router)    # /api/reportes/...
+
+# Health básico
+@app.get("/healthz")
+def healthz():
     return {"ok": True}
-
-app.include_router(auth.router)
-app.include_router(cargas.router)
-app.include_router(descargas.router)
-app.include_router(operadores.router)
-app.include_router(empresas.router)
-from app.routers import reportes
-app.include_router(reportes.router)
-
-
-
-static_dir = os.path.join(os.path.dirname(__file__), "static")
-os.makedirs(static_dir, exist_ok=True)
-app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
