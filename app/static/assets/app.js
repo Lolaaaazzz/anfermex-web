@@ -159,7 +159,7 @@ const empresaName = (id) => {
         body: JSON.stringify({ username, password })
       });
       setToken(data.access_token);
-      location.href = "/dashboard.html";
+     location.href = "/app/static/dashboard.html";
     } catch (err) {
       alert("Login inválido: " + err.message);
     }
