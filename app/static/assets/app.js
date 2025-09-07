@@ -182,6 +182,7 @@ const empresaName = (id) => {
       else if (txt.includes("descargas")) key = "descargas";
       else if (txt.includes("operadores")) key = "operadores";
       else if (txt.includes("empresas")) key = "empresas";
+      else if (txt.includes("reportes")) key = "reportes";
     }
     return key;
   };
@@ -211,10 +212,21 @@ const empresaName = (id) => {
     if (e.target.closest("#btnFiltrarC")) { e.preventDefault(); loadCargas(); return; }
     if (e.target.closest("#btnFiltrarD")) { e.preventDefault(); loadDescargas(); return; }
 
-    if (e.target.closest("#btnPdfCargas")) { e.preventDefault(); openPdf("cargas"); return; }
-    if (e.target.closest("#btnPdfDescargas")) { e.preventDefault(); openPdf("descargas"); return; }
-    if (e.target.closest("#btnPlantillaC")) { e.preventDefault(); openPlantilla("cargas"); return; }
-    if (e.target.closest("#btnPlantillaD")) { e.preventDefault(); openPlantilla("descargas"); return; }
+    // ==== Reportes: soporta ambos sets de IDs ====
+    // Antiguos:
+    if (e.target.closest("#btnPdfCargas"))     { e.preventDefault(); openPdf("cargas"); return; }
+    if (e.target.closest("#btnPdfDescargas"))  { e.preventDefault(); openPdf("descargas"); return; }
+    if (e.target.closest("#btnPlantillaC"))    { e.preventDefault(); openPlantilla("cargas"); return; }
+    if (e.target.closest("#btnPlantillaD"))    { e.preventDefault(); openPlantilla("descargas"); return; }
+    // Nuevos:
+    if (e.target.closest("#pdfCargas"))        { e.preventDefault(); openPdf("cargas"); return; }
+    if (e.target.closest("#pdfDescargas"))     { e.preventDefault(); openPdf("descargas"); return; }
+    if (e.target.closest("#pdfOperadores"))    { e.preventDefault(); openPdf("operadores"); return; }
+    if (e.target.closest("#pdfEmpresas"))      { e.preventDefault(); openPdf("empresas"); return; }
+    if (e.target.closest("#csvCargas"))        { e.preventDefault(); openPlantilla("cargas"); return; }
+    if (e.target.closest("#csvDescargas"))     { e.preventDefault(); openPlantilla("descargas"); return; }
+    if (e.target.closest("#csvOperadores"))    { e.preventDefault(); openPlantilla("operadores"); return; }
+    if (e.target.closest("#csvEmpresas"))      { e.preventDefault(); openPlantilla("empresas"); return; }
   });
 
   const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
@@ -222,6 +234,7 @@ const empresaName = (id) => {
   bindIf("#tab-descargas",  () => { openTab("descargas");  loadDescargas(); });
   bindIf("#tab-operadores", () => { openTab("operadores"); loadOperadores(); });
   bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
+  bindIf("#tab-reportes",   () => { openTab("reportes");   /* lazy sin fetch */ });
 
   window.requestAnimationFrame(() => {
     openTab("cargas");
@@ -581,17 +594,44 @@ async function delEmpresa(id) {
 }
 
 // ===== Reportes (PDF/Plantillas) =====
-function openPdf(tipo) {
+
+// Construye QS para periodo: si hay #repPeriod (today/week/month/custom) lo usa.
+// Si no existe, mantiene compatibilidad con tus inputs #repFrom/#repTo y #repTipo.
+function buildReportQS() {
+  const qs = new URLSearchParams();
+
+  const periodSel = document.querySelector("#repPeriod");
+  if (periodSel) {
+    const period = periodSel.value || "today";
+    qs.set("period", period);
+    if (period === "custom") {
+      const f = $("#repFrom")?.value || "";
+      const t = $("#repTo")?.value || "";
+      if (f) qs.set("from", f);
+      if (t) qs.set("to", t);
+    }
+    return qs.toString();
+  }
+
+  // compat anterior
   const from = $("#repFrom")?.value || "";
-  const to = $("#repTo")?.value || "";
-  const agg = $("#repTipo")?.value || "";
-  const qs = new URLSearchParams(); if (from) qs.set("from", from); if (to) qs.set("to", to); if (agg) qs.set("tipo", agg);
-  window.open(`${API}/reportes/${tipo}/pdf?${qs.toString()}`, "_blank");
+  const to   = $("#repTo")?.value || "";
+  const agg  = $("#repTipo")?.value || ""; // si lo usabas
+  if (from) qs.set("from", from);
+  if (to)   qs.set("to", to);
+  if (agg)  qs.set("tipo", agg);
+  return qs.toString();
+}
+
+function openPdf(tipo) {
+  const qs = buildReportQS();
+  window.open(`${API}/reportes/${tipo}/pdf?${qs}`, "_blank");
 }
 function openPlantilla(tipo) {
-  const rows = $("#plantillaRows")?.value || "50";
-  const qs = new URLSearchParams({ rows });
-  window.open(`${API}/reportes/${tipo}/plantilla?${qs.toString()}`, "_blank");
+  // si usas #plantillaRows mantenemos compat, si no, va sin QS
+  const rows = $("#plantillaRows")?.value || "";
+  const qs = rows ? `?${new URLSearchParams({ rows }).toString()}` : "";
+  window.open(`${API}/reportes/${tipo}/plantilla${qs}`, "_blank");
 }
 
 /* ===== UX extra para ESCÁNER HID (pistola) =====
