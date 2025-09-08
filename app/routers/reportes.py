@@ -2,9 +2,10 @@
 from io import BytesIO, StringIO
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any, Tuple
+import traceback
 
-from fastapi import APIRouter, Depends, Query, Response, HTTPException
-from fastapi.responses import PlainTextResponse, JSONResponse
+from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import JSONResponse, PlainTextResponse
 from reportlab.lib.pagesizes import LETTER, landscape
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
@@ -14,7 +15,7 @@ from app.db import get_db
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
-# ============ UTIL FECHAS ============
+# ---------- util fechas ----------
 def _parse_date(s: Optional[str]) -> Optional[date]:
     if not s:
         return None
@@ -26,13 +27,18 @@ def _parse_date(s: Optional[str]) -> Optional[date]:
 def _resolve_period(period: Optional[str], dfrom: Optional[date], dto: Optional[date]) -> Tuple[Optional[date], Optional[date]]:
     today = date.today()
     p = (period or "").lower().strip()
-    if p in ("today", "dia", "daily"):   return today, today
+    if p in ("today", "dia", "daily"):
+        return today, today
     if p in ("week", "semana", "weekly"):
-        start = today - timedelta(days=today.weekday()); end = start + timedelta(days=6); return start, end
+        start = today - timedelta(days=today.weekday())
+        end = start + timedelta(days=6)
+        return start, end
     if p in ("month", "mes", "monthly"):
         start = today.replace(day=1)
-        end = (start.replace(year=start.year + 1, month=1, day=1) - timedelta(days=1)) if start.month == 12 \
-              else (start.replace(month=start.month + 1, day=1) - timedelta(days=1))
+        if start.month == 12:
+            end = start.replace(year=start.year + 1, month=1, day=1) - timedelta(days=1)
+        else:
+            end = start.replace(month=start.month + 1, day=1) - timedelta(days=1)
         return start, end
     return dfrom, dto
 
@@ -60,205 +66,6 @@ def _build_pdf(elements) -> bytes:
     doc.build(elements)
     out = buff.getvalue(); buff.close(); return out
 
-# ============ DATA LOADERS ============
-
-def _try_import_router_fn(kind: str):
-    names = {
-        "cargas":     ["list_cargas", "get_list", "listar", "get_cargas", "read_cargas"],
-        "descargas":  ["list_descargas", "get_list", "listar", "get_descargas", "read_descargas"],
-        "operadores": ["list_operadores", "get_list", "listar", "get_operadores", "read_operadores"],
-        "empresas":   ["list_empresas", "get_list", "listar", "get_empresas", "read_empresas"],
-    }.get(kind, [])
-    try:
-        mod = __import__(f"app.routers.{kind}", fromlist=names or ["*"])
-        for n in names:
-            fn = getattr(mod, n, None)
-            if callable(fn):
-                return fn
-        # por si el módulo tiene una genérica
-        return getattr(mod, "list_items", None)
-    except Exception:
-        return None
-
-async def _call_router_fn(kind: str, db) -> Dict[str, Any]:
-    """Intenta llamar la función de router con y sin kwargs. Devuelve dict con resultados o excepción."""
-    info = {"ok": False, "source": "router_fn", "fn": None, "count": 0, "rows": [], "error": None}
-    fn = _try_import_router_fn(kind)
-    info["fn"] = getattr(fn, "__name__", None)
-    if not fn:
-        info["error"] = "No se encontró función de lista en app.routers.%s" % kind
-        return info
-    try:
-        # Intento 1: con db kwarg
-        try:
-            res = fn(db=db)
-        except TypeError:
-            # Intento 2: sin kwargs
-            res = fn()
-        if hasattr(res, "__await__"):
-            res = await res
-        rows = res.get("items") if isinstance(res, dict) else res
-        if not isinstance(rows, list): rows = []
-        info["ok"] = True; info["count"] = len(rows); info["rows"] = rows[:3]
-        return info
-    except Exception as e:
-        info["error"] = f"{type(e).__name__}: {e}"
-        return info
-
-def _exec_sql(session, sql: str, params: dict) -> List[Dict[str, Any]]:
-    from sqlalchemy import text as _text
-    res = session.execute(_text(sql), params).mappings().all()
-    return [dict(r) for r in res]
-
-async def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[str, Any]:
-    """SQL fallback, con columnas flexibles."""
-    info = {"ok": False, "source": "sql", "sql": None, "count": 0, "rows": [], "error": None}
-    try:
-        if kind == "cargas":
-            sql = """
-            SELECT
-              c.id_carga      AS id,
-              c.folio         AS folio,
-              COALESCE(c.fecha_carga, c.fecha) AS fecha,
-              COALESCE(c.hora_carga, c.hora)   AS hora,
-              COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
-              c.placas_tractocamion AS placas_tracto,
-              c.placas_gondola1     AS gondola1,
-              c.placas_gondola2     AS gondola2,
-              COALESCE(c.total_m3_cargados, c.m3_cargados, c.m3_mina, c.m3) AS m3_cargados,
-              c.destino
-            FROM cargasdescargas c
-            LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-            WHERE 1=1 {DF} {DT}
-            ORDER BY fecha, hora, folio
-            """
-            params = {}
-            DF = DT = ""
-            if dfrom: DF = "AND COALESCE(c.fecha_carga, c.fecha) >= :df"; params["df"] = dfrom
-            if dto:   DT = "AND COALESCE(c.fecha_carga, c.fecha) <= :dt"; params["dt"] = dto
-            sql = sql.replace("{DF}", DF).replace("{DT}", DT)
-        elif kind == "descargas":
-            sql = """
-            SELECT
-              d.id_descarga AS id,
-              c.folio       AS folio,
-              COALESCE(d.fecha_descarga, d.fecha) AS fecha,
-              COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
-              COALESCE(d.m3_cargados, c.total_m3_cargados, c.m3_cargados, c.m3_mina, c.m3) AS m3_mina,
-              COALESCE(d.m3_descargados_g1, d.m3_desc_g1, 0) AS m3_desc_g1,
-              COALESCE(d.m3_descargados_g2, d.m3_desc_g2, 0) AS m3_desc_g2,
-              COALESCE(d.codigo_barras_ticket_descarga,  d.g1_ticket, '') AS ticket_g1,
-              COALESCE(d.codigo_barras_ticket_descarga_1, d.g2_ticket, '') AS ticket_g2
-            FROM descargas d
-            JOIN cargasdescargas c ON c.id_carga = d.id_carga
-            WHERE 1=1 {DF} {DT}
-            ORDER BY fecha, folio
-            """
-            params = {}
-            DF = DT = ""
-            if dfrom: DF = "AND COALESCE(d.fecha_descarga, d.fecha) >= :df"; params["df"] = dfrom
-            if dto:   DT = "AND COALESCE(d.fecha_descarga, d.fecha) <= :dt"; params["dt"] = dto
-            sql = sql.replace("{DF}", DF).replace("{DT}", DT)
-        elif kind == "operadores":
-            sql = """
-            SELECT
-              numero_operador AS id,
-              nombre_operador AS nombre,
-              numero_telefono AS telefono,
-              id_empresa,
-              placas_tractocamion, placas_gondola1, placas_gondola2
-            FROM operadores
-            ORDER BY nombre_operador
-            """
-            params = {}
-        elif kind == "empresas":
-            sql = """
-            SELECT
-              id_empresa AS id,
-              nombre_empresa AS nombre,
-              NULL AS plazo, NULL AS cuenta, NULL AS banco
-            FROM empresas
-            ORDER BY nombre_empresa
-            """
-            params = {}
-        else:
-            info["error"] = "kind desconocido"
-            return info
-
-        rows = _exec_sql(db, sql, params)
-        info.update(ok=True, sql=sql, count=len(rows), rows=rows[:3])
-        return info
-    except Exception as e:
-        info["error"] = f"{type(e).__name__}: {e}"
-        return info
-
-_CLIENT = None
-def _internal_http(kind: str, dfrom: Optional[date], dto: Optional[date]) -> Dict[str, Any]:
-    """HTTP interno contra /api/<kind> usando TestClient. Puede fallar por auth."""
-    info = {"ok": False, "source": "http_internal", "status": None, "count": 0, "rows": [], "error": None}
-    global _CLIENT
-    try:
-        if _CLIENT is None:
-            from fastapi.testclient import TestClient
-            from app.main import app as fastapi_app
-            _CLIENT = TestClient(fastapi_app)
-        qs = {}
-        if kind in ("cargas", "descargas"):
-            if dfrom: qs["date_from"] = dfrom.isoformat()
-            if dto:   qs["date_to"]   = dto.isoformat()
-        r = _CLIENT.get(f"/api/{kind}", params=qs)
-        info["status"] = r.status_code
-        if r.status_code != 200:
-            info["error"] = r.text[:2000]
-            return info
-        data = r.json()
-        rows = data.get("items", data) if isinstance(data, dict) else data
-        if not isinstance(rows, list): rows = []
-        info.update(ok=True, count=len(rows), rows=rows[:3])
-        return info
-    except Exception as e:
-        info["error"] = f"{type(e).__name__}: {e}"
-        return info
-
-async def _load(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """Intenta 3 caminos y retorna filas + bitácora del primero que funcione o el último error."""
-    # 1) función del router
-    r1 = await _call_router_fn(kind, db)
-    if r1["ok"]:
-        return r1["rows"] if r1["rows"] else [], r1
-    # 2) SQL directo
-    r2 = await _try_sql(kind, db, dfrom, dto)
-    if r2["ok"]:
-        return r2["rows"] if r2["rows"] else [], r2
-    # 3) HTTP interno
-    r3 = _internal_http(kind, dfrom, dto)
-    if r3["ok"]:
-        return r3["rows"] if r3["rows"] else [], r3
-    # si ninguno
-    return [], {"ok": False, "errors": [r1, r2, r3]}
-
-# ============ HEALTH ============
-@router.get("/health")
-def health():
-    return {"ok": True, "testclient": False}
-
-# ============ DIAGNÓSTICO ============
-@router.get("/diag")
-async def diag(kind: str = Query(..., regex="^(cargas|descargas|operadores|empresas)$"),
-               period: Optional[str] = None,
-               from_: Optional[str] = Query(None, alias="from"),
-               to_:   Optional[str] = Query(None, alias="to"),
-               db = Depends(get_db)):
-    dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
-    rows, meta = await _load(kind, db, dfrom, dto)
-    return JSONResponse({
-        "kind": kind,
-        "period": {"from": dfrom, "to": dto},
-        "result_preview": rows[:3],
-        "meta": meta
-    })
-
-# ============ PDFs ============
 def _table(elements, data, align_right_cols=None):
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
@@ -274,23 +81,179 @@ def _table(elements, data, align_right_cols=None):
             tbl.setStyle(TableStyle([("ALIGN", (col,1), (col,-1), "RIGHT")]))
     elements.append(tbl)
 
-async def _pdf_kind(kind: str, title: str, columns: List[str],
-                    row_builder,  # function(row)->list
-                    period: Optional[str], from_: Optional[str], to_: Optional[str],
-                    db, debug: bool):
-    dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
-    rows, meta = await _load(kind, db, dfrom, dto)
-    if debug and not meta.get("ok", True):
-        return PlainTextResponse(str(meta), status_code=500)
+# ---------- loaders ----------
+def _sql(db, sql: str, params: dict) -> List[Dict[str, Any]]:
+    from sqlalchemy import text as _text
+    res = db.execute(_text(sql), params).mappings().all()
+    return [dict(r) for r in res]
 
-    elements = []
-    elements += _header(title, f"Rango: {dfrom or '—'} a {dto or '—'}")
-    data = [columns]
-    for r in rows:
-        data.append(row_builder(r))
-    _table(elements, data, align_right_cols=[i for i,c in enumerate(columns) if "M³" in c or c in ("TOTAL","DIF")])
-    return elements
+def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[str, Any]:
+    info = {"ok": False, "source": "sql", "rows": [], "count": 0, "error": None}
+    try:
+        if kind == "cargas":
+            sql = """
+            SELECT
+              c.id_carga AS id,
+              c.folio,
+              COALESCE(c.fecha_carga, c.fecha) AS fecha,
+              COALESCE(c.hora_carga, c.hora) AS hora,
+              COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
+              c.placas_tractocamion, c.placas_gondola1 AS gondola1, c.placas_gondola2 AS gondola2,
+              COALESCE(c.total_m3_cargados, c.m3_cargados, c.m3_mina, c.m3) AS m3_cargados,
+              c.destino
+            FROM cargasdescargas c
+            LEFT JOIN operadores o ON o.numero_operador = c.id_operador
+            WHERE 1=1 {DF} {DT}
+            ORDER BY fecha, hora, folio
+            """
+        elif kind == "descargas":
+            sql = """
+            SELECT
+              d.id_descarga AS id,
+              c.folio,
+              COALESCE(d.fecha_descarga, d.fecha) AS fecha,
+              COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
+              COALESCE(d.m3_cargados, c.total_m3_cargados, c.m3_cargados, c.m3_mina, c.m3) AS m3_mina,
+              COALESCE(d.m3_descargados_g1, d.m3_desc_g1, 0) AS m3_desc_g1,
+              COALESCE(d.m3_descargados_g2, d.m3_desc_g2, 0) AS m3_desc_g2,
+              COALESCE(d.codigo_barras_ticket_descarga,  d.g1_ticket, '') AS ticket_g1,
+              COALESCE(d.codigo_barras_ticket_descarga_1, d.g2_ticket, '') AS ticket_g2
+            FROM descargas d
+            JOIN cargasdescargas c ON c.id_carga = d.id_carga
+            WHERE 1=1 {DF} {DT}
+            ORDER BY fecha, folio
+            """
+        elif kind == "operadores":
+            sql = """
+            SELECT numero_operador AS id, nombre_operador AS nombre, numero_telefono AS telefono,
+                   id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2
+            FROM operadores
+            ORDER BY nombre_operador
+            """
+        elif kind == "empresas":
+            sql = """
+            SELECT id_empresa AS id, nombre_empresa AS nombre,
+                   NULL AS plazo, NULL AS cuenta, NULL AS banco
+            FROM empresas
+            ORDER BY nombre_empresa
+            """
+        else:
+            info["error"] = "kind desconocido"; return info
 
+        params = {}; DF = DT = ""
+        if kind in ("cargas", "descargas"):
+            if dfrom: DF = ("AND COALESCE(c.fecha_carga, c.fecha) >= :df" if kind=="cargas" else "AND COALESCE(d.fecha_descarga, d.fecha) >= :df"); params["df"] = dfrom
+            if dto:   DT = ("AND COALESCE(c.fecha_carga, c.fecha) <= :dt" if kind=="cargas" else "AND COALESCE(d.fecha_descarga, d.fecha) <= :dt"); params["dt"] = dto
+            sql = sql.replace("{DF}", DF).replace("{DT}", DT)
+        rows = _sql(db, sql, params)
+        info.update(ok=True, rows=rows[:3], count=len(rows))
+        return info
+    except Exception as e:
+        info["error"] = f"{type(e).__name__}: {e}"
+        return info
+
+def _try_router(kind: str, db) -> Dict[str, Any]:
+    info = {"ok": False, "source": "router_fn", "fn": None, "rows": [], "count": 0, "error": None}
+    names = {
+        "cargas":     ["list_cargas", "get_list", "listar", "get_cargas", "read_cargas"],
+        "descargas":  ["list_descargas", "get_list", "listar", "get_descargas", "read_descargas"],
+        "operadores": ["list_operadores", "get_list", "listar", "get_operadores", "read_operadores"],
+        "empresas":   ["list_empresas", "get_list", "listar", "get_empresas", "read_empresas"],
+    }.get(kind, [])
+    try:
+        mod = __import__(f"app.routers.{kind}", fromlist=names or ["*"])
+    except Exception as e:
+        info["error"] = f"ImportError: {e}"
+        return info
+    fn = None
+    for n in names:
+        if callable(getattr(mod, n, None)):
+            fn = getattr(mod, n); break
+    if fn is None and callable(getattr(mod, "list_items", None)):
+        fn = getattr(mod, "list_items")
+    if fn is None:
+        info["error"] = f"No hay función list_* en app.routers.{kind}"
+        return info
+    info["fn"] = getattr(fn, "__name__", None)
+    try:
+        try:
+            res = fn(db=db)
+        except TypeError:
+            res = fn()
+        if hasattr(res, "__await__"):
+            res = __import__("asyncio").get_event_loop().run_until_complete(res)
+        rows = res.get("items") if isinstance(res, dict) else res
+        if not isinstance(rows, list): rows = []
+        info.update(ok=True, rows=rows[:3], count=len(rows))
+        return info
+    except Exception as e:
+        info["error"] = f"{type(e).__name__}: {e}"
+        return info
+
+def _try_http(kind: str, dfrom: Optional[date], dto: Optional[date]) -> Dict[str, Any]:
+    info = {"ok": False, "source": "http_internal", "status": None, "rows": [], "count": 0, "error": None}
+    try:
+        from fastapi.testclient import TestClient
+        from app.main import app as fastapi_app
+        client = TestClient(fastapi_app)
+        qs = {}
+        if kind in ("cargas", "descargas"):
+            if dfrom: qs["date_from"] = dfrom.isoformat()
+            if dto:   qs["date_to"]   = dto.isoformat()
+        r = client.get(f"/api/{kind}", params=qs)
+        info["status"] = r.status_code
+        if r.status_code != 200:
+            info["error"] = r.text[:1000]
+            return info
+        data = r.json()
+        rows = data.get("items", data) if isinstance(data, dict) else data
+        if not isinstance(rows, list): rows = []
+        info.update(ok=True, rows=rows[:3], count=len(rows))
+        return info
+    except Exception as e:
+        info["error"] = f"{type(e).__name__}: {e}"
+        return info
+
+async def _load(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    # Orden: SQL -> Router -> HTTP interno
+    s1 = _try_sql(kind, db, dfrom, dto)
+    if s1["ok"]:
+        return s1["rows"] if s1["rows"] else [], s1
+    s2 = _try_router(kind, db)
+    if s2["ok"]:
+        return s2["rows"] if s2["rows"] else [], s2
+    s3 = _try_http(kind, dfrom, dto)
+    if s3["ok"]:
+        return s3["rows"] if s3["rows"] else [], s3
+    return [], {"ok": False, "errors": [s1, s2, s3]}
+
+# ---------- health ----------
+@router.get("/health")
+def health():
+    return {"ok": True, "testclient": False}
+
+# ---------- diagnóstico seguro ----------
+@router.get("/diag")
+async def diag(
+    kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas)$"),
+    period: Optional[str] = None,
+    from_: Optional[str] = Query(None, alias="from"),
+    to_:   Optional[str] = Query(None, alias="to"),
+    debug: Optional[int] = 0,
+    db = Depends(get_db),
+):
+    try:
+        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        rows, meta = await _load(kind, db, dfrom, dto)
+        payload = {"kind": kind, "period": {"from": str(dfrom), "to": str(dto)}, "preview": rows[:3], "meta": meta}
+        if debug:
+            return JSONResponse(payload)
+        # sin debug => siempre 200 con estado ok/fail
+        return JSONResponse(payload)
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
+
+# ---------- PDFs (igual, pero con try/except) ----------
 @router.get("/cargas/pdf")
 async def pdf_cargas(response: Response,
                      db = Depends(get_db),
@@ -299,31 +262,33 @@ async def pdf_cargas(response: Response,
                      to_:   Optional[str] = Query(None, alias="to"),
                      debug: Optional[int] = 0):
     try:
-        elements = await _pdf_kind(
-            "cargas", "Reporte de Cargas",
-            ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"],
-            lambda r: [
+        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        rows, meta = await _load("cargas", db, dfrom, dto)
+        if debug and not meta.get("ok", True):
+            return JSONResponse(meta, status_code=500)
+        elements = []
+        elements += _header("Reporte de Cargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+        data = [["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"]]
+        for r in rows:
+            data.append([
                 r.get("id") or r.get("id_carga"),
                 r.get("folio") or r.get("id_folio"),
                 r.get("fecha") or r.get("fecha_carga") or r.get("date"),
                 _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
                 r.get("operador") or r.get("nombre_operador") or "",
-                r.get("placas_tracto") or r.get("placas_tractocamion") or "",
+                r.get("placas_tractocamion") or r.get("placas_tracto") or "",
                 r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
                 r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
                 r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
                 r.get("destino") or "",
-            ],
-            period, from_, to_, db, bool(debug),
-        )
-        if isinstance(elements, Response):  # modo debug
-            return elements
+            ])
+        _table(elements, data, align_right_cols=[8])
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="cargas.pdf"'
         response.media_type = "application/pdf"
         return pdf
-    except Exception as e:
-        return PlainTextResponse(f"{type(e).__name__}: {e}", status_code=500)
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
 
 @router.get("/descargas/pdf")
 async def pdf_descargas(response: Response,
@@ -333,43 +298,41 @@ async def pdf_descargas(response: Response,
                         to_:   Optional[str] = Query(None, alias="to"),
                         debug: Optional[int] = 0):
     try:
-        elements = await _pdf_kind(
-            "descargas", "Reporte de Descargas",
-            ["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"],
-            lambda r: (
-                lambda m1, g1, g2: [
-                    r.get("id") or r.get("id_descarga"),
-                    r.get("folio") or r.get("id_folio"),
-                    r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
-                    (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
-                    m1, g1, g2, round(g1 + g2, 2), round(g1 + g2 - m1, 2),
-                    r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
-                    r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
-                ]
-            )(
-                float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0),
-                float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0),
-                float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0),
-            ),
-            period, from_, to_, db, bool(debug),
-        )
-        if isinstance(elements, Response):
-            return elements
+        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        rows, meta = await _load("descargas", db, dfrom, dto)
+        if debug and not meta.get("ok", True):
+            return JSONResponse(meta, status_code=500)
+        elements = []
+        elements += _header("Reporte de Descargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+        data = [["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"]]
+        for r in rows:
+            m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
+            g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
+            g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
+            total = round(g1 + g2, 2); dif = round(total - m1, 2)
+            data.append([
+                r.get("id") or r.get("id_descarga"),
+                r.get("folio") or r.get("id_folio"),
+                r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
+                (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
+                m1, g1, g2, total, dif,
+                r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
+                r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
+            ])
+        _table(elements, data, align_right_cols=[4,5,6,7,8])
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="descargas.pdf"'
         response.media_type = "application/pdf"
         return pdf
-    except Exception as e:
-        return PlainTextResponse(f"{type(e).__name__}: {e}", status_code=500)
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
 
 @router.get("/operadores/pdf")
 async def pdf_operadores(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
     try:
-        dfrom = dto = None
-        rows, meta = await _load("operadores", db, dfrom, dto)
+        rows, meta = await _load("operadores", db, None, None)
         if debug and not meta.get("ok", True):
-            return PlainTextResponse(str(meta), status_code=500)
-
+            return JSONResponse(meta, status_code=500)
         elements = []
         elements += _header("Catálogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         data = [["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]]
@@ -388,17 +351,15 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
         response.headers["Content-Disposition"] = 'inline; filename="operadores.pdf"'
         response.media_type = "application/pdf"
         return pdf
-    except Exception as e:
-        return PlainTextResponse(f"{type(e).__name__}: {e}", status_code=500)
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
 
 @router.get("/empresas/pdf")
 async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
     try:
-        dfrom = dto = None
-        rows, meta = await _load("empresas", db, dfrom, dto)
+        rows, meta = await _load("empresas", db, None, None)
         if debug and not meta.get("ok", True):
-            return PlainTextResponse(str(meta), status_code=500)
-
+            return JSONResponse(meta, status_code=500)
         elements = []
         elements += _header("Catálogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         data = [["ID","Nombre","Plazo","Cuenta","Banco"]]
@@ -415,10 +376,10 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
         response.headers["Content-Disposition"] = 'inline; filename="empresas.pdf"'
         response.media_type = "application/pdf"
         return pdf
-    except Exception as e:
-        return PlainTextResponse(f"{type(e).__name__}: {e}", status_code=500)
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# ============ PLANTILLAS ============
+# ---------- plantillas ----------
 def _csv(filename: str, headers: List[str]) -> Response:
     import csv
     s = StringIO(); w = csv.writer(s); w.writerow(headers)
