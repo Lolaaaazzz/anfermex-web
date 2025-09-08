@@ -8,13 +8,15 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
 from reportlab.lib.pagesizes import LETTER, landscape
 from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.units import cm
+from reportlab.platypus import (
+    SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, PageBreak
+)
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 from app.db import get_db
 
-# ======= bandera de versión =======
-REPORTES_VERSION = "v6-sanitized-debug2-2025-09-08"
+REPORTES_VERSION = "v7-anfermex-1to1-2025-09-08"
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
@@ -27,23 +29,27 @@ def _parse_date(s: Optional[str]) -> Optional[date]:
     except Exception:
         return None
 
-def _resolve_period(period: Optional[str], dfrom: Optional[date], dto: Optional[date]) -> Tuple[Optional[date], Optional[date]]:
+def _resolve_period(period: Optional[str], dfrom: Optional[date], dto: Optional[date]) -> Tuple[Optional[date], Optional[date], str]:
     today = date.today()
     p = (period or "").lower().strip()
+    label = "Personalizado"
     if p in ("today", "dia", "daily"):
-        return today, today
+        label = "Diario"
+        return today, today, label
     if p in ("week", "semana", "weekly"):
         start = today - timedelta(days=today.weekday())
         end = start + timedelta(days=6)
-        return start, end
+        label = "Semanal"
+        return start, end, label
     if p in ("month", "mes", "monthly"):
         start = today.replace(day=1)
         if start.month == 12:
             end = start.replace(year=start.year + 1, month=1, day=1) - timedelta(days=1)
         else:
             end = start.replace(month=start.month + 1, day=1) - timedelta(days=1)
-        return start, end
-    return dfrom, dto
+        label = "Mensual"
+        return start, end, label
+    return dfrom, dto, label
 
 def _fmt_hora(val) -> str:
     if val in (None, ""):
@@ -51,10 +57,12 @@ def _fmt_hora(val) -> str:
     s = str(val).strip()
     try:
         n = int(s)
+        # segundos
         if 0 <= n <= 86400:
             hh = n // 3600
             mm = (n % 3600) // 60
             return f"{hh:02d}:{mm:02d}"
+        # HHMM
         s = s.rjust(6, "0")
         return f"{s[:2]}:{s[2:4]}"
     except Exception:
@@ -71,7 +79,6 @@ _REPL = {
     "Á": "A", "É": "E", "Í": "I", "Ó": "O", "Ú": "U",
     "ñ": "n", "Ñ": "N",
 }
-
 def _sanitize_text(s: str) -> str:
     if s is None:
         return ""
@@ -84,24 +91,90 @@ def _sanitize_text(s: str) -> str:
         pass
     return s
 
-# ------------------------ UI PDF helpers ------------------------
-def _header(title: str, subtitle: str):
-    styles = getSampleStyleSheet()
-    title = _sanitize_text(title)
-    subtitle = _sanitize_text(subtitle)
-    return [
-        Paragraph(f"<b>{title}</b>", styles["Title"]),
-        Paragraph(subtitle, styles["Normal"]),
-        Spacer(1, 12),
-    ]
+# ------------------------ Helpers PDF ------------------------
+def _styles():
+    ss = getSampleStyleSheet()
+    title = ParagraphStyle(
+        "af_title",
+        parent=ss["Title"],
+        alignment=1,  # centered
+        fontName="Helvetica-Bold",
+        fontSize=14,
+        leading=16,
+        spaceAfter=2,
+    )
+    sub = ParagraphStyle(
+        "af_sub",
+        parent=ss["Normal"],
+        alignment=1,
+        fontName="Helvetica",
+        fontSize=9,
+        leading=11,
+        textColor=colors.HexColor("#3b3b3b"),
+        spaceAfter=6,
+    )
+    micro = ParagraphStyle(
+        "af_micro",
+        parent=ss["Normal"],
+        alignment=1,
+        fontName="Helvetica",
+        fontSize=7,
+        leading=9,
+        textColor=colors.HexColor("#666"),
+    )
+    header_cell = ParagraphStyle(
+        "af_header_cell",
+        parent=ss["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8.5,
+        alignment=1,
+        textColor=colors.white,
+    )
+    cell = ParagraphStyle(
+        "af_cell",
+        parent=ss["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+    )
+    cell_right = ParagraphStyle(
+        "af_cell_right",
+        parent=cell,
+        alignment=2,
+    )
+    return dict(title=title, sub=sub, micro=micro, header_cell=header_cell, cell=cell, cell_right=cell_right)
+
+def _af_header(elements, report_title: str, periodo: str, dfrom: Optional[date], dto: Optional[date]):
+    st = _styles()
+    # Logo opcional: si existe "app/static/assets/logo.png" lo pinta; si no, solo texto
+    logo_path = "app/static/assets/logo.png"
+    try:
+        img = Image(logo_path, width=2.2*cm, height=2.2*cm)
+    except Exception:
+        img = None
+
+    title_line = Paragraph(_sanitize_text("ANFERMEX • MINA SANTA FE"), st["title"])
+    sub_line   = Paragraph(_sanitize_text(report_title), st["sub"])
+    date_line  = Paragraph(
+        _sanitize_text(f"{periodo}: {dfrom or '-'} a {dto or '-'}  |  Emitido: {datetime.now().strftime('%Y-%m-%d %H:%M')}"),
+        st["micro"]
+    )
+
+    # Encabezado compacto (logo + textos)
+    frame = []
+    if img:
+        frame.append(img)
+        frame.append(Spacer(0, 2))
+    frame += [title_line, sub_line, date_line, Spacer(0, 6)]
+    elements.extend(frame)
 
 def _build_pdf(elements) -> bytes:
     buff = BytesIO()
     doc = SimpleDocTemplate(
         buff,
         pagesize=landscape(LETTER),
-        leftMargin=20,
-        rightMargin=20,
+        leftMargin=18,
+        rightMargin=18,
         topMargin=16,
         bottomMargin=16,
     )
@@ -117,23 +190,15 @@ def _pdf_response(pdf_bytes: bytes, filename: str) -> Response:
         headers={"Content-Disposition": f'inline; filename="{filename}"'}
     )
 
-def _table(elements, data, align_right_cols=None):
-    data = [[_sanitize_text(cell) for cell in row] for row in data]
-    tbl = Table(data, repeatRows=1)
-    tbl.setStyle(TableStyle([
-        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
-        ("TEXTCOLOR",  (0,0), (-1,0), colors.white),
-        ("FONTNAME",   (0,0), (-1,0), "Helvetica-Bold"),
-        ("FONTSIZE",   (0,0), (-1,0), 10),
-        ("GRID",       (0,0), (-1,-1), 0.25, colors.HexColor("#1f3b57")),
-        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
-    ]))
-    if align_right_cols:
-        for col in align_right_cols:
-            tbl.setStyle(TableStyle([("ALIGN", (col,1), (col,-1), "RIGHT")]))
-    elements.append(tbl)
+def _row_strs(row_list, cols_expected):
+    out = [_sanitize_text("" if v is None else str(v)) for v in row_list]
+    if len(out) < cols_expected:
+        out += [""] * (cols_expected - len(out))
+    elif len(out) > cols_expected:
+        out = out[:cols_expected]
+    return out
 
-# ------------------------ Data loaders ------------------------
+# ------------------------ Data loading genérico ------------------------
 def _sql(db, sql: str, params: dict) -> List[Dict[str, Any]]:
     from sqlalchemy import text as _text
     res = db.execute(_text(sql), params).mappings().all()
@@ -214,7 +279,7 @@ def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[
             sql = sql.replace("{DF}", DF).replace("{DT}", DT)
 
         rows = _sql(db, sql, params)
-        info.update(ok=True, rows=rows[:3], count=len(rows))
+        info.update(ok=True, rows=rows, count=len(rows))
         return info
     except Exception as e:
         info["error"] = f"{type(e).__name__}: {e}"
@@ -256,7 +321,7 @@ def _try_router(kind: str, db) -> Dict[str, Any]:
         rows = res.get("items") if isinstance(res, dict) else res
         if not isinstance(rows, list):
             rows = []
-        info.update(ok=True, rows=rows[:3], count=len(rows))
+        info.update(ok=True, rows=rows, count=len(rows))
         return info
     except Exception as e:
         info["error"] = f"{type(e).__name__}: {e}"
@@ -280,29 +345,29 @@ def _try_http(kind: str, dfrom: Optional[date], dto: Optional[date]) -> Dict[str
         data = r.json()
         rows = data.get("items", data) if isinstance(data, dict) else data
         if not isinstance(rows, list): rows = []
-        info.update(ok=True, rows=rows[:3], count=len(rows))
+        info.update(ok=True, rows=rows, count=len(rows))
         return info
     except Exception as e:
         info["error"] = f"{type(e).__name__}: {e}"
         return info
 
 async def _load(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    # Orden: SQL -> Router -> HTTP interno
+    # SQL -> Router -> HTTP interno
     s1 = _try_sql(kind, db, dfrom, dto)
     if s1["ok"]:
-        return s1["rows"] if s1["rows"] else [], s1
+        return s1["rows"], s1
     s2 = _try_router(kind, db)
     if s2["ok"]:
-        return s2["rows"] if s2["rows"] else [], s2
+        return s2["rows"], s2
     s3 = _try_http(kind, dfrom, dto)
     if s3["ok"]:
-        return s3["rows"] if s3["rows"] else [], s3
+        return s3["rows"], s3
     return [], {"ok": False, "errors": [s1, s2, s3]}
 
-# ------------------------ Health, Version y sondas ------------------------
+# ------------------------ Health/Version/Echo ------------------------
 @router.get("/health")
 def health():
-    return {"ok": True, "testclient": False}
+    return {"ok": True}
 
 @router.get("/version")
 def version():
@@ -317,14 +382,7 @@ def echo(
 ):
     return {"received": {"period": period, "from": from_, "to": to_, "debug": debug}}
 
-@router.get("/force_error")
-def force_error():
-    try:
-        raise RuntimeError("Error forzado para ver traceback en prod")
-    except Exception:
-        return PlainTextResponse(traceback.format_exc(), status_code=500)
-
-# ------------------------ Diag (seguro) ------------------------
+# ------------------------ Diag ------------------------
 @router.get("/diag")
 async def diag(
     kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas)$"),
@@ -335,23 +393,21 @@ async def diag(
     db = Depends(get_db),
 ):
     try:
-        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        dfrom, dto, label = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load(kind, db, dfrom, dto)
-        payload = {"kind": kind, "period": {"from": str(dfrom), "to": str(dto)}, "preview": rows[:3], "meta": meta}
-        return JSONResponse(payload)
+        return JSONResponse({
+            "kind": kind,
+            "period_label": label,
+            "period": {"from": str(dfrom), "to": str(dto)},
+            "preview": rows[:10],
+            "meta": meta
+        })
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# -------- row normalizer --------
-def _row_strs(row_list, cols_expected):
-    out = [_sanitize_text("" if v is None else str(v)) for v in row_list]
-    if len(out) < cols_expected:
-        out += [""] * (cols_expected - len(out))
-    elif len(out) > cols_expected:
-        out = out[:cols_expected]
-    return out
-
-# ------------------------ PDFs ------------------------
+# =========================================================
+#                    PDF: CARGAS
+# =========================================================
 @router.get("/cargas/pdf")
 async def pdf_cargas(response: Response,
                      db = Depends(get_db),
@@ -360,64 +416,92 @@ async def pdf_cargas(response: Response,
                      to_:   Optional[str] = Query(None, alias="to"),
                      debug: Optional[int] = 0):
     try:
-        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        dfrom, dto, label = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("cargas", db, dfrom, dto)
 
-        # DEBUG 2 → preview de tabla completa
         if debug:
-            headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
-            table_preview = []
-            for r in rows[:20]:
-                table_preview.append(_row_strs([
+            headers = ["No.","ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
+            preview = []
+            total_m3 = 0.0
+            for i, r in enumerate(rows[:30], start=1):
+                m3 = float(r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or 0)
+                total_m3 += m3
+                preview.append([
+                    i,
                     r.get("id") or r.get("id_carga"),
-                    r.get("folio") or r.get("id_folio"),
-                    r.get("fecha") or r.get("fecha_carga") or r.get("date"),
-                    _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
+                    r.get("folio") or "",
+                    r.get("fecha") or r.get("fecha_carga") or "",
+                    _fmt_hora(r.get("hora") or r.get("hora_carga") or ""),
                     r.get("operador") or r.get("nombre_operador") or "",
-                    r.get("placas_tractocamion") or r.get("placas_tracto") or "",
-                    r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
-                    r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
-                    r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
+                    r.get("placas_tractocamion") or "",
+                    r.get("gondola1") or r.get("placas_gondola1") or "",
+                    r.get("gondola2") or r.get("placas_gondola2") or "",
+                    m3,
                     r.get("destino") or "",
-                ], len(headers)))
+                ])
             return JSONResponse({
-                "ok": meta.get("ok", True),
-                "source": meta.get("source"),
-                "count": len(rows),
+                "ok": True,
                 "headers": headers,
-                "table_preview": table_preview,
-                "period": {"from": str(dfrom), "to": str(dto)},
+                "table_preview": preview,
+                "totales": {"m3": total_m3, "registros": len(rows)},
+                "period": {"label": label, "from": str(dfrom), "to": str(dto)},
                 "meta": meta
             })
 
+        st = _styles()
         elements = []
-        elements += _header("Reporte de Cargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
+        _af_header(elements, "REPORTE DE CARGAS", label, dfrom, dto)
 
-        headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
-        data = [headers]
-        if not rows:
-            data.append(["-"]*len(headers))
-        else:
-            for r in rows:
-                data.append(_row_strs([
-                    r.get("id") or r.get("id_carga"),
-                    r.get("folio") or r.get("id_folio"),
-                    r.get("fecha") or r.get("fecha_carga") or r.get("date"),
-                    _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
-                    r.get("operador") or r.get("nombre_operador") or "",
-                    r.get("placas_tractocamion") or r.get("placas_tracto") or "",
-                    r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
-                    r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
-                    r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
-                    r.get("destino") or "",
-                ], len(headers)))
+        # Data
+        data = []
+        headers = ["No.","ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
+        data.append([Paragraph(h, st["header_cell"]) for h in headers])
 
-        _table(elements, data, align_right_cols=[8])
+        total_m3 = 0.0
+        for i, r in enumerate(rows, start=1):
+            m3 = float(r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or 0)
+            total_m3 += m3
+            data.append([
+                Paragraph(str(i), st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("id") or r.get("id_carga") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("folio") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("fecha") or r.get("fecha_carga") or ""), st["cell"]),
+                Paragraph(_fmt_hora(r.get("hora") or r.get("hora_carga") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("operador") or r.get("nombre_operador") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("placas_tractocamion") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("gondola1") or r.get("placas_gondola1") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("gondola2") or r.get("placas_gondola2") or ""), st["cell"]),
+                Paragraph(f"{m3:.2f}", st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("destino") or ""), st["cell"]),
+            ])
+
+        # Totales
+        total_row = ["", "", "", "", "", "", "", "", Paragraph("<b>TOTAL</b>", st["cell_right"]),
+                     Paragraph(f"<b>{total_m3:.2f}</b>", st["cell_right"]), ""]
+        data.append(total_row)
+
+        col_widths = [1.0*cm, 1.4*cm, 1.6*cm, 2.2*cm, 1.6*cm, 5.4*cm, 2.6*cm, 2.4*cm, 2.4*cm, 2.2*cm, 3.6*cm]
+        table = Table(data, colWidths=col_widths, repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#1f3a62")),
+            ("ALIGN", (0,0), (-1,0), "CENTER"),
+            ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+            ("GRID", (0,0), (-1,-1), 0.25, colors.HexColor("#2b4b78")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+            ("BACKGROUND", (-3,-1), (-2,-1), colors.HexColor("#ffeb99")),  # celda 'TOTAL' y valor
+            ("BACKGROUND", (-3,-1), (-3,-1), colors.HexColor("#ffeb99")),
+            ("FONTNAME", (-3,-1), (-2,-1), "Helvetica-Bold"),
+        ]))
+        elements.append(table)
+
         pdf = _build_pdf(elements)
         return _pdf_response(pdf, "cargas.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
+# =========================================================
+#                    PDF: DESCARGAS
+# =========================================================
 @router.get("/descargas/pdf")
 async def pdf_descargas(response: Response,
                         db = Depends(get_db),
@@ -426,144 +510,191 @@ async def pdf_descargas(response: Response,
                         to_:   Optional[str] = Query(None, alias="to"),
                         debug: Optional[int] = 0):
     try:
-        dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
+        dfrom, dto, label = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("descargas", db, dfrom, dto)
 
         if debug:
-            headers = ["ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
-            table_preview = []
-            for r in rows[:20]:
-                m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
+            headers = ["No.","ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
+            preview = []
+            tot_mina = tot_g1 = tot_g2 = 0.0
+            for i, r in enumerate(rows[:30], start=1):
+                m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("m3") or 0)
                 g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
                 g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
-                total = round(g1 + g2, 2); dif = round(total - m1, 2)
-                table_preview.append(_row_strs([
-                    r.get("id") or r.get("id_descarga"),
-                    r.get("folio") or r.get("id_folio"),
-                    r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
-                    (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
-                    m1, g1, g2, total, dif,
-                    r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
-                    r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
-                ], len(headers)))
+                tot = g1 + g2
+                dif = tot - m1
+                tot_mina += m1; tot_g1 += g1; tot_g2 += g2
+                preview.append([i, r.get("id"), r.get("folio"), r.get("fecha"),
+                                (r.get("operador") or "").split("|")[0].strip(),
+                                m1, g1, g2, tot, dif,
+                                r.get("ticket_g1") or "", r.get("ticket_g2") or ""])
             return JSONResponse({
-                "ok": meta.get("ok", True),
-                "source": meta.get("source"),
-                "count": len(rows),
-                "headers": headers,
-                "table_preview": table_preview,
-                "period": {"from": str(dfrom), "to": str(dto)},
+                "ok": True, "headers": headers, "table_preview": preview,
+                "totales": {"m3_mina": tot_mina, "m3_g1": tot_g1, "m3_g2": tot_g2},
+                "period": {"label": label, "from": str(dfrom), "to": str(dto)},
                 "meta": meta
             })
 
+        st = _styles()
         elements = []
-        elements += _header("Reporte de Descargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
+        _af_header(elements, "REPORTE DE DESCARGAS", label, dfrom, dto)
 
-        headers = ["ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
-        data = [headers]
-        if not rows:
-            data.append(["-"]*len(headers))
-        else:
-            for r in rows:
-                m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
-                g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
-                g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
-                total = round(g1 + g2, 2); dif = round(total - m1, 2)
-                data.append(_row_strs([
-                    r.get("id") or r.get("id_descarga"),
-                    r.get("folio") or r.get("id_folio"),
-                    r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
-                    (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
-                    m1, g1, g2, total, dif,
-                    r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
-                    r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
-                ], len(headers)))
+        data = []
+        headers = ["No.","ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
+        data.append([Paragraph(h, st["header_cell"]) for h in headers])
 
-        _table(elements, data, align_right_cols=[4,5,6,7,8])
+        tot_mina = tot_g1 = tot_g2 = 0.0
+        for i, r in enumerate(rows, start=1):
+            m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("m3") or 0)
+            g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
+            g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
+            tot = g1 + g2
+            dif = tot - m1
+            tot_mina += m1; tot_g1 += g1; tot_g2 += g2
+            data.append([
+                Paragraph(str(i), st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("id") or r.get("id_descarga") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("folio") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("fecha") or r.get("fecha_descarga") or ""), st["cell"]),
+                Paragraph(_sanitize_text((r.get("operador") or "").split("|")[0].strip()), st["cell"]),
+                Paragraph(f"{m1:.2f}", st["cell_right"]),
+                Paragraph(f"{g1:.2f}", st["cell_right"]),
+                Paragraph(f"{g2:.2f}", st["cell_right"]),
+                Paragraph(f"{tot:.2f}", st["cell_right"]),
+                Paragraph(f"{dif:.2f}", st["cell_right"]),
+                Paragraph(_sanitize_text(r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or ""), st["cell"]),
+                Paragraph(_sanitize_text(r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or ""), st["cell"]),
+            ])
+
+        total_row = ["","","","","", Paragraph("<b>TOTAL</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_mina:.2f}</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_g1:.2f}</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_g2:.2f}</b>", st["cell_right"]),
+                     "", "", ""]
+        # Ajuste: mover totales a columnas M3 mina, M3 G1, M3 G2
+        total_row = ["", "", "", "", Paragraph("<b>TOTAL</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_mina:.2f}</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_g1:.2f}</b>", st["cell_right"]),
+                     Paragraph(f"<b>{tot_g2:.2f}</b>", st["cell_right"]),
+                     "", "", "", ""]
+        data.append(total_row)
+
+        col_widths = [1.0*cm, 1.4*cm, 1.6*cm, 2.2*cm, 5.0*cm, 2.2*cm, 2.2*cm, 2.2*cm, 2.2*cm, 2.2*cm, 4.0*cm, 4.0*cm]
+        table = Table(data, colWidths=col_widths, repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#1f3a62")),
+            ("ALIGN", (0,0), (-1,0), "CENTER"),
+            ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+            ("GRID", (0,0), (-1,-1), 0.25, colors.HexColor("#2b4b78")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+            ("BACKGROUND", (4,-1), (7,-1), colors.HexColor("#ffeb99")),
+            ("FONTNAME", (4,-1), (7,-1), "Helvetica-Bold"),
+            ("ALIGN", (5,1), (9,-2), "RIGHT"),
+        ]))
+        elements.append(table)
         pdf = _build_pdf(elements)
         return _pdf_response(pdf, "descargas.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
+# =========================================================
+#                    PDF: OPERADORES
+# =========================================================
 @router.get("/operadores/pdf")
-async def pdf_operadores(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
+async def pdf_operadores(response: Response,
+                         db = Depends(get_db),
+                         debug: Optional[int] = 0):
     try:
         rows, meta = await _load("operadores", db, None, None)
 
         if debug:
-            headers = ["ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
+            headers = ["No.","ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
             preview = []
-            for o in rows[:20]:
-                preview.append(_row_strs([
-                    o.get("id") or o.get("id_operador") or o.get("numero_operador"),
-                    o.get("nombre") or o.get("nombre_operador") or "",
-                    o.get("telefono") or o.get("numero_telefono") or "",
-                    o.get("empresa") or o.get("nombre_empresa") or "",
-                    o.get("placas_tractocamion") or o.get("placas_tracto") or "",
-                    o.get("placas_gondola1") or o.get("gondola1") or "",
-                    o.get("placas_gondola2") or o.get("gondola2") or "",
-                ], len(headers)))
-            return JSONResponse({"ok": meta.get("ok", True), "headers": headers, "table_preview": preview,
-                                 "count": len(rows), "meta": meta})
+            for i, o in enumerate(rows[:30], start=1):
+                preview.append([i, o.get("id"), o.get("nombre"), o.get("telefono"),
+                                o.get("id_empresa"), o.get("placas_tractocamion"),
+                                o.get("placas_gondola1"), o.get("placas_gondola2")])
+            return JSONResponse({"ok": True, "headers": headers, "table_preview": preview, "count": len(rows)})
 
+        st = _styles()
         elements = []
-        elements += _header("Catalogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        headers = ["ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
-        data = [headers]
-        if not rows:
-            data.append(["-"]*len(headers))
-        else:
-            for o in rows:
-                data.append(_row_strs([
-                    o.get("id") or o.get("id_operador") or o.get("numero_operador"),
-                    o.get("nombre") or o.get("nombre_operador") or "",
-                    o.get("telefono") or o.get("numero_telefono") or "",
-                    o.get("empresa") or o.get("nombre_empresa") or "",
-                    o.get("placas_tractocamion") or o.get("placas_tracto") or "",
-                    o.get("placas_gondola1") or o.get("gondola1") or "",
-                    o.get("placas_gondola2") or o.get("gondola2") or "",
-                ], len(headers)))
-        _table(elements, data)
+        _af_header(elements, "CATALOGO DE OPERADORES", "Completo", None, None)
+
+        data = []
+        headers = ["No.","ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
+        data.append([Paragraph(h, st["header_cell"]) for h in headers])
+
+        for i, o in enumerate(rows, start=1):
+            data.append([
+                Paragraph(str(i), st["cell_right"]),
+                Paragraph(_sanitize_text(o.get("id") or o.get("numero_operador") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(o.get("nombre") or o.get("nombre_operador") or ""), st["cell"]),
+                Paragraph(_sanitize_text(o.get("telefono") or o.get("numero_telefono") or ""), st["cell"]),
+                Paragraph(_sanitize_text(o.get("id_empresa") or ""), st["cell"]),
+                Paragraph(_sanitize_text(o.get("placas_tractocamion") or ""), st["cell"]),
+                Paragraph(_sanitize_text(o.get("placas_gondola1") or ""), st["cell"]),
+                Paragraph(_sanitize_text(o.get("placas_gondola2") or ""), st["cell"]),
+            ])
+
+        col_widths = [1.0*cm, 1.4*cm, 6.8*cm, 3.2*cm, 2.2*cm, 3.0*cm, 2.6*cm, 2.6*cm]
+        table = Table(data, colWidths=col_widths, repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#1f3a62")),
+            ("ALIGN", (0,0), (-1,0), "CENTER"),
+            ("GRID", (0,0), (-1,-1), 0.25, colors.HexColor("#2b4b78")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+        ]))
+        elements.append(table)
         pdf = _build_pdf(elements)
         return _pdf_response(pdf, "operadores.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
+# =========================================================
+#                    PDF: EMPRESAS
+# =========================================================
 @router.get("/empresas/pdf")
-async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
+async def pdf_empresas(response: Response,
+                       db = Depends(get_db),
+                       debug: Optional[int] = 0):
     try:
         rows, meta = await _load("empresas", db, None, None)
 
         if debug:
-            headers = ["ID","Nombre","Plazo","Cuenta","Banco"]
+            headers = ["No.","ID","Nombre","Plazo","Cuenta","Banco"]
             preview = []
-            for e in rows[:20]:
-                preview.append(_row_strs([
-                    e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
-                    e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
-                    e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
-                    e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
-                    e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
-                ], len(headers)))
-            return JSONResponse({"ok": meta.get("ok", True), "headers": headers, "table_preview": preview,
-                                 "count": len(rows), "meta": meta})
+            for i, e in enumerate(rows[:30], start=1):
+                preview.append([i, e.get("id"), e.get("nombre"),
+                                e.get("plazo"), e.get("cuenta"), e.get("banco")])
+            return JSONResponse({"ok": True, "headers": headers, "table_preview": preview, "count": len(rows)})
 
+        st = _styles()
         elements = []
-        elements += _header("Catalogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        headers = ["ID","Nombre","Plazo","Cuenta","Banco"]
-        data = [headers]
-        if not rows:
-            data.append(["-"]*len(headers))
-        else:
-            for e in rows:
-                data.append(_row_strs([
-                    e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
-                    e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
-                    e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
-                    e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
-                    e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
-                ], len(headers)))
-        _table(elements, data)
+        _af_header(elements, "CATALOGO DE EMPRESAS", "Completo", None, None)
+
+        data = []
+        headers = ["No.","ID","Nombre","Plazo","Cuenta","Banco"]
+        data.append([Paragraph(h, st["header_cell"]) for h in headers])
+
+        for i, e in enumerate(rows, start=1):
+            data.append([
+                Paragraph(str(i), st["cell_right"]),
+                Paragraph(_sanitize_text(e.get("id") or e.get("id_empresa") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(e.get("nombre") or e.get("empresa") or e.get("razon_social") or ""), st["cell"]),
+                Paragraph(_sanitize_text(e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or ""), st["cell_right"]),
+                Paragraph(_sanitize_text(e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or ""), st["cell"]),
+                Paragraph(_sanitize_text(e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or ""), st["cell"]),
+            ])
+
+        col_widths = [1.0*cm, 1.4*cm, 9.0*cm, 2.0*cm, 5.0*cm, 4.0*cm]
+        table = Table(data, colWidths=col_widths, repeatRows=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#1f3a62")),
+            ("ALIGN", (0,0), (-1,0), "CENTER"),
+            ("GRID", (0,0), (-1,-1), 0.25, colors.HexColor("#2b4b78")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.whitesmoke, colors.HexColor("#eef3f8")]),
+        ]))
+        elements.append(table)
         pdf = _build_pdf(elements)
         return _pdf_response(pdf, "empresas.pdf")
     except Exception:
