@@ -15,7 +15,7 @@ from app.db import get_db
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
-# ---------- util fechas ----------
+# ------------------------ Util fechas ------------------------
 def _parse_date(s: Optional[str]) -> Optional[date]:
     if not s:
         return None
@@ -43,28 +43,46 @@ def _resolve_period(period: Optional[str], dfrom: Optional[date], dto: Optional[
     return dfrom, dto
 
 def _fmt_hora(val) -> str:
-    if val in (None, ""): return ""
+    if val in (None, ""):
+        return ""
     s = str(val).strip()
     try:
         n = int(s)
         if 0 <= n <= 86400:
-            hh = n // 3600; mm = (n % 3600) // 60
+            hh = n // 3600
+            mm = (n % 3600) // 60
             return f"{hh:02d}:{mm:02d}"
-        s = s.rjust(6, "0"); return f"{s[:2]}:{s[2:4]}"
+        s = s.rjust(6, "0")
+        return f"{s[:2]}:{s[2:4]}"
     except Exception:
         pass
-    if len(s) >= 5 and s[2] == ":": return s[:5]
+    if len(s) >= 5 and s[2] == ":":
+        return s[:5]
     return s
 
+# ------------------------ UI PDF helpers ------------------------
 def _header(title: str, subtitle: str):
     styles = getSampleStyleSheet()
-    return [Paragraph(f"<b>{title}</b>", styles["Title"]), Paragraph(subtitle, styles["Normal"]), Spacer(1, 12)]
+    return [
+        Paragraph(f"<b>{title}</b>", styles["Title"]),
+        Paragraph(subtitle, styles["Normal"]),
+        Spacer(1, 12),
+    ]
 
 def _build_pdf(elements) -> bytes:
     buff = BytesIO()
-    doc = SimpleDocTemplate(buff, pagesize=landscape(LETTER), leftMargin=20, rightMargin=20, topMargin=16, bottomMargin=16)
+    doc = SimpleDocTemplate(
+        buff,
+        pagesize=landscape(LETTER),
+        leftMargin=20,
+        rightMargin=20,
+        topMargin=16,
+        bottomMargin=16,
+    )
     doc.build(elements)
-    out = buff.getvalue(); buff.close(); return out
+    out = buff.getvalue()
+    buff.close()
+    return out
 
 def _table(elements, data, align_right_cols=None):
     tbl = Table(data, repeatRows=1)
@@ -81,7 +99,7 @@ def _table(elements, data, align_right_cols=None):
             tbl.setStyle(TableStyle([("ALIGN", (col,1), (col,-1), "RIGHT")]))
     elements.append(tbl)
 
-# ---------- loaders ----------
+# ------------------------ Data loaders ------------------------
 def _sql(db, sql: str, params: dict) -> List[Dict[str, Any]]:
     from sqlalchemy import text as _text
     res = db.execute(_text(sql), params).mappings().all()
@@ -138,13 +156,25 @@ def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[
             ORDER BY nombre_empresa
             """
         else:
-            info["error"] = "kind desconocido"; return info
+            info["error"] = "kind desconocido"
+            return info
 
         params = {}; DF = DT = ""
         if kind in ("cargas", "descargas"):
-            if dfrom: DF = ("AND COALESCE(c.fecha_carga, c.fecha) >= :df" if kind=="cargas" else "AND COALESCE(d.fecha_descarga, d.fecha) >= :df"); params["df"] = dfrom
-            if dto:   DT = ("AND COALESCE(c.fecha_carga, c.fecha) <= :dt" if kind=="cargas" else "AND COALESCE(d.fecha_descarga, d.fecha) <= :dt"); params["dt"] = dto
+            if dfrom:
+                if kind == "cargas":
+                    DF = "AND COALESCE(c.fecha_carga, c.fecha) >= :df"
+                else:
+                    DF = "AND COALESCE(d.fecha_descarga, d.fecha) >= :df"
+                params["df"] = dfrom
+            if dto:
+                if kind == "cargas":
+                    DT = "AND COALESCE(c.fecha_carga, c.fecha) <= :dt"
+                else:
+                    DT = "AND COALESCE(d.fecha_descarga, d.fecha) <= :dt"
+                params["dt"] = dto
             sql = sql.replace("{DF}", DF).replace("{DT}", DT)
+
         rows = _sql(db, sql, params)
         info.update(ok=True, rows=rows[:3], count=len(rows))
         return info
@@ -165,15 +195,18 @@ def _try_router(kind: str, db) -> Dict[str, Any]:
     except Exception as e:
         info["error"] = f"ImportError: {e}"
         return info
+
     fn = None
     for n in names:
         if callable(getattr(mod, n, None)):
-            fn = getattr(mod, n); break
+            fn = getattr(mod, n)
+            break
     if fn is None and callable(getattr(mod, "list_items", None)):
         fn = getattr(mod, "list_items")
     if fn is None:
         info["error"] = f"No hay función list_* en app.routers.{kind}"
         return info
+
     info["fn"] = getattr(fn, "__name__", None)
     try:
         try:
@@ -183,7 +216,8 @@ def _try_router(kind: str, db) -> Dict[str, Any]:
         if hasattr(res, "__await__"):
             res = __import__("asyncio").get_event_loop().run_until_complete(res)
         rows = res.get("items") if isinstance(res, dict) else res
-        if not isinstance(rows, list): rows = []
+        if not isinstance(rows, list):
+            rows = []
         info.update(ok=True, rows=rows[:3], count=len(rows))
         return info
     except Exception as e:
@@ -227,12 +261,11 @@ async def _load(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Tu
         return s3["rows"] if s3["rows"] else [], s3
     return [], {"ok": False, "errors": [s1, s2, s3]}
 
-# ---------- health ----------
+# ------------------------ Health & Diag ------------------------
 @router.get("/health")
 def health():
     return {"ok": True, "testclient": False}
 
-# ---------- diagnóstico seguro ----------
 @router.get("/diag")
 async def diag(
     kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas)$"),
@@ -246,14 +279,11 @@ async def diag(
         dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load(kind, db, dfrom, dto)
         payload = {"kind": kind, "period": {"from": str(dfrom), "to": str(dto)}, "preview": rows[:3], "meta": meta}
-        if debug:
-            return JSONResponse(payload)
-        # sin debug => siempre 200 con estado ok/fail
         return JSONResponse(payload)
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# ---------- PDFs (igual, pero con try/except) ----------
+# ------------------------ PDFs (con datos vacíos seguros) ------------------------
 @router.get("/cargas/pdf")
 async def pdf_cargas(response: Response,
                      db = Depends(get_db),
@@ -266,22 +296,28 @@ async def pdf_cargas(response: Response,
         rows, meta = await _load("cargas", db, dfrom, dto)
         if debug and not meta.get("ok", True):
             return JSONResponse(meta, status_code=500)
+
         elements = []
         elements += _header("Reporte de Cargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+
         data = [["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"]]
-        for r in rows:
-            data.append([
-                r.get("id") or r.get("id_carga"),
-                r.get("folio") or r.get("id_folio"),
-                r.get("fecha") or r.get("fecha_carga") or r.get("date"),
-                _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
-                r.get("operador") or r.get("nombre_operador") or "",
-                r.get("placas_tractocamion") or r.get("placas_tracto") or "",
-                r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
-                r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
-                r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
-                r.get("destino") or "",
-            ])
+        if not rows:
+            data.append(["—","—","—","—","—","—","—","—","—","—"])
+        else:
+            for r in rows:
+                data.append([
+                    r.get("id") or r.get("id_carga"),
+                    r.get("folio") or r.get("id_folio"),
+                    r.get("fecha") or r.get("fecha_carga") or r.get("date"),
+                    _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
+                    r.get("operador") or r.get("nombre_operador") or "",
+                    r.get("placas_tractocamion") or r.get("placas_tracto") or "",
+                    r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
+                    r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
+                    r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
+                    r.get("destino") or "",
+                ])
+
         _table(elements, data, align_right_cols=[8])
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="cargas.pdf"'
@@ -302,23 +338,29 @@ async def pdf_descargas(response: Response,
         rows, meta = await _load("descargas", db, dfrom, dto)
         if debug and not meta.get("ok", True):
             return JSONResponse(meta, status_code=500)
+
         elements = []
         elements += _header("Reporte de Descargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+
         data = [["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"]]
-        for r in rows:
-            m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
-            g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
-            g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
-            total = round(g1 + g2, 2); dif = round(total - m1, 2)
-            data.append([
-                r.get("id") or r.get("id_descarga"),
-                r.get("folio") or r.get("id_folio"),
-                r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
-                (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
-                m1, g1, g2, total, dif,
-                r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
-                r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
-            ])
+        if not rows:
+            data.append(["—","—","—","—","—","—","—","—","—","—","—"])
+        else:
+            for r in rows:
+                m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
+                g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
+                g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
+                total = round(g1 + g2, 2); dif = round(total - m1, 2)
+                data.append([
+                    r.get("id") or r.get("id_descarga"),
+                    r.get("folio") or r.get("id_folio"),
+                    r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
+                    (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
+                    m1, g1, g2, total, dif,
+                    r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
+                    r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
+                ])
+
         _table(elements, data, align_right_cols=[4,5,6,7,8])
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="descargas.pdf"'
@@ -333,19 +375,23 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
         rows, meta = await _load("operadores", db, None, None)
         if debug and not meta.get("ok", True):
             return JSONResponse(meta, status_code=500)
+
         elements = []
         elements += _header("Catálogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         data = [["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]]
-        for o in rows:
-            data.append([
-                o.get("id") or o.get("id_operador") or o.get("numero_operador"),
-                o.get("nombre") or o.get("nombre_operador") or "",
-                o.get("telefono") or o.get("numero_telefono") or "",
-                o.get("empresa") or o.get("nombre_empresa") or "",
-                o.get("placas_tractocamion") or o.get("placas_tracto") or "",
-                o.get("placas_gondola1") or o.get("gondola1") or "",
-                o.get("placas_gondola2") or o.get("gondola2") or "",
-            ])
+        if not rows:
+            data.append(["—","—","—","—","—","—","—"])
+        else:
+            for o in rows:
+                data.append([
+                    o.get("id") or o.get("id_operador") or o.get("numero_operador"),
+                    o.get("nombre") or o.get("nombre_operador") or "",
+                    o.get("telefono") or o.get("numero_telefono") or "",
+                    o.get("empresa") or o.get("nombre_empresa") or "",
+                    o.get("placas_tractocamion") or o.get("placas_tracto") or "",
+                    o.get("placas_gondola1") or o.get("gondola1") or "",
+                    o.get("placas_gondola2") or o.get("gondola2") or "",
+                ])
         _table(elements, data)
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="operadores.pdf"'
@@ -360,17 +406,21 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
         rows, meta = await _load("empresas", db, None, None)
         if debug and not meta.get("ok", True):
             return JSONResponse(meta, status_code=500)
+
         elements = []
         elements += _header("Catálogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         data = [["ID","Nombre","Plazo","Cuenta","Banco"]]
-        for e in rows:
-            data.append([
-                e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
-                e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
-                e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
-                e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
-                e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
-            ])
+        if not rows:
+            data.append(["—","—","—","—","—"])
+        else:
+            for e in rows:
+                data.append([
+                    e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
+                    e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
+                    e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
+                    e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
+                    e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
+                ])
         _table(elements, data)
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="empresas.pdf"'
@@ -379,7 +429,7 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# ---------- plantillas ----------
+# ------------------------ Plantillas CSV ------------------------
 def _csv(filename: str, headers: List[str]) -> Response:
     import csv
     s = StringIO(); w = csv.writer(s); w.writerow(headers)
@@ -389,14 +439,21 @@ def _csv(filename: str, headers: List[str]) -> Response:
     return resp
 
 @router.get("/cargas/plantilla")
-def plantilla_cargas():   return _csv("plantilla_cargas.csv",
-    ["folio","fecha(YYYY-MM-DD)","hora(HHMM/segundos)","id_operador","placas_tracto","gondola1","gondola2","m3_cargados","destino"])
+def plantilla_cargas():
+    return _csv("plantilla_cargas.csv",
+        ["folio","fecha(YYYY-MM-DD)","hora(HHMM/segundos)","id_operador","placas_tracto","gondola1","gondola2","m3_cargados","destino"])
+
 @router.get("/descargas/plantilla")
-def plantilla_descargas(): return _csv("plantilla_descargas.csv",
-    ["id_carga","fecha(YYYY-MM-DD)","m3_mina","m3_desc_g1","m3_desc_g2","ticket_g1","ticket_g2","destino"])
+def plantilla_descargas():
+    return _csv("plantilla_descargas.csv",
+        ["id_carga","fecha(YYYY-MM-DD)","m3_mina","m3_desc_g1","m3_desc_g2","ticket_g1","ticket_g2","destino"])
+
 @router.get("/operadores/plantilla")
-def plantilla_operadores():return _csv("plantilla_operadores.csv",
-    ["id","nombre","telefono","id_empresa","placas_tractocamion","placas_gondola1","placas_gondola2"])
+def plantilla_operadores():
+    return _csv("plantilla_operadores.csv",
+        ["id","nombre","telefono","id_empresa","placas_tractocamion","placas_gondola1","placas_gondola2"])
+
 @router.get("/empresas/plantilla")
-def plantilla_empresas():  return _csv("plantilla_empresas.csv",
-    ["nombre","plazo","cuenta","banco"])
+def plantilla_empresas():
+    return _csv("plantilla_empresas.csv",
+        ["nombre","plazo","cuenta","banco"])
