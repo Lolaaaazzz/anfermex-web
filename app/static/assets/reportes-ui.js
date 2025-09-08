@@ -1,15 +1,32 @@
-// /assets/reportes-ui.js
+// Reportes UI - ANFERMEX
+// Activa calendarios por periodo y dispara los endpoints de PDF.
+
 (() => {
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  const dlg = $("#dlgReportes");
-  const btn = $("#btn-reportes");
+  // Controles del panel "Reportes"
+  const tipoSel   = $("#tipoReporte");
+  const periodoSel= $("#periodoReporte");
+  const desdeInp  = $("#desdeReporte");
+  const hastaInp  = $("#hastaReporte");
+  const genBtn    = $("#btnGenerarReporte");
 
-  if (!btn || !dlg) return;
+  // Si el panel no está en este HTML, salimos sin romper nada
+  if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
-  // Helpers de fechas
-  const fmt = (d) => d.toISOString().slice(0, 10);
+  // --- Helpers de fechas ---
+  const fmt = (d) => d.toISOString().slice(0,10);
+  const parseDate = (str) => {
+    // str: 'YYYY-MM-DD' o 'dd/mm/aaaa'
+    if (!str) return null;
+    if (str.includes("-")) return new Date(str + "T00:00:00");
+    const [dd, mm, aa] = str.split("/");
+    if (!aa || !mm || !dd) return null;
+    return new Date(`${aa}-${mm}-${dd}T00:00:00`);
+  };
+  const toYMD = (str) => { const d = parseDate(str); return d ? fmt(d) : ""; };
+
   const startOfWeek = (d) => {
     const x = new Date(d);
     const day = x.getDay(); // 0=Dom
@@ -25,106 +42,134 @@
     x.setHours(23,59,59,999);
     return x;
   };
-  const startOfMonth = (y, m) => new Date(y, m, 1);
-  const endOfMonth = (y, m) => new Date(y, m + 1, 0);
+  const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
+  const endOfMonth = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // Controles
-  const radios = $$('input[name="repTipo"]', dlg);
-  const rowDia = $(".rep-row-dia", dlg);
-  const rowSemana = $(".rep-row-semana", dlg);
-  const rowMes = $(".rep-row-mes", dlg);
-  const rowCustom = $(".rep-row-custom", dlg);
+  // Forzamos type="date" para que salga calendario (si el HTML tenía texto)
+  desdeInp.type = "date";
+  hastaInp.type = "date";
 
-  const inDia = $("#repFechaDia", dlg);
-  const inSemD = $("#repSemanaDesde", dlg);
-  const inSemH = $("#repSemanaHasta", dlg);
-  const inMes = $("#repMesCtrl", dlg);
-  const inCusD = $("#repDesde", dlg);
-  const inCusH = $("#repHasta", dlg);
+  // UI: mostrar/ocultar inputs según tipo/periodo
+  function refreshUI() {
+    const kind   = tipoSel.value;         // cargas | descargas | operadores | empresas
+    const period = periodoSel.value;      // today | week | month | custom
 
-  // Inicializa valores por defecto “hoy / semana actual / mes actual”
-  const today = new Date();
-  inDia.value = fmt(today);
-  const sd = startOfWeek(today), sh = endOfWeek(today);
-  inSemD.value = fmt(sd);
-  inSemH.value = fmt(sh);
-  inMes.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}`;
-  inCusD.value = fmt(today);
-  inCusH.value = fmt(today);
-
-  function setMode(mode) {
-    rowDia.classList.toggle("hide", mode !== "today");
-    rowSemana.classList.toggle("hide", mode !== "week");
-    rowMes.classList.toggle("hide", mode !== "month");
-    rowCustom.classList.toggle("hide", mode !== "custom");
-  }
-
-  radios.forEach(r => {
-    r.addEventListener("change", () => setMode(r.value));
-  });
-  setMode("today");
-
-  function activeKind() {
-    const current = $(".tabs .tab.active");
-    const target = current?.dataset?.panelTarget || "cargas";
-    return target; // "cargas" | "descargas" | "operadores" | "empresas"
-  }
-
-  function buildUrl(kind, mode, preview = false) {
-    // Operadores / Empresas → sin fechas (catálogos)
+    // Para Operadores/Empresas ocultamos fechas
     if (kind === "operadores" || kind === "empresas") {
-      const base = `/api/reportes/${kind}/pdf`;
-      return preview ? `${base}?debug=2` : base;
+      desdeInp.closest(".filters")?.classList.remove("show-dates");
+      desdeInp.style.display = "none";
+      hastaInp.style.display = "none";
+      return;
     }
 
-    // Cargas / Descargas → con periodo
-    let params = new URLSearchParams();
-    let base = `/api/reportes/${kind}/pdf`;
+    // Para cargas/descargas mostramos fechas según periodo
+    desdeInp.style.display = "";
+    hastaInp.style.display = "";
 
-    if (mode === "today") {
-      params.set("period", "custom");
-      const d = new Date(inDia.value);
-      params.set("from", fmt(d));
-      params.set("to", fmt(d));
-    } else if (mode === "week") {
-      params.set("period", "custom");
-      params.set("from", inSemD.value);
-      params.set("to", inSemH.value);
-    } else if (mode === "month") {
-      const [y, m] = inMes.value.split("-").map(Number);
-      const d1 = startOfMonth(y, m-1);
-      const d2 = endOfMonth(y, m-1);
-      params.set("period", "custom");
-      params.set("from", fmt(d1));
-      params.set("to", fmt(d2));
+    const today = new Date();
+
+    if (period === "today") {
+      // Solo 1 fecha (usamos "desde" y ocultamos "hasta")
+      desdeInp.value = fmt(today);
+      hastaInp.value = fmt(today);
+      hastaInp.style.display = "none";
+    } else if (period === "week") {
+      const s = startOfWeek(today);
+      const e = endOfWeek(today);
+      desdeInp.value = fmt(s);
+      hastaInp.value = fmt(e);
+      hastaInp.style.display = "";
+    } else if (period === "month") {
+      const s = startOfMonth(today);
+      const e = endOfMonth(today);
+      desdeInp.value = fmt(s);
+      hastaInp.value = fmt(e);
+      hastaInp.style.display = "";
     } else {
-      params.set("period", "custom");
-      params.set("from", inCusD.value);
-      params.set("to", inCusH.value);
+      // custom
+      desdeInp.value = fmt(today);
+      hastaInp.value = fmt(today);
+      hastaInp.style.display = "";
     }
-
-    if (preview) params.set("debug", "2");
-    return `${base}?${params.toString()}`;
   }
 
-  // Abrir modal
-  btn.addEventListener("click", () => {
-    dlg.showModal();
+  // Si el usuario cambia "desde" en semanal, recalculamos el fin de semana
+  desdeInp.addEventListener("change", () => {
+    const period = periodoSel.value;
+    if (period === "week") {
+      const d = parseDate(desdeInp.value) || new Date();
+      desdeInp.value = fmt(startOfWeek(d));
+      hastaInp.value = fmt(endOfWeek(d));
+    }
+    if (period === "month") {
+      const d = parseDate(desdeInp.value) || new Date();
+      desdeInp.value = fmt(startOfMonth(d));
+      hastaInp.value = fmt(endOfMonth(d));
+    }
   });
 
-  // Botones del modal
-  $("#repPreview", dlg)?.addEventListener("click", (e) => {
+  // Eventos UI
+  tipoSel.addEventListener("change", refreshUI);
+  periodoSel.addEventListener("change", refreshUI);
+
+  // Inicial
+  refreshUI();
+
+  // Construir URL de PDF
+  function buildUrl(kind, period, d1, d2) {
+    // Operadores/Empresas → sin fechas
+    if (kind === "operadores" || kind === "empresas") {
+      return `/api/reportes/${kind}/pdf`;
+    }
+    // Cargas/Descargas → periodo + from/to
+    const p = new URLSearchParams();
+    p.set("period", "custom"); // siempre enviamos custom con from/to
+    p.set("from", d1);
+    p.set("to", d2);
+    return `/api/reportes/${kind}/pdf?${p.toString()}`;
+  }
+
+  // Acción: generar PDF
+  genBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    const mode = radios.find(r => r.checked)?.value || "today";
-    const url = buildUrl(activeKind(), mode, true);
+
+    const kind   = tipoSel.value;          // cargas | descargas | operadores | empresas
+    const period = periodoSel.value;       // today | week | month | custom
+
+    // Validaciones y cálculo de fechas
+    if (kind === "operadores" || kind === "empresas") {
+      // Catálogos: sin fechas
+      const url = buildUrl(kind, period, "", "");
+      window.open(url, "_blank");
+      return;
+    }
+
+    // Cargas/Descargas con fechas
+    let from = toYMD(desdeInp.value);
+    let to   = hastaInp.style.display === "none" ? from : toYMD(hastaInp.value);
+
+    if (!from) {
+      alert("Selecciona la fecha (Desde).");
+      return;
+    }
+    if (!to) {
+      to = from;
+    }
+
+    // Normalizamos según periodo por si el usuario tocó manualmente
+    if (period === "week") {
+      const d = parseDate(from) || new Date();
+      from = fmt(startOfWeek(d));
+      to   = fmt(endOfWeek(d));
+    } else if (period === "month") {
+      const d = parseDate(from) || new Date();
+      from = fmt(startOfMonth(d));
+      to   = fmt(endOfMonth(d));
+    }
+
+    // Enviar
+    const url = buildUrl(kind, period, from, to);
     window.open(url, "_blank");
   });
 
-  $("#repOk", dlg)?.addEventListener("click", (e) => {
-    e.preventDefault();
-    const mode = radios.find(r => r.checked)?.value || "today";
-    const url = buildUrl(activeKind(), mode, false);
-    window.open(url, "_blank");
-    dlg.close();
-  });
 })();
