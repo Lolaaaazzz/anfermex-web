@@ -4,22 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
-  <link rel="stylesheet" href="/assets/style.css" />
+  <!-- Ruta corregida al CSS -->
+  <link rel="stylesheet" href="/app/static/assets/style.css" />
 </head>
 <body data-page="dashboard">
 
   <header class="topbar">
     <div class="brand">ANFERMEX</div>
     <nav class="tabs">
-      <button id="tab-cargas" class="tab active" data-panel-target="cargas">Cargas</button>
-      <button id="tab-descargas" class="tab" data-panel-target="descargas">Descargas</button>
-      <button id="tab-operadores" class="tab" data-panel-target="operadores">Operadores</button>
-      <button id="tab-empresas" class="tab" data-panel-target="empresas">Empresas</button>
+      <button id="tab-cargas" class="tab active">Cargas</button>
+      <button id="tab-descargas" class="tab">Descargas</button>
+      <button id="tab-operadores" class="tab">Operadores</button>
+      <button id="tab-empresas" class="tab">Empresas</button>
+      <button id="tab-reportes" class="tab">Reportes</button>
     </nav>
     <div class="spacer"></div>
-
-    <!-- Botón Reportes -->
-    <button id="btn-reportes" class="btn btn-ghost">Reportes</button>
     <button id="btn-logout" class="btn btn-ghost">Salir</button>
   </header>
 
@@ -112,9 +111,35 @@
         </table>
       </div>
     </section>
+
+    <!-- ========== PANEL REPORTES ========== -->
+    <section data-panel="reportes" class="hide">
+      <div class="toolbar">
+        <h3>Generar reportes PDF</h3>
+        <div class="filters">
+          <select id="tipoReporte">
+            <option value="cargas">Cargas</option>
+            <option value="descargas">Descargas</option>
+            <option value="operadores">Operadores</option>
+            <option value="empresas">Empresas</option>
+          </select>
+          <select id="periodoReporte">
+            <option value="today">Diario</option>
+            <option value="week">Semanal</option>
+            <option value="month">Mensual</option>
+            <option value="custom">Personalizado</option>
+          </select>
+          <input id="desdeReporte" placeholder="Desde (dd/mm/aaaa)" />
+          <input id="hastaReporte" placeholder="Hasta (dd/mm/aaaa)" />
+          <button id="btnGenerarReporte" class="btn">Generar PDF</button>
+        </div>
+      </div>
+      <div id="previewReporte" class="preview"></div>
+    </section>
+
   </main>
 
-  <!-- ========== MODAL GENÉRICO (se mantiene para formularios) ========== -->
+  <!-- ========== MODAL (requerido por app.js) ========== -->
   <dialog id="modal">
     <form method="dialog" class="modal">
       <h3 id="modalTitle">Título</h3>
@@ -126,71 +151,8 @@
     </form>
   </dialog>
 
-  <!-- ========== MODAL REPORTES (nuevo, estilo App_Anfermex) ========== -->
-  <dialog id="dlgReportes">
-    <form method="dialog" class="modal modal-reportes">
-      <h3>Reportes</h3>
-
-      <div class="rep-row">
-        <label>Tipo de reporte</label>
-        <div class="rep-segmented">
-          <input type="radio" name="repTipo" id="repDia" value="today" checked />
-          <label for="repDia">Diario</label>
-
-          <input type="radio" name="repTipo" id="repSemana" value="week" />
-          <label for="repSemana">Semanal</label>
-
-          <input type="radio" name="repTipo" id="repMes" value="month" />
-          <label for="repMes">Mensual</label>
-
-          <input type="radio" name="repTipo" id="repCustom" value="custom" />
-          <label for="repCustom">Personalizado</label>
-        </div>
-      </div>
-
-      <div class="rep-row rep-row-dia">
-        <label>Fecha</label>
-        <input type="date" id="repFechaDia" />
-      </div>
-
-      <div class="rep-row rep-row-semana hide">
-        <label>Semana</label>
-        <div class="rep-inline">
-          <input type="date" id="repSemanaDesde" />
-          <span>a</span>
-          <input type="date" id="repSemanaHasta" />
-        </div>
-      </div>
-
-      <div class="rep-row rep-row-mes hide">
-        <label>Mes</label>
-        <input type="month" id="repMesCtrl" />
-      </div>
-
-      <div class="rep-row rep-row-custom hide">
-        <label>Rango</label>
-        <div class="rep-inline">
-          <input type="date" id="repDesde" />
-          <span>a</span>
-          <input type="date" id="repHasta" />
-        </div>
-      </div>
-
-      <div class="rep-row">
-        <small class="muted">El reporte se genera para la <b>pestaña activa</b> (Cargas, Descargas, Operadores, Empresas).</small>
-      </div>
-
-      <menu class="modal-actions">
-        <button class="btn btn-ghost">Cancelar</button>
-        <div class="right">
-          <button id="repPreview" class="btn btn-ghost" value="preview">Vista previa</button>
-          <button id="repOk" class="btn" value="ok">Generar PDF</button>
-        </div>
-      </menu>
-    </form>
-  </dialog>
-
-  <script src="/assets/app.js"></script>
-  <script src="/assets/reportes-ui.js"></script>
+  <!-- Scripts corregidos -->
+  <script src="/app/static/assets/app.js"></script>
+  <script src="/app/static/assets/reportes-ui.js"></script>
 </body>
 </html>
