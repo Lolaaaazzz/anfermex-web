@@ -110,6 +110,13 @@ def _build_pdf(elements) -> bytes:
     buff.close()
     return out
 
+def _pdf_response(pdf_bytes: bytes, filename: str) -> Response:
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'}
+    )
+
 def _table(elements, data, align_right_cols=None):
     data = [[_sanitize_text(cell) for cell in row] for row in data]
     tbl = Table(data, repeatRows=1)
@@ -176,7 +183,6 @@ def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[
             ORDER BY nombre_operador
             """
         elif kind == "empresas":
-            # COALESCE contra variantes comunes para que no salgan vacios
             sql = """
             SELECT 
                 id_empresa AS id, 
@@ -357,7 +363,7 @@ async def pdf_cargas(response: Response,
         dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("cargas", db, dfrom, dto)
 
-        # DEBUG 1 → JSON meta; DEBUG 2 → preview de tabla completa
+        # DEBUG 2 → preview de tabla completa
         if debug:
             headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
             table_preview = []
@@ -408,9 +414,7 @@ async def pdf_cargas(response: Response,
 
         _table(elements, data, align_right_cols=[8])
         pdf = _build_pdf(elements)
-        response.headers["Content-Disposition"] = 'inline; filename="cargas.pdf"'
-        response.media_type = "application/pdf"
-        return pdf
+        return _pdf_response(pdf, "cargas.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
@@ -477,9 +481,7 @@ async def pdf_descargas(response: Response,
 
         _table(elements, data, align_right_cols=[4,5,6,7,8])
         pdf = _build_pdf(elements)
-        response.headers["Content-Disposition"] = 'inline; filename="descargas.pdf"'
-        response.media_type = "application/pdf"
-        return pdf
+        return _pdf_response(pdf, "descargas.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
@@ -523,9 +525,7 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
                 ], len(headers)))
         _table(elements, data)
         pdf = _build_pdf(elements)
-        response.headers["Content-Disposition"] = 'inline; filename="operadores.pdf"'
-        response.media_type = "application/pdf"
-        return pdf
+        return _pdf_response(pdf, "operadores.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
@@ -565,9 +565,7 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
                 ], len(headers)))
         _table(elements, data)
         pdf = _build_pdf(elements)
-        response.headers["Content-Disposition"] = 'inline; filename="empresas.pdf"'
-        response.media_type = "application/pdf"
-        return pdf
+        return _pdf_response(pdf, "empresas.pdf")
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
