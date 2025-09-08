@@ -13,8 +13,8 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 from app.db import get_db
 
-# ======= bandera de versión para confirmar despliegue =======
-REPORTES_VERSION = "v5-sanitized-2025-09-08"
+# ======= bandera de versión =======
+REPORTES_VERSION = "v6-sanitized-debug2-2025-09-08"
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
@@ -111,7 +111,6 @@ def _build_pdf(elements) -> bytes:
     return out
 
 def _table(elements, data, align_right_cols=None):
-    # Sanitizar toda la tabla por si acaso
     data = [[_sanitize_text(cell) for cell in row] for row in data]
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
@@ -177,9 +176,14 @@ def _try_sql(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Dict[
             ORDER BY nombre_operador
             """
         elif kind == "empresas":
+            # COALESCE contra variantes comunes para que no salgan vacios
             sql = """
-            SELECT id_empresa AS id, nombre_empresa AS nombre,
-                   NULL AS plazo, NULL AS cuenta, NULL AS banco
+            SELECT 
+                id_empresa AS id, 
+                nombre_empresa AS nombre,
+                COALESCE(plazo, plazo_dias, dias_plazo) AS plazo,
+                COALESCE(cuenta, no_cuenta, numero_cuenta, cuenta_bancaria) AS cuenta,
+                COALESCE(banco, nombre_banco, bank, institucion) AS banco
             FROM empresas
             ORDER BY nombre_empresa
             """
@@ -353,16 +357,32 @@ async def pdf_cargas(response: Response,
         dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("cargas", db, dfrom, dto)
 
+        # DEBUG 1 → JSON meta; DEBUG 2 → preview de tabla completa
         if debug:
-            keys = list(rows[0].keys()) if rows else []
+            headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
+            table_preview = []
+            for r in rows[:20]:
+                table_preview.append(_row_strs([
+                    r.get("id") or r.get("id_carga"),
+                    r.get("folio") or r.get("id_folio"),
+                    r.get("fecha") or r.get("fecha_carga") or r.get("date"),
+                    _fmt_hora(r.get("hora") or r.get("hora_carga") or r.get("time")),
+                    r.get("operador") or r.get("nombre_operador") or "",
+                    r.get("placas_tractocamion") or r.get("placas_tracto") or "",
+                    r.get("gondola1") or r.get("placas_gondola1") or r.get("g1") or "",
+                    r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
+                    r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
+                    r.get("destino") or "",
+                ], len(headers)))
             return JSONResponse({
                 "ok": meta.get("ok", True),
                 "source": meta.get("source"),
                 "count": len(rows),
-                "first_row_keys": keys,
+                "headers": headers,
+                "table_preview": table_preview,
                 "period": {"from": str(dfrom), "to": str(dto)},
                 "meta": meta
-            }, status_code=200 if meta.get("ok", True) else 500)
+            })
 
         elements = []
         elements += _header("Reporte de Cargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
@@ -406,15 +426,31 @@ async def pdf_descargas(response: Response,
         rows, meta = await _load("descargas", db, dfrom, dto)
 
         if debug:
-            keys = list(rows[0].keys()) if rows else []
+            headers = ["ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
+            table_preview = []
+            for r in rows[:20]:
+                m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
+                g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
+                g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
+                total = round(g1 + g2, 2); dif = round(total - m1, 2)
+                table_preview.append(_row_strs([
+                    r.get("id") or r.get("id_descarga"),
+                    r.get("folio") or r.get("id_folio"),
+                    r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
+                    (r.get("operador") or r.get("nombre_operador") or "").split("|")[0].strip(),
+                    m1, g1, g2, total, dif,
+                    r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
+                    r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
+                ], len(headers)))
             return JSONResponse({
                 "ok": meta.get("ok", True),
                 "source": meta.get("source"),
                 "count": len(rows),
-                "first_row_keys": keys,
+                "headers": headers,
+                "table_preview": table_preview,
                 "period": {"from": str(dfrom), "to": str(dto)},
                 "meta": meta
-            }, status_code=200 if meta.get("ok", True) else 500)
+            })
 
         elements = []
         elements += _header("Reporte de Descargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
@@ -453,15 +489,20 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
         rows, meta = await _load("operadores", db, None, None)
 
         if debug:
-            keys = list(rows[0].keys()) if rows else []
-            return JSONResponse({
-                "ok": meta.get("ok", True),
-                "source": meta.get("source"),
-                "count": len(rows),
-                "first_row_keys": keys,
-                "period": {"from": None, "to": None},
-                "meta": meta
-            }, status_code=200 if meta.get("ok", True) else 500)
+            headers = ["ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
+            preview = []
+            for o in rows[:20]:
+                preview.append(_row_strs([
+                    o.get("id") or o.get("id_operador") or o.get("numero_operador"),
+                    o.get("nombre") or o.get("nombre_operador") or "",
+                    o.get("telefono") or o.get("numero_telefono") or "",
+                    o.get("empresa") or o.get("nombre_empresa") or "",
+                    o.get("placas_tractocamion") or o.get("placas_tracto") or "",
+                    o.get("placas_gondola1") or o.get("gondola1") or "",
+                    o.get("placas_gondola2") or o.get("gondola2") or "",
+                ], len(headers)))
+            return JSONResponse({"ok": meta.get("ok", True), "headers": headers, "table_preview": preview,
+                                 "count": len(rows), "meta": meta})
 
         elements = []
         elements += _header("Catalogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
@@ -494,15 +535,18 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
         rows, meta = await _load("empresas", db, None, None)
 
         if debug:
-            keys = list(rows[0].keys()) if rows else []
-            return JSONResponse({
-                "ok": meta.get("ok", True),
-                "source": meta.get("source"),
-                "count": len(rows),
-                "first_row_keys": keys,
-                "period": {"from": None, "to": None},
-                "meta": meta
-            }, status_code=200 if meta.get("ok", True) else 500)
+            headers = ["ID","Nombre","Plazo","Cuenta","Banco"]
+            preview = []
+            for e in rows[:20]:
+                preview.append(_row_strs([
+                    e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
+                    e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
+                    e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
+                    e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
+                    e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
+                ], len(headers)))
+            return JSONResponse({"ok": meta.get("ok", True), "headers": headers, "table_preview": preview,
+                                 "count": len(rows), "meta": meta})
 
         elements = []
         elements += _header("Catalogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
