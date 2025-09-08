@@ -14,7 +14,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from app.db import get_db
 
 # ======= bandera de versión para confirmar despliegue =======
-REPORTES_VERSION = "v4-diag-hardening-2025-09-08_2"
+REPORTES_VERSION = "v5-sanitized-2025-09-08"
 
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
@@ -63,9 +63,32 @@ def _fmt_hora(val) -> str:
         return s[:5]
     return s
 
+# ------------------------ Sanitizado ReportLab ------------------------
+_REPL = {
+    "³": "3", "²": "2", "º": "o", "ª": "a",
+    "—": "-", "–": "-", "•": "*",
+    "á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u",
+    "Á": "A", "É": "E", "Í": "I", "Ó": "O", "Ú": "U",
+    "ñ": "n", "Ñ": "N",
+}
+
+def _sanitize_text(s: str) -> str:
+    if s is None:
+        return ""
+    s = str(s)
+    for k, v in _REPL.items():
+        s = s.replace(k, v)
+    try:
+        s = s.encode("latin-1", "replace").decode("latin-1")
+    except Exception:
+        pass
+    return s
+
 # ------------------------ UI PDF helpers ------------------------
 def _header(title: str, subtitle: str):
     styles = getSampleStyleSheet()
+    title = _sanitize_text(title)
+    subtitle = _sanitize_text(subtitle)
     return [
         Paragraph(f"<b>{title}</b>", styles["Title"]),
         Paragraph(subtitle, styles["Normal"]),
@@ -88,6 +111,8 @@ def _build_pdf(elements) -> bytes:
     return out
 
 def _table(elements, data, align_right_cols=None):
+    # Sanitizar toda la tabla por si acaso
+    data = [[_sanitize_text(cell) for cell in row] for row in data]
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a47")),
@@ -271,7 +296,6 @@ def health():
 
 @router.get("/version")
 def version():
-    # Úsalo para confirmar que este archivo es el que corre
     return {"reportes_version": REPORTES_VERSION, "now": datetime.utcnow().isoformat()}
 
 @router.get("/echo")
@@ -308,9 +332,9 @@ async def diag(
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# -------- PDF helpers para blindaje --------
+# -------- row normalizer --------
 def _row_strs(row_list, cols_expected):
-    out = [("" if v is None else str(v)) for v in row_list]
+    out = [_sanitize_text("" if v is None else str(v)) for v in row_list]
     if len(out) < cols_expected:
         out += [""] * (cols_expected - len(out))
     elif len(out) > cols_expected:
@@ -341,12 +365,12 @@ async def pdf_cargas(response: Response,
             }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
-        elements += _header("Reporte de Cargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+        elements += _header("Reporte de Cargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
 
-        headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"]
+        headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M3","Destino"]
         data = [headers]
         if not rows:
-            data.append(["—"]*len(headers))
+            data.append(["-"]*len(headers))
         else:
             for r in rows:
                 data.append(_row_strs([
@@ -393,12 +417,12 @@ async def pdf_descargas(response: Response,
             }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
-        elements += _header("Reporte de Descargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
+        elements += _header("Reporte de Descargas", f"Rango: {dfrom or '-'} a {dto or '-'}")
 
-        headers = ["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"]
+        headers = ["ID","Folio","Fecha","Operador","M3 mina","M3 G1","M3 G2","TOTAL","DIF","Ticket G1","Ticket G2"]
         data = [headers]
         if not rows:
-            data.append(["—"]*len(headers))
+            data.append(["-"]*len(headers))
         else:
             for r in rows:
                 m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
@@ -440,11 +464,11 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
             }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
-        elements += _header("Catálogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        headers = ["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]
+        elements += _header("Catalogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+        headers = ["ID","Nombre","Telefono","Empresa","Tracto","G1","G2"]
         data = [headers]
         if not rows:
-            data.append(["—"]*len(headers))
+            data.append(["-"]*len(headers))
         else:
             for o in rows:
                 data.append(_row_strs([
@@ -481,11 +505,11 @@ async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional
             }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
-        elements += _header("Catálogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
+        elements += _header("Catalogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
         headers = ["ID","Nombre","Plazo","Cuenta","Banco"]
         data = [headers]
         if not rows:
-            data.append(["—"]*len(headers))
+            data.append(["-"]*len(headers))
         else:
             for e in rows:
                 data.append(_row_strs([
