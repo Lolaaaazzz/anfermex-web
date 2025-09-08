@@ -13,6 +13,9 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 from app.db import get_db
 
+# ======= bandera de versión para confirmar despliegue =======
+REPORTES_VERSION = "v4-diag-hardening-2025-09-08_2"
+
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
 # ------------------------ Util fechas ------------------------
@@ -261,11 +264,33 @@ async def _load(kind: str, db, dfrom: Optional[date], dto: Optional[date]) -> Tu
         return s3["rows"] if s3["rows"] else [], s3
     return [], {"ok": False, "errors": [s1, s2, s3]}
 
-# ------------------------ Health & Diag ------------------------
+# ------------------------ Health, Version y sondas ------------------------
 @router.get("/health")
 def health():
     return {"ok": True, "testclient": False}
 
+@router.get("/version")
+def version():
+    # Úsalo para confirmar que este archivo es el que corre
+    return {"reportes_version": REPORTES_VERSION, "now": datetime.utcnow().isoformat()}
+
+@router.get("/echo")
+def echo(
+    period: Optional[str] = None,
+    from_: Optional[str] = Query(None, alias="from"),
+    to_:   Optional[str] = Query(None, alias="to"),
+    debug: Optional[str] = None,
+):
+    return {"received": {"period": period, "from": from_, "to": to_, "debug": debug}}
+
+@router.get("/force_error")
+def force_error():
+    try:
+        raise RuntimeError("Error forzado para ver traceback en prod")
+    except Exception:
+        return PlainTextResponse(traceback.format_exc(), status_code=500)
+
+# ------------------------ Diag (seguro) ------------------------
 @router.get("/diag")
 async def diag(
     kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas)$"),
@@ -283,7 +308,16 @@ async def diag(
     except Exception:
         return PlainTextResponse(traceback.format_exc(), status_code=500)
 
-# ------------------------ PDFs (con datos vacíos seguros) ------------------------
+# -------- PDF helpers para blindaje --------
+def _row_strs(row_list, cols_expected):
+    out = [("" if v is None else str(v)) for v in row_list]
+    if len(out) < cols_expected:
+        out += [""] * (cols_expected - len(out))
+    elif len(out) > cols_expected:
+        out = out[:cols_expected]
+    return out
+
+# ------------------------ PDFs ------------------------
 @router.get("/cargas/pdf")
 async def pdf_cargas(response: Response,
                      db = Depends(get_db),
@@ -294,18 +328,28 @@ async def pdf_cargas(response: Response,
     try:
         dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("cargas", db, dfrom, dto)
-        if debug and not meta.get("ok", True):
-            return JSONResponse(meta, status_code=500)
+
+        if debug:
+            keys = list(rows[0].keys()) if rows else []
+            return JSONResponse({
+                "ok": meta.get("ok", True),
+                "source": meta.get("source"),
+                "count": len(rows),
+                "first_row_keys": keys,
+                "period": {"from": str(dfrom), "to": str(dto)},
+                "meta": meta
+            }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
         elements += _header("Reporte de Cargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
 
-        data = [["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"]]
+        headers = ["ID","Folio","Fecha","Hora","Operador","Tracto","G1","G2","M³","Destino"]
+        data = [headers]
         if not rows:
-            data.append(["—","—","—","—","—","—","—","—","—","—"])
+            data.append(["—"]*len(headers))
         else:
             for r in rows:
-                data.append([
+                data.append(_row_strs([
                     r.get("id") or r.get("id_carga"),
                     r.get("folio") or r.get("id_folio"),
                     r.get("fecha") or r.get("fecha_carga") or r.get("date"),
@@ -316,7 +360,7 @@ async def pdf_cargas(response: Response,
                     r.get("gondola2") or r.get("placas_gondola2") or r.get("g2") or "",
                     r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3_mina") or r.get("m3") or "",
                     r.get("destino") or "",
-                ])
+                ], len(headers)))
 
         _table(elements, data, align_right_cols=[8])
         pdf = _build_pdf(elements)
@@ -336,22 +380,32 @@ async def pdf_descargas(response: Response,
     try:
         dfrom, dto = _resolve_period(period, _parse_date(from_), _parse_date(to_))
         rows, meta = await _load("descargas", db, dfrom, dto)
-        if debug and not meta.get("ok", True):
-            return JSONResponse(meta, status_code=500)
+
+        if debug:
+            keys = list(rows[0].keys()) if rows else []
+            return JSONResponse({
+                "ok": meta.get("ok", True),
+                "source": meta.get("source"),
+                "count": len(rows),
+                "first_row_keys": keys,
+                "period": {"from": str(dfrom), "to": str(dto)},
+                "meta": meta
+            }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
         elements += _header("Reporte de Descargas", f"Rango: {dfrom or '—'} a {dto or '—'}")
 
-        data = [["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"]]
+        headers = ["ID","Folio","Fecha","Operador","M³ mina","M³ G1","M³ G2","TOTAL","DIF","Ticket G1","Ticket G2"]
+        data = [headers]
         if not rows:
-            data.append(["—","—","—","—","—","—","—","—","—","—","—"])
+            data.append(["—"]*len(headers))
         else:
             for r in rows:
                 m1 = float(r.get("m3_mina") or r.get("m3_cargados") or r.get("total_m3_cargados") or r.get("m3") or 0)
                 g1 = float(r.get("m3_desc_g1") or r.get("m3_descargados_g1") or r.get("m3_g1") or 0)
                 g2 = float(r.get("m3_desc_g2") or r.get("m3_descargados_g2") or r.get("m3_g2") or 0)
                 total = round(g1 + g2, 2); dif = round(total - m1, 2)
-                data.append([
+                data.append(_row_strs([
                     r.get("id") or r.get("id_descarga"),
                     r.get("folio") or r.get("id_folio"),
                     r.get("fecha") or r.get("fecha_descarga") or r.get("date"),
@@ -359,7 +413,7 @@ async def pdf_descargas(response: Response,
                     m1, g1, g2, total, dif,
                     r.get("ticket_g1") or r.get("codigo_barras_ticket_descarga") or r.get("g1_ticket") or "",
                     r.get("ticket_g2") or r.get("codigo_barras_ticket_descarga_1") or r.get("g2_ticket") or "",
-                ])
+                ], len(headers)))
 
         _table(elements, data, align_right_cols=[4,5,6,7,8])
         pdf = _build_pdf(elements)
@@ -373,17 +427,27 @@ async def pdf_descargas(response: Response,
 async def pdf_operadores(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
     try:
         rows, meta = await _load("operadores", db, None, None)
-        if debug and not meta.get("ok", True):
-            return JSONResponse(meta, status_code=500)
+
+        if debug:
+            keys = list(rows[0].keys()) if rows else []
+            return JSONResponse({
+                "ok": meta.get("ok", True),
+                "source": meta.get("source"),
+                "count": len(rows),
+                "first_row_keys": keys,
+                "period": {"from": None, "to": None},
+                "meta": meta
+            }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
         elements += _header("Catálogo de Operadores", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        data = [["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]]
+        headers = ["ID","Nombre","Teléfono","Empresa","Tracto","G1","G2"]
+        data = [headers]
         if not rows:
-            data.append(["—","—","—","—","—","—","—"])
+            data.append(["—"]*len(headers))
         else:
             for o in rows:
-                data.append([
+                data.append(_row_strs([
                     o.get("id") or o.get("id_operador") or o.get("numero_operador"),
                     o.get("nombre") or o.get("nombre_operador") or "",
                     o.get("telefono") or o.get("numero_telefono") or "",
@@ -391,7 +455,7 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
                     o.get("placas_tractocamion") or o.get("placas_tracto") or "",
                     o.get("placas_gondola1") or o.get("gondola1") or "",
                     o.get("placas_gondola2") or o.get("gondola2") or "",
-                ])
+                ], len(headers)))
         _table(elements, data)
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="operadores.pdf"'
@@ -404,23 +468,33 @@ async def pdf_operadores(response: Response, db = Depends(get_db), debug: Option
 async def pdf_empresas(response: Response, db = Depends(get_db), debug: Optional[int] = 0):
     try:
         rows, meta = await _load("empresas", db, None, None)
-        if debug and not meta.get("ok", True):
-            return JSONResponse(meta, status_code=500)
+
+        if debug:
+            keys = list(rows[0].keys()) if rows else []
+            return JSONResponse({
+                "ok": meta.get("ok", True),
+                "source": meta.get("source"),
+                "count": len(rows),
+                "first_row_keys": keys,
+                "period": {"from": None, "to": None},
+                "meta": meta
+            }, status_code=200 if meta.get("ok", True) else 500)
 
         elements = []
         elements += _header("Catálogo de Empresas", f"Generado: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
-        data = [["ID","Nombre","Plazo","Cuenta","Banco"]]
+        headers = ["ID","Nombre","Plazo","Cuenta","Banco"]
+        data = [headers]
         if not rows:
-            data.append(["—","—","—","—","—"])
+            data.append(["—"]*len(headers))
         else:
             for e in rows:
-                data.append([
+                data.append(_row_strs([
                     e.get("id") or e.get("id_empresa") or e.get("empresa_id"),
                     e.get("nombre") or e.get("empresa") or e.get("razon_social") or "",
                     e.get("plazo") or e.get("plazo_dias") or e.get("dias_plazo") or "",
                     e.get("cuenta") or e.get("no_cuenta") or e.get("numero_cuenta") or e.get("cuenta_bancaria") or "",
                     e.get("banco")  or e.get("nombre_banco") or e.get("bank") or e.get("institucion") or "",
-                ])
+                ], len(headers)))
         _table(elements, data)
         pdf = _build_pdf(elements)
         response.headers["Content-Disposition"] = 'inline; filename="empresas.pdf"'
