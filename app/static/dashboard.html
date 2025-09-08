@@ -4,32 +4,34 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
-  <link rel="stylesheet" href="/app/static/assets/style.css" />
+  <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body data-page="dashboard">
 
   <header class="topbar">
     <div class="brand">ANFERMEX</div>
     <nav class="tabs">
-      <button id="tab-cargas" class="tab active">Cargas</button>
-      <button id="tab-descargas" class="tab">Descargas</button>
-      <button id="tab-operadores" class="tab">Operadores</button>
-      <button id="tab-empresas" class="tab">Empresas</button>
-      <!-- NUEVA pestaña -->
-      <button id="tab-reportes" class="tab">Reportes</button>
+      <button id="tab-cargas" class="tab active" data-panel-target="cargas">Cargas</button>
+      <button id="tab-descargas" class="tab" data-panel-target="descargas">Descargas</button>
+      <button id="tab-operadores" class="tab" data-panel-target="operadores">Operadores</button>
+      <button id="tab-empresas" class="tab" data-panel-target="empresas">Empresas</button>
     </nav>
     <div class="spacer"></div>
+
+    <!-- Botón Reportes -->
+    <button id="btn-reportes" class="btn btn-ghost">Reportes</button>
     <button id="btn-logout" class="btn btn-ghost">Salir</button>
   </header>
 
   <main class="container">
+
     <!-- ========== PANEL CARGAS ========== -->
     <section data-panel="cargas">
       <div class="toolbar">
         <button id="btnNewCarga" class="btn">+ Crear carga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeC" type="date" />
-          <input id="filtroFechaHastaC" type="date" />
+          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
@@ -53,8 +55,8 @@
       <div class="toolbar">
         <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeD" type="date" />
-          <input id="filtroFechaHastaD" type="date" />
+          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
+          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
@@ -110,58 +112,9 @@
         </table>
       </div>
     </section>
+  </main>
 
-  <!-- ========== PANEL REPORTES (NUEVO LAYOUT) ========== -->
-<section data-panel="reportes" class="hide">
-  <div class="card" style="padding:16px; margin-bottom:16px;">
-    <h3 style="margin:0 0 12px;">Reportes y plantillas</h3>
-
-    <div class="filters" style="display:grid; grid-template-columns: repeat(12, 1fr); gap:12px; align-items:end;">
-      <label style="grid-column: span 3;">
-        Periodo
-        <select id="repPeriod">
-          <option value="today">Diario (hoy)</option>
-          <option value="week">Semanal</option>
-          <option value="month">Mensual</option>
-          <option value="custom">Personalizado</option>
-        </select>
-      </label>
-
-      <label style="grid-column: span 3;">
-        Desde
-        <input id="repFrom" type="date">
-      </label>
-
-      <label style="grid-column: span 3;">
-        Hasta
-        <input id="repTo" type="date">
-      </label>
-
-      <div style="grid-column: span 12; height:1px; background:#203149; opacity:.5;"></div>
-
-      <div style="grid-column: span 6; display:grid; grid-template-columns: repeat(2, minmax(140px,1fr)); gap:10px;">
-        <button class="btn" id="pdfCargas">PDF Cargas</button>
-        <button class="btn" id="pdfDescargas">PDF Descargas</button>
-        <button class="btn" id="pdfOperadores">PDF Operadores</button>
-        <button class="btn" id="pdfEmpresas">PDF Empresas</button>
-      </div>
-
-      <div style="grid-column: span 6; display:grid; grid-template-columns: repeat(2, minmax(140px,1fr)); gap:10px;">
-        <button class="btn btn-ghost" id="csvCargas">Plantilla Cargas</button>
-        <button class="btn btn-ghost" id="csvDescargas">Plantilla Descargas</button>
-        <button class="btn btn-ghost" id="csvOperadores">Plantilla Operadores</button>
-        <button class="btn btn-ghost" id="csvEmpresas">Plantilla Empresas</button>
-      </div>
-    </div>
-
-    <p class="muted" style="margin-top:10px">
-      El periodo “Personalizado” usa las fechas. Los demás ignoran fechas y calculan el rango automáticamente.
-    </p>
-  </div>
-</section>
-
-
-  <!-- ========== MODAL (requerido por app.js) ========== -->
+  <!-- ========== MODAL GENÉRICO (se mantiene para formularios) ========== -->
   <dialog id="modal">
     <form method="dialog" class="modal">
       <h3 id="modalTitle">Título</h3>
@@ -173,6 +126,71 @@
     </form>
   </dialog>
 
-  <script src="/app/static/assets/app.js"></script>
+  <!-- ========== MODAL REPORTES (nuevo, estilo App_Anfermex) ========== -->
+  <dialog id="dlgReportes">
+    <form method="dialog" class="modal modal-reportes">
+      <h3>Reportes</h3>
+
+      <div class="rep-row">
+        <label>Tipo de reporte</label>
+        <div class="rep-segmented">
+          <input type="radio" name="repTipo" id="repDia" value="today" checked />
+          <label for="repDia">Diario</label>
+
+          <input type="radio" name="repTipo" id="repSemana" value="week" />
+          <label for="repSemana">Semanal</label>
+
+          <input type="radio" name="repTipo" id="repMes" value="month" />
+          <label for="repMes">Mensual</label>
+
+          <input type="radio" name="repTipo" id="repCustom" value="custom" />
+          <label for="repCustom">Personalizado</label>
+        </div>
+      </div>
+
+      <div class="rep-row rep-row-dia">
+        <label>Fecha</label>
+        <input type="date" id="repFechaDia" />
+      </div>
+
+      <div class="rep-row rep-row-semana hide">
+        <label>Semana</label>
+        <div class="rep-inline">
+          <input type="date" id="repSemanaDesde" />
+          <span>a</span>
+          <input type="date" id="repSemanaHasta" />
+        </div>
+      </div>
+
+      <div class="rep-row rep-row-mes hide">
+        <label>Mes</label>
+        <input type="month" id="repMesCtrl" />
+      </div>
+
+      <div class="rep-row rep-row-custom hide">
+        <label>Rango</label>
+        <div class="rep-inline">
+          <input type="date" id="repDesde" />
+          <span>a</span>
+          <input type="date" id="repHasta" />
+        </div>
+      </div>
+
+      <div class="rep-row">
+        <small class="muted">El reporte se genera para la <b>pestaña activa</b> (Cargas, Descargas, Operadores, Empresas).</small>
+      </div>
+
+      <menu class="modal-actions">
+        <button class="btn btn-ghost">Cancelar</button>
+        <div class="right">
+          <button id="repPreview" class="btn btn-ghost" value="preview">Vista previa</button>
+          <button id="repOk" class="btn" value="ok">Generar PDF</button>
+        </div>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="/assets/app.js"></script>
+  <script src="/assets/reportes-ui.js"></script>
 </body>
 </html>
