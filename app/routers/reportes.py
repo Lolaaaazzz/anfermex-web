@@ -11,6 +11,7 @@ import urllib.request
 import urllib.parse
 import os
 import json
+import re
 
 # ReportLab
 from reportlab.lib.pagesizes import A4
@@ -32,7 +33,7 @@ ASSETS_DIR = BASE_DIR / "static" / "assets"
 LOGO_PATH = ASSETS_DIR / "anfermex_mineria.jpg"                # <- sin espacios
 SINGLE_DATE_PARAM = os.getenv("REPORTS_SINGLE_DATE_PARAM")     # opcional (p.ej. "fecha")
 
-HEADER_COLOR = colors.HexColor("#1b365d")  # azul header
+HEADER_COLOR = colors.HexColor("#1b365d")
 GRID_COLOR   = colors.HexColor("#d0d7e2")
 ROW_ALT      = [colors.white, colors.HexColor("#f7f9fc")]
 
@@ -182,23 +183,64 @@ EMPRESAS_PATH   = "/api/empresas"
 # HELPERS DE FECHA (fetch)
 # =========================
 def _to_ddmmyyyy(s: str) -> str:
-    # "2025-08-18" -> "18/08/2025"
     try:
         d = datetime.strptime(s, "%Y-%m-%d").date()
         return d.strftime("%d/%m/%Y")
     except Exception:
         return s
 
+DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})|(\d{2}/\d{2}/\d{4})")
+
+def _parse_any_date(s: str) -> Optional[date]:
+    """
+    Acepta YYYY-MM-DD, DD/MM/YYYY o cadenas con hora (extrae primera fecha encontrada).
+    """
+    if not s:
+        return None
+    m = DATE_RE.search(str(s))
+    if not m:
+        return None
+    token = m.group(0)
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(token, fmt).date()
+        except Exception:
+            pass
+    return None
+
+CANDIDATE_DATE_KEYS = (
+    "fecha","Fecha","date","Date","day","created_at","updated_at",
+    "fregistro","fechacarga","fecha_carga","fechaRegistro"
+)
+
+def _extract_row_date(row: Dict[str, Any]) -> Optional[date]:
+    """
+    Busca un campo de fecha plausible en la fila y lo parsea.
+    """
+    # 1) claves obvias
+    for k in row.keys():
+        lk = k.lower()
+        if any(tag in lk for tag in ("fecha","date","day","created","updated","registro","carga")):
+            d = _parse_any_date(str(row.get(k)))
+            if d:
+                return d
+    # 2) nombres exactos por si acaso
+    for k in CANDIDATE_DATE_KEYS:
+        if k in row:
+            d = _parse_any_date(str(row.get(k)))
+            if d:
+                return d
+    # 3) última opción: recorre valores y agarra la primera fecha válida
+    for v in row.values():
+        d = _parse_any_date(str(v))
+        if d:
+            return d
+    return None
+
 # =========================
-# FETCH con fallbacks + to+1 + filtro local
+# FETCH con fallbacks + to+1 + filtro local inteligente
 # =========================
 def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[List[Dict], Dict]:
-    """
-    Intenta múltiples variantes de parámetros de fecha y se queda con la primera que arroje filas.
-    Si todas fallan, hace fetch sin filtros y aplica filtrado local por 'fecha'.
-    Además, si from==to prueba to+1 día (backends con [from,to)).
-    Devuelve meta con el detalle de intentos y si hubo filtrado local.
-    """
     base = server_base(request)
 
     def _call(url: str) -> Tuple[List[Dict], Dict]:
@@ -227,22 +269,12 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                 return True
         return False
 
-    def _parse_fecha(s: str) -> Optional[date]:
-        # acepta YYYY-MM-DD o DD/MM/YYYY
-        for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
-            try:
-                return datetime.strptime(s, fmt).date()
-            except Exception:
-                pass
-        return None
-
     def _between(d: date, a: date, b: date) -> bool:
         return a <= d <= b
 
     try:
         if kind in ("cargas", "descargas"):
             path = CARGAS_PATH if kind == "cargas" else DESCARGAS_PATH
-
             urls: List[str] = []
 
             # Rango estándar (YYYY-MM-DD)
@@ -271,7 +303,7 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
             # Intentos con parámetros
             got = _try_urls(urls)
 
-            # Si no hubo filas, intenta sin filtros y filtra localmente por 'fecha'
+            # Si no hubo filas -> fetch sin filtros + filtro local inteligente por fecha
             if not got:
                 all_rows, m_all = _call(f"{base}{path}")
                 meta["attempts"].append(m_all)
@@ -281,10 +313,7 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                         b = datetime.strptime(hasta, "%Y-%m-%d").date()
                         filtered: List[Dict] = []
                         for r in all_rows:
-                            fv = r.get("fecha")
-                            if not fv:
-                                continue
-                            dval = _parse_fecha(str(fv))
+                            dval = _extract_row_date(r)
                             if dval and _between(dval, a, b):
                                 filtered.append(r)
                         picked_rows = filtered
@@ -293,8 +322,7 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                             "applied": True,
                             "before_count": len(all_rows),
                             "after_count": len(filtered),
-                            "field": "fecha",
-                            "accepted_formats": ["YYYY-MM-DD", "DD/MM/YYYY"]
+                            "strategy": "smart-date-any-field"
                         }
                     except Exception as e:
                         meta["local_filter"] = {"applied": False, "error": str(e)}
@@ -368,8 +396,7 @@ def _header_block(title: str, subtitle: Optional[str]) -> List:
     logo = get_logo_path()
     if logo:
         try:
-            img = Image(str(logo), hAlign="LEFT")
-            img._restrictSize(9999, 80)  # alto ~80px
+            img = Image(str(logo), hAlign="LEFT"); img._restrictSize(9999, 80)
             elems.append(img)
         except Exception:
             pass
@@ -396,7 +423,7 @@ def build_pdf(elements: List, filename: str) -> StreamingResponse:
 # =========================
 @router.get("/version")
 def version():
-    return {"reportes_version": "v10-fallbacks-localfilter", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v11-smartdate-localfilter", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -493,7 +520,6 @@ def pdf_for_kind(request: Request,
         ("BOTTOMPADDING",(0,0),(-1,0),8),
         ("ALIGN",(0,1),(-1,-1),"CENTER"),
     ])
-    # alinear numéricos a derecha
     for idx, hdr in enumerate(headers):
         key = None
         for k,v in LABELS.items():
