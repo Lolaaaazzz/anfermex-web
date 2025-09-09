@@ -137,11 +137,9 @@ NUMERIC_FIELDS = {"m3","m3_mina","m3_g1","m3_g2","total","dif"}
 def normalize_rows(kind: str, rows: List[Dict[str, Any]]) -> Tuple[List[str], List[List[str]]]:
     if not rows:
         return ["Sin datos"], [["—"]]
-    # columnas de dataset
     cols = set()
     for r in rows:
         cols.update(list(r.keys()))
-    # orden
     pref = ORDER_HINT.get(kind, [])
     final_cols = [c for c in pref if c in cols] + [c for c in cols if c not in pref]
     headers = [LABELS.get(c, c) for c in final_cols]
@@ -152,7 +150,6 @@ def normalize_rows(kind: str, rows: List[Dict[str, Any]]) -> Tuple[List[str], Li
         for c in final_cols:
             v = r.get(c, "")
             if c == "hora":
-                # normaliza "073800" -> "07:38"
                 s = str(v)
                 try:
                     if s.isdigit() and len(s) in (4,5,6):
@@ -181,60 +178,82 @@ DESCARGAS_PATH  = "/api/descargas"
 OPERADORES_PATH = "/api/operadores"
 EMPRESAS_PATH   = "/api/empresas"
 
+# =========================
+# FETCH con fallbacks
+# =========================
+def _to_ddmmyyyy(s: str) -> str:
+    # "2025-08-18" -> "18/08/2025"
+    try:
+        d = datetime.strptime(s, "%Y-%m-%d").date()
+        return d.strftime("%d/%m/%Y")
+    except Exception:
+        return s
+
 def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[List[Dict], Dict]:
     """
-    Llama a tus endpoints. Si no hay filas y from==to, intenta fallbacks (?fecha= / ?date= / ?day=).
+    Intenta múltiples variantes de parámetros de fecha y se queda con la primera que arroje filas.
+    Devuelve meta con el detalle de intentos.
     """
     base = server_base(request)
-    meta = {"ok": True, "source": "http_internal", "status": None, "rows": 0, "error": None, "url": ""}
 
-    def _call(url: str) -> List[Dict]:
-        meta["url"] = url
+    def _call(url: str) -> Tuple[List[Dict], Dict]:
         status, data = http_get_json(url)
-        meta["status"] = status
+        rows: List[Dict] = []
         if status == 200 and isinstance(data, list):
-            return data
-        if status == 200 and isinstance(data, dict) and isinstance(data.get("data"), list):
-            return data["data"]
-        return []
+            rows = data
+        elif status == 200 and isinstance(data, dict) and isinstance(data.get("data"), list):
+            rows = data["data"]
+        return rows, {"url": url, "status": status, "count": len(rows)}
+
+    meta = {"ok": True, "source": "http_internal", "attempts": [], "picked": None, "error": None}
+    picked_rows: List[Dict] = []
+
+    def _try_urls(urls: list[str]) -> bool:
+        nonlocal picked_rows
+        for u in urls:
+            rows, m = _call(u)
+            meta["attempts"].append(m)
+            if rows:
+                picked_rows = rows
+                meta["picked"] = m
+                return True
+        return False
 
     try:
-        if kind == "cargas":
-            url = f"{base}{CARGAS_PATH}?{q({'from':desde,'to':hasta})}"
-            rows = _call(url)
-            # fallback single-day
-            if not rows and desde == hasta:
-                candidates = [SINGLE_DATE_PARAM] if SINGLE_DATE_PARAM else []
-                candidates += ["fecha","date","day"]
-                for p in candidates:
-                    url = f"{base}{CARGAS_PATH}?{q({p:desde})}"
-                    rows = _call(url)
-                    if rows: break
+        if kind in ("cargas", "descargas"):
+            path = CARGAS_PATH if kind == "cargas" else DESCARGAS_PATH
 
-        elif kind == "descargas":
-            url = f"{base}{DESCARGAS_PATH}?{q({'from':desde,'to':hasta})}"
-            rows = _call(url)
-            if not rows and desde == hasta:
-                candidates = [SINGLE_DATE_PARAM] if SINGLE_DATE_PARAM else []
-                candidates += ["fecha","date","day"]
-                for p in candidates:
-                    url = f"{base}{DESCARGAS_PATH}?{q({p:desde})}"
-                    rows = _call(url)
-                    if rows: break
+            urls = [
+                # 1) from/to en YYYY-MM-DD
+                f"{base}{path}?{q({'from': desde, 'to': hasta})}",
+                # 2) from/to en DD/MM/YYYY
+                f"{base}{path}?{q({'from': _to_ddmmyyyy(desde), 'to': _to_ddmmyyyy(hasta)})}",
+            ]
+
+            # 3) single-day cuando from==to
+            if desde == hasta:
+                if SINGLE_DATE_PARAM:
+                    urls.append(f"{base}{path}?{q({SINGLE_DATE_PARAM: desde})}")
+                    urls.append(f"{base}{path}?{q({SINGLE_DATE_PARAM: _to_ddmmyyyy(desde)})}")
+                for p in ("fecha", "date", "day"):
+                    urls.append(f"{base}{path}?{q({p: desde})}")
+                    urls.append(f"{base}{path}?{q({p: _to_ddmmyyyy(desde)})}")
+
+            _try_urls(urls)
 
         elif kind == "operadores":
-            url = f"{base}{OPERADORES_PATH}"
-            rows = _call(url)
+            _try_urls([f"{base}{OPERADORES_PATH}"])
 
         elif kind == "empresas":
-            url = f"{base}{EMPRESAS_PATH}"
-            rows = _call(url)
+            _try_urls([f"{base}{EMPRESAS_PATH}"])
 
         else:
-            return [], {"ok": False, "error": f"kind '{kind}' no soportado"}
+            meta["ok"] = False
+            meta["error"] = f"kind '{kind}' no soportado"
+            return [], meta
 
-        meta["rows"] = len(rows)
-        return rows, meta
+        meta["rows"] = len(picked_rows)
+        return picked_rows, meta
 
     except Exception as e:
         meta["ok"] = False
@@ -300,7 +319,6 @@ def _header_block(title: str, subtitle: Optional[str]) -> List:
     elems.append(Paragraph(title, ST_TITLE))
     if subtitle:
         elems.append(Paragraph(subtitle, ST_SUB))
-    # línea divisoria
     line = Table([[""]], colWidths=[520])
     line.setStyle(TableStyle([("LINEABOVE",(0,0),(-1,-1), 1, HEADER_COLOR)]))
     elems.append(line)
@@ -316,7 +334,7 @@ def build_pdf(elements: List, filename: str) -> StreamingResponse:
                              headers={"Content-Disposition": f'inline; filename="{filename}"'})
 
 # =========================
-# AUX / DIAG
+# AUX / TEST / DIAG
 # =========================
 @router.get("/version")
 def version():
@@ -340,14 +358,17 @@ def diag(request: Request,
          debug: int = 0):
     d, h = resolve_period(period, from_, to)
     rows, meta = fetch_rows(request, kind, d, h)
-    preview = rows[:5] if isinstance(rows, list) else []
-    table_preview = None
-    if preview:
-        headers, data = normalize_rows(kind, preview)
-        table_preview = [headers] + data
-    out = {"kind": kind, "period": {"from": d, "to": h}, "count": len(rows), "meta": meta, "preview": preview}
-    if debug and table_preview:
-        out["table_preview"] = table_preview
+    out = {
+        "kind": kind,
+        "period": {"from": d, "to": h},
+        "count": len(rows),
+        "meta": meta,
+    }
+    if debug:
+        prev = rows[:5] if isinstance(rows, list) else []
+        headers, data = normalize_rows(kind, prev) if prev else ([], [])
+        out["preview"] = prev
+        out["table_preview"] = [headers] + data if data else None
     return JSONResponse(out)
 
 @router.get("/testpdf")
@@ -416,7 +437,6 @@ def pdf_for_kind(request: Request,
     ])
     # alinear numéricos a derecha
     for idx, hdr in enumerate(headers):
-        # buscar clave desde LABELS inverso
         key = None
         for k,v in LABELS.items():
             if v == hdr:
