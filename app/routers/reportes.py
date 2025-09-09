@@ -179,7 +179,7 @@ OPERADORES_PATH = "/api/operadores"
 EMPRESAS_PATH   = "/api/empresas"
 
 # =========================
-# FETCH con fallbacks
+# HELPERS DE FECHA (fetch)
 # =========================
 def _to_ddmmyyyy(s: str) -> str:
     # "2025-08-18" -> "18/08/2025"
@@ -189,10 +189,15 @@ def _to_ddmmyyyy(s: str) -> str:
     except Exception:
         return s
 
+# =========================
+# FETCH con fallbacks + to+1 + filtro local
+# =========================
 def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[List[Dict], Dict]:
     """
     Intenta múltiples variantes de parámetros de fecha y se queda con la primera que arroje filas.
-    Devuelve meta con el detalle de intentos.
+    Si todas fallan, hace fetch sin filtros y aplica filtrado local por 'fecha'.
+    Además, si from==to prueba to+1 día (backends con [from,to)).
+    Devuelve meta con el detalle de intentos y si hubo filtrado local.
     """
     base = server_base(request)
 
@@ -205,10 +210,13 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
             rows = data["data"]
         return rows, {"url": url, "status": status, "count": len(rows)}
 
-    meta = {"ok": True, "source": "http_internal", "attempts": [], "picked": None, "error": None}
+    meta = {
+        "ok": True, "source": "http_internal", "attempts": [],
+        "picked": None, "rows": 0, "error": None, "local_filter": None
+    }
     picked_rows: List[Dict] = []
 
-    def _try_urls(urls: list[str]) -> bool:
+    def _try_urls(urls: List[str]) -> bool:
         nonlocal picked_rows
         for u in urls:
             rows, m = _call(u)
@@ -219,19 +227,40 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                 return True
         return False
 
+    def _parse_fecha(s: str) -> Optional[date]:
+        # acepta YYYY-MM-DD o DD/MM/YYYY
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+            try:
+                return datetime.strptime(s, fmt).date()
+            except Exception:
+                pass
+        return None
+
+    def _between(d: date, a: date, b: date) -> bool:
+        return a <= d <= b
+
     try:
         if kind in ("cargas", "descargas"):
             path = CARGAS_PATH if kind == "cargas" else DESCARGAS_PATH
 
-            urls = [
-                # 1) from/to en YYYY-MM-DD
-                f"{base}{path}?{q({'from': desde, 'to': hasta})}",
-                # 2) from/to en DD/MM/YYYY
-                f"{base}{path}?{q({'from': _to_ddmmyyyy(desde), 'to': _to_ddmmyyyy(hasta)})}",
-            ]
+            urls: List[str] = []
 
-            # 3) single-day cuando from==to
+            # Rango estándar (YYYY-MM-DD)
+            urls.append(f"{base}{path}?{q({'from': desde, 'to': hasta})}")
+            # Rango DD/MM/YYYY
+            urls.append(f"{base}{path}?{q({'from': _to_ddmmyyyy(desde), 'to': _to_ddmmyyyy(hasta)})}")
+
+            # Si from==to, probar to+1 día por si el backend usa [from, to)
             if desde == hasta:
+                try:
+                    d0 = datetime.strptime(hasta, "%Y-%m-%d").date()
+                    plus1 = (d0 + timedelta(days=1)).strftime("%Y-%m-%d")
+                    urls.append(f"{base}{path}?{q({'from': desde, 'to': plus1})}")
+                    urls.append(f"{base}{path}?{q({'from': _to_ddmmyyyy(desde), 'to': _to_ddmmyyyy(plus1)})}")
+                except Exception:
+                    pass
+
+                # Single-day por distintos nombres
                 if SINGLE_DATE_PARAM:
                     urls.append(f"{base}{path}?{q({SINGLE_DATE_PARAM: desde})}")
                     urls.append(f"{base}{path}?{q({SINGLE_DATE_PARAM: _to_ddmmyyyy(desde)})}")
@@ -239,14 +268,43 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                     urls.append(f"{base}{path}?{q({p: desde})}")
                     urls.append(f"{base}{path}?{q({p: _to_ddmmyyyy(desde)})}")
 
-            _try_urls(urls)
+            # Intentos con parámetros
+            got = _try_urls(urls)
+
+            # Si no hubo filas, intenta sin filtros y filtra localmente por 'fecha'
+            if not got:
+                all_rows, m_all = _call(f"{base}{path}")
+                meta["attempts"].append(m_all)
+                if m_all["status"] == 200 and all_rows:
+                    try:
+                        a = datetime.strptime(desde, "%Y-%m-%d").date()
+                        b = datetime.strptime(hasta, "%Y-%m-%d").date()
+                        filtered: List[Dict] = []
+                        for r in all_rows:
+                            fv = r.get("fecha")
+                            if not fv:
+                                continue
+                            dval = _parse_fecha(str(fv))
+                            if dval and _between(dval, a, b):
+                                filtered.append(r)
+                        picked_rows = filtered
+                        meta["picked"] = {"url": m_all["url"], "status": m_all["status"], "count": len(filtered), "note": "local_filter"}
+                        meta["local_filter"] = {
+                            "applied": True,
+                            "before_count": len(all_rows),
+                            "after_count": len(filtered),
+                            "field": "fecha",
+                            "accepted_formats": ["YYYY-MM-DD", "DD/MM/YYYY"]
+                        }
+                    except Exception as e:
+                        meta["local_filter"] = {"applied": False, "error": str(e)}
+                else:
+                    meta["local_filter"] = {"applied": False, "reason": "no data on unfiltred fetch or non-200 status"}
 
         elif kind == "operadores":
             _try_urls([f"{base}{OPERADORES_PATH}"])
-
         elif kind == "empresas":
             _try_urls([f"{base}{EMPRESAS_PATH}"])
-
         else:
             meta["ok"] = False
             meta["error"] = f"kind '{kind}' no soportado"
@@ -338,7 +396,7 @@ def build_pdf(elements: List, filename: str) -> StreamingResponse:
 # =========================
 @router.get("/version")
 def version():
-    return {"reportes_version": "v9-styled-fallbacks", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v10-fallbacks-localfilter", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
