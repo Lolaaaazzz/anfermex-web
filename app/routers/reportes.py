@@ -12,11 +12,10 @@ from ..db import get_db
 import io
 import os
 
-# Montado bajo /api/reportes (IMPORTANTE)
+# Montado bajo /api/reportes
 router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
 ISO = "%Y-%m-%d"
-DMY = "%d/%m/%Y"
 
 # ---------------- Periodos ----------------
 def _to_iso(s: str) -> Optional[str]:
@@ -72,79 +71,143 @@ def _resolve_period(period: str, from_: Optional[str], to_: Optional[str]) -> Tu
     meta["from"], meta["to"] = f, t
     return f, t, meta
 
-# ------------- Consultas directas a BD -------------
+# ------------- Utilidades de columnas dinámicas -------------
+def _columns_of(db: Session, table: str) -> set[str]:
+    # SHOW COLUMNS es portable en MySQL y rápido
+    rows = db.execute(text(f"SHOW COLUMNS FROM {table}")).mappings().all()
+    return {r["Field"] for r in rows}
+
+def _pick(existing: set[str], candidates: List[str], default_expr: str = "0") -> str:
+    for c in candidates:
+        if c in existing:
+            return c
+    return default_expr  # expresión literal segura (ej. "0")
+
+# ------------- Consultas directas a BD (sin HTTP interno) -------------
 def fetch_cargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
-    sql = text("""
+    cols_c = _columns_of(db, "cargasdescargas")
+    cols_o = _columns_of(db, "operadores")
+
+    c_fecha   = _pick(cols_c, ["fecha_carga", "fecha"])
+    c_destino = _pick(cols_c, ["destino"], "''")
+    c_folio   = _pick(cols_c, ["folio"], "''")
+    # fuente de m3 en cargas
+    c_m3_src  = _pick(cols_c, ["m3_cargados_mina", "m3_mina", "m3_cargados"], "0")
+    c_idop    = _pick(cols_c, ["id_operador"], "NULL")
+
+    o_nombre  = _pick(cols_o, ["nombre_operador"], "''")
+    o_tel     = _pick(cols_o, ["numero_telefono"], "''")
+    o_tracto  = _pick(cols_o, ["placas_tractocamion"], "''")
+    o_g1      = _pick(cols_o, ["placas_gondola1"], "''")
+    o_g2      = _pick(cols_o, ["placas_gondola2"], "''")
+
+    sql = text(f"""
         SELECT
             c.id_carga                           AS id,
-            c.folio                              AS folio,
-            c.fecha_carga                        AS fecha,
+            {c_folio}                            AS folio,
+            {c_fecha}                            AS fecha,
             ''                                   AS hora,
-            o.nombre_operador                    AS operador,
-            o.numero_telefono                    AS telefono,
-            o.placas_tractocamion                AS placas_tracto,
-            o.placas_gondola1                    AS gondola1,
-            o.placas_gondola2                    AS gondola2,
-            c.destino                            AS destino,
-            COALESCE(c.m3_cargados_mina, c.m3_mina, c.m3_cargados, 0) AS m3_cargados
+            {o_nombre}                           AS operador,
+            {o_tel}                              AS telefono,
+            {o_tracto}                           AS placas_tracto,
+            {o_g1}                               AS gondola1,
+            {o_g2}                               AS gondola2,
+            {c_destino}                          AS destino,
+            COALESCE({c_m3_src}, 0)              AS m3_cargados
         FROM cargasdescargas c
-        LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-        WHERE (c.fecha_carga BETWEEN :f AND :t)
-        ORDER BY c.fecha_carga, c.folio
+        LEFT JOIN operadores o ON o.numero_operador = {c_idop}
+        WHERE ({c_fecha} BETWEEN :f AND :t)
+        ORDER BY {c_fecha}, {c_folio}
     """)
     rows = db.execute(sql, {"f": f, "t": t}).mappings().all()
     return [dict(r) for r in rows]
 
 def fetch_descargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
-    sql = text("""
+    cols_d = _columns_of(db, "descargas")
+    cols_c = _columns_of(db, "cargasdescargas")
+    cols_o = _columns_of(db, "operadores")
+
+    d_fecha   = _pick(cols_d, ["fecha_descarga", "fecha"])
+    d_idc     = _pick(cols_d, ["id_carga"], "NULL")
+    d_m3_g1   = _pick(cols_d, ["m3_g1", "m3_gondola1"], "0")
+    d_m3_g2   = _pick(cols_d, ["m3_g2", "m3_gondola2"], "0")
+    d_t1      = _pick(cols_d, ["ticket_g1", "ticket1", "ticket_gondola1"], "''")
+    d_t2      = _pick(cols_d, ["ticket_g2", "ticket2", "ticket_gondola2"], "''")
+
+    c_folio   = _pick(cols_c, ["folio"], "''")
+    c_m3_src  = _pick(cols_c, ["m3_cargados_mina", "m3_mina", "m3_cargados"], "0")
+    c_idop    = _pick(cols_c, ["id_operador"], "NULL")
+
+    o_nombre  = _pick(cols_o, ["nombre_operador"], "''")
+
+    sql = text(f"""
         SELECT
             d.id_descarga                        AS id,
-            c.folio                              AS folio,
-            d.fecha_descarga                     AS fecha,
-            o.nombre_operador                    AS operador,
-            COALESCE(c.m3_cargados_mina, c.m3_mina, c.m3_cargados, 0) AS m3_mina,
-            COALESCE(d.m3_g1, 0)                 AS m3_g1,
-            COALESCE(d.m3_g2, 0)                 AS m3_g2,
-            (COALESCE(d.m3_g1, 0) + COALESCE(d.m3_g2, 0)) AS total,
-            (COALESCE(d.m3_g1, 0) + COALESCE(d.m3_g2, 0)) - COALESCE(c.m3_cargados_mina, c.m3_mina, c.m3_cargados, 0) AS dif,
-            d.ticket_g1                          AS ticket_g1,
-            d.ticket_g2                          AS ticket_g2
+            {c_folio}                            AS folio,
+            {d_fecha}                            AS fecha,
+            {o_nombre}                           AS operador,
+            COALESCE({c_m3_src}, 0)              AS m3_mina,
+            COALESCE({d_m3_g1}, 0)               AS m3_g1,
+            COALESCE({d_m3_g2}, 0)               AS m3_g2,
+            (COALESCE({d_m3_g1}, 0) + COALESCE({d_m3_g2}, 0)) AS total,
+            (COALESCE({d_m3_g1}, 0) + COALESCE({d_m3_g2}, 0)) - COALESCE({c_m3_src}, 0) AS dif,
+            {d_t1}                               AS ticket_g1,
+            {d_t2}                               AS ticket_g2
         FROM descargas d
-        LEFT JOIN cargasdescargas c ON c.id_carga = d.id_carga
-        LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-        WHERE (d.fecha_descarga BETWEEN :f AND :t)
-        ORDER BY d.fecha_descarga, c.folio, d.id_descarga
+        LEFT JOIN cargasdescargas c ON c.id_carga = {d_idc}
+        LEFT JOIN operadores o ON o.numero_operador = {c_idop}
+        WHERE ({d_fecha} BETWEEN :f AND :t)
+        ORDER BY {d_fecha}, {c_folio}, d.id_descarga
     """)
     rows = db.execute(sql, {"f": f, "t": t}).mappings().all()
     return [dict(r) for r in rows]
 
 def fetch_operadores(db: Session) -> List[Dict[str, Any]]:
-    sql = text("""
+    cols_o = _columns_of(db, "operadores")
+    cols_e = _columns_of(db, "empresas")
+
+    o_id     = _pick(cols_o, ["numero_operador"], "NULL")
+    o_nom    = _pick(cols_o, ["nombre_operador"], "''")
+    o_tel    = _pick(cols_o, ["numero_telefono"], "''")
+    o_emp_id = _pick(cols_o, ["id_empresa"], "NULL")
+    o_trac   = _pick(cols_o, ["placas_tractocamion"], "''")
+    o_g1     = _pick(cols_o, ["placas_gondola1"], "''")
+    o_g2     = _pick(cols_o, ["placas_gondola2"], "''")
+    e_nom    = _pick(cols_e, ["nombre_empresa"], "''")
+
+    sql = text(f"""
         SELECT
-            o.numero_operador        AS id,
-            o.nombre_operador        AS nombre,
-            o.numero_telefono        AS telefono,
-            e.nombre_empresa         AS empresa,
-            o.placas_tractocamion    AS tracto,
-            o.placas_gondola1        AS g1,
-            o.placas_gondola2        AS g2
+            {o_id}        AS id,
+            {o_nom}       AS nombre,
+            {o_tel}       AS telefono,
+            {e_nom}       AS empresa,
+            {o_trac}      AS tracto,
+            {o_g1}        AS g1,
+            {o_g2}        AS g2
         FROM operadores o
-        LEFT JOIN empresas e ON e.id_empresa = o.id_empresa
-        ORDER BY o.nombre_operador
+        LEFT JOIN empresas e ON e.id_empresa = {o_emp_id}
+        ORDER BY {o_nom}
     """)
     rows = db.execute(sql).mappings().all()
     return [dict(r) for r in rows]
 
 def fetch_empresas(db: Session) -> List[Dict[str, Any]]:
-    sql = text("""
+    cols_e = _columns_of(db, "empresas")
+    e_id   = _pick(cols_e, ["id_empresa"], "NULL")
+    e_nom  = _pick(cols_e, ["nombre_empresa"], "''")
+    e_plz  = _pick(cols_e, ["plazo_credito_dias"], "0")
+    e_cta  = _pick(cols_e, ["numero_cuenta_bancaria"], "''")
+    e_bco  = _pick(cols_e, ["banco"], "''")
+
+    sql = text(f"""
         SELECT
-            e.id_empresa             AS id,
-            e.nombre_empresa         AS nombre,
-            e.plazo_credito_dias     AS plazo,
-            e.numero_cuenta_bancaria AS cuenta,
-            e.banco                  AS banco
-        FROM empresas e
-        ORDER BY e.nombre_empresa
+            {e_id}   AS id,
+            {e_nom}  AS nombre,
+            {e_plz}  AS plazo,
+            {e_cta}  AS cuenta,
+            {e_bco}  AS banco
+        FROM empresas
+        ORDER BY {e_nom}
     """)
     rows = db.execute(sql).mappings().all()
     return [dict(r) for r in rows]
@@ -237,7 +300,7 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
     story.append(_table(rows, columns))
     story.append(Spacer(1, 8))
 
-    # TOTALES con banda amarilla si aplica
+    # TOTALES con banda amarilla (si aplica)
     if "m3_mina" in columns or "m3_cargados" in columns:
         suma_cols = [c for c in ("m3_mina","m3_g1","m3_g2","total","m3_cargados","dif") if c in columns]
         if suma_cols:
@@ -295,7 +358,7 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
 # ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v9-db-session-2025-09-10", "now": datetime.now(timezone.utc).isoformat()}
+    return {"reportes_version": "v10-smart-columns-2025-09-10", "now": datetime.now(timezone.utc).isoformat()}
 
 @router.get("/health")
 def health():
@@ -340,7 +403,6 @@ def pdf_descargas(
 
 @router.get("/operadores/pdf")
 def pdf_operadores(db: Session = Depends(get_db)):
-    # catálogos: no necesitan rango de fechas
     return _pdf_common("operadores", "custom", date.today().isoformat(), date.today().isoformat(), db)
 
 @router.get("/empresas/pdf")
