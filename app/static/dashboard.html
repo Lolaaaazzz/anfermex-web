@@ -1,159 +1,340 @@
+
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ANFERMEX • Panel</title>
-  <!-- Ruta corregida al CSS -->
-  <link rel="stylesheet" href="/app/static/assets/style.css" />
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ANFERMEX — Dashboard</title>
+  <!-- Tu estilo existente -->
+  <link rel="stylesheet" href="/app/static/assets/style.css"/>
+  <link rel="icon" href="/app/static/assets/favicon.ico">
 </head>
-<body data-page="dashboard">
-
+<body>
+  <!-- Topbar / Nav -->
   <header class="topbar">
-    <div class="brand">ANFERMEX</div>
+    <div class="brand">
+      <strong>ANFERMEX</strong>
+    </div>
     <nav class="tabs">
-      <button id="tab-cargas" class="tab active">Cargas</button>
-      <button id="tab-descargas" class="tab">Descargas</button>
-      <button id="tab-operadores" class="tab">Operadores</button>
-      <button id="tab-empresas" class="tab">Empresas</button>
-      <button id="tab-reportes" class="tab">Reportes</button>
+      <a href="#" data-tab="cargas"    class="tab">Cargas</a>
+      <a href="#" data-tab="descargas" class="tab active">Descargas</a>
+      <a href="#" data-tab="operadores" class="tab">Operadores</a>
+      <a href="#" data-tab="empresas"   class="tab">Empresas</a>
+      <a href="#" data-tab="reportes"   class="tab">Reportes</a>
     </nav>
-    <div class="spacer"></div>
-    <button id="btn-logout" class="btn btn-ghost">Salir</button>
+    <a href="/app/static/index.html" class="btn-ghost">Salir</a>
   </header>
 
   <main class="container">
+    <!-- ======================= DESCARGAS ======================= -->
+    <section id="panel-descargas" class="panel active">
+      <div class="panel-head">
+        <button id="btn-crear-descarga" class="btn-success">+ Crear descarga</button>
 
-    <!-- ========== PANEL CARGAS ========== -->
-    <section data-panel="cargas">
-      <div class="toolbar">
-        <button id="btnNewCarga" class="btn">+ Crear carga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
-          <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
+          <input id="f-descargas-from" type="date" placeholder="dd/mm/aaaa">
+          <input id="f-descargas-to"   type="date" placeholder="dd/mm/aaaa">
+          <button id="f-descargas-apply" class="btn">Filtrar</button>
         </div>
       </div>
 
-      <div class="table-wrapper">
-        <table id="gridCargas" class="grid">
+      <div class="table-wrap">
+        <table id="tabla-descargas" class="table">
           <thead>
             <tr>
-              <th>ID</th><th>Folio</th><th>Fecha</th><th>Hora</th>
-              <th>Operador</th><th>Tracto</th><th>G1</th><th>G2</th>
-              <th>M³</th><th>Destino</th><th>Acciones</th>
+              <th>ID</th>
+              <th>Folio</th>
+              <th>Fecha</th>
+              <th>Operador</th>
+              <th>M³ mina</th>
+              <th>M³ G1</th>
+              <th>M³ G2</th>
+              <th>TOTAL</th>
+              <th>DIF</th>
+              <th>Ticket G1</th>
+              <th>Ticket G2</th>
+              <th>Acciones</th>
             </tr>
           </thead>
-          <tbody><tr><td colspan="11">—</td></tr></tbody>
+          <tbody>
+            <!-- Tu app.js llena estas filas -->
+          </tbody>
         </table>
       </div>
     </section>
 
-    <!-- ========== PANEL DESCARGAS ========== -->
-    <section data-panel="descargas" class="hide">
-      <div class="toolbar">
-        <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
+    <!-- ======================= CARGAS ======================= -->
+    <section id="panel-cargas" class="panel">
+      <div class="panel-head">
+        <button id="btn-crear-carga" class="btn-success">+ Crear carga</button>
+
         <div class="filters">
-          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
-          <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
+          <input id="f-cargas-from" type="date">
+          <input id="f-cargas-to"   type="date">
+          <button id="f-cargas-apply" class="btn">Filtrar</button>
         </div>
       </div>
 
-      <div class="table-wrapper">
-        <table id="gridDescargas" class="grid">
+      <div class="table-wrap">
+        <table id="tabla-cargas" class="table">
           <thead>
             <tr>
-              <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
-              <th class="num">M³ mina</th><th class="num">M³ G1</th><th class="num">M³ G2</th>
-              <th class="num">TOTAL</th><th class="num">DIF</th>
-              <th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
+              <th>ID</th>
+              <th>Folio</th>
+              <th>Fecha</th>
+              <th>Operador</th>
+              <th>M³ cargados</th>
+              <th>Destino</th>
+              <th>Acciones</th>
             </tr>
           </thead>
-          <tbody><tr><td colspan="12">—</td></tr></tbody>
+          <tbody>
+            <!-- Tu app.js llena estas filas -->
+          </tbody>
         </table>
       </div>
     </section>
 
-    <!-- ========== PANEL OPERADORES ========== -->
-    <section data-panel="operadores" class="hide">
-      <div class="toolbar">
-        <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
+    <!-- ======================= OPERADORES ======================= -->
+    <section id="panel-operadores" class="panel">
+      <div class="panel-head">
+        <button id="btn-crear-operador" class="btn-success">+ Crear operador</button>
       </div>
-
-      <div class="table-wrapper">
-        <table id="gridOperadores" class="grid">
+      <div class="table-wrap">
+        <table id="tabla-operadores" class="table">
           <thead>
             <tr>
-              <th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th>
-              <th>Tracto</th><th>G1</th><th>G2</th><th>Acciones</th>
+              <th>#</th>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Empresa</th>
+              <th>Tracto</th>
+              <th>Góndola 1</th>
+              <th>Góndola 2</th>
+              <th>Acciones</th>
             </tr>
           </thead>
-          <tbody><tr><td colspan="8">—</td></tr></tbody>
+          <tbody></tbody>
         </table>
       </div>
     </section>
 
-    <!-- ========== PANEL EMPRESAS ========== -->
-    <section data-panel="empresas" class="hide">
-      <div class="toolbar">
-        <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
+    <!-- ======================= EMPRESAS ======================= -->
+    <section id="panel-empresas" class="panel">
+      <div class="panel-head">
+        <button id="btn-crear-empresa" class="btn-success">+ Crear empresa</button>
       </div>
-
-      <div class="table-wrapper">
-        <table id="gridEmpresas" class="grid">
+      <div class="table-wrap">
+        <table id="tabla-empresas" class="table">
           <thead>
             <tr>
-              <th>ID</th><th>Nombre</th><th>Plazo</th><th>Cuenta</th><th>Banco</th><th>Acciones</th>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Acciones</th>
             </tr>
           </thead>
-          <tbody><tr><td colspan="6">—</td></tr></tbody>
+          <tbody></tbody>
         </table>
       </div>
     </section>
 
-    <!-- ========== PANEL REPORTES ========== -->
-    <section data-panel="reportes" class="hide">
-      <div class="toolbar">
-        <h3>Generar reportes PDF</h3>
-        <div class="filters">
-          <select id="tipoReporte">
-            <option value="cargas">Cargas</option>
-            <option value="descargas">Descargas</option>
-            <option value="operadores">Operadores</option>
-            <option value="empresas">Empresas</option>
-          </select>
-          <select id="periodoReporte">
-            <option value="today">Diario</option>
-            <option value="week">Semanal</option>
-            <option value="month">Mensual</option>
-            <option value="custom">Personalizado</option>
-          </select>
-          <input id="desdeReporte" placeholder="Desde (dd/mm/aaaa)" />
-          <input id="hastaReporte" placeholder="Hasta (dd/mm/aaaa)" />
-          <button id="btnGenerarReporte" class="btn">Generar PDF</button>
+    <!-- ======================= REPORTES ======================= -->
+    <section id="panel-reportes" class="panel">
+      <div class="reportes-grid">
+        <div class="card">
+          <h3>Descargas — semana actual</h3>
+          <a class="btn" target="_blank" href="/api/reportes/descargas/pdf?period=week">Abrir PDF</a>
+        </div>
+        <div class="card">
+          <h3>Cargas — rango personalizado</h3>
+          <div class="row">
+            <input id="rep-cargas-from" type="date">
+            <input id="rep-cargas-to"   type="date">
+            <button id="rep-cargas-btn" class="btn">Generar PDF</button>
+          </div>
         </div>
       </div>
-      <div id="previewReporte" class="preview"></div>
     </section>
-
   </main>
 
-  <!-- ========== MODAL (requerido por app.js) ========== -->
-  <dialog id="modal">
-    <form method="dialog" class="modal">
-      <h3 id="modalTitle">Título</h3>
-      <div id="modalBody"></div>
-      <menu class="modal-actions">
-        <button class="btn btn-ghost">Cancelar</button>
-        <button id="modalOk" class="btn" value="ok">Guardar</button>
+  <!-- ======================= MODALES ======================= -->
+
+  <!-- Crear / Editar DESCARGA -->
+  <dialog id="modal-descarga" class="dialog">
+    <form method="dialog" id="form-descarga" class="form">
+      <h3 id="title-descarga">Crear descarga</h3>
+      <div class="grid-2">
+        <label>ID Carga
+          <input id="alta-descarga-idcarga" name="id_carga" type="number" inputmode="numeric" required>
+        </label>
+        <label>Folio
+          <input id="desc-folio" name="folio" type="text" readonly>
+        </label>
+
+        <label>Fecha
+          <input id="alta-descarga-fecha" name="fecha_descarga" type="date" required>
+        </label>
+        <label>Hora
+          <input id="horaDescarga" name="hora_descarga" type="text" placeholder="HH:MM:SS">
+        </label>
+
+        <label>Operador
+          <input id="desc-operador" name="operador" type="text" readonly>
+        </label>
+        <label>M³ mina
+          <input id="m3_mina" name="m3_mina" type="number" step="0.01" readonly>
+        </label>
+
+        <label>M³ G1
+          <input id="alta-descarga-m3g1" name="m3_g1" type="number" step="0.01" value="0">
+        </label>
+        <label>M³ G2
+          <input id="alta-descarga-m3g2" name="m3_g2" type="number" step="0.01" value="0">
+        </label>
+
+        <label>TOTAL
+          <input id="totalDescarga" name="total" type="number" step="0.01" readonly>
+        </label>
+        <label>DIF
+          <input id="difDescarga" name="dif" type="number" step="0.01" readonly>
+        </label>
+
+        <label>Ticket G1
+          <div class="input-with-btn">
+            <input id="alta-descarga-ticket1" name="ticket_g1" type="text" placeholder="Escanear o teclear">
+            <button type="button" data-scan="g1" class="btn-outline">Escanear</button>
+          </div>
+        </label>
+        <label>Ticket G2
+          <div class="input-with-btn">
+            <input id="alta-descarga-ticket2" name="ticket_g2" type="text" placeholder="Escanear o teclear">
+            <button type="button" data-scan="g2" class="btn-outline">Escanear</button>
+          </div>
+        </label>
+
+        <label>Destino
+          <input id="desc-destino" name="destino" type="text" placeholder="">
+        </label>
+      </div>
+
+      <menu class="actions">
+        <button type="reset" class="btn-ghost" value="cancel">Cancelar</button>
+        <button id="descarga-guardar" class="btn-success" value="default">Guardar</button>
       </menu>
     </form>
   </dialog>
 
-  <!-- Scripts corregidos -->
+  <!-- Crear / Editar CARGA -->
+  <dialog id="modal-carga" class="dialog">
+    <form method="dialog" id="form-carga" class="form">
+      <h3 id="title-carga">Crear carga</h3>
+      <div class="grid-2">
+        <label>Folio
+          <input id="folio" name="folio" type="text" required>
+        </label>
+        <label>Fecha
+          <input id="fecha" name="fecha" type="date" required>
+        </label>
+
+        <label>Hora
+          <input id="hora" name="hora" type="text" placeholder="HHMMSS / HHMM / segundos">
+        </label>
+        <label>ID Operador
+          <input id="id_operador" name="id_operador" type="number" inputmode="numeric" placeholder="Ej. 23">
+        </label>
+
+        <label>Operador
+          <input id="operador" name="operador" type="text" placeholder="Ej. 23 - Nombre">
+        </label>
+        <label>Tracto
+          <input id="tracto" name="placas_tracto" type="text">
+        </label>
+
+        <label>Góndola 1
+          <input id="gondola1" name="placas_gondola1" type="text">
+        </label>
+        <label>Góndola 2
+          <input id="gondola2" name="placas_gondola2" type="text">
+        </label>
+
+        <label>M³ cargados
+          <input id="m3_cargados" name="m3_cargados" type="number" step="0.01">
+        </label>
+        <label>Destino
+          <input id="destino" name="destino" type="text">
+        </label>
+      </div>
+
+      <menu class="actions">
+        <button type="reset" class="btn-ghost" value="cancel">Cancelar</button>
+        <button id="carga-guardar" class="btn-success" value="default">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Crear / Editar OPERADOR -->
+  <dialog id="modal-operador" class="dialog">
+    <form method="dialog" id="form-operador" class="form">
+      <h3 id="title-operador">Crear operador</h3>
+      <div class="grid-2">
+        <label>Número de Operador
+          <input id="op-id" name="numero_operador" type="number" inputmode="numeric" required>
+        </label>
+        <label>Nombre
+          <input id="op-nombre" name="nombre_operador" type="text" required>
+        </label>
+        <label>Teléfono
+          <input id="op-tel" name="numero_telefono" type="tel">
+        </label>
+        <label>ID Empresa
+          <input id="op-empresa" name="id_empresa" type="number" inputmode="numeric">
+        </label>
+        <label>Tracto
+          <input id="op-tracto" name="placas_tractocamion" type="text">
+        </label>
+        <label>Góndola 1
+          <input id="op-g1" name="placas_gondola1" type="text">
+        </label>
+        <label>Góndola 2
+          <input id="op-g2" name="placas_gondola2" type="text">
+        </label>
+      </div>
+      <menu class="actions">
+        <button type="reset" class="btn-ghost" value="cancel">Cancelar</button>
+        <button id="operador-guardar" class="btn-success" value="default">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Crear / Editar EMPRESA -->
+  <dialog id="modal-empresa" class="dialog">
+    <form method="dialog" id="form-empresa" class="form">
+      <h3 id="title-empresa">Crear empresa</h3>
+      <div class="grid-2">
+        <label>Nombre
+          <input id="empr-nombre" name="nombre_empresa" type="text" required>
+        </label>
+        <label>Plazo (días)
+          <input id="empr-plazo" name="plazo_credito_dias" type="number" inputmode="numeric">
+        </label>
+        <label>Cuenta bancaria
+          <input id="empr-cuenta" name="numero_cuenta_bancaria" type="text">
+        </label>
+        <label>Banco
+          <input id="empr-banco" name="banco" type="text">
+        </label>
+      </div>
+      <menu class="actions">
+        <button type="reset" class="btn-ghost" value="cancel">Cancelar</button>
+        <button id="empresa-guardar" class="btn-success" value="default">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- ======================= SCRIPTS ======================= -->
+  <!-- Tu JS existente -->
   <script src="/app/static/assets/app.js"></script>
-  <script src="/app/static/assets/reportes-ui.js"></script>
+  <!-- Add-on NO invasivo: autorrelleno + pistola + totales + operador en cargas -->
   <script src="/app/static/assets/anf-ext.js"></script>
 </body>
 </html>
