@@ -44,10 +44,28 @@ ST_HL    = ParagraphStyle("HL", parent=_styles["Normal"], textColor=HEADER_COLOR
 
 # ---------- Helpers ----------
 def server_base(req: Request) -> str:
-    return f"{req.url.scheme}://{req.headers.get('host','')}"
+    """
+    Devuelve el origen + prefijo correcto (soporta apps montadas bajo subpath como /app).
+    Ejemplos:
+      https://dominio.com/app/api/reportes/... -> https://dominio.com/app
+      https://dominio.com/api/reportes/...     -> https://dominio.com
+    También respeta APP_ROOT_PATH si lo defines en el entorno.
+    """
+    scheme = req.url.scheme
+    host   = req.headers.get("host", "")
+    env_root = os.getenv("APP_ROOT_PATH", "").rstrip("/")
+
+    # Detecta prefijo mirando el path actual: tomamos lo que está ANTES de "/api/"
+    path = str(req.url.path)  # p.ej. /app/api/reportes/cargas/pdf
+    m = re.search(r"^(.*)/api/", path)
+    detected_root = (m.group(1) if m and m.group(1) else "").rstrip("/")
+
+    root = env_root or detected_root
+    if root:
+        return f"{scheme}://{host}{root}"
+    return f"{scheme}://{host}"
 
 def q(params: Dict[str, Any]) -> str:
-    # elimina None y vacíos
     p = {k: v for k, v in params.items() if v not in (None, "", [])}
     return urllib.parse.urlencode(p, doseq=True)
 
@@ -116,7 +134,7 @@ def _parse_any_date(s: str) -> Optional[date]:
         except Exception: pass
     return None
 
-# ---------- Etiquetas / orden (según tu esquema real) ----------
+# ---------- Etiquetas / orden ----------
 LABELS = {
     # Cargas
     "folio":"Folio","fecha_carga":"Fecha","hora_carga":"Hora","nombre_operador":"Operador",
@@ -128,7 +146,6 @@ LABELS = {
     "codigo_barras_ticket_descarga":"Ticket G1","codigo_barras_ticket_descarga_1":"Ticket G2",
     # Operadores
     "numero_operador":"ID","nombre_operador_op":"Nombre","nombre_empresa":"Empresa",
-    # unidades
     "numero_telefono_op":"Teléfono","placas_tractocamion":"Tracto","placas_gondola1":"G1","placas_gondola2":"G2",
     # Empresas
     "id_empresa":"ID","nombre_empresa":"Nombre","plazo_credito_dias":"Plazo (días)",
@@ -213,16 +230,16 @@ SINGLE_DATE_KEYS = ["fecha","date","day"]
 
 # ---------- Extraer fecha de filas (para filtro local) ----------
 def _extract_row_date(row: Dict[str, Any]) -> Optional[date]:
-    for k in ("fecha_carga","fecha_descarga"):  # exactos de tu esquema
+    for k in ("fecha_carga","fecha_descarga"):
         if k in row:
             d = _parse_any_date(str(row.get(k))); 
             if d: return d
-    for k, v in row.items():                     # cualquier otro que parezca fecha
+    for k, v in row.items():
         lk = k.lower()
         if any(t in lk for t in ("fecha","date","day","created","updated","registro","carga","descarga")):
             d = _parse_any_date(str(v))
             if d: return d
-    for v in row.values():                       # último intento
+    for v in row.values():
         d = _parse_any_date(str(v))
         if d: return d
     return None
@@ -262,7 +279,7 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
             if desde == hasta:
                 try:
                     plus = (datetime.strptime(hasta,"%Y-%m-%d").date()+timedelta(days=1)).strftime("%Y-%m-%d")
-                    dd2   = _to_ddmmyyyy(plus)
+                    dd2  = _to_ddmmyyyy(plus)
                     for b in bases:
                         for a,bz in RANGE_PARAM_SETS:
                             urls.append(f"{base}{b}?{q({a:desde, bz:plus, 'limit':100000})}")
@@ -422,7 +439,6 @@ def pdf_for_kind(request: Request, kind: str, period: str, from_: Optional[str],
         ("GRID",(0,0),(-1,-1),.5,GRID_COLOR),("TOPPADDING",(0,0),(-1,0),8),("BOTTOMPADDING",(0,0),(-1,0),8),
         ("ALIGN",(0,1),(-1,-1),"CENTER"),
     ])
-    # alinear numéricos
     for idx, hdr in enumerate(headers):
         key = next((k for k,v in LABELS.items() if v==hdr), None)
         if key in NUMERIC_FIELDS: sty.add("ALIGN",(idx,1),(idx,-1),"RIGHT")
