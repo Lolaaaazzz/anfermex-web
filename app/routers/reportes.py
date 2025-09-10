@@ -1,13 +1,11 @@
 # app/routers/reportes.py
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse, JSONResponse
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple, Any
 import io
-import os
-import re
 import json
 import urllib.parse
 import urllib.request
@@ -24,16 +22,13 @@ ISO = "%Y-%m-%d"
 DMY = "%d/%m/%Y"
 
 def _to_iso(s: str) -> Optional[str]:
-    """Normaliza fechas 'YYYY-MM-DD' o 'dd/mm/aaaa' a ISO (YYYY-MM-DD)."""
     if not s:
         return None
     s = s.strip()
-    # ISO directo
     try:
         return datetime.strptime(s, ISO).date().isoformat()
     except Exception:
         pass
-    # dd/mm/aaaa
     try:
         return datetime.strptime(s, DMY).date().isoformat()
     except Exception:
@@ -41,8 +36,8 @@ def _to_iso(s: str) -> Optional[str]:
     return None
 
 def _first_last_of_week(d: date) -> Tuple[date, date]:
-    start = d - timedelta(days=d.weekday())  # lunes
-    end = start + timedelta(days=6)          # domingo
+    start = d - timedelta(days=d.weekday())
+    end = start + timedelta(days=6)
     return start, end
 
 def _first_last_of_month(d: date) -> Tuple[date, date]:
@@ -54,15 +49,9 @@ def _first_last_of_month(d: date) -> Tuple[date, date]:
     last = next_first - timedelta(days=1)
     return first, last
 
-def _resolve_period(
-    period: str,
-    from_: Optional[str],
-    to_: Optional[str],
-) -> Tuple[str, str, Dict[str, Any]]:
-    """Devuelve (from_iso, to_iso, meta)."""
+def _resolve_period(period: str, from_: Optional[str], to_: Optional[str]) -> Tuple[str, str, Dict[str, Any]]:
     today = date.today()
     meta = {"period": period}
-
     if period == "today":
         f = t = today.isoformat()
     elif period == "week":
@@ -77,18 +66,14 @@ def _resolve_period(
         if not f or not t:
             raise ValueError("Para 'custom' debes enviar from y to con fechas válidas.")
     else:
-        # default a today
         f = t = today.isoformat()
-
-    meta["from"] = f
-    meta["to"] = t
+    meta["from"], meta["to"] = f, t
     return f, t, meta
 
 # -----------------------------
 # HTTP helper
 # -----------------------------
 def _http_get_json(url: str, timeout: float = 30.0) -> Tuple[int, Any]:
-    """GET simple que devuelve (status, json|None)."""
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
             status = r.getcode()
@@ -102,24 +87,15 @@ def _http_get_json(url: str, timeout: float = 30.0) -> Tuple[int, Any]:
     except Exception:
         return 599, None
 
-def _app_base() -> str:
-    """Arma la base canonical del propio servicio para auto-consultarse."""
-    # Railway publica tu app en /app/..., pero los endpoints están en raíz.
-    # Usamos una ruta relativa (sin host). Esto hace que funcione local y en prod.
-    return ""   # relativo a la misma app
-
 def _build_url(path: str, params: Dict[str, Any]) -> str:
     q = {k: v for k, v in params.items() if v is not None and v != ""}
     query = urllib.parse.urlencode(q, doseq=True)
-    if query:
-        return f"{path}?{query}"
-    return path
+    return f"{path}?{query}" if query else path
 
 # -----------------------------
-# Filtro local
+# Filtro local por fecha
 # -----------------------------
 def _parse_row_date(v: Any) -> Optional[str]:
-    """Extrae una fecha ISO desde un valor de fila."""
     if v is None:
         return None
     if isinstance(v, str):
@@ -127,21 +103,15 @@ def _parse_row_date(v: Any) -> Optional[str]:
     return None
 
 def _local_filter_by_date(rows: List[Dict[str, Any]], from_iso: str, to_iso: str) -> List[Dict[str, Any]]:
-    """Filtra filas por campo 'fecha' (o variante) en memoria."""
     if not rows:
         return rows
-
     keys = list(rows[0].keys())
-    # candidatos de nombre de columna
     cand = [k for k in keys if k.lower() in ("fecha", "date", "dia", "día")]
     if not cand:
-        # nada que filtrar
         return rows
     key = cand[0]
-
     f = datetime.strptime(from_iso, ISO).date()
     t = datetime.strptime(to_iso, ISO).date()
-
     out: List[Dict[str, Any]] = []
     for r in rows:
         iso = _parse_row_date(r.get(key))
@@ -156,10 +126,6 @@ def _local_filter_by_date(rows: List[Dict[str, Any]], from_iso: str, to_iso: str
 # Fetch con fallback
 # -----------------------------
 def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dict[str, Any]:
-    """
-    Intenta varias formas de llamar a /api/cargas o /api/descargas
-    y si no hay datos, cae a /api/{kind}?limit=100000 y filtra localmente.
-    """
     assert kind in ("cargas", "descargas", "operadores", "empresas")
 
     attempts: List[Dict[str, Any]] = []
@@ -169,14 +135,15 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
     ok = True
     error = None
 
-    # 1) listas de rutas a probar con FROM/TO
     if kind in ("cargas", "descargas"):
         base = f"/api/{kind}"
-        # variaciones de parámetros que tu backend podría aceptar
+        # pre-calcular dd/mm/aaaa sin usar :=  (para entornos estrictos)
+        fr_dd = datetime.strptime(from_iso, ISO).strftime(DMY)
+        to_dd = datetime.strptime(to_iso, ISO).strftime(DMY)
+
         param_variants = [
             {"from": from_iso, "to": to_iso, "limit": limit},
-            {"from": fr_dd := datetime.strptime(from_iso, ISO).strftime(DMY),
-             "to": to_dd := datetime.strptime(to_iso, ISO).strftime(DMY), "limit": limit},
+            {"from": fr_dd, "to": to_dd, "limit": limit},
             {"fecha_desde": from_iso, "fecha_hasta": to_iso, "limit": limit},
             {"fecha_desde": fr_dd, "fecha_hasta": to_dd, "limit": limit},
             {"desde": from_iso, "hasta": to_iso, "limit": limit},
@@ -191,7 +158,6 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
             {"inicio": fr_dd, "fin": to_dd, "limit": limit},
             {"start": from_iso, "end": to_iso, "limit": limit},
             {"start": fr_dd, "end": to_dd, "limit": limit},
-
             # día exacto
             {"fecha": from_iso, "limit": limit},
             {"fecha": fr_dd, "limit": limit},
@@ -201,7 +167,7 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
             {"day": fr_dd, "limit": limit},
         ]
 
-        # probar
+        # probar todas las variantes
         for params in param_variants:
             url = _build_url(base, params)
             status, data = _http_get_json(url)
@@ -211,7 +177,7 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
                 rows = data
                 break
 
-        # 2) fallback: trae todo y filtra localmente
+        # fallback: trae todo y filtra localmente
         if not rows:
             url_all = _build_url(base, {"limit": limit})
             status, data = _http_get_json(url_all)
@@ -222,9 +188,7 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
                 local_filter = {"applied": True, "kept": len(rows), "total": len(data)}
             else:
                 local_filter = {"applied": False}
-
     else:
-        # operadores / empresas (no dependen de fecha)
         base = f"/api/{kind}"
         url = _build_url(base, {"limit": 100000})
         status, data = _http_get_json(url)
@@ -236,7 +200,7 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
             ok = False
             error = "No pude obtener datos."
 
-    out = {
+    return {
         "ok": ok,
         "source": "http_internal",
         "attempts": attempts,
@@ -246,17 +210,14 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
         "local_filter": local_filter,
         "data": rows,
     }
-    return out
 
 # -----------------------------
-# PDF helpers (ReportLab)
+# PDF helpers
 # -----------------------------
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
-from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
-)
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
 
 LOGO_PATH = "app/static/assets/anfermex_mineria.png"
 
@@ -266,14 +227,12 @@ def _logo_flowable(max_w=380, max_h=90):
         img._restrictSize(max_w, max_h)
         return img
     except Exception:
-        # si falla el logo, no truena el PDF
         return Spacer(1, 10)
 
 def _table(rows: List[Dict[str, Any]], columns: List[str]) -> Table:
     data = [columns]
     for r in rows:
         data.append([r.get(c, "") if r.get(c) is not None else "" for c in columns])
-
     tbl = Table(data, repeatRows=1)
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0e2a38")),
@@ -287,12 +246,7 @@ def _table(rows: List[Dict[str, Any]], columns: List[str]) -> Table:
     ]))
     return tbl
 
-def _build_pdf_report(
-    titulo: str,
-    periodo: Tuple[str, str],
-    rows: List[Dict[str, Any]],
-    columns: List[str]
-) -> bytes:
+def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str, Any]], columns: List[str]) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=LETTER, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
     styles = getSampleStyleSheet()
@@ -305,7 +259,8 @@ def _build_pdf_report(
     elems.append(Paragraph(titulo, h1))
     elems.append(Paragraph(f"Periodo: {periodo[0]} a {periodo[1]}", body))
     elems.append(Spacer(1, 8))
-    elems.append(Table([[""]], colWidths=[450], style=TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1, colors.HexColor("#0e2a38"))])))
+    elems.append(Table([[""]], colWidths=[450],
+                       style=TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1, colors.HexColor("#0e2a38"))])))
 
     if not rows:
         elems.append(Spacer(1, 10))
@@ -318,42 +273,8 @@ def _build_pdf_report(
     return buf.getvalue()
 
 # -----------------------------
-# Endpoints
+# Columnas por tipo
 # -----------------------------
-@router.get("/version")
-def version():
-    return {"reportes_version": "v7-localfilter-2025-09-10", "now": datetime.utcnow().isoformat()}
-
-@router.get("/health")
-def health():
-    return {"ok": True, "testclient": False}
-
-@router.get("/diag")
-def diag(
-    kind: str = Query(..., regex="^(cargas|descargas|operadores|empresas)$"),
-    period: str = Query("today", regex="^(today|week|month|custom)$"),
-    from_: Optional[str] = Query(None, alias="from"),
-    to_: Optional[str] = Query(None, alias="to"),
-):
-    f, t, meta_p = _resolve_period(period, from_, to_)
-    res = _try_many(kind, f, t, limit=100000)
-    out = {
-        "kind": kind,
-        "period": {"from": f, "to": t},
-        "count": res["rows"],
-        "meta": {
-            "ok": res["ok"],
-            "source": "http_internal",
-            "attempts": res["attempts"],
-            "picked": res["picked"],
-            "error": res["error"],
-            "local_filter": res["local_filter"],
-        },
-        "preview": res["data"][:3] if isinstance(res["data"], list) else [],
-    }
-    return JSONResponse(out)
-
-# --------- columnas por tipo ----------
 COLUMNS = {
     "cargas":  ["id", "folio", "fecha", "hora", "operador", "tel_operador", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
     "descargas": ["id", "folio", "fecha", "operador", "m3_mina", "m3_g1", "m3_g2", "total", "dif", "ticket_g1", "ticket_g2"],
@@ -362,7 +283,6 @@ COLUMNS = {
 }
 
 def _trim_columns(rows: List[Dict[str, Any]], columns: List[str]) -> List[Dict[str, Any]]:
-    """Recorta al set de columnas esperado (si no existen, deja vacío)."""
     out: List[Dict[str, Any]] = []
     for r in rows:
         out.append({c: r.get(c, "") if r.get(c) is not None else "" for c in columns})
@@ -384,11 +304,48 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
 
     pdf = _build_pdf_report(titulo, (f, t), rows, columns)
     fn = f"reporte_{kind}_{f}_{t}.pdf"
-    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{fn}"'})
+    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
+                             headers={"Content-Disposition": f'inline; filename="{fn}"'})
+
+# -----------------------------
+# Endpoints públicos
+# -----------------------------
+@router.get("/version")
+def version():
+    return {"reportes_version": "v7-localfilter-no-walrus-2025-09-10", "now": datetime.utcnow().isoformat()}
+
+@router.get("/health")
+def health():
+    return {"ok": True, "testclient": False}
+
+@router.get("/diag")
+def diag(
+    kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas)$"),
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
+    from_: Optional[str] = Query(None, alias="from"),
+    to_: Optional[str] = Query(None, alias="to"),
+):
+    f, t, _ = _resolve_period(period, from_, to_)
+    res = _try_many(kind, f, t, limit=100000)
+    out = {
+        "kind": kind,
+        "period": {"from": f, "to": t},
+        "count": res["rows"],
+        "meta": {
+            "ok": res["ok"],
+            "source": "http_internal",
+            "attempts": res["attempts"],
+            "picked": res["picked"],
+            "error": res["error"],
+            "local_filter": res["local_filter"],
+        },
+        "preview": res["data"][:3] if isinstance(res["data"], list) else [],
+    }
+    return JSONResponse(out)
 
 @router.get("/cargas/pdf")
 def pdf_cargas(
-    period: str = Query("today", regex="^(today|week|month|custom)$"),
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
 ):
@@ -396,7 +353,7 @@ def pdf_cargas(
 
 @router.get("/descargas/pdf")
 def pdf_descargas(
-    period: str = Query("today", regex="^(today|week|month|custom)$"),
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
 ):
@@ -404,18 +361,16 @@ def pdf_descargas(
 
 @router.get("/operadores/pdf")
 def pdf_operadores(
-    period: str = Query("today", regex="^(today|week|month|custom)$"),
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
 ):
-    # Para catálogos, el periodo sólo se imprime (no filtra)
     return _pdf_common("operadores", period, from_, to_)
 
 @router.get("/empresas/pdf")
 def pdf_empresas(
-    period: str = Query("today", regex="^(today|week|month|custom)$"),
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
 ):
-    # Para catálogos, el periodo sólo se imprime (no filtra)
     return _pdf_common("empresas", period, from_, to_)
