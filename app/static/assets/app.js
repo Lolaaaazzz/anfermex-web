@@ -1,8 +1,14 @@
-// ===== ANFERMEX — UI + API + Altas + Autorrelleno + Escáner =====
+// ===== ANFERMEX — UI + API + Login + Altas + Autorrelleno + Escáner =====
 
 // Mini DOM helpers
 const $  = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+// ---------- Token helpers ----------
+const TOKEN_KEY = "anf_token";
+function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } }
+function setToken(t) { try { localStorage.setItem(TOKEN_KEY, t || ""); } catch {} }
+function clearToken() { try { localStorage.removeItem(TOKEN_KEY); } catch {} }
 
 // ---------- Toasts ----------
 (function ensureToastHost() {
@@ -64,9 +70,11 @@ function loading(on = true, text = "Procesando...") {
 }
 
 // ---------- API wrapper ----------
-async function api(path, { method = "GET", body = null, token = null, headers = {} } = {}) {
+// Auto-usa el token guardado, y permite override con {token}
+async function api(path, { method = "GET", body = null, token = undefined, headers = {} } = {}) {
   const opts = { method, headers: { "Accept": "application/json", ...headers } };
-  if (token) opts.headers["Authorization"] = `Bearer ${token}`;
+  const authToken = (token === undefined) ? getToken() : token;
+  if (authToken) opts.headers["Authorization"] = `Bearer ${authToken}`;
   if (body != null) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
   let res;
   try { res = await fetch(path, opts); }
@@ -91,7 +99,52 @@ const v = {
   number:   (val) => (/^-?\d+(\.\d+)?$/.test(String(val)) || "Solo números"),
 };
 
-// ================== ALTAS ==================
+// ================== LOGIN ==================
+async function handleLogin(e) {
+  e?.preventDefault?.();
+  const user = $("#login-username")?.value ?? "";
+  const pass = $("#login-password")?.value ?? "";
+
+  for (const [name, val, checks] of [
+    ["Usuario", user, [v.required]],
+    ["Contraseña", pass, [v.required]],
+  ]) {
+    for (const check of checks) {
+      const ok = check(val);
+      if (ok !== true) { toast(`${name}: ${ok}`, "bad"); return; }
+    }
+  }
+
+  loading(true, "Validando credenciales...");
+  try {
+    // Intentamos soportar formatos comunes de payload
+    const payload = { username: user, password: pass };
+    const r = await api("/api/auth/login", { method: "POST", body: payload, token: "" }); // sin token
+    // Intentamos descubrir el token en varias claves típicas
+    const token = r?.access_token || r?.token || r?.jwt || r?.data?.token;
+    if (!token) throw new Error("No se recibió token. Revisa la respuesta de /api/auth/login.");
+    setToken(token);
+    toast("Acceso concedido ✅", "ok");
+    // Redirige al dashboard
+    window.location.href = "/app/static/dashboard.html";
+  } catch (err) {
+    toast(`Login fallido: ${err.message}`, "bad");
+    clearToken();
+  } finally {
+    loading(false);
+  }
+}
+
+function bindLoginUI() {
+  const form = $("#login-form");
+  if (!form) return;
+  form.addEventListener("submit", handleLogin);
+  $("#login-btn")?.addEventListener("click", handleLogin);
+  // Si ya hay token, puedes saltarte login:
+  // if (getToken()) window.location.href = "/app/static/dashboard.html";
+}
+
+// ================== ALTAS (Dashboard) ==================
 async function crearCarga(e) {
   e?.preventDefault?.();
   const folio   = $("#alta-carga-folio")?.value ?? "";
@@ -114,13 +167,7 @@ async function crearCarga(e) {
 
   loading(true, "Registrando carga...");
   try {
-    const payload = {
-      folio,
-      fecha,                     // el backend mapeará a fecha_carga/fecha
-      id_operador: Number(idOper),
-      destino,
-      m3: Number(m3)             // el backend decide columna m3
-    };
+    const payload = { folio, fecha, id_operador: Number(idOper), destino, m3: Number(m3) };
     await api("/api/cargas", { method: "POST", body: payload });
     toast("Carga creada ✅", "ok");
     (e?.target?.reset?.())?.();
@@ -152,14 +199,7 @@ async function crearDescarga(e) {
 
   loading(true, "Registrando descarga...");
   try {
-    const payload = {
-      id_carga: Number(idCarga),
-      fecha,                 // backend mapea a fecha_descarga/fecha
-      m3_g1: Number(m3g1 || 0),
-      m3_g2: Number(m3g2 || 0),
-      ticket_g1: t1,
-      ticket_g2: t2
-    };
+    const payload = { id_carga: Number(idCarga), fecha, m3_g1: Number(m3g1||0), m3_g2: Number(m3g2||0), ticket_g1: t1, ticket_g2: t2 };
     await api("/api/descargas", { method: "POST", body: payload });
     toast("Descarga creada ✅", "ok");
     (e?.target?.reset?.())?.();
@@ -192,12 +232,7 @@ async function crearOperador(e) {
 
   loading(true, "Creando operador...");
   try {
-    const payload = {
-      id: Number(id),
-      nombre, telefono: tel,
-      id_empresa: empresa ? Number(empresa) : null,
-      placas_tracto: tracto, g1, g2
-    };
+    const payload = { id: Number(id), nombre, telefono: tel, id_empresa: empresa ? Number(empresa) : null, placas_tracto: tracto, g1, g2 };
     await api("/api/operadores", { method: "POST", body: payload });
     toast("Operador creado ✅", "ok");
     (e?.target?.reset?.())?.();
@@ -226,11 +261,7 @@ async function crearEmpresa(e) {
 
   loading(true, "Creando empresa...");
   try {
-    const payload = {
-      nombre,
-      plazo: plazo ? Number(plazo) : null,
-      cuenta, banco
-    };
+    const payload = { nombre, plazo: plazo ? Number(plazo) : null, cuenta, banco };
     await api("/api/empresas", { method: "POST", body: payload });
     toast("Empresa creada ✅", "ok");
     (e?.target?.reset?.())?.();
@@ -307,6 +338,10 @@ function bindReportesUI() {
 
 // ======================= INIT =======================
 function initANF() {
+  // Si estamos en login:
+  bindLoginUI();
+
+  // Si estamos en dashboard:
   $("#form-alta-carga")?.addEventListener("submit", crearCarga);
   $("#form-alta-descarga")?.addEventListener("submit", crearDescarga);
   $("#form-alta-operador")?.addEventListener("submit", crearOperador);
