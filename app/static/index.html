@@ -1,58 +1,67 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>ANFERMEX — Login</title>
-  <link rel="stylesheet" href="/app/static/assets/style.css"/>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ANFERMEX • Iniciar sesión</title>
+  <link rel="stylesheet" href="/app/static/assets/style.css" />
   <style>
-    :root { color-scheme: dark; }
-    body { background:#0b1422; color:#e5e7eb; font: 15px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif; }
-    .center { min-height: 100dvh; display:grid; place-items:center; padding:16px; }
-    .card { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:18px; width:100%; max-width:380px; }
-    .card h1 { margin:0 0 8px; font-size:20px; }
-    .card p { margin:0 0 14px; opacity:.8; }
-    .field { display:grid; gap:6px; margin-bottom:10px; }
-    input, button {
-      width:100%; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.2);
-      background:#0b1422; color:#e5e7eb;
+    /* refuerzo visual para el login, sin romper tu style.css */
+    body[data-page="login"] {
+      min-height: 100vh; display: grid; place-items: center;
+      background: radial-gradient(1200px 600px at 100% -10%, rgba(60,110,255,.08), transparent),
+                  radial-gradient(1200px 600px at -10% 100%, rgba(60,200,180,.08), transparent),
+                  #0b1422;
     }
-    input:focus { outline:2px solid #2563eb; border-color:#2563eb; }
-    button { border:none; background:#2563eb; cursor:pointer; font-weight:600; }
-    button:hover { filter:brightness(1.1); }
-    .foot { display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px; opacity:.8; }
-    .logo { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
-    .logo img { height:40px; }
+    .auth-card {
+      width: 100%; max-width: 420px; padding: 28px;
+      background: #121c2b; border: 1px solid rgba(255,255,255,.06);
+      border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+    }
+    .brand-hero { color: #fff; font-weight: 800; font-size: 28px; letter-spacing: .5px; }
+    .subtitle { color: #9fb3c8; margin: 6px 0 20px }
+    .auth-card label { color:#cfe0f5; font-size:14px; display:block; margin:10px 0 6px }
+    .auth-card input { width:100%; padding:12px 14px; border-radius:10px; border:1px solid #26344a; background:#0f1928; color:#e8f0ff }
+    .auth-actions { margin-top:16px; display:flex; gap:8px; align-items:center; justify-content:flex-end }
+    .btn-primary { background:#2563eb; color:#fff; border:none; padding:10px 16px; border-radius:10px; cursor:pointer }
+    .btn-primary:hover { filter:brightness(1.08) }
+    .foot { color:#6f8aaa; margin-top:18px; text-align:center; font-size:12px }
   </style>
-  <link rel="icon" href="/app/static/assets/favicon.ico">
 </head>
-<body>
-  <div class="center">
-    <div class="card">
-      <div class="logo">
-        <img src="/app/static/assets/anfermex_mineria.png" alt="ANFERMEX"/>
-        <h1>ANFERMEX — Acceso</h1>
-      </div>
-      <p>Ingresa tus credenciales para continuar.</p>
+<body data-page="login">
+  <main class="auth-card">
+    <div class="brand-hero">ANFERMEX</div>
+    <div class="subtitle">Iniciar sesión</div>
 
-      <form id="login-form" onsubmit="return false">
-        <div class="field">
-          <label>Usuario</label>
-          <input id="login-username" type="text" autocomplete="username" required placeholder="usuario">
-        </div>
-        <div class="field">
-          <label>Contraseña</label>
-          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••">
-        </div>
-        <button id="login-btn" type="submit">Entrar</button>
-        <div class="foot">
-          <span id="login-hint">¿Olvidaste tu contraseña?</span>
-          <a href="/app/static/dashboard.html">Ir al dashboard</a>
-        </div>
-      </form>
-    </div>
-  </div>
+    <form id="loginForm" method="post" autocomplete="on">
+      <label>Usuario</label>
+      <input id="user" name="username" placeholder="Usuario" required />
+
+      <label>Contraseña</label>
+      <input id="pass" name="password" type="password" placeholder="********" required />
+
+      <div class="auth-actions">
+        <button class="btn-primary" type="submit">Entrar</button>
+      </div>
+    </form>
+
+    <div class="foot">© 2025 Anfermex. Todos los derechos reservados.</div>
+  </main>
 
   <script src="/app/static/assets/app.js"></script>
+  <script>
+    // ensure redirect correcto tras login (por si alguna versión vieja quedó cacheada)
+    if (!window.__fixLoginRedirect__) {
+      document.addEventListener("DOMContentLoaded", () => {
+        const f = document.getElementById("loginForm");
+        if (!f) return;
+        f.addEventListener("submit", e => {
+          // el app.js hace el fetch; aquí solo evitamos doble envío por Enter
+          e.preventDefault();
+        });
+      });
+      window.__fixLoginRedirect__ = true;
+    }
+  </script>
 </body>
 </html>
