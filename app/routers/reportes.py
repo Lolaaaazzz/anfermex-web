@@ -119,47 +119,125 @@ def resolve_period(period: str, from_: Optional[str], to: Optional[str]) -> Tupl
     d = _fmt(today);     return d, d
 
 # =========================
-# MAPEOS / COLUMNAS
+# MAPEOS / COLUMNAS (SEGÚN TU ESQUEMA)
 # =========================
 LABELS = {
-    "id":"ID","folio":"Folio","fecha":"Fecha","hora":"Hora","operador":"Operador","tel_operador":"Teléfono",
-    "placas_tracto":"Tracto","gondola1":"G1","gondola2":"G2","destino":"Destino","ticket_g1":"Ticket G1","ticket_g2":"Ticket G2",
-    "m3":"M³","m3_mina":"M³ mina","m3_g1":"M³ G1","m3_g2":"M³ G2","total":"TOTAL","dif":"DIF",
-    "nombre":"Nombre","empresa":"Empresa","plazo":"Plazo","cuenta":"Cuenta","banco":"Banco",
+    # CARGAS (tabla cargasdescargas)
+    "folio":"Folio",
+    "fecha_carga":"Fecha",
+    "hora_carga":"Hora",
+    "nombre_operador":"Operador",
+    "numero_telefono":"Teléfono",
+    "placas_tractocamion":"Tracto",
+    "placas_gondola1":"G1",
+    "placas_gondola2":"G2",
+    "destino":"Destino",
+    "total_m3_cargados":"M³",
+    # DESCARGAS (tabla descargas + join con cargasdescargas)
+    "fecha_descarga":"Fecha",
+    "nombre_operador_descarga":"Operador",
+    "placas_gondola1_descarga":"G1",
+    "placas_gondola2_descarga":"G2",
+    "m3_cargados":"M³ mina",
+    "m3_descargados_g1":"M³ G1",
+    "m3_descargados_g2":"M³ G2",
+    "m3_descargados":"TOTAL",
+    "codigo_barras_ticket_descarga":"Ticket G1",
+    "codigo_barras_ticket_descarga_1":"Ticket G2",
+    # OPERADORES
+    "numero_operador":"ID",
+    "nombre_operador_op":"Nombre",   # alias interno (ver más abajo)
+    "numero_telefono":"Teléfono",
+    "nombre_empresa":"Empresa",
+    # EMPRESAS
+    "id_empresa":"ID",
+    "nombre_empresa":"Nombre",
+    "plazo_credito_dias":"Plazo (días)",
+    "numero_cuenta_bancaria":"Cuenta",
+    "banco":"Banco",
 }
-ORDER_HINT = {
-    "cargas":     ["id","folio","fecha","hora","operador","placas_tracto","gondola1","gondola2","m3","destino","ticket_g1","ticket_g2"],
-    "descargas":  ["id","folio","fecha","operador","m3_mina","m3_g1","m3_g2","total","dif","ticket_g1","ticket_g2"],
-    "operadores": ["id","nombre","tel_operador","empresa","placas_tracto","gondola1","gondola2"],
-    "empresas":   ["id","nombre","plazo","cuenta","banco"],
-}
-NUMERIC_FIELDS = {"m3","m3_mina","m3_g1","m3_g2","total","dif"}
 
+# Orden de columnas por tipo
+ORDER_HINT = {
+    "cargas": [
+        "folio","fecha_carga","hora_carga","nombre_operador","numero_telefono",
+        "placas_tractocamion","placas_gondola1","placas_gondola2",
+        "total_m3_cargados","destino"
+    ],
+    "descargas": [
+        "folio","fecha_descarga","nombre_operador_descarga",
+        "m3_cargados","m3_descargados_g1","m3_descargados_g2","m3_descargados",
+        "codigo_barras_ticket_descarga","codigo_barras_ticket_descarga_1","destino"
+    ],
+    "operadores": [
+        "numero_operador","nombre_operador_op","numero_telefono",
+        "nombre_empresa","placas_tractocamion","placas_gondola1","placas_gondola2"
+    ],
+    "empresas": [
+        "id_empresa","nombre_empresa","plazo_credito_dias","numero_cuenta_bancaria","banco"
+    ],
+}
+
+# Campos numéricos a alinear a la derecha
+NUMERIC_FIELDS = {
+    "total_m3_cargados","m3_cargados","m3_descargados_g1","m3_descargados_g2","m3_descargados"
+}
+
+# Normalizador de filas -> headers + data (string)
 def normalize_rows(kind: str, rows: List[Dict[str, Any]]) -> Tuple[List[str], List[List[str]]]:
     if not rows:
         return ["Sin datos"], [["—"]]
-    cols = set()
+
+    # Si vienen campos alternos, crea alias de conveniencia:
+    # (ej. algunas APIs devuelven 'nombre_operador' en /operadores; lo mapeamos a 'nombre_operador_op' para etiquetas)
+    normalized: List[Dict[str, Any]] = []
     for r in rows:
+        rr = dict(r)
+        if kind == "operadores":
+            # nombre_operador_op: para usar etiqueta "Nombre" sin confundir con cargas/descargas
+            if "nombre_operador" in rr and "nombre_operador_op" not in rr:
+                rr["nombre_operador_op"] = rr.get("nombre_operador")
+        # Descargas: si no viene m3_descargados, lo calculamos
+        if kind == "descargas":
+            if "m3_descargados" not in rr:
+                try:
+                    g1 = float(rr.get("m3_descargados_g1") or 0)
+                    g2 = float(rr.get("m3_descargados_g2") or 0)
+                    rr["m3_descargados"] = g1 + g2
+                except Exception:
+                    pass
+        normalized.append(rr)
+
+    # columnas presentes
+    cols = set()
+    for r in normalized:
         cols.update(list(r.keys()))
-    pref = ORDER_HINT.get(kind, [])
-    final_cols = [c for c in pref if c in cols] + [c for c in cols if c not in pref]
+
+    preferred = ORDER_HINT.get(kind, [])
+    final_cols = [c for c in preferred if c in cols] + [c for c in cols if c not in preferred]
     headers = [LABELS.get(c, c) for c in final_cols]
 
+    def fmt_hora(val: Any) -> str:
+        s = str(val)
+        # acepta "07:38:00", "073800", "0738"
+        if ":" in s:
+            # quitar segundos si vienen
+            parts = s.split(":")
+            if len(parts) >= 2:
+                return f"{parts[0]:0>2}:{parts[1]:0>2}"
+            return s
+        if s.isdigit() and len(s) in (4,5,6):
+            hh = s[0:2]; mm = s[2:4]
+            return f"{hh}:{mm}"
+        return s
+
     data: List[List[str]] = []
-    for r in rows:
+    for r in normalized:
         row: List[str] = []
         for c in final_cols:
             v = r.get(c, "")
-            if c == "hora":
-                s = str(v)
-                try:
-                    if s.isdigit() and len(s) in (4,5,6):
-                        hh = s[0:2]; mm = s[2:4]
-                        row.append(f"{hh}:{mm}")
-                    else:
-                        row.append(s)
-                except Exception:
-                    row.append(s)
+            if c in ("hora","hora_carga"):
+                row.append(fmt_hora(v))
                 continue
             if c in NUMERIC_FIELDS:
                 try:
@@ -169,10 +247,11 @@ def normalize_rows(kind: str, rows: List[Dict[str, Any]]) -> Tuple[List[str], Li
                 continue
             row.append("" if v is None else str(v))
         data.append(row)
+
     return headers, data
 
 # =========================
-# ENDPOINTS DE DATOS EXISTENTES
+# ENDPOINTS DE DATOS EXISTENTES (tu API)
 # =========================
 CARGAS_PATH     = "/api/cargas"
 DESCARGAS_PATH  = "/api/descargas"
@@ -192,9 +271,6 @@ def _to_ddmmyyyy(s: str) -> str:
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})|(\d{2}/\d{2}/\d{4})")
 
 def _parse_any_date(s: str) -> Optional[date]:
-    """
-    Acepta YYYY-MM-DD, DD/MM/YYYY o cadenas con hora (extrae primera fecha encontrada).
-    """
     if not s:
         return None
     m = DATE_RE.search(str(s))
@@ -208,29 +284,31 @@ def _parse_any_date(s: str) -> Optional[date]:
             pass
     return None
 
+# campos de fecha REALES en tus tablas (para filtro local)
 CANDIDATE_DATE_KEYS = (
-    "fecha","Fecha","date","Date","day","created_at","updated_at",
-    "fregistro","fechacarga","fecha_carga","fechaRegistro"
+    # cargas
+    "fecha_carga",
+    # descargas
+    "fecha_descarga",
+    # plus genéricos por si algún endpoint expone alias
+    "fecha","date","day","created_at","updated_at","fregistro","fechacarga","fechaRegistro"
 )
 
 def _extract_row_date(row: Dict[str, Any]) -> Optional[date]:
-    """
-    Busca un campo de fecha plausible en la fila y lo parsea.
-    """
-    # 1) claves obvias
+    # Prioriza exactamente las claves de tu esquema
+    for k in ("fecha_carga","fecha_descarga"):
+        if k in row:
+            d = _parse_any_date(str(row.get(k)))
+            if d:
+                return d
+    # Después intenta keys genéricas
     for k in row.keys():
         lk = k.lower()
         if any(tag in lk for tag in ("fecha","date","day","created","updated","registro","carga")):
             d = _parse_any_date(str(row.get(k)))
             if d:
                 return d
-    # 2) nombres exactos por si acaso
-    for k in CANDIDATE_DATE_KEYS:
-        if k in row:
-            d = _parse_any_date(str(row.get(k)))
-            if d:
-                return d
-    # 3) última opción: recorre valores y agarra la primera fecha válida
+    # Último intento: cualquier valor que tenga una fecha parseable
     for v in row.values():
         d = _parse_any_date(str(v))
         if d:
@@ -322,7 +400,7 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
                             "applied": True,
                             "before_count": len(all_rows),
                             "after_count": len(filtered),
-                            "strategy": "smart-date-any-field"
+                            "strategy": "smart-date-any-field (prioriza fecha_carga/fecha_descarga)"
                         }
                     except Exception as e:
                         meta["local_filter"] = {"applied": False, "error": str(e)}
@@ -331,8 +409,10 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
 
         elif kind == "operadores":
             _try_urls([f"{base}{OPERADORES_PATH}"])
+
         elif kind == "empresas":
             _try_urls([f"{base}{EMPRESAS_PATH}"])
+
         else:
             meta["ok"] = False
             meta["error"] = f"kind '{kind}' no soportado"
@@ -347,30 +427,27 @@ def fetch_rows(request: Request, kind: str, desde: str, hasta: str) -> Tuple[Lis
         return [], meta
 
 # =========================
-# TOTALES
+# TOTALES (usando tus campos)
 # =========================
 def totals_for_kind(kind: str, rows: List[Dict[str, Any]]) -> Optional[str]:
     if not rows:
         return None
     if kind == "cargas":
-        for k in ("m3","m3_cargados","M3"):
-            try:
-                total = sum(float(r.get(k, 0) or 0) for r in rows)
-                return f"<b>Total M³ cargados:</b> {total:,.2f}"
-            except Exception:
-                continue
-    if kind == "descargas":
-        def f(keys: Iterable[str]) -> Optional[float]:
-            for k in keys:
-                try:
-                    return sum(float(r.get(k, 0) or 0) for r in rows)
-                except Exception:
-                    continue
+        try:
+            total = sum(float(r.get("total_m3_cargados") or 0) for r in rows)
+            return f"<b>Total M³ cargados:</b> {total:,.2f}"
+        except Exception:
             return None
-        mina = f(("m3_mina","mina","m3Mina"))
-        g1   = f(("m3_g1","g1","m3G1"))
-        g2   = f(("m3_g2","g2","m3G2"))
-        tot  = f(("total","m3_total","TOTAL"))
+    if kind == "descargas":
+        def f(key: str) -> Optional[float]:
+            try:
+                return sum(float(r.get(key) or 0) for r in rows)
+            except Exception:
+                return None
+        mina = f("m3_cargados")
+        g1   = f("m3_descargados_g1")
+        g2   = f("m3_descargados_g2")
+        tot  = f("m3_descargados") or ((g1 or 0) + (g2 or 0) if (g1 is not None and g2 is not None) else None)
         parts = []
         if mina is not None: parts.append(f"MinA: {mina:,.2f}")
         if g1   is not None: parts.append(f"G1: {g1:,.2f}")
@@ -423,7 +500,7 @@ def build_pdf(elements: List, filename: str) -> StreamingResponse:
 # =========================
 @router.get("/version")
 def version():
-    return {"reportes_version": "v11-smartdate-localfilter", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v12-schema-aligned", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -520,7 +597,9 @@ def pdf_for_kind(request: Request,
         ("BOTTOMPADDING",(0,0),(-1,0),8),
         ("ALIGN",(0,1),(-1,-1),"CENTER"),
     ])
+    # alinear numéricos
     for idx, hdr in enumerate(headers):
+        # Busca la clave original a partir de la etiqueta
         key = None
         for k,v in LABELS.items():
             if v == hdr:
