@@ -12,34 +12,22 @@ from ..db import get_db
 import io
 import os
 
-# ---------------------------------------
-# Router
-# ---------------------------------------
-router = APIRouter(prefix="/reportes", tags=["reportes"])
+# Montado bajo /api/reportes (IMPORTANTE)
+router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 
 ISO = "%Y-%m-%d"
 DMY = "%d/%m/%Y"
 
-# ---------------------------------------
-# Utilidades de periodo
-# ---------------------------------------
+# ---------------- Periodos ----------------
 def _to_iso(s: str) -> Optional[str]:
     if not s:
         return None
     s = s.strip()
-    # 2025-09-10 o 10/09/2025
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
         try:
             return datetime.strptime(s, fmt).date().isoformat()
         except Exception:
             pass
-    # otros intentos tolerantes
-    for fmt in ("%Y/%m/%d", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
-        try:
-            return datetime.strptime(s, fmt).date().isoformat()
-        except Exception:
-            pass
-    # 20250910
     if s.isdigit() and len(s) == 8:
         try:
             return datetime.strptime(s, "%Y%m%d").date().isoformat()
@@ -48,7 +36,6 @@ def _to_iso(s: str) -> Optional[str]:
     return None
 
 def _first_last_of_week(d: date) -> Tuple[date, date]:
-    # Semana estilo Lunes-Domingo
     dow = (d.weekday() + 0) % 7  # 0=Lu
     first = d - timedelta(days=dow)
     last = first + timedelta(days=6)
@@ -85,12 +72,7 @@ def _resolve_period(period: str, from_: Optional[str], to_: Optional[str]) -> Tu
     meta["from"], meta["to"] = f, t
     return f, t, meta
 
-# ---------------------------------------
-# Consultas directas a BD (sin HTTP interno)
-# Nota: usamos nombres de tabla comunes en tu proyecto:
-#   cargasdescargas (c), descargas (d), operadores (o), empresas (e)
-#   Si tus columnas difieren, ajusta los SELECT (aliases se mantienen).
-# ---------------------------------------
+# ------------- Consultas directas a BD -------------
 def fetch_cargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
     sql = text("""
         SELECT
@@ -167,9 +149,7 @@ def fetch_empresas(db: Session) -> List[Dict[str, Any]]:
     rows = db.execute(sql).mappings().all()
     return [dict(r) for r in rows]
 
-# ---------------------------------------
-# PDF (ReportLab)
-# ---------------------------------------
+# ---------------- ReportLab ----------------
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
@@ -200,7 +180,6 @@ def _logo_flowable(max_w=380, max_h=90):
     except Exception:
         return Spacer(1, 10)
 
-# Columnas estándar esperadas por formato
 COLUMNS = {
     "cargas":     ["id", "folio", "fecha", "hora", "operador", "telefono", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
     "descargas":  ["id", "folio", "fecha", "operador", "m3_mina", "m3_g1", "m3_g2", "total", "dif", "ticket_g1", "ticket_g2"],
@@ -225,7 +204,6 @@ def _table(rows: List[Dict[str, Any]], columns: List[str]) -> Table:
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, 0), 9),
         ("ALIGN", (0, 0), (-1, 0), "CENTER"),
-
         ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#1f2937")),
         ("FONTSIZE", (0, 1), (-1, -1), 8),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -246,21 +224,8 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
     )
 
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "TitleMini",
-        parent=styles["Heading2"],
-        fontName="Helvetica-Bold",
-        fontSize=12,
-        spaceAfter=8,
-        textColor=colors.HexColor("#0b1422"),
-    )
-    meta_style = ParagraphStyle(
-        "Meta",
-        parent=styles["BodyText"],
-        fontName="Helvetica",
-        fontSize=8,
-        textColor=colors.HexColor("#374151"),
-    )
+    title_style = ParagraphStyle("TitleMini", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, spaceAfter=8, textColor=colors.HexColor("#0b1422"))
+    meta_style  = ParagraphStyle("Meta", parent=styles["BodyText"], fontName="Helvetica", fontSize=8, textColor=colors.HexColor("#374151"))
 
     f, t = periodo
     story: List[Any] = []
@@ -272,7 +237,7 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
     story.append(_table(rows, columns))
     story.append(Spacer(1, 8))
 
-    # Banda amarilla de TOTALES (sólo si aplica)
+    # TOTALES con banda amarilla si aplica
     if "m3_mina" in columns or "m3_cargados" in columns:
         suma_cols = [c for c in ("m3_mina","m3_g1","m3_g2","total","m3_cargados","dif") if c in columns]
         if suma_cols:
@@ -296,9 +261,7 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
     buf.seek(0)
     return buf.read()
 
-# ---------------------------------------
-# Endpoint común
-# ---------------------------------------
+# ---------------- Core ----------------
 def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str], db: Session) -> StreamingResponse:
     f, t, _ = _resolve_period(period, from_, to_)
 
@@ -321,7 +284,6 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
     rows = _trim_columns(rows, columns)
 
     if not rows:
-        # En vez de PDF en blanco: devolvemos JSON para facilitar diagnóstico
         return JSONResponse({"ok": False, "reason": "Sin datos para el rango/tabla", "kind": kind, "from": f, "to": t}, status_code=204)
 
     pdf_bytes = _build_pdf_report(titulo, (f, t), rows, columns)
@@ -330,9 +292,7 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
         "Content-Disposition": f'inline; filename="{fname}"'
     })
 
-# ---------------------------------------
-# Endpoints
-# ---------------------------------------
+# ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
     return {"reportes_version": "v9-db-session-2025-09-10", "now": datetime.now(timezone.utc).isoformat()}
@@ -379,14 +339,10 @@ def pdf_descargas(
     return _pdf_common("descargas", period, from_, to_, db)
 
 @router.get("/operadores/pdf")
-def pdf_operadores(
-    db: Session = Depends(get_db),
-):
+def pdf_operadores(db: Session = Depends(get_db)):
     # catálogos: no necesitan rango de fechas
     return _pdf_common("operadores", "custom", date.today().isoformat(), date.today().isoformat(), db)
 
 @router.get("/empresas/pdf")
-def pdf_empresas(
-    db: Session = Depends(get_db),
-):
+def pdf_empresas(db: Session = Depends(get_db)):
     return _pdf_common("empresas", "custom", date.today().isoformat(), date.today().isoformat(), db)
