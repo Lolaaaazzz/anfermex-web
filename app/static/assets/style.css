@@ -134,3 +134,19 @@ dialog#modal::backdrop{background:rgba(0,0,0,.6)}
 .modal-actions .right { display: flex; gap: 8px; }
 
 .hide { display: none !important; }
+
+/* Texto en modales / botones de acción que salían casi negros */
+.modal * , .dialog * , .card * , .form * {
+  color: #e5e7eb; /* blanco suave para dark UI */
+}
+
+/* Botoncito de escanear sin emoji, estilo discreto */
+.anf-scan-btn {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.06);
+  color: #e5e7eb;
+}
+.anf-scan-btn:hover { filter: brightness(1.08); }
