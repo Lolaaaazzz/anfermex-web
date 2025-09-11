@@ -1,12 +1,11 @@
-// ANFEXT v5.4 — modo “a prueba de todo”
-// - Sin tocar tu HTML: trabaja con #gridDescargas si existe o con la tabla que tenga columna "Acciones".
-// - Quita emoji de cámara incluso si viene de ::before o background (inyecta CSS).
-// - Botón de ticket -> "Escanear" por proximidad o por clases que contengan scan/camera.
-// - Editar/Eliminar: delegación global, detecta por texto/clase/title/aria y también Material Icons.
-// - Rutas robustas (GET/DELETE) + fallback raspando la fila para editar.
+// ANFEXT v5.4.1 — NO toca estilos ni estructura. Se monta encima.
+// - Quita emoji en botones de Ticket (usa tus IDs #d_t1/#d_t2 y botones #scan1/#scan2).
+// - Pistola HID: F9 -> Ticket G1, F10 -> Ticket G2. Enter limpia a dígitos.
+// - Editar/Eliminar por delegación en #gridDescargas (y tablas similares).
+// - Editar usa GET /api/descargas/{id}; si falla intenta variantes; si todo falla, raspa la fila.
 
 (function () {
-  // ---------- Helpers ----------
+  // -------- Helpers --------
   const $ = (s, r=document) => r.querySelector(s);
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
   const first = (list, root=document) => list.map(s=>$(s,root)).find(Boolean) || null;
@@ -16,29 +15,15 @@
   };
   const toast = (m) => { if (typeof window.toast === "function") { try { window.toast(m, "info", 1100); } catch {} } };
 
-  // ---------- Inyecta CSS para matar íconos/emoji de cámara ----------
-  (function injectCss(){
-    if ($('#anf-patch-style')) return;
-    const css = `
-      /* Apaga pseudo-elementos que meten emoji/ícono de cámara */
-      [class*="scan"]::before, [class*="camera"]::before, [class*="ticket"]::before { content: none !important; }
-      /* Quita backgrounds de cámara */
-      button[class*="scan"], button[class*="camera"], button[id*="scan"], button[id*="camera"] { background-image: none !important; }
-    `;
-    const st = document.createElement('style');
-    st.id = 'anf-patch-style';
-    st.textContent = css;
-    document.head.appendChild(st);
-  })();
-
-  // ---------- Selectores tolerantes ----------
+  // -------- Selectores tolerantes (incluye tus IDs reales) --------
   const SEL = {
-    // Descargas (form)
-    d_idCarga : ["#alta-descarga-idcarga",'input[name="id_carga"]'],
-    d_m3g1    : ['#alta-descarga-m3g1','input[name="m3_g1"]','#m3_g1'],
-    d_m3g2    : ['#alta-descarga-m3g2','input[name="m3_g2"]','#m3_g2'],
-    d_ticket1 : ['#alta-descarga-ticket1','input[name="ticket_g1"]','#ticketG1','input[id*="ticket"][id*="g1"], input[name*="ticket"][name*="g1"]'],
-    d_ticket2 : ['#alta-descarga-ticket2','input[name="ticket_g2"]','#ticketG2','input[id*="ticket"][id*="g2"], input[name*="ticket"][name*="g2"]'],
+    d_idCarga : ["#alta-descarga-idcarga",'input[name="id_carga"]', '#d_idc'],
+    d_m3g1    : ['#alta-descarga-m3g1','input[name="m3_g1"]','#m3_g1', '#d_g1'],
+    d_m3g2    : ['#alta-descarga-m3g2','input[name="m3_g2"]','#m3_g2', '#d_g2'],
+    d_ticket1 : ['#alta-descarga-ticket1','input[name="ticket_g1"]','#ticketG1',
+                 'input[id*="ticket"][id*="g1"]','input[name*="ticket"][name*="g1"]','#d_t1'],
+    d_ticket2 : ['#alta-descarga-ticket2','input[name="ticket_g2"]','#ticketG2',
+                 'input[id*="ticket"][id*="g2"]','input[name*="ticket"][name*="g2"]','#d_t2'],
     d_total   : ['#totalDescarga','input[name="total"]','.total-descarga'],
     d_dif     : ['#difDescarga','input[name="dif"]','.dif-descarga'],
     d_destino : ['#desc-destino','input[name="destino"]','.desc-destino'],
@@ -48,16 +33,10 @@
     d_hora    : ['#horaDescarga','input[name="hora_descarga"]','input[name="hora"]'],
     d_operador: ['#desc-operador','input[name="operador"]','.desc-operador'],
 
-    // Tabla descargas
     d_table   : ['#gridDescargas','#tabla-descargas','.tabla-descargas','table[data-kind="descargas"]']
   };
 
-  // ---------- Autorrelleno por id_carga (si lo usas en tu flujo) ----------
-  async function fetchCarga(id){
-    const headers={"Accept":"application/json"}; const t=getToken(); if(t) headers["Authorization"]=`Bearer ${t}`;
-    const r = await fetch(`/api/cargas/${encodeURIComponent(id)}`, {headers});
-    if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json();
-  }
+  // -------- Totales / DIF --------
   function setVal(selList, val){
     for (const s of selList){ const el=$(s); if(el){ if("value" in el) el.value = val ?? ""; else el.textContent = val ?? ""; return true; } }
     return false;
@@ -72,10 +51,9 @@
     setVal(SEL.d_total, total); setVal(SEL.d_dif, dif);
   }
 
-  // ---------- “Escanear” (quita emoji + pistola) ----------
+  // -------- Botones “Escanear” + pistola HID --------
   function nearButton(input){
     if(!input) return null;
-    // 1) en el mismo contenedor
     let cont = input.closest('.input-with-btn, .field, .row, .form-group, td, th, div, label') || input.parentElement;
     while(cont){
       const btn = $$('button', cont).find(b=>b.offsetParent!==null) || $('button', cont);
@@ -83,26 +61,16 @@
       cont = cont.parentElement;
       if(!cont || cont===document.body) break;
     }
-    // 2) hermano siguiente
     let n=input.nextElementSibling; while(n){ if(n.tagName==="BUTTON") return n; n=n.nextElementSibling; }
-    return null;
-  }
-  function normalizeLabel(s){ return (s||"").replace(/\s+/g,' ').trim().toLowerCase(); }
-  function findTicketByLabel(text){
-    const labs = $$('label, .label, .form-label, th, td, div, span')
-      .filter(n => normalizeLabel(n.textContent).includes(normalizeLabel(text)));
-    for (const lab of labs){
-      const scope = lab.closest('tr, .row, .field, .form-group, div') || lab.parentElement;
-      if (!scope) continue;
-      const inp = $('input[type="text"], input:not([type]), input[type="search"], input[type="tel"], input[type="number"]', scope);
-      if (inp) return inp;
-    }
     return null;
   }
   function applyScanButton(input){
     if(!input) return;
-    const btn = nearButton(input)
-             || $$('button').find(b => /scan|camera|ticket/i.test(b.id+b.className));
+    // botón adyacente o por IDs #scan1/#scan2
+    let btn = nearButton(input);
+    if (!btn) {
+      btn = document.getElementById('scan1') || document.getElementById('scan2') || null;
+    }
     if(!btn) return;
     btn.textContent = "Escanear";
     btn.style.backgroundImage = "none";
@@ -121,11 +89,17 @@
     input._hid = true;
   }
   function setupScanner(){
-    const t1 = first(SEL.d_ticket1) || findTicketByLabel('ticket g1');
-    const t2 = first(SEL.d_ticket2) || findTicketByLabel('ticket g2');
+    const t1 = first(SEL.d_ticket1);
+    const t2 = first(SEL.d_ticket2);
     applyScanButton(t1); applyScanButton(t2);
     attachHID(t1); attachHID(t2);
-    // hotkeys
+
+    // Soporte explícito de tus botones si existen
+    const b1 = document.getElementById('scan1');
+    const b2 = document.getElementById('scan2');
+    if (b1 && (t1 || t2)) { b1.textContent='Escanear'; b1.onclick = () => { (t1||t2).focus(); (t1||t2).select?.(); }; }
+    if (b2 && (t2 || t1)) { b2.textContent='Escanear'; b2.onclick = () => { (t2||t1).focus(); (t2||t1).select?.(); }; }
+
     if(!window._anfHK){
       document.addEventListener('keydown', e=>{
         if(e.key==='F9' && t1){ e.preventDefault(); t1.focus(); t1.select?.(); }
@@ -135,7 +109,7 @@
     }
   }
 
-  // ---------- Editar / Eliminar en tabla ----------
+  // -------- Editar / Eliminar (tabla) --------
   function findDescargasTable(){
     const pref = $('#gridDescargas'); if (pref) return pref;
     const tables = $$('table');
@@ -167,11 +141,11 @@
     const isIconTxt = (el.matches?.('.material-icons,.mdi') && /edit|mode_edit|create|pencil/.test(txt));
     return /editar|edit|pencil|lapiz|modificar/.test(txt+cls+aria) || isIconTxt || el.querySelector?.('.fa-edit,.fa-pen,.icon-edit,.bi-pencil');
   }
+
   async function apiFetch(url, opts={}){
     const headers = Object.assign({"Accept":"application/json"}, opts.headers||{});
     const t=getToken(); if(t) headers["Authorization"]=`Bearer ${t}`;
-    const r = await fetch(url, Object.assign({}, opts, {headers}));
-    return r;
+    return await fetch(url, Object.assign({}, opts, {headers}));
   }
   async function apiGetDescarga(id){
     const tries = [
@@ -190,14 +164,13 @@
     throw lastErr || new Error("GET por id falló");
   }
   async function apiDeleteDescarga(id){
-    // intenta path param
     let r = await apiFetch(`/api/descargas/${encodeURIComponent(id)}`, { method:"DELETE" });
     if (r.ok) return;
-    // intenta ?id=
     r = await apiFetch(`/api/descargas?id=${encodeURIComponent(id)}`, { method:"DELETE" });
     if (r.ok) return;
     throw new Error(`DELETE falló (${r.status} ${r.statusText})`);
   }
+
   function scrapeRowData(node){
     const tr = node.closest('tr'); if(!tr) return null;
     const ths = [...(tr.closest('table')?.tHead?.querySelectorAll('th')||[])].map(th=>(th.textContent||'').trim().toLowerCase());
@@ -212,8 +185,8 @@
       destino: get('destino') || ""
     };
   }
+
   async function onEdit(node, id){
-    // Respeta handlers nativos
     if (typeof window.editarDescarga === "function") { window.editarDescarga(id); return; }
     if (typeof window.onEditarDescarga === "function") { window.onEditarDescarga(id); return; }
 
@@ -221,24 +194,22 @@
     try { d = await apiGetDescarga(id); }
     catch(e){ console.warn("[ANFEXT] GET fallback", e?.message||e); d = scrapeRowData(node); }
 
-    const set = (sels, val) => setVal(sels, val);
-    if (d){
-      set(SEL.d_idCarga,  d.id_carga ?? d.idCarga ?? "");
-      set(SEL.d_m3g1,     d.m3_g1 ?? d.g1 ?? "");
-      set(SEL.d_m3g2,     d.m3_g2 ?? d.g2 ?? "");
-      set(SEL.d_ticket1,  d.ticket_g1 ?? d.ticket1 ?? "");
-      set(SEL.d_ticket2,  d.ticket_g2 ?? d.ticket2 ?? "");
-      set(SEL.d_destino,  d.destino ?? "");
-      // intenta autorrelleno extra
+    if(d){
+      setVal(SEL.d_idCarga,  d.id_carga ?? d.idCarga ?? "");
+      setVal(SEL.d_m3g1,     d.m3_g1 ?? d.g1 ?? "");
+      setVal(SEL.d_m3g2,     d.m3_g2 ?? d.g2 ?? "");
+      setVal(SEL.d_ticket1,  d.ticket_g1 ?? d.ticket1 ?? "");
+      setVal(SEL.d_ticket2,  d.ticket_g2 ?? d.ticket2 ?? "");
+      setVal(SEL.d_destino,  d.destino ?? "");
+
       const idCE = first(SEL.d_idCarga); if(idCE) idCE.dispatchEvent(new Event("change"));
-      // abre modal si existe
-      const dlg = $('#modal-descarga, #modal') || $('#modal');
-      if (dlg && dlg.showModal) dlg.showModal();
+      const dlg = $('#modal-descarga, #modal'); if (dlg && dlg.showModal) dlg.showModal();
       toast(`Editando descarga #${id}`);
     } else {
       alert("No se pudo obtener datos de la descarga.");
     }
   }
+
   async function onDelete(node, id){
     if (!confirm(`¿Eliminar descarga #${id}?`)) return;
     try{
@@ -252,53 +223,49 @@
 
   function setupActions(){
     const table = findDescargasTable();
-    if (!table || table._anfBind54) return;
-    // Delegación global (captura clicks en cualquier hijo)
+    if (!table || table._anfBind541) return;
+
     table.addEventListener('click', async (ev)=>{
       let el = ev.target;
-      // sube hasta 3 niveles por si el click fue en <i> o <span> dentro del botón
       for (let i=0; i<3 && el; i++){
         if (el.matches?.('button,a,[role="button"],.action,.btn,.icon-btn')) break;
         el = el.parentElement;
       }
       if (!el) return;
-
-      // No estorbar handlers inline
       if (el.hasAttribute?.('onclick') || el._anfHandled) return;
 
       const id = el.dataset?.id || getIdFromRow(el);
       if (!/^\d+$/.test(id)) return;
 
-      // ¿Qué acción es?
-      const del = isDeleteNode(el);
-      const edt = isEditNode(el) && !del;
-      if (!del && !edt){
-        // heurística por posición dentro de la celda
+      const isDel = isDeleteNode(el);
+      const isEdt = isEditNode(el) && !isDel;
+
+      if (!isDel && !isEdt){
         const sib = [...el.parentElement.querySelectorAll('button,a,[role="button"],.btn,.action')].filter(b=>b.offsetParent!==null);
         const idx = sib.indexOf(el);
-        if (idx===0) { await onEdit(el, id); el._anfHandled = true; return; }
-        if (idx===1) { await onDelete(el, id); el._anfHandled = true; return; }
+        if (idx===0) { el._anfHandled=true; await onEdit(el, id); return; }
+        if (idx===1) { el._anfHandled=true; await onDelete(el, id); return; }
         return;
       }
 
       el._anfHandled = true;
-      if (del) { await onDelete(el, id); return; }
-      if (edt) { await onEdit(el, id); return; }
+      if (isDel) { await onDelete(el, id); return; }
+      if (isEdt) { await onEdit(el, id); return; }
     }, true);
 
-    table._anfBind54 = true;
+    table._anfBind541 = true;
   }
 
-  // ---------- Observers (cuando aparecen modal/tabla dinámicamente) ----------
+  // -------- Observer --------
   function watchDom(){
     const obs = new MutationObserver((muts)=>{
       let needScan=false, needAct=false, needTot=false;
       for (const m of muts){
         m.addedNodes && m.addedNodes.forEach(n=>{
           if (!(n instanceof HTMLElement)) return;
-          if (n.querySelector?.('input[id*="ticket"], input[name*="ticket"]')) needScan=true;
+          if (n.querySelector?.('input#d_t1, input#d_t2, input[id*="ticket"], input[name*="ticket"]')) needScan=true;
           if (n.querySelector?.('table')) needAct=true;
-          if (n.querySelector?.('input[name="m3_g1"], #alta-descarga-m3g1, #m3_g1')) needTot=true;
+          if (n.querySelector?.('input[name="m3_g1"], #alta-descarga-m3g1, #m3_g1, #d_g1')) needTot=true;
         });
       }
       if (needScan) setupScanner();
@@ -308,14 +275,13 @@
     obs.observe(document.body, { childList:true, subtree:true });
   }
 
-  // ---------- Init ----------
+  // -------- Init --------
   function init(){
     setupScanner();
     setupActions();
-    // totales en vivo
-    const m3g1 = first(SEL.d_m3g1), m3g2 = first(SEL.d_m3g2);
-    m3g1 && m3g1.addEventListener('input', recomputeTotales);
-    m3g2 && m3g2.addEventListener('input', recomputeTotales);
+    const g1 = first(SEL.d_m3g1), g2 = first(SEL.d_m3g2);
+    g1 && g1.addEventListener('input', recomputeTotales);
+    g2 && g2.addEventListener('input', recomputeTotales);
     watchDom();
   }
   document.addEventListener('DOMContentLoaded', init);
