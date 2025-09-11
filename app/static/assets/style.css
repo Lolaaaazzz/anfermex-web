@@ -150,3 +150,56 @@ dialog#modal::backdrop{background:rgba(0,0,0,.6)}
   color: #e5e7eb;
 }
 .anf-scan-btn:hover { filter: brightness(1.08); }
+
+/* Botón 'Escanear' – alto contraste y moderno */
+.scan-btn {
+  color: #000;                /* texto negro */
+  font-weight: 700;           /* bold */
+  background: #f0f0f0;        /* gris claro */
+  border: 1px solid #cfcfcf;  /* borde sutil */
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  line-height: 1;
+  transition: background 0.2s ease, transform 0.05s ease;
+}
+
+.scan-btn:hover { background: #e2e2e2; }
+.scan-btn:active { transform: translateY(1px); }
+
+/* Fila input + botón escanear */
+.scanrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Opcional: inputs con monoespaciado para tickets */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+/* Etiquetas y badges (si no las tenías) */
+.badge { padding: 2px 6px; border-radius: 6px; }
+.badge.pos { background: rgba(0,180,0,.15); color: #00a000; }
+.badge.neg { background: rgba(220,0,0,.15); color: #cc0000; }
+.badge.neu { background: rgba(0,0,0,.12); color: #bbb; }
+
+/* Helpers de tabla */
+.muted { opacity: .6; }
+.num { text-align: right; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Modal grid (si ya lo usabas, ajusta) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 12px 16px;
+}
+.form-grid label { display: grid; gap: 6px; }
+.form-grid input, .form-grid select {
+  padding: 8px 10px;
+  border: 1px solid #2c2c34;
+  border-radius: 8px;
+  background: #12121a;
+  color: #e9e9ef;
+}
+
