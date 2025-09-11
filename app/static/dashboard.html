@@ -49,31 +49,32 @@
       </div>
     </section>
 
-    <!-- ========== PANEL DESCARGAS ========== -->
-    <section data-panel="descargas" class="hide">
-      <div class="toolbar">
-        <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
-        <div class="filters">
-          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
-          <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
-        </div>
-      </div>
+   <!-- ========== PANEL DESCARGAS ========== -->
+<section id="panel-descargas" data-panel="descargas" class="hide">  <!-- AÑADE id -->
+  <div class="toolbar">
+    <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
+    <div class="filters">
+      <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
+      <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
+      <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
+    </div>
+  </div>
 
-      <div class="table-wrapper">
-        <table id="gridDescargas" class="grid">
-          <thead>
-            <tr>
-              <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
-              <th class="num">M³ mina</th><th class="num">M³ G1</th><th class="num">M³ G2</th>
-              <th class="num">TOTAL</th><th class="num">DIF</th>
-              <th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody><tr><td colspan="12">—</td></tr></tbody>
-        </table>
-      </div>
-    </section>
+  <div class="table-wrapper">
+    <table id="tabla-descargas" class="grid">                        <!--  CAMBIA id -->
+      <thead>
+        <tr>
+          <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th>
+          <th class="num">M³ mina</th><th class="num">M³ G1</th><th class="num">M³ G2</th>
+          <th class="num">TOTAL</th><th class="num">DIF</th>
+          <th>Ticket G1</th><th>Ticket G2</th><th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody><tr><td colspan="12">—</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
 
     <!-- ========== PANEL OPERADORES ========== -->
     <section data-panel="operadores" class="hide">
