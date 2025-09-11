@@ -159,7 +159,7 @@ const empresaName = (id) => {
         body: JSON.stringify({ username, password })
       });
       setToken(data.access_token);
-     location.href = "/app/static/dashboard.html";
+      location.href = "/app/static/dashboard.html";
     } catch (err) {
       alert("Login inválido: " + err.message);
     }
@@ -316,72 +316,6 @@ async function loadDescargas() {
   }).join("");
 }
 
-async function loadOperadores() {
-  const tb = $("#gridOperadores tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
-  const { items = [] } = await fetchJSON(`${API}/operadores`);
-  tb.innerHTML = items.map(o => {
-    const id       = pickCI(o, "id", "id_operador", "numero_operador");
-    const nombre   = pickCI(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
-    const tel      = pickCI(o, "telefono", "numero_telefono", "tel");
-    const idEmp    = pickCI(o, "id_empresa", "empresa_id", "idEmp");
-    const empNom   = pickCI(o, "empresa", "nombre_empresa") || empresaName(idEmp);
-    const tracto   = pickCI(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
-    const g1       = pickCI(o, "placas_gondola1", "gondola1", "placas_g1");
-    const g2       = pickCI(o, "placas_gondola2", "gondola2", "placas_g2");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${tel || "<span class='muted'>—</span>"}</td>
-        <td>${empNom || "<span class='muted'>—</span>"}</td>
-        <td>${tracto || "<span class='muted'>—</span>"}</td>
-        <td>${g1 || "<span class='muted'>—</span>"}</td>
-        <td>${g2 || "<span class='muted'>—</span>"}</td>
-        <td>
-          <button class="btn-sm" onclick="openOperadorForm(${JSON.stringify(id)})">Editar</button>
-          <button class="btn-sm danger" onclick="delOperador(${JSON.stringify(id)})">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join("");
-}
-
-async function loadEmpresas() {
-  const tb = $("#gridEmpresas tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
-
-  const { items = [] } = await fetchJSON(`${API}/empresas`);
-
-  // refresca cache para Operadores
-  CACHE.empresas.clear();
-  items.forEach(e => {
-    const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
-    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
-  });
-  CACHE.empresasLoaded = true;
-
-  tb.innerHTML = items.map(e => {
-    const id     = pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id");
-    const nombre = pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre");
-    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago")
-                || fuzzyPick(e,"plazo","dias","credito");
-    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta")
-                || fuzzyPick(e,"cuenta","bancaria");
-    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre")
-                || fuzzyPick(e,"banco","bank","institucion");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${(plazo || plazo === 0) ? plazo : "<span class='muted'>—</span>"}</td>
-        <td>${cuenta || "<span class='muted'>—</span>"}</td>
-        <td>${banco  || "<span class='muted'>—</span>"}</td>
-        <td><button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(id)})">Editar</button>
-            <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(id)})">Eliminar</button></td>
-      </tr>`;
-  }).join("");
-}
-
 // ===== Modal helper =====
 function openModal(title, inner, onok) {
   const dlg = $("#modal"), body = $("#modalBody"), ttl = $("#modalTitle"), ok = $("#modalOk");
@@ -424,9 +358,9 @@ async function openCargaForm(id = null) {
     try {
       const op = await fetchJSON(`${API}/operadores/${encodeURIComponent(idv)}`);
       $("#c_operador").value = op?.nombre_operador || op?.nombre || "";
-      $("#c_tracto").value = op?.placas_tractocamion || "";
-      $("#c_g1").value = op?.placas_gondola1 || "";
-      $("#c_g2").value = op?.placas_gondola2 || "";
+      $("#c_tracto").value   = op?.placas_tractocamion || "";
+      $("#c_g1").value       = op?.placas_gondola1 || "";
+      $("#c_g2").value       = op?.placas_gondola2 || "";
     } catch (err) { console.warn(err); }
   });
 }
@@ -449,8 +383,18 @@ async function openDescargaForm(id = null) {
       <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
       <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
       <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2 || ""}"></label>
-      <label>Ticket G1 <div class="scanrow"><input id="d_t1" value="${r.ticket_g1 || ""}"><button type="button" class="btn-sm" id="scan1">📷</button></div></label>
-      <label>Ticket G2 <div class="scanrow"><input id="d_t2" value="${r.ticket_g2 || ""}"><button type="button" class="btn-sm" id="scan2">📷</button></div></label>
+      <label>Ticket G1
+        <div class="scanrow">
+          <input id="d_t1" value="${r.ticket_g1 || ""}">
+          <button type="button" class="btn-sm scan-btn" id="scan1">Escanear</button>
+        </div>
+      </label>
+      <label>Ticket G2
+        <div class="scanrow">
+          <input id="d_t2" value="${r.ticket_g2 || ""}">
+          <button type="button" class="btn-sm scan-btn" id="scan2">Escanear</button>
+        </div>
+      </label>
       <label>Destino <input id="d_destino" value="${r.destino || ""}"></label>
     </div>`;
   openModal(id ? `Editar descarga #${id}` : "Crear descarga", html, async () => {
@@ -467,10 +411,10 @@ async function openDescargaForm(id = null) {
     const v = $("#d_idc").value.trim(); if (!v) return;
     try {
       const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
-      $("#d_folio").value = c?.folio || "";
+      $("#d_folio").value    = c?.folio || "";
       $("#d_operador").value = cleanOperadorName(c?.operador || "");
-      $("#d_mina").value = c?.m3_cargados || "";
-      $("#d_destino").value = c?.destino || "";
+      $("#d_mina").value     = c?.m3_cargados || "";
+      $("#d_destino").value  = c?.destino || "";
     } catch (e) { console.warn(e); }
   });
 
