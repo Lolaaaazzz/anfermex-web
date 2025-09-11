@@ -397,16 +397,16 @@ async function openCargaForm(id = null) {
   if (id) r = await fetchJSON(`${API}/cargas/${id}`);
   const html = `
     <div class="form-grid">
-      <label>Folio <input id="c_folio" value="\${r.folio || ""}"></label>
-      <label>Fecha <input type="date" id="c_fecha" value="\${r.fecha || ""}"></label>
-      <label>Hora <input id="c_hora" value="\${r.hora || ""}" placeholder="HHMMSS / HHMM / segundos"></label>
-      <label>ID Operador <input id="c_idop" value="\${r.id_operador || ""}"></label>
-      <label>Operador <input id="c_operador" value="\${r.operador || ""}" disabled></label>
-      <label>Tracto <input id="c_tracto" value="\${r.placas_tracto || ""}"></label>
-      <label>Góndola 1 <input id="c_g1" value="\${r.gondola1 || ""}"></label>
-      <label>Góndola 2 <input id="c_g2" value="\${r.gondola2 || ""}"></label>
-      <label>M³ cargados <input id="c_m3" value="\${r.m3_cargados || ""}"></label>
-      <label>Destino <input id="c_destino" value="\${r.destino || ""}"></label>
+      <label>Folio <input id="c_folio" value="${r.folio || ""}"></label>
+      <label>Fecha <input type="date" id="c_fecha" value="${r.fecha || ""}"></label>
+      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHMMSS / HHMM / segundos"></label>
+      <label>ID Operador <input id="c_idop" value="${r.id_operador || ""}"></label>
+      <label>Operador <input id="c_operador" value="${r.operador || ""}" disabled></label>
+      <label>Tracto <input id="c_tracto" value="${r.placas_tracto || ""}"></label>
+      <label>Góndola 1 <input id="c_g1" value="${r.gondola1 || ""}"></label>
+      <label>Góndola 2 <input id="c_g2" value="${r.gondola2 || ""}"></label>
+      <label>M³ cargados <input id="c_m3" value="${r.m3_cargados || ""}"></label>
+      <label>Destino <input id="c_destino" value="${r.destino || ""}"></label>
     </div>`;
   openModal(id ? `Editar carga #${id}` : "Crear carga", html, async () => {
     const payload = {
@@ -441,27 +441,17 @@ async function openDescargaForm(id = null) {
   if (id) r = await fetchJSON(`${API}/descargas/${id}`);
   const html = `
     <div class="form-grid">
-      <label>ID Carga <input id="d_idc" value="\${r.id_carga || ""}"></label>
-      <label>Folio <input id="d_folio" value="\${r.folio || ""}" disabled></label>
-      <label>Fecha <input type="date" id="d_fecha" value="\${r.fecha || ""}"></label>
+      <label>ID Carga <input id="d_idc" value="${r.id_carga || ""}"></label>
+      <label>Folio <input id="d_folio" value="${r.folio || ""}" disabled></label>
+      <label>Fecha <input type="date" id="d_fecha" value="${r.fecha || ""}"></label>
       <label>Hora <input id="d_hora" value="${formatHoraShort(r.hora || "")}" disabled></label>
       <label>Operador <input id="d_operador" value="${cleanOperadorName(r.operador || "")}" disabled></label>
-      <label>M³ mina <input id="d_mina" value="\${r.m3_mina || ""}"></label>
-      <label>M³ G1 <input id="d_g1" value="\${r.m3_desc_g1 || ""}"></label>
-      <label>M³ G2 <input id="d_g2" value="\${r.m3_desc_g2 || ""}"></label>
-      <label>Ticket G1
-        <div class="scanrow">
-          <input id="d_t1" value="\${r.ticket_g1 || ""}">
-          <button type="button" class="btn-sm scan-btn" id="scan1" style="color:#000;font-weight:700">Escanear</button>
-        </div>
-      </label>
-      <label>Ticket G2
-        <div class="scanrow">
-          <input id="d_t2" value="\${r.ticket_g2 || ""}">
-          <button type="button" class="btn-sm scan-btn" id="scan2" style="color:#000;font-weight:700">Escanear</button>
-        </div>
-      </label>
-      <label>Destino <input id="d_destino" value="\${r.destino || ""}"></label>
+      <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
+      <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
+      <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2 || ""}"></label>
+      <label>Ticket G1 <div class="scanrow"><input id="d_t1" value="${r.ticket_g1 || ""}"><button type="button" class="btn-sm" id="scan1">📷</button></div></label>
+      <label>Ticket G2 <div class="scanrow"><input id="d_t2" value="${r.ticket_g2 || ""}"><button type="button" class="btn-sm" id="scan2">📷</button></div></label>
+      <label>Destino <input id="d_destino" value="${r.destino || ""}"></label>
     </div>`;
   openModal(id ? `Editar descarga #${id}` : "Crear descarga", html, async () => {
     const payload = {
