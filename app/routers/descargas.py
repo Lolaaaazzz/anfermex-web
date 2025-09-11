@@ -1,284 +1,205 @@
-# app/routers/descargas.py
-from datetime import date, datetime, timedelta
-from typing import Optional, List, Any, Dict, Tuple
+# descargas.py — router robusto para CRUD de "descargas"
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, List, Any, Dict
+from datetime import date, datetime
+import decimal
+import mysql.connector
+from mysql.connector import pooling
+from fastapi.encoders import jsonable_encoder
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-import logging
+# ---------- Pool de conexiones (evita "server has gone away") ----------
+POOL_NAME = "mysql_pool_descargas"
+POOL_SIZE = 5
+dbconfig = {
+    "host": "127.0.0.1",         # <-- AJUSTA si usas Railway u otra IP
+    "user": "root",              # <-- AJUSTA
+    "password": "ALdrinruiz01",  # <-- AJUSTA o usa variables de entorno
+    "database": "sedena",        # <-- AJUSTA
+    "port": 3306,
+    "auth_plugin": "mysql_native_password",
+}
 
-# Ajusta si tu get_db vive en otra ruta:
-try:
-    from app.db import get_db
-except Exception:
-    # fallback por si el paquete es relativo
-    from ..db import get_db  # type: ignore
+cnx_pool = pooling.MySQLConnectionPool(
+    pool_name=POOL_NAME,
+    pool_size=POOL_SIZE,
+    pool_reset_session=True,
+    **dbconfig
+)
 
-log = logging.getLogger("anfermex.descargas")
+def get_conn():
+    return cnx_pool.get_connection()
 
-router = APIRouter(tags=["descargas"])  # SIN prefix aquí (se añade en main.py)
+# ---------- Utilidad: convierte filas a JSON-safe ----------
+def json_safe(value: Any) -> Any:
+    if isinstance(value, (decimal.Decimal,)):
+        return float(value)
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    return value
 
+def row_to_dict(row: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: json_safe(v) for k, v in row.items()}
 
-# ---------------------------
-# Utilidades de fechas
-# ---------------------------
-def parse_date_any(v: Optional[str]) -> Optional[date]:
-    if v is None:
-        return None
-    s = str(v).strip()
-    if not s:
-        return None
-    # ISO y variantes comunes
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
+# ---------- Pydantic models (ajusta campos a tu tabla real) ----------
+class DescargaBase(BaseModel):
+    id_carga: int = Field(..., ge=1)
+    fecha: date
+    folio: Optional[str] = None
+    empresa: Optional[str] = None
+    operador: Optional[str] = None
+    placas: Optional[str] = None
+    destino: Optional[str] = None
+    m3_carg_mina: Optional[float] = None   # <-- AJUSTA nombre si difiere
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+    total: Optional[float] = None          # <-- AJUSTA si tu tabla lo tiene
+    dif: Optional[float] = None            # <-- AJUSTA si tu tabla lo tiene
+    tel_operador: Optional[str] = None     # <-- AJUSTA si tu tabla lo tiene
+
+class DescargaIn(DescargaBase):
+    pass
+
+class DescargaOut(DescargaBase):
+    id_descarga: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class DescargaUpdate(BaseModel):
+    # Todos opcionales para PATCH/PUT
+    id_carga: Optional[int] = Field(None, ge=1)
+    fecha: Optional[date] = None
+    folio: Optional[str] = None
+    empresa: Optional[str] = None
+    operador: Optional[str] = None
+    placas: Optional[str] = None
+    destino: Optional[str] = None
+    m3_carg_mina: Optional[float] = None
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+    total: Optional[float] = None
+    dif: Optional[float] = None
+    tel_operador: Optional[str] = None
+
+router = APIRouter(prefix="/api/descargas", tags=["descargas"])
+
+# ---------- LIST ----------
+@router.get("/", response_model=List[DescargaOut])
+def listar_descargas(limit: int = 100, offset: int = 0):
+    q = """
+    SELECT 
+        id_descarga,
+        id_carga,
+        fecha,
+        folio,
+        empresa,
+        operador,
+        placas,
+        destino,
+        m3_carg_mina,
+        ticket_g1,
+        ticket_g2,
+        total,
+        dif,
+        tel_operador
+    FROM descargas
+    ORDER BY id_descarga DESC
+    LIMIT %s OFFSET %s
+    """
+    try:
+        conn = get_conn()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(q, (limit, offset))
+        rows = [row_to_dict(r) for r in cur.fetchall()]
+        return rows
+    except mysql.connector.Error as e:
+        raise HTTPException(status_code=500, detail=f"MySQL: {e.msg}")
+    finally:
         try:
-            return datetime.strptime(s[:10], fmt).date()
+            cur.close(); conn.close()
         except Exception:
             pass
+
+# ---------- GET BY ID ----------
+@router.get("/{id_descarga}", response_model=DescargaOut)
+def obtener_descarga(id_descarga: int):
+    q = "SELECT * FROM descargas WHERE id_descarga=%s"
     try:
-        return datetime.fromisoformat(s).date()
-    except Exception:
-        return None
-
-
-def period_range(period: Optional[str]) -> Tuple[Optional[date], Optional[date]]:
-    if not period:
-        return (None, None)
-    p = period.lower().strip()
-    today = date.today()
-    if p == "today":
-        return (today, today)
-    if p == "week":
-        start = today - timedelta(days=today.weekday())
-        end = start + timedelta(days=6)
-        return (start, end)
-    if p == "month":
-        start = today.replace(day=1)
-        if start.month == 12:
-            nextm = start.replace(year=start.year + 1, month=1, day=1)
-        else:
-            nextm = start.replace(month=start.month + 1, day=1)
-        end = nextm - timedelta(days=1)
-        return (start, end)
-    return (None, None)
-
-
-# ---------------------------
-# Modelos (compat v1/v2)
-# ---------------------------
-class DescargaBase(BaseModel):
-    id_carga: Optional[int] = None
-    m3_g1: Optional[float] = None
-    m3_g2: Optional[float] = None
-    ticket_g1: Optional[str] = None
-    ticket_g2: Optional[str] = None
-    destino: Optional[str] = None
-    # OJO: aquí dejamos date “crudo”; si te llega string lo parseamos en endpoint
-    fecha_descarga: Optional[date] = None
-
-
-class DescargaCreate(DescargaBase):
-    pass
-
-
-class DescargaUpdate(DescargaBase):
-    pass
-
-
-class DescargaOut(BaseModel):
-    id_descarga: int
-    id_carga: Optional[int] = None
-    m3_g1: Optional[float] = None
-    m3_g2: Optional[float] = None
-    ticket_g1: Optional[str] = None
-    ticket_g2: Optional[str] = None
-    destino: Optional[str] = None
-    fecha: Optional[datetime] = None  # alias (fecha_descarga)
-
-    class Config:
-        from_attributes = True
-
-
-# ---------------------------
-# Helpers
-# ---------------------------
-def rowdict(row: Any) -> Dict[str, Any]:
-    return {} if row is None else dict(row)
-
-
-def sanitize_update(d: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: v for k, v in d.items() if v is not None}
-
-
-# ---------------------------
-# Endpoints
-# ---------------------------
-
-@router.get("/descargas/ping")
-def ping():
-    return {"ok": True, "at": datetime.utcnow().isoformat()}
-
-
-@router.get("/descargas", response_model=List[DescargaOut])
-def list_descargas(
-    db: Session = Depends(get_db),
-    # Variantes tolerantes de parámetros:
-    f: Optional[str] = Query(None, description="Desde (YYYY-MM-DD o DD/MM/YYYY)"),
-    t: Optional[str] = Query(None, description="Hasta (YYYY-MM-DD o DD/MM/YYYY)"),
-    from_: Optional[str] = Query(None, alias="from"),
-    to_: Optional[str] = Query(None, alias="to"),
-    desde: Optional[str] = None,
-    hasta: Optional[str] = None,
-    fromDate: Optional[str] = None,
-    toDate: Optional[str] = None,
-    period: Optional[str] = None,
-    limit: int = Query(500, ge=1, le=10000),
-    offset: int = Query(0, ge=0),
-):
-    """
-    Lista descargas. Filtros tolerantes:
-      - f/t, from/to, desde/hasta, fromDate/toDate, period=today|week|month
-      - Fechas aceptan 'YYYY-MM-DD' y 'DD/MM/YYYY'
-    Sin filtros => últimos 500.
-    """
-    try:
-        pf, pt = period_range(period)
-        ff = parse_date_any(f) or parse_date_any(from_) or parse_date_any(desde) or parse_date_any(fromDate) or pf
-        tt = parse_date_any(t) or parse_date_any(to_) or parse_date_any(hasta) or parse_date_any(toDate) or pt
-
-        params: Dict[str, Any] = {"limit": limit, "offset": offset}
-        where = []
-        if ff:
-            where.append("d.fecha_descarga >= :f")
-            params["f"] = ff
-        if tt:
-            where.append("d.fecha_descarga <= :t")
-            params["t"] = tt
-
-        where_sql = ("WHERE " + " AND ".join(where)) if where else ""
-        sql = f"""
-            SELECT
-                d.id_descarga,
-                d.id_carga,
-                d.m3_g1,
-                d.m3_g2,
-                d.ticket_g1,
-                d.ticket_g2,
-                d.destino,
-                d.fecha_descarga AS fecha
-            FROM descargas d
-            {where_sql}
-            ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
-            LIMIT :limit OFFSET :offset
-        """
-        rows = db.execute(text(sql), params).mappings().all()
-        return [DescargaOut(**rowdict(r)) for r in rows]
-    except Exception as e:
-        log.exception("Error en list_descargas")
-        raise HTTPException(status_code=500, detail=f"list_descargas: {e}")
-
-
-@router.get("/descargas/{id_descarga}", response_model=DescargaOut)
-def get_descarga(id_descarga: int, db: Session = Depends(get_db)):
-    try:
-        row = db.execute(
-            text(
-                """
-                SELECT
-                    d.id_descarga,
-                    d.id_carga,
-                    d.m3_g1,
-                    d.m3_g2,
-                    d.ticket_g1,
-                    d.ticket_g2,
-                    d.destino,
-                    d.fecha_descarga AS fecha
-                FROM descargas d
-                WHERE d.id_descarga = :id
-                """
-            ),
-            {"id": id_descarga},
-        ).mappings().first()
-
+        conn = get_conn()
+        cur = conn.cursor(dictionary=True)
+        cur.execute(q, (id_descarga,))
+        row = cur.fetchone()
         if not row:
-            raise HTTPException(status_code=404, detail="Descarga no encontrada")
-        return DescargaOut(**rowdict(row))
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception("Error en get_descarga(%s)", id_descarga)
-        raise HTTPException(status_code=500, detail=f"get_descarga: {e}")
+            raise HTTPException(status_code=404, detail="No existe")
+        return row_to_dict(row)
+    except mysql.connector.Error as e:
+        raise HTTPException(status_code=500, detail=f"MySQL: {e.msg}")
+    finally:
+        try:
+            cur.close(); conn.close()
+        except Exception:
+            pass
 
+# ---------- CREATE ----------
+@router.post("/", response_model=DescargaOut, status_code=201)
+def crear_descarga(payload: DescargaIn):
+    # Ajusta la lista de columnas a tu tabla real
+    cols = ["id_carga","fecha","folio","empresa","operador","placas","destino",
+            "m3_carg_mina","ticket_g1","ticket_g2","total","dif","tel_operador"]
+    vals = [getattr(payload, c) for c in cols]
+    placeholders = ",".join(["%s"] * len(cols))
 
-@router.post("/descargas", response_model=DescargaOut, status_code=201)
-def create_descarga(payload: DescargaCreate, db: Session = Depends(get_db)):
+    q = f"INSERT INTO descargas ({','.join(cols)}) VALUES ({placeholders})"
     try:
-        data = payload.model_dump()
-        # parse fecha si llegó como string
-        if isinstance(data.get("fecha_descarga"), str):
-            data["fecha_descarga"] = parse_date_any(data["fecha_descarga"])
+        conn = get_conn()
+        cur = conn.cursor()
+        cur.execute(q, vals)
+        conn.commit()
+        new_id = cur.lastrowid
+        cur.close(); conn.close()
+        return obtener_descarga(new_id)
+    except mysql.connector.Error as e:
+        # Errores típicos: FK, NOT NULL, tipos
+        raise HTTPException(status_code=400, detail=f"Insert falló: {e.msg}")
 
-        cols, vals, params = [], [], {}
-        for k, v in data.items():
-            if v is not None:
-                cols.append(k)
-                vals.append(f":{k}")
-                params[k] = v
-        if not cols:
-            raise HTTPException(status_code=400, detail="Sin campos para insertar")
+# ---------- UPDATE ----------
+@router.put("/{id_descarga}", response_model=DescargaOut)
+def actualizar_descarga(id_descarga: int, payload: DescargaUpdate):
+    data = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not data:
+        return obtener_descarga(id_descarga)
 
-        db.execute(text(f"INSERT INTO descargas ({', '.join(cols)}) VALUES ({', '.join(vals)})"), params)
-        db.commit()
-        new_id_row = db.execute(text("SELECT LAST_INSERT_ID() AS id")).mappings().first()
-        new_id = int(new_id_row["id"]) if new_id_row and "id" in new_id_row else None
-        if not new_id:
-            raise HTTPException(status_code=500, detail="No se obtuvo ID insertado")
-        return get_descarga(new_id, db)
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception("Error en create_descarga")
-        raise HTTPException(status_code=500, detail=f"create_descarga: {e}")
-
-
-@router.put("/descargas/{id_descarga}", response_model=DescargaOut)
-def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Depends(get_db)):
+    sets = ", ".join([f"{k}=%s" for k in data.keys()])
+    vals = list(data.values()) + [id_descarga]
+    q = f"UPDATE descargas SET {sets} WHERE id_descarga=%s"
     try:
-        _ = get_descarga(id_descarga, db)  # 404 si no existe
+        conn = get_conn()
+        cur = conn.cursor()
+        cur.execute(q, vals)
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="No existe")
+        conn.commit()
+        cur.close(); conn.close()
+        return obtener_descarga(id_descarga)
+    except mysql.connector.Error as e:
+        raise HTTPException(status_code=400, detail=f"Update falló: {e.msg}")
 
-        data = payload.model_dump()
-        # parse fecha si llegó como string
-        if isinstance(data.get("fecha_descarga"), str):
-            data["fecha_descarga"] = parse_date_any(data["fecha_descarga"])
-
-        data = sanitize_update(data)
-        if not data:
-            return get_descarga(id_descarga, db)
-
-        sets = [f"{k} = :{k}" for k in data.keys()]
-        params = dict(data); params["id"] = id_descarga
-        db.execute(text(f"UPDATE descargas SET {', '.join(sets)} WHERE id_descarga = :id"), params)
-        db.commit()
-        return get_descarga(id_descarga, db)
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception("Error en update_descarga(%s)", id_descarga)
-        raise HTTPException(status_code=500, detail=f"update_descarga: {e}")
-
-
-@router.delete("/descargas/{id_descarga}", status_code=204)
-def delete_descarga(id_descarga: int, db: Session = Depends(get_db)):
+# ---------- DELETE ----------
+@router.delete("/{id_descarga}", status_code=204)
+def eliminar_descarga(id_descarga: int):
+    q = "DELETE FROM descargas WHERE id_descarga=%s"
     try:
-        exists = db.execute(text("SELECT 1 FROM descargas WHERE id_descarga = :id"), {"id": id_descarga}).first()
-        if not exists:
-            raise HTTPException(status_code=404, detail="Descarga no encontrada")
-
-        db.execute(text("DELETE FROM descargas WHERE id_descarga = :id"), {"id": id_descarga})
-        db.commit()
+        conn = get_conn()
+        cur = conn.cursor()
+        cur.execute(q, (id_descarga,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="No existe")
+        conn.commit()
         return
-    except HTTPException:
-        raise
-    except Exception as e:
-        log.exception("Error en delete_descarga(%s)", id_descarga)
-        raise HTTPException(status_code=500, detail=f"delete_descarga: {e}")
+    except mysql.connector.Error as e:
+        raise HTTPException(status_code=400, detail=f"Delete falló: {e.msg}")
+    finally:
+        try:
+            cur.close(); conn.close()
+        except Exception:
+            pass
