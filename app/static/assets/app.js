@@ -1,19 +1,19 @@
-// ===== Helpers =====
-// Si definiste window.API_BASE, la uso y le agrego /api. Si no, uso origin actual + /api.
-const API = (window.API_BASE && window.API_BASE.trim() !== "")
-  ? (window.API_BASE.replace(/\/+$/,"") + "/api")
-  : (location.origin.replace(/\/+$/,"") + "/api");
+// ====================== Helpers base ======================
+// API: usa window.API_BASE si existe; si ya termina en /api no lo vuelvo a agregar.
+const API = (() => {
+  const base = (window.API_BASE && window.API_BASE.trim() !== "")
+    ? window.API_BASE.trim().replace(/\/+$/,"")
+    : (location.origin.replace(/\/+$/,"") + "/api");
+  return /\/api$/.test(base) ? base : (base + "/api");
+})();
 
 const $ = (s) => document.querySelector(s);
 
 // on(el, 'click', handler)  ó  on(el, handler)  (asume 'click')
 const on = (el, ev, fn) => {
   if (!el) return;
-  if (typeof ev === "function" && !fn) {
-    el.addEventListener("click", ev);
-  } else {
-    el.addEventListener(ev, fn);
-  }
+  if (typeof ev === "function" && !fn) el.addEventListener("click", ev);
+  else el.addEventListener(ev, fn);
 };
 
 function getToken() { return localStorage.getItem("token"); }
@@ -25,7 +25,7 @@ function authHeaders() {
   return t ? { Authorization: "Bearer " + t } : {};
 }
 
-// ===== fetchJSON con timeout y mensajes claros (CORS/HTTPS/red) =====
+// fetch JSON con timeout y mensajes claros
 async function fetchJSON(url, opts = {}) {
   const controller = new AbortController();
   const to = setTimeout(() => controller.abort(), opts.timeout ?? 15000);
@@ -41,9 +41,8 @@ async function fetchJSON(url, opts = {}) {
         ...authHeaders()
       }
     });
-
     const ct = res.headers.get("content-type") || "";
-    let body = ct.includes("application/json") ? await res.json() : await res.text();
+    const body = ct.includes("application/json") ? await res.json() : await res.text();
 
     if (!res.ok) {
       const msg = body?.detail || body?.message || (typeof body === "string" ? body : JSON.stringify(body));
@@ -54,37 +53,34 @@ async function fetchJSON(url, opts = {}) {
   } catch (err) {
     if (err.name === "AbortError") throw new Error("Timeout al llamar API (15s). Revisa conectividad del backend.");
     const msg = (err?.message || "").toLowerCase();
-    if (msg.includes("failed to fetch") || msg.includes("networkerror")) {
+    if (msg.includes("failed to fetch") || msg.includes("network"))
       throw new Error("No se pudo contactar al API. Posibles causas: CORS bloqueado, URL /api incorrecta, HTTPS mezclado con HTTP o el servicio está caído.");
-    }
     throw err;
   } finally {
     clearTimeout(to);
   }
 }
 
-// ===== Helpers de fallback para POST/PUT (evita 405) =====
+// POST/PUT fallback (maneja 405 cambiando ruta)
 async function postFallback(urls, payload) {
   let lastErr = "No se pudo crear el recurso.";
-  for (const url of urls) {
-    try {
-      return await fetchJSON(url, { method: "POST", body: JSON.stringify(payload) });
-    } catch (e) {
-      const msg = (e?.message || "").toLowerCase();
-      if (msg.includes("method not allowed") || msg.includes("405")) { lastErr = e.message; continue; }
-      throw e; // otro error: lo mostramos
+  for (const u of urls) {
+    try { return await fetchJSON(u, { method: "POST", body: JSON.stringify(payload) }); }
+    catch (e) {
+      const m = (e?.message || "").toLowerCase();
+      if (m.includes("method not allowed") || m.includes("405")) { lastErr = e.message; continue; }
+      throw e;
     }
   }
   throw new Error(lastErr);
 }
 async function putFallback(urls, payload) {
   let lastErr = "No se pudo actualizar el recurso.";
-  for (const url of urls) {
-    try {
-      return await fetchJSON(url, { method: "PUT", body: JSON.stringify(payload) });
-    } catch (e) {
-      const msg = (e?.message || "").toLowerCase();
-      if (msg.includes("method not allowed") || msg.includes("405")) { lastErr = e.message; continue; }
+  for (const u of urls) {
+    try { return await fetchJSON(u, { method: "PUT", body: JSON.stringify(payload) }); }
+    catch (e) {
+      const m = (e?.message || "").toLowerCase();
+      if (m.includes("method not allowed") || m.includes("405")) { lastErr = e.message; continue; }
       throw e;
     }
   }
@@ -92,94 +88,54 @@ async function putFallback(urls, payload) {
 }
 function buildCreateUrls(resource) {
   const base = `${API}/${resource}`;
-  return [
-    `${base}`, `${base}/`, `${base}/create`, `${base}/crear`, `${base}/registrar`, `${base}/nuevo`, `${base}/alta`, `${base}/add`
-  ];
+  return [base, `${base}/`, `${base}/create`, `${base}/crear`, `${base}/registrar`, `${base}/nuevo`, `${base}/alta`, `${base}/add`];
 }
 function buildUpdateUrls(resource, id) {
   const base = `${API}/${resource}/${encodeURIComponent(id)}`;
-  return [`${base}`, `${base}/`];
+  return [base, `${base}/`];
 }
-async function apiCreate(resource, payload) {
-  return await postFallback(buildCreateUrls(resource), payload);
-}
-async function apiUpdate(resource, id, payload) {
-  return await putFallback(buildUpdateUrls(resource, id), payload);
-}
+async function apiCreate(resource, payload) { return await postFallback(buildCreateUrls(resource), payload); }
+async function apiUpdate(resource, id, payload) { return await putFallback(buildUpdateUrls(resource, id), payload); }
 
-// Normaliza respuestas: [], {items:[]}, {rows:[]}, {data:[]}
-const toItems = (data) => {
-  if (Array.isArray(data)) return data;
-  if (data?.items) return data.items;
-  if (data?.rows)  return data.rows;
-  if (data?.data)  return data.data;
-  return [];
-};
+// Normalizador de colecciones: [], {items:[]}, {rows:[]}, {data:[]}
+const toItems = (data) => Array.isArray(data) ? data : (data?.items || data?.rows || data?.data || []);
 
-// Coerción de tipos para payloads
-const strOrNull = (v) => {
-  const s = (v ?? "").toString().trim();
-  return s === "" ? null : s;
-};
-const numOrNull = (v) => {
-  const s = (v ?? "").toString().trim();
-  if (s === "") return null;
-  const n = Number(s.replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-};
-const intOrNull = (v) => {
-  const s = (v ?? "").toString().trim();
-  if (s === "") return null;
-  const n = parseInt(s, 10);
-  return Number.isFinite(n) ? n : null;
-};
+// Coerciones limpias
+const strOrNull = (v) => { const s = (v ?? "").toString().trim(); return s === "" ? null : s; };
+const numOrNull = (v) => { const s = (v ?? "").toString().trim(); if (s === "") return null; const n = Number(s.replace(",", ".")); return Number.isFinite(n) ? n : null; };
+const intOrNull = (v) => { const s = (v ?? "").toString().trim(); if (s === "") return null; const n = parseInt(s,10); return Number.isFinite(n) ? n : null; };
 
-// Primer valor válido (no null/undefined/"")
-const pick = (obj, ...keys) => {
-  for (const k of keys) {
-    const v = obj?.[k];
-    if (v !== undefined && v !== null && String(v).trim?.() !== "") return v;
-  }
-  return "";
-};
-
-// Case-insensitive + alias directo
+// pick helpers
+const pick = (obj, ...keys) => { for (const k of keys) { const v = obj?.[k]; if (v !== undefined && v !== null && String(v).trim?.() !== "") return v; } return ""; };
 const pickCI = (obj, ...keys) => {
   if (!obj) return "";
   const map = Object.fromEntries(Object.keys(obj).map(k => [k.toLowerCase(), k]));
   for (const k of keys) {
-    if (k in obj && obj[k] !== null && obj[k] !== undefined && String(obj[k]).trim() !== "") return obj[k];
+    if (k in obj && obj[k] != null && String(obj[k]).trim() !== "") return obj[k];
     const real = map[k.toLowerCase()];
-    if (real && obj[real] !== null && obj[real] !== undefined && String(obj[real]).trim() !== "") return obj[real];
+    if (real && obj[real] != null && String(obj[real]).trim() !== "") return obj[real];
   }
   return "";
 };
-
-// Detección difusa
 const fuzzyPick = (obj, ...needles) => {
   if (!obj) return "";
   const entries = Object.entries(obj);
   for (const n of needles) {
     const nlc = String(n).toLowerCase();
-    const hit = entries.find(([k, v]) =>
-      k && String(k).toLowerCase().includes(nlc) &&
-      v !== undefined && v !== null && String(v).trim() !== ""
-    );
+    const hit = entries.find(([k,v]) => k && String(k).toLowerCase().includes(nlc) && v != null && String(v).trim() !== "");
     if (hit) return hit[1];
   }
   return "";
 };
 
-// Limpia nombre operador (quita " | teléfono")
+// Formato/limpieza
 const cleanOperadorName = (txt) => String(txt || "").split("|")[0].trim();
-
-// Formato hora base
 const formatHoraFull = (val) => {
   if (val === null || val === undefined || val === "") return "";
   const n = Number(val);
   if (Number.isFinite(n)) {
     if (n >= 0 && n <= 86400) {
-      const hh = Math.floor(n / 3600), mm = Math.floor((n % 3600) / 60), ss = Math.floor(n % 60);
+      const hh = Math.floor(n/3600), mm = Math.floor((n%3600)/60), ss = Math.floor(n%60);
       return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
     }
     let s = String(n);
@@ -190,25 +146,15 @@ const formatHoraFull = (val) => {
   if (s.length === 6) return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
   return String(val);
 };
-const formatHoraShort = (val) => {
-  const full = formatHoraFull(val);
-  return full ? full.slice(0,5) : "";
-};
+const formatHoraShort = (val) => { const full = formatHoraFull(val); return full ? full.slice(0,5) : ""; };
 
-// ==== helpers para input de tiempo (24h) ====
-function anyToHHMM(val) {
-  const full = formatHoraFull(val);
-  return full ? full.slice(0,5) : "";
-}
+// helpers para input time 24h
+function anyToHHMM(val) { const full = formatHoraFull(val); return full ? full.slice(0,5) : ""; }
 function hhmmToHHMMSS(s) {
   if (!s) return null;
   const parts = String(s).trim().split(":");
-  let hh = parts[0] || "00";
-  let mm = parts[1] || "00";
-  let ss = parts[2] || "00";
-  if (hh.length === 1) hh = "0" + hh;
-  if (mm.length === 1) mm = "0" + mm;
-  if (ss.length === 1) ss = "0" + ss;
+  let hh = parts[0] || "00", mm = parts[1] || "00", ss = parts[2] || "00";
+  if (hh.length===1) hh="0"+hh; if (mm.length===1) mm="0"+mm; if (ss.length===1) ss="0"+ss;
   return `${hh}${mm}${ss}`;
 }
 
@@ -219,7 +165,7 @@ function openTab(name) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + name));
 }
 
-// ===== Cache (Empresas) =====
+// ====================== Cache Empresas ======================
 const CACHE = { empresas: new Map(), empresasLoaded: false };
 const refreshEmpresas = async () => {
   try {
@@ -235,7 +181,7 @@ const refreshEmpresas = async () => {
 };
 const empresaName = (id) => (!id && id !== 0) ? "" : (CACHE.empresas.get(String(id)) || "");
 
-// ===== Login =====
+// ====================== Login ======================
 (function () {
   if (document.body.dataset.page !== "login") return;
   const form = $("#loginForm");
@@ -252,7 +198,7 @@ const empresaName = (id) => (!id && id !== 0) ? "" : (CACHE.empresas.get(String(
   });
 })();
 
-// ===== Dashboard =====
+// ====================== Dashboard ======================
 (function () {
   if (document.body.dataset.page !== "dashboard") return;
   if (!getToken()) { location.href = "/"; return; }
@@ -287,26 +233,25 @@ const empresaName = (id) => (!id && id !== 0) ? "" : (CACHE.empresas.get(String(
       return;
     }
 
-    const btnLogout = e.target.closest("#btn-logout");
-    if (btnLogout) { e.preventDefault(); clearToken(); location.href = "/"; return; }
+    if (e.target.closest("#btn-logout")) { e.preventDefault(); clearToken(); location.href = "/"; return; }
 
-    if (e.target.closest("#btnNewCarga")) { e.preventDefault(); openCargaForm(); return; }
-    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); openDescargaForm(); return; }
-    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); openOperadorForm(); return; }
-    if (e.target.closest("#btnNewEmpresa")) { e.preventDefault(); openEmpresaForm(); return; }
+    if (e.target.closest("#btnNewCarga"))     { e.preventDefault(); openCargaForm(); return; }
+    if (e.target.closest("#btnNewDescarga"))  { e.preventDefault(); openDescargaForm(); return; }
+    if (e.target.closest("#btnNewOperador"))  { e.preventDefault(); openOperadorForm(); return; }
+    if (e.target.closest("#btnNewEmpresa"))   { e.preventDefault(); openEmpresaForm(); return; }
 
     if (e.target.closest("#btnFiltrarC")) { e.preventDefault(); loadCargas(); return; }
     if (e.target.closest("#btnFiltrarD")) { e.preventDefault(); loadDescargas(); return; }
 
     // Reportes (ids nuevos y viejos)
-    if (e.target.closest("#btnPdfCargas") || e.target.closest("#pdfCargas"))       { e.preventDefault(); openPdf("cargas"); return; }
-    if (e.target.closest("#btnPdfDescargas") || e.target.closest("#pdfDescargas")) { e.preventDefault(); openPdf("descargas"); return; }
-    if (e.target.closest("#btnPlantillaC") || e.target.closest("#csvCargas"))      { e.preventDefault(); openPlantilla("cargas"); return; }
-    if (e.target.closest("#btnPlantillaD") || e.target.closest("#csvDescargas"))   { e.preventDefault(); openPlantilla("descargas"); return; }
-    if (e.target.closest("#pdfOperadores"))                                        { e.preventDefault(); openPdf("operadores"); return; }
-    if (e.target.closest("#pdfEmpresas"))                                          { e.preventDefault(); openPdf("empresas"); return; }
-    if (e.target.closest("#csvOperadores"))                                        { e.preventDefault(); openPlantilla("operadores"); return; }
-    if (e.target.closest("#csvEmpresas"))                                          { e.preventDefault(); openPlantilla("empresas"); return; }
+    if (e.target.closest("#btnPdfCargas")   || e.target.closest("#pdfCargas"))      { e.preventDefault(); openPdf("cargas"); return; }
+    if (e.target.closest("#btnPdfDescargas")|| e.target.closest("#pdfDescargas"))   { e.preventDefault(); openPdf("descargas"); return; }
+    if (e.target.closest("#btnPlantillaC")  || e.target.closest("#csvCargas"))      { e.preventDefault(); openPlantilla("cargas"); return; }
+    if (e.target.closest("#btnPlantillaD")  || e.target.closest("#csvDescargas"))   { e.preventDefault(); openPlantilla("descargas"); return; }
+    if (e.target.closest("#pdfOperadores")) { e.preventDefault(); openPdf("operadores"); return; }
+    if (e.target.closest("#pdfEmpresas"))   { e.preventDefault(); openPdf("empresas"); return; }
+    if (e.target.closest("#csvOperadores")) { e.preventDefault(); openPlantilla("operadores"); return; }
+    if (e.target.closest("#csvEmpresas"))   { e.preventDefault(); openPlantilla("empresas"); return; }
   });
 
   const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
@@ -316,13 +261,10 @@ const empresaName = (id) => (!id && id !== 0) ? "" : (CACHE.empresas.get(String(
   bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
   bindIf("#tab-reportes",   () => { openTab("reportes");   });
 
-  window.requestAnimationFrame(() => {
-    openTab("cargas");
-    loadCargas();
-  });
+  window.requestAnimationFrame(() => { openTab("cargas"); loadCargas(); });
 })();
 
-// ===== Loaders =====
+// ====================== Loaders ======================
 async function loadCargas() {
   const tbody = $("#gridCargas tbody"); if (!tbody) return;
   tbody.innerHTML = `<tr><td colspan="11">Cargando...</td></tr>`;
@@ -330,7 +272,6 @@ async function loadCargas() {
   const df = $("#filtroFechaDesdeC")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaC")?.value || ""; if (dt) qs.set("date_to", dt);
   qs.set("_", Date.now());
-
   let data;
   try { data = await fetchJSON(`${API}/cargas?${qs.toString()}`); }
   catch (e) { tbody.innerHTML = `<tr><td colspan="11">Error: ${e.message}</td></tr>`; return; }
@@ -370,7 +311,6 @@ async function loadDescargas() {
   const df = $("#filtroFechaDesdeD")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaD")?.value || ""; if (dt) qs.set("date_to", dt);
   qs.set("_", Date.now());
-
   let data;
   try { data = await fetchJSON(`${API}/descargas?${qs.toString()}`); }
   catch (e) { tbody.innerHTML = `<tr><td colspan="12">Error: ${e.message}</td></tr>`; return; }
@@ -405,7 +345,76 @@ async function loadDescargas() {
   }).join("");
 }
 
-// ===== Modal helper (NO se cierra si hay error) =====
+async function loadOperadores() {
+  const tb = $("#gridOperadores tbody"); if (!tb) return;
+  tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
+  let items = [];
+  try { const data = await fetchJSON(`${API}/operadores`); items = toItems(data); }
+  catch (err) { tb.innerHTML = `<tr><td colspan="8">Error: ${err.message}</td></tr>`; return; }
+
+  tb.innerHTML = items.map(o => {
+    const id       = pickCI(o, "id", "id_operador", "numero_operador");
+    const nombre   = pickCI(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
+    const tel      = pickCI(o, "telefono", "numero_telefono", "tel");
+    const idEmp    = pickCI(o, "id_empresa", "empresa_id", "idEmp");
+    const empNom   = pickCI(o, "empresa", "nombre_empresa") || empresaName(idEmp);
+    const tracto   = pickCI(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
+    const g1       = pickCI(o, "placas_gondola1", "gondola1", "placas_g1");
+    const g2       = pickCI(o, "placas_gondola2", "gondola2", "placas_g2");
+    return `
+      <tr>
+        <td>${id}</td>
+        <td>${nombre || "<span class='muted'>—</span>"}</td>
+        <td>${tel || "<span class='muted'>—</span>"}</td>
+        <td>${empNom || "<span class='muted'>—</span>"}</td>
+        <td>${tracto || "<span class='muted'>—</span>"}</td>
+        <td>${g1 || "<span class='muted'>—</span>"}</td>
+        <td>${g2 || "<span class='muted'>—</span>"}</td>
+        <td>
+          <button class="btn-sm" onclick="openOperadorForm(${JSON.stringify(id)})">Editar</button>
+          <button class="btn-sm danger" onclick="delOperador(${JSON.stringify(id)})">Eliminar</button>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+async function loadEmpresas() {
+  const tb = $("#gridEmpresas tbody"); if (!tb) return;
+  tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
+  let items = [];
+  try { const data = await fetchJSON(`${API}/empresas`); items = toItems(data); }
+  catch (err) { tb.innerHTML = `<tr><td colspan="6">Error: ${err.message}</td></tr>`; return; }
+
+  // refresca cache
+  CACHE.empresas.clear();
+  items.forEach(e => {
+    const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
+    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
+  });
+  CACHE.empresasLoaded = true;
+
+  tb.innerHTML = items.map(e => {
+    const id     = pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id");
+    const nombre = pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre");
+    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || fuzzyPick(e,"plazo","dias","credito");
+    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || fuzzyPick(e,"cuenta","bancaria");
+    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre") || fuzzyPick(e,"banco","bank","institucion");
+    return `
+      <tr>
+        <td>${id}</td>
+        <td>${nombre || "<span class='muted'>—</span>"}</td>
+        <td>${(plazo || plazo === 0) ? plazo : "<span class='muted'>—</span>"}</td>
+        <td>${cuenta || "<span class='muted'>—</span>"}</td>
+        <td>${banco  || "<span class='muted'>—</span>"}</td>
+        <td>
+          <button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(id)})">Editar</button>
+          <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(id)})">Eliminar</button>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+// ====================== Modal reutilizable ======================
 function openModal(title, inner, onok) {
   const dlg = $("#modal"), body = $("#modalBody"), ttl = $("#modalTitle"), ok = $("#modalOk");
   ttl.textContent = title;
@@ -420,7 +429,7 @@ function openModal(title, inner, onok) {
     clearErr();
     ok.disabled = true;
     try {
-      await (onok?.());  // si onok lanza error, NO cerramos
+      await (onok?.()); // si lanza error, NO cerramos
       dlg.close("ok");
     } catch (err) {
       showErr(err?.message || String(err));
@@ -432,7 +441,7 @@ function openModal(title, inner, onok) {
   dlg.showModal();
 }
 
-// ===== Forms CRUD =====
+// ====================== CRUD: Cargas ======================
 async function openCargaForm(id = null) {
   let r = { fecha: new Date().toISOString().slice(0, 10) };
   if (id) r = await fetchJSON(`${API}/cargas/${id}`);
@@ -453,7 +462,7 @@ async function openCargaForm(id = null) {
     const payload = {
       folio:         strOrNull($("#c_folio").value),
       fecha:         $("#c_fecha").value || null,
-      hora:          hhmmToHHMMSS($("#c_hora").value), // enviamos HHMMSS (24h)
+      hora:          hhmmToHHMMSS($("#c_hora").value), // HHMMSS
       id_operador:   strOrNull($("#c_idop").value),
       placas_tracto: strOrNull($("#c_tracto").value),
       gondola1:      strOrNull($("#c_g1").value),
@@ -466,15 +475,13 @@ async function openCargaForm(id = null) {
 
     const fFrom = $("#filtroFechaDesdeC"), fTo = $("#filtroFechaHastaC");
     if ((fFrom?.value || fTo?.value) && payload.fecha) {
-      const ok =
-        (!fFrom.value || fFrom.value <= payload.fecha) &&
-        (!fTo.value   || payload.fecha <= fTo.value);
-      if (!ok) { alert(`Guardado OK.\nNota: la fecha ${payload.fecha} queda fuera del filtro actual.`); }
+      const ok = (!fFrom.value || fFrom.value <= payload.fecha) && (!fTo.value || payload.fecha <= fTo.value);
+      if (!ok) alert(`Guardado OK.\nNota: la fecha ${payload.fecha} queda fuera del filtro actual.`);
     }
-
     openTab("cargas");
     await loadCargas();
   });
+
   on($("#c_idop"), "change", async (e) => {
     const idv = e.target.value.trim(); if (!idv) return;
     try {
@@ -492,6 +499,7 @@ async function delCarga(id) {
   loadCargas();
 }
 
+// ====================== CRUD: Descargas ======================
 async function openDescargaForm(id = null) {
   let r = { fecha: new Date().toISOString().slice(0, 10) };
   if (id) r = await fetchJSON(`${API}/descargas/${id}`);
@@ -536,14 +544,14 @@ async function openDescargaForm(id = null) {
     loadDescargas();
   });
 
-  // Bloquear Enter en inputs de ticket (pistola)
+  // Enter no cierra modal cuando se usa pistola HID
   ["d_t1","d_t2"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); } });
   });
 
-  // Autorrelleno por ID Carga
+  // Autorrelleno desde ID Carga
   on($("#d_idc"), "change", async () => {
     const v = $("#d_idc").value.trim(); if (!v) return;
     try {
@@ -555,9 +563,8 @@ async function openDescargaForm(id = null) {
     } catch (e) { console.warn(e); }
   });
 
-  // === Escaneo robusto con más formatos + linterna ===
+  // ===== Escáner cámara =====
   let _scanState = { stream: null, looping: false, track: null, torch: false };
-
   const stopScanner = () => {
     try { _scanState.looping = false; } catch {}
     try { _scanState.track?.applyConstraints?.({ advanced: [{ torch: false }] }); } catch {}
@@ -565,16 +572,17 @@ async function openDescargaForm(id = null) {
     _scanState = { stream: null, looping: false, track: null, torch: false };
     document.querySelector("#scanOverlay")?.remove();
   };
-
   document.querySelector("#modal")?.addEventListener("close", stopScanner, { once: true });
 
   async function startScanner(inputId) {
     if (_scanState.stream) stopScanner();
-   // ✅ correcto
-if (location.protocol !== "https:" && location.hostname !== "localhost") {
+
+    // FIX de sintaxis (sin paréntesis extra)
+    if (location.protocol !== "https:" && location.hostname !== "localhost") {
       alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
       return;
     }
+
     const overlay = document.createElement("div");
     overlay.id = "scanOverlay";
     overlay.style.cssText = `
@@ -598,9 +606,7 @@ if (location.protocol !== "https:" && location.hostname !== "localhost") {
     `;
     document.body.appendChild(overlay);
 
-    const cancelBtn = overlay.querySelector("#scanCancel");
-    const torchBtn  = overlay.querySelector("#scanTorch");
-    cancelBtn.addEventListener("click", stopScanner);
+    overlay.querySelector("#scanCancel").addEventListener("click", stopScanner);
 
     if (!("BarcodeDetector" in window)) {
       stopScanner();
@@ -634,7 +640,8 @@ if (location.protocol !== "https:" && location.hostname !== "localhost") {
     await video.play();
 
     _scanState.track = stream.getVideoTracks?.()[0] || null;
-    const canTorch = !!_scanState.track?.getCapabilities?.().torch;
+    const torchBtn  = overlay.querySelector("#scanTorch");
+    const canTorch  = !!_scanState.track?.getCapabilities?.().torch;
     torchBtn.style.display = canTorch ? "inline-block" : "none";
     torchBtn.addEventListener("click", async () => {
       if (!canTorch) return;
@@ -671,7 +678,7 @@ if (location.protocol !== "https:" && location.hostname !== "localhost") {
             stopScanner();
             return;
           }
-        } catch (e) { /* seguimos intentando */ }
+        } catch (e) { /* seguimos */ }
       }
       requestAnimationFrame(loop);
     };
@@ -686,6 +693,7 @@ async function delDescarga(id) {
   loadDescargas();
 }
 
+// ====================== CRUD: Operadores ======================
 async function openOperadorForm(id = null) {
   if (!CACHE.empresasLoaded) await refreshEmpresas();
   let o = { id: "", nombre: "", telefono: "", id_empresa: "", placas_tractocamion: "", placas_gondola1: "", placas_gondola2: "" };
@@ -710,7 +718,7 @@ async function openOperadorForm(id = null) {
     </div>`;
   openModal(id ? `Editar operador #${pickCI(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
     const payload = {
-      id:                     intOrNull($("#o_id").value), // si backend usa string: strOrNull
+      id:                     intOrNull($("#o_id").value), // si backend espera string: usa strOrNull
       nombre:                 strOrNull($("#o_nom").value),
       telefono:               strOrNull($("#o_tel").value),
       id_empresa:             intOrNull($("#o_emp").value),
@@ -729,74 +737,40 @@ async function delOperador(id) {
   loadOperadores();
 }
 
-async function loadOperadores() {
-  const tb = $("#gridOperadores tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
-  let items = [];
-  try { const data = await fetchJSON(`${API}/operadores`); items = toItems(data); }
-  catch (err) { tb.innerHTML = `<tr><td colspan="8">Error: ${err.message}</td></tr>`; return; }
+// ====================== CRUD: Empresas ======================
+async function openEmpresaForm(id = null) {
+  let e = { nombre: "", plazo: 10, cuenta: "", banco: "" };
+  if (id) {
+    const raw = await fetchJSON(`${API}/empresas/${id}`);
+    e = {
+      nombre: pickCI(raw,"nombre","empresa","razon_social") || fuzzyPick(raw,"razon","empresa","nombre") || "",
+      plazo:  Number(pickCI(raw,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || fuzzyPick(raw,"plazo","dias","credito") || 10),
+      cuenta: pickCI(raw,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || fuzzyPick(raw,"cuenta","bancaria") || "",
+      banco:  pickCI(raw,"banco","nombre_banco","bank","institucion","banco_nombre") || fuzzyPick(raw,"banco","bank","institucion") || ""
+    };
+  }
 
-  tb.innerHTML = items.map(o => {
-    const id       = pickCI(o, "id", "id_operador", "numero_operador");
-    const nombre   = pickCI(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
-    const tel      = pickCI(o, "telefono", "numero_telefono", "tel");
-    const idEmp    = pickCI(o, "id_empresa", "empresa_id", "idEmp");
-    const empNom   = pickCI(o, "empresa", "nombre_empresa") || empresaName(idEmp);
-    const tracto   = pickCI(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
-    const g1       = pickCI(o, "placas_gondola1", "gondola1", "placas_g1");
-    const g2       = pickCI(o, "placas_gondola2", "gondola2", "placas_g2");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${tel || "<span class='muted'>—</span>"}</td>
-        <td>${empNom || "<span class='muted'>—</span>"}</td>
-        <td>${tracto || "<span class='muted'>—</span>"}</td>
-        <td>${g1 || "<span class='muted'>—</span>"}</td>
-        <td>${g2 || "<span class='muted'>—</span>"}</td>
-        <td>
-          <button class="btn-sm" onclick="openOperadorForm(${JSON.stringify(id)})">Editar</button>
-          <button class="btn-sm danger" onclick="delOperador(${JSON.stringify(id)})">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join("");
-}
+  const html = `
+    <div class="form-grid">
+      <label>Nombre <input id="em_nom" value="${e.nombre}"></label>
+      <label>Plazo (días) <input id="em_plazo" type="number" value="${e.plazo}"></label>
+      <label>Cuenta <input id="em_cuenta" value="${e.cuenta}"></label>
+      <label>Banco <input id="em_banco" value="${e.banco}"></label>
+    </div>`;
+  openModal(id ? `Editar empresa #${id}` : "Nueva empresa", html, async () => {
+    const payload = {
+      nombre: $("#em_nom").value.trim(),
+      plazo:  Number($("#em_plazo").value || 0),
+      cuenta: $("#em_cuenta").value.trim(),
+      banco:  $("#em_banco").value.trim()
+    };
+    if (id) await apiUpdate("empresas", id, payload);
+    else     await apiCreate("empresas", payload);
 
-async function loadEmpresas() {
-  const tb = $("#gridEmpresas tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
-
-  let items = [];
-  try { const data = await fetchJSON(`${API}/empresas`); items = toItems(data); }
-  catch (err) { tb.innerHTML = `<tr><td colspan="6">Error: ${err.message}</td></tr>`; return; }
-
-  // refresca cache para Operadores
-  CACHE.empresas.clear();
-  items.forEach(e => {
-    const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
-    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
+    await loadEmpresas();
+    await refreshEmpresas();
+    await loadOperadores();
   });
-  CACHE.empresasLoaded = true;
-
-  tb.innerHTML = items.map(e => {
-    const id     = pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id");
-    const nombre = pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre");
-    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago") || fuzzyPick(e,"plazo","dias","credito");
-    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta") || fuzzyPick(e,"cuenta","bancaria");
-    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre") || fuzzyPick(e,"banco","bank","institucion");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${(plazo || plazo === 0) ? plazo : "<span class='muted'>—</span>"}</td>
-        <td>${cuenta || "<span class='muted'>—</span>"}</td>
-        <td>${banco  || "<span class='muted'>—</span>"}</td>
-        <td>
-          <button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(id)})">Editar</button>
-          <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(id)})">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join("");
 }
 async function delEmpresa(id) {
   if (!confirm("¿Eliminar empresa " + id + "?")) return;
@@ -806,16 +780,16 @@ async function delEmpresa(id) {
   await loadOperadores();
 }
 
-// ===== Reportes (PDF/Plantillas) =====
+// ====================== Reportes ======================
 function buildReportQS() {
   const qs = new URLSearchParams();
-  const periodSel = document.querySelector("#repPeriod");
+  const periodSel = document.querySelector("#periodoReporte") || document.querySelector("#repPeriod");
   if (periodSel) {
     const period = periodSel.value || "today";
     qs.set("period", period);
     if (period === "custom") {
-      const f = $("#repFrom")?.value || "";
-      const t = $("#repTo")?.value || "";
+      const f = ($("#desdeReporte") || $("#repFrom"))?.value || "";
+      const t = ($("#hastaReporte") || $("#repTo"))?.value || "";
       if (f) qs.set("from", f);
       if (t) qs.set("to", t);
     }
@@ -839,13 +813,9 @@ function openPlantilla(tipo) {
   window.open(`${API}/reportes/${tipo}/plantilla${qs}`, "_blank");
 }
 
-/* ===== UX extra para ESCÁNER HID (pistola) =====
-   - Selecciona el texto al enfocar inputs (para sobreescribir rápido)
-   - F7 -> enfoca Ticket G1; F8 -> Ticket G2
-   - Enter dentro de un modal -> Guardar, PERO ignora .no-enter y cuando hay overlay de cámara
-*/
+// ====================== UX HID (pistola) ======================
 document.addEventListener("focusin", (e) => {
-  if (e.target.matches("input[type='text'], input:not([type]), input[type='number']")) e.target.select?.();
+  if (e.target.matches("input[type='text'], input:not([type]), input[type='number'], input[type='time']")) e.target.select?.();
 });
 document.addEventListener("keydown", (e) => {
   const dlg = document.querySelector("#modal[open]");
