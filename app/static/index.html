@@ -50,10 +50,10 @@
 
   <!-- Inyección del API: debe ir ANTES de app.js -->
   <script>
-    window.API_BASE = "https://anfermex-web-production.up.railway.app"; // sin slash final
+    window.API_BASE = "https://anfermex-web-production.up.railway.app/api"; // sin slash final
   </script>
 
-  <script src="/app/static/assets/app.js?V=10"></script>
+  <script src="/app/static/assets/app.js?v=11"></script>
   <script>
     // ensure redirect correcto tras login (por si alguna versión vieja quedó cacheada)
     if (!window.__fixLoginRedirect__) {
