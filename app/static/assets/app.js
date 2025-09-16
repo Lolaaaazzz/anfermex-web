@@ -37,7 +37,7 @@
     const t = localStorage.getItem("token") || localStorage.getItem("anf_token") || "";
     return t ? { Authorization: "Bearer " + t } : {};
   };
-  async function fetchJSON(url, opts={}) {
+  async function fetchJSON(url, opts={}){
     const res = await fetch(url, {
       ...opts,
       headers: {
@@ -56,9 +56,9 @@
   }
   const toHHMM = (val) => {
     if (!val) return "";
-    if (/^\d{1,6}$/.test(String(val))) { // 25500 / 705 / 170530
+    if (/^\d{1,6}$/.test(String(val))) {
       let s = String(val).padStart(6, "0");
-      return `${s.slice(0,2)}:${s.slice(2,4)}`; // HH:MM
+      return `${s.slice(0,2)}:${s.slice(2,4)}`;
     }
     if (/^\d{2}:\d{2}/.test(String(val))) return val.slice(0,5);
     return "";
@@ -235,7 +235,7 @@
 
       const folio      = $("#c_folio")?.value.trim();
       const fecha      = $("#c_fecha")?.value;
-      const horaUI     = $("#c_hora")?.value.trim();           // "HH:MM"
+      const horaUI     = $("#c_hora")?.value.trim();
       const idOperText = $("#c_id_operador")?.value.trim();
 
       if (!folio)            return modalError("Folio es obligatorio");
@@ -247,7 +247,6 @@
       const payload = {
         folio,
         fecha,
-        // >>> NUEVO: convertir a formato DB
         hora: toDbTime(horaUI),
         id_operador: Number(idOperText),
         operador: $("#c_operador")?.value.trim() || null,
@@ -256,7 +255,6 @@
         placas_gondola2: $("#c_g2")?.value.trim() || null,
         destino: $("#c_destino")?.value.trim() || null,
         m3_cargados: Number($("#c_m3")?.value || 0),
-        // >>> NUEVO: enviar id_empresa si está
         id_empresa: $("#c_id_empresa")?.value ? Number($("#c_id_empresa").value) : null,
       };
 
@@ -270,7 +268,7 @@
       }
     });
 
-    // Autorrelleno por ID Operador (incluye id_empresa)  ======================
+    // Autorrelleno por ID Operador (incluye id_empresa)
     on($("#c_id_operador"), "change", async () => {
       const v = $("#c_id_operador").value.trim();
       if (!v) return;
@@ -280,7 +278,6 @@
         $("#c_tracto").value     = op?.placas_tractocamion || op?.placas_tracto || "";
         $("#c_g1").value         = op?.placas_gondola1 || "";
         $("#c_g2").value         = op?.placas_gondola2 || "";
-        // >>> NUEVO: guardamos empresa asociada si viene
         $("#c_id_empresa").value = op?.id_empresa || op?.empresa_id || "";
       } catch { /* ignore */ }
     });
@@ -323,15 +320,33 @@
     }
   }
 
+  // >>> NUEVO: handlers de Editar / Eliminar en Descargas
+  document.addEventListener("click", async (e) => {
+    const ed = e.target.closest("[data-edit-desc]");
+    const rm = e.target.closest("[data-del-desc]");
+    if (ed) {
+      e.preventDefault();
+      const id = ed.getAttribute("data-edit-desc");
+      openDescargaForm(id);
+    }
+    if (rm) {
+      e.preventDefault();
+      const id = rm.getAttribute("data-del-desc");
+      if (!confirm(`¿Eliminar descarga #${id}?`)) return;
+      try { await fetchJSON(`${API}/descargas/${id}`, { method: "DELETE" }); loadDescargas(); }
+      catch (err) { alert("No se pudo eliminar: " + err.message); }
+    }
+  });
+
   async function openDescargaForm(id=null) {
     let r = { fecha: new Date().toISOString().slice(0,10) };
     if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); } }
     const html = `
-      <style>.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid label{display:flex;flex-direction:column;gap:6px}.form-grid input{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}</style>
+      <style>.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid label{display:flex;flex-direction:column;gap:6px}.form-grid input{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}.input-with-btn{display:flex;gap:6px;align-items:center}.btn-sm{padding:6px 10px;border-radius:8px;border:1px solid #2e3b55;background:#172236;color:#dfe8ff;cursor:pointer}</style>
       <div class="form-grid">
         <label>ID Carga <input id="d_idc" value="${r.id_carga||""}"></label>
         <label>Folio <input id="d_folio" value="${r.folio||""}" disabled></label>
-        <label>Fecha <input id="d_fecha" type="date" value="${r.fecha||""}"></label>
+        <label>Fecha <input id="d_fecha" type="date" value="${(r.fecha||"").slice(0,10)}"></label>
         <label>Operador <input id="d_operador" value="${(r.operador||"").split("|")[0]||""}" disabled></label>
         <label>M³ mina <input id="d_mina" type="number" step="0.01" value="${r.m3_mina||""}"></label>
         <label>M³ G1   <input id="d_g1"   type="number" step="0.01" value="${r.m3_desc_g1||""}"></label>
@@ -339,34 +354,64 @@
         <label>Ticket G1 <div class="input-with-btn"><input id="d_t1" value="${r.ticket_g1||""}"><button id="scan1" type="button" class="btn-sm">Escanear</button></div></label>
         <label>Ticket G2 <div class="input-with-btn"><input id="d_t2" value="${r.ticket_g2||""}"><button id="scan2" type="button" class="btn-sm">Escanear</button></div></label>
         <label>Destino <input id="d_destino" value="${r.destino||""}"></label>
+        <!-- >>> NUEVO: id_empresa oculto (autorrelleno desde la carga) -->
+        <input id="d_id_empresa" type="hidden" value="${r.id_empresa||""}">
       </div>`;
     openModal(id?"Editar descarga":"Crear descarga", html, async () => {
+      const id_carga = $("#d_idc")?.value.trim();
+      const fecha    = $("#d_fecha")?.value || "";
+      const m3_mina  = $("#d_mina")?.value;
+      const g1       = $("#d_g1")?.value;
+      const g2       = $("#d_g2")?.value;
+      const t1       = $("#d_t1")?.value.trim();
+      const t2       = $("#d_t2")?.value.trim();
+      const destino  = $("#d_destino")?.value.trim();
+      const operador = $("#d_operador")?.value.trim();
+      const emp      = $("#d_id_empresa")?.value.trim();
+
+      if (!id_carga) throw new Error("ID Carga es obligatorio");
+      if (!fecha)    throw new Error("Fecha es obligatoria");
+      if (!destino)  throw new Error("Destino es obligatorio");
+      if (!emp)      throw new Error("No hay ID de empresa asociado a la carga");
+
       const payload = {
-        id_carga: $("#d_idc")?.value.trim(),
-        fecha: $("#d_fecha")?.value,
-        m3_mina: $("#d_mina")?.value,
-        m3_desc_g1: $("#d_g1")?.value,
-        m3_desc_g2: $("#d_g2")?.value,
-        ticket_g1: $("#d_t1")?.value.trim(),
-        ticket_g2: $("#d_t2")?.value.trim(),
-        destino: $("#d_destino")?.value.trim(),
+        id_carga: Number(id_carga),
+        id_empresa: Number(emp),
+        destino,
+        fecha_descarga: fecha,          // DATE (YYYY-MM-DD)
+        hora_descarga: null,            // si agregas hh:mm, mapea aquí
+        m3_cargados: Number(m3_mina||0),
+        // m3_descargados => lo calcula backend (g1+g2) si no va
+        m3_descargados_g1: g1===""? null : Number(g1),
+        m3_descargados_g2: g2===""? null : Number(g2),
+        nombre_operador_descarga: operador || null,
+        codigo_barras_ticket_descarga: t1 || null,
+        codigo_barras_ticket_descarga_1: t2 || null
       };
+
       try {
-        if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
+        if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) }); // requiere PUT backend
         else    await fetchJSON(`${API}/descargas`,      { method:"POST", body: JSON.stringify(payload) });
         $("#modal")?.close(); loadDescargas();
       } catch(e){ modalError(e.message); }
     });
+
+    // Autorrelleno por ID Carga
     on($("#d_idc"), "change", async () => {
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
         const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
-        $("#d_folio").value = c?.folio || "";
+        $("#d_folio").value    = c?.folio || "";
         $("#d_operador").value = (c?.operador||"").split("|")[0] || "";
-        $("#d_mina").value = c?.m3_cargados || "";
-        $("#d_destino").value = c?.destino || "";
+        $("#d_mina").value     = c?.m3_cargados || c?.m3 || "";
+        $("#d_destino").value  = c?.destino || "";
+        $("#d_id_empresa").value = c?.id_empresa || c?.empresa_id || "";
       } catch {}
     });
+
+    // Foco rápido para modo escáner
+    on($("#scan1"), "click", () => $("#d_t1")?.focus());
+    on($("#scan2"), "click", () => $("#d_t2")?.focus());
   }
 
   // ---- Operadores ----
