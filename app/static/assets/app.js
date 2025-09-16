@@ -570,7 +570,8 @@ async function openDescargaForm(id = null) {
 
   async function startScanner(inputId) {
     if (_scanState.stream) stopScanner();
-    if (location.protocol !== "https:" && location.hostname !== "localhost")) {
+   // ✅ correcto
+if (location.protocol !== "https:" && location.hostname !== "localhost") {
       alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
       return;
     }
