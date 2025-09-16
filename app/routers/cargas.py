@@ -1,109 +1,113 @@
 # app/routers/cargas.py
-from datetime import date
-from typing import Optional, Union
-
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, validator
+from fastapi import APIRouter, Depends, Query, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-
+from datetime import date
 from ..db import get_db
+import re
 
 router = APIRouter(prefix="/api", tags=["cargas"])
 
-
-# --------------------- Helpers ---------------------
-def _to_seconds(val: Optional[Union[str, int, float]]) -> int:
+# ----------------- Utilidades -----------------
+def _to_time_hhmmss(v: str | int | None) -> str | None:
     """
-    Acepta: 25500, "25500", "07:05", "07:05:00", "070500", "70500" (HHMMSS), "HHMM"
-    Devuelve segundos enteros [0..86400).
+    Normaliza variadas formas de hora a 'HH:MM:SS' (MySQL TIME).
+    Acepta:
+      - 'HH:MM' o 'HH:MM:SS'
+      - '0331', '331' -> '03:31:00'
+      - enteros tipo 25500, 705, 170530 (HHMMSS o HHMM) -> HH:MM:SS
+      - cadenas con 'a. m.' / 'p. m.' -> se extraen dígitos y se formatea
+    Retorna None si no hay nada usable.
     """
-    if val is None or val == "":
-        return 0
-    if isinstance(val, (int, float)):
-        n = int(val)
-        # si parece HHMM o HHMMSS (<= 6 dígitos), interpretamos como 'reloj'
-        s = str(n)
-        if len(s) in (4, 5, 6):
-            if len(s) == 4:  # HHMM
-                hh, mm = int(s[:2]), int(s[2:4])
-                return hh * 3600 + mm * 60
-            if len(s) == 5:  # HHHMM? -> relleno
-                s = s.zfill(6)
-            # HHMMSS
-            hh, mm, ss = int(s[:2]), int(s[2:4]), int(s[4:6])
-            return hh * 3600 + mm * 60 + ss
-        # de lo contrario ya son segundos
-        return max(0, min(n, 86399))
+    if v is None:
+        return None
+    s = str(v).strip()
 
-    s = str(val).strip()
-    # formato con ":" → HH:MM(:SS)?
-    if ":" in s:
-        parts = s.split(":")
-        parts += ["00"] * (3 - len(parts))
-        hh, mm, ss = (int(parts[0] or 0), int(parts[1] or 0), int(parts[2] or 0))
-        return max(0, min(hh * 3600 + mm * 60 + ss, 86399))
+    # 1) Si ya parece 'HH:MM' o 'HH:MM:SS'
+    m = re.match(r"^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$", s)
+    if m:
+        hh = int(m.group(1))
+        mm = int(m.group(2))
+        ss = int(m.group(3) or 0)
+        if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+            return f"{hh:02d}:{mm:02d}:{ss:02d}"
+        return None
 
-    # sólo dígitos → intentar HHMM / HHMMSS
-    digits = "".join(ch for ch in s if ch.isdigit())
-    if len(digits) == 4:
-        hh, mm = int(digits[:2]), int(digits[2:4])
-        return hh * 3600 + mm * 60
+    # 2) Quitar todo lo que no sea dígito (maneja '03:31 a. m.')
+    digits = re.sub(r"\D+", "", s)
+    if not digits:
+        return None
+
+    # 2a) Si son 6 dígitos -> HHMMSS
     if len(digits) == 6:
         hh, mm, ss = int(digits[:2]), int(digits[2:4]), int(digits[4:6])
-        return hh * 3600 + mm * 60 + ss
+        if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+            return f"{hh:02d}:{mm:02d}:{ss:02d}"
 
-    # intentar segundos en crudo
-    try:
-        return max(0, min(int(digits), 86399))
-    except Exception:
-        return 0
+    # 2b) Si son 4 dígitos -> HHMM
+    if len(digits) == 4:
+        hh, mm = int(digits[:2]), int(digits[2:4])
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            return f"{hh:02d}:{mm:02d}:00"
+
+    # 2c) Si son 3 dígitos -> HMM (ej. 731 -> 07:31)
+    if len(digits) == 3:
+        hh, mm = int(digits[:1]), int(digits[1:3])
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            return f"{hh:02d}:{mm:02d}:00"
+
+    # 2d) Si son 1-2 dígitos no es interpretable como HH:MM
+    return None
 
 
-# --------------------- Schemas ---------------------
+def _coalesce_id_empresa(db: Session, id_operador: int | None, id_empresa: int | None) -> int:
+    """
+    Si viene id_empresa, úsalo.
+    Si no, intenta deducirlo del operador (tabla operadores).
+    Si no hay manera, devuelve 0 (asumiendo que tu columna es NOT NULL).
+    """
+    if id_empresa not in (None, "", "null", "None"):
+        try:
+            return int(id_empresa)  # usa el que vino
+        except Exception:
+            pass
+
+    if id_operador:
+        row = db.execute(
+            text("SELECT COALESCE(id_empresa, empresa_id, 0) AS emp FROM operadores WHERE numero_operador = :n"),
+            {"n": id_operador},
+        ).mappings().first()
+        if row and row.get("emp") is not None:
+            try:
+                return int(row["emp"])
+            except Exception:
+                pass
+
+    # Valor de seguridad si la columna es NOT NULL
+    return 0
+
+
+# ----------------- Esquemas -----------------
 class CargaIn(BaseModel):
-    folio: str = Field(..., min_length=1)
-    fecha: date
-    hora: Optional[Union[str, int]] = 0
-    id_operador: Optional[Union[int, str]] = None
-    operador: Optional[str] = None
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    destino: Optional[str] = None
-    m3_cargados: Optional[float] = 0
-
-    @validator("folio")
-    def _v_folio(cls, v):
-        v = (v or "").strip()
-        if not v:
-            raise ValueError("folio requerido")
-        return v
-
-    @validator("hora", pre=True)
-    def _v_hora(cls, v):
-        return _to_seconds(v)
-
-
-class CargaOut(BaseModel):
-    id: int
     folio: str
     fecha: date
-    hora: int
-    operador: Optional[str] = None
-    tel_operador: Optional[str] = None
-    placas_tracto: Optional[str] = None
-    gondola1: Optional[str] = None
-    gondola2: Optional[str] = None
-    destino: Optional[str] = None
-    m3_cargados: Optional[float] = None
+    hora: str | int
+    id_operador: int = Field(..., ge=0)
+    operador: str | None = None
+    placas_tractocamion: str | None = None
+    placas_gondola1: str | None = None
+    placas_gondola2: str | None = None
+    destino: str | None = None
+    m3_cargados: float = 0
+    id_empresa: int | None = None  # opcional; se deduce si no llega
 
 
-# --------------------- Rutas ---------------------
+# ----------------- Rutas -----------------
 @router.get("/cargas")
 def list_cargas(
-    date_from: Optional[str] = Query(None),
-    date_to: Optional[str] = Query(None),
+    date_from: str | None = Query(None),
+    date_to: str | None = Query(None),
     db: Session = Depends(get_db),
 ):
     df = "AND c.fecha_carga >= :df" if date_from else ""
@@ -130,7 +134,7 @@ def list_cargas(
     return {"items": [dict(r) for r in rows]}
 
 
-@router.get("/cargas/{id_carga}", response_model=CargaOut)
+@router.get("/cargas/{id_carga}")
 def get_carga(id_carga: int, db: Session = Depends(get_db)):
     row = db.execute(
         text(
@@ -140,13 +144,15 @@ def get_carga(id_carga: int, db: Session = Depends(get_db)):
               c.folio,
               c.fecha_carga AS fecha,
               c.hora_carga AS hora,
+              c.id_operador,
               COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
               o.numero_telefono AS tel_operador,
-              c.placas_tractocamion AS placas_tracto,
-              c.placas_gondola1 AS gondola1,
-              c.placas_gondola2 AS gondola2,
+              c.placas_tractocamion,
+              c.placas_gondola1,
+              c.placas_gondola2,
               c.destino,
-              c.total_m3_cargados AS m3_cargados
+              c.total_m3_cargados AS m3_cargados,
+              c.id_empresa
             FROM cargasdescargas c
             LEFT JOIN operadores o ON o.numero_operador = c.id_operador
             WHERE c.id_carga = :id
@@ -156,70 +162,98 @@ def get_carga(id_carga: int, db: Session = Depends(get_db)):
     ).mappings().first()
     if not row:
         raise HTTPException(status_code=404, detail="Carga no encontrada")
-    return CargaOut(**dict(row))
+    return dict(row)
 
 
 @router.post("/cargas")
 def create_carga(payload: CargaIn, db: Session = Depends(get_db)):
-    """
-    Inserta en MySQL sin usar RETURNING. Usa LAST_INSERT_ID() para recuperar el id.
-    """
-    data = payload.dict()
-    sql_ins = text(
+    hora_norm = _to_time_hhmmss(payload.hora)
+    if not hora_norm:
+        raise HTTPException(status_code=422, detail="Hora inválida. Usa formato HH:MM (24h).")
+
+    id_emp = _coalesce_id_empresa(db, payload.id_operador, payload.id_empresa)
+
+    sql = text(
         """
         INSERT INTO cargasdescargas
           (folio, fecha_carga, hora_carga, id_operador, nombre_operador,
            placas_tractocamion, placas_gondola1, placas_gondola2,
-           destino, total_m3_cargados)
+           destino, total_m3_cargados, id_empresa)
         VALUES
-          (:folio, :fecha, :hora, :id_operador, :operador,
+          (:folio, :fecha, :hora, :id_operador, :nombre_operador,
            :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-           :destino, :m3_cargados)
+           :destino, :m3_cargados, :id_empresa)
         """
     )
-    try:
-        db.execute(sql_ins, data)
-        # Recuperar el id generado (MySQL)
-        new_id = db.execute(text("SELECT LAST_INSERT_ID() AS id")).mappings().first()["id"]
-        db.commit()
-        return {"id": new_id, "ok": True}
-    except Exception as e:
-        db.rollback()
-        # burbujea el mensaje de SQL en detalle para que lo veas en el modal
-        raise HTTPException(status_code=500, detail=str(e))
+
+    res = db.execute(
+        sql,
+        {
+            "folio": payload.folio,
+            "fecha": str(payload.fecha),
+            "hora": hora_norm,
+            "id_operador": payload.id_operador,
+            "nombre_operador": payload.operador or None,
+            "placas_tractocamion": payload.placas_tractocamion or None,
+            "placas_gondola1": payload.placas_gondola1 or None,
+            "placas_gondola2": payload.placas_gondola2 or None,
+            "destino": payload.destino or None,
+            "m3_cargados": float(payload.m3_cargados or 0),
+            "id_empresa": id_emp,
+        },
+    )
+    db.commit()
+    new_id = res.lastrowid
+    return {"id": int(new_id), "ok": True}
 
 
 @router.put("/cargas/{id_carga}")
 def update_carga(id_carga: int, payload: CargaIn, db: Session = Depends(get_db)):
-    data = payload.dict()
-    data["id"] = id_carga
-    sql_up = text(
+    hora_norm = _to_time_hhmmss(payload.hora)
+    if not hora_norm:
+        raise HTTPException(status_code=422, detail="Hora inválida. Usa formato HH:MM (24h).")
+
+    id_emp = _coalesce_id_empresa(db, payload.id_operador, payload.id_empresa)
+
+    sql = text(
         """
-        UPDATE cargasdescargas SET
-          folio = :folio,
-          fecha_carga = :fecha,
-          hora_carga = :hora,
-          id_operador = :id_operador,
-          nombre_operador = :operador,
-          placas_tractocamion = :placas_tractocamion,
-          placas_gondola1 = :placas_gondola1,
-          placas_gondola2 = :placas_gondola2,
-          destino = :destino,
-          total_m3_cargados = :m3_cargados
-        WHERE id_carga = :id
+        UPDATE cargasdescargas
+           SET folio = :folio,
+               fecha_carga = :fecha,
+               hora_carga = :hora,
+               id_operador = :id_operador,
+               nombre_operador = :nombre_operador,
+               placas_tractocamion = :placas_tractocamion,
+               placas_gondola1 = :placas_gondola1,
+               placas_gondola2 = :placas_gondola2,
+               destino = :destino,
+               total_m3_cargados = :m3_cargados,
+               id_empresa = :id_empresa
+         WHERE id_carga = :id
         """
     )
-    try:
-        res = db.execute(sql_up, data)
-        db.commit()
-        if res.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
-        return {"ok": True}
-    except HTTPException:
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+
+    res = db.execute(
+        sql,
+        {
+            "id": id_carga,
+            "folio": payload.folio,
+            "fecha": str(payload.fecha),
+            "hora": hora_norm,
+            "id_operador": payload.id_operador,
+            "nombre_operador": payload.operador or None,
+            "placas_tractocamion": payload.placas_tractocamion or None,
+            "placas_gondola1": payload.placas_gondola1 or None,
+            "placas_gondola2": payload.placas_gondola2 or None,
+            "destino": payload.destino or None,
+            "m3_cargados": float(payload.m3_cargados or 0),
+            "id_empresa": id_emp,
+        },
+    )
+    db.commit()
+    if res.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Carga no encontrada")
+    return {"ok": True, "id": id_carga}
 
 
 @router.delete("/cargas/{id_carga}")
