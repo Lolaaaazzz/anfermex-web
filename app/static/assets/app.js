@@ -1,5 +1,9 @@
 // ===== Helpers =====
-const API = "/api";
+// Si definiste window.API_BASE, la uso y le agrego /api. Si no, uso origin actual + /api.
+const API = (window.API_BASE && window.API_BASE.trim() !== "")
+  ? (window.API_BASE.replace(/\/+$/,"") + "/api")
+  : (location.origin.replace(/\/+$/,"") + "/api");
+
 const $ = (s) => document.querySelector(s);
 
 // on(el, 'click', handler)  ó  on(el, handler)  (asume 'click')
@@ -191,7 +195,7 @@ const formatHoraShort = (val) => {
   return full ? full.slice(0,5) : "";
 };
 
-// ==== NUEVO: helpers para input de tiempo (24h) ====
+// ==== helpers para input de tiempo (24h) ====
 function anyToHHMM(val) {
   const full = formatHoraFull(val);
   return full ? full.slice(0,5) : "";
@@ -449,8 +453,8 @@ async function openCargaForm(id = null) {
     const payload = {
       folio:         strOrNull($("#c_folio").value),
       fecha:         $("#c_fecha").value || null,
-      hora:          hhmmToHHMMSS($("#c_hora").value), // enviamos HHMMSS
-      id_operador:   strOrNull($("#c_idop").value),   // si backend quiere num: intOrNull
+      hora:          hhmmToHHMMSS($("#c_hora").value), // enviamos HHMMSS (24h)
+      id_operador:   strOrNull($("#c_idop").value),
       placas_tracto: strOrNull($("#c_tracto").value),
       gondola1:      strOrNull($("#c_g1").value),
       gondola2:      strOrNull($("#c_g2").value),
@@ -460,7 +464,6 @@ async function openCargaForm(id = null) {
     if (id) await apiUpdate("cargas", id, payload);
     else     await apiCreate("cargas", payload);
 
-    // Aviso si la fecha queda fuera del filtro actual
     const fFrom = $("#filtroFechaDesdeC"), fTo = $("#filtroFechaHastaC");
     if ((fFrom?.value || fTo?.value) && payload.fecha) {
       const ok =
