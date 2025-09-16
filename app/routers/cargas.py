@@ -8,54 +8,66 @@ from ..db import get_db
 router = APIRouter(prefix="/api", tags=["cargas"])
 
 
-# -------------------------- Schemas --------------------------
+# --------- Schemas ----------
 class CargaIn(BaseModel):
     folio: str | None = None
     fecha: str | None = None                 # 'YYYY-MM-DD'
-    hora: str | int | None = None            # 'HH:MM' | 'HH:MM:SS' | 'HHMMSS' | segundos | int tipo 25500
+    hora: str | int | None = None            # 'HH:MM' | 'HH:MM:SS' | 'HHMMSS' | 25500
     id_operador: int | str | None = None
-    nombre_operador: str | None = None       # opcional; si no viene se toma del join con operadores
+    nombre_operador: str | None = None
     placas_tractocamion: str | None = None
     placas_gondola1: str | None = None
     placas_gondola2: str | None = None
     destino: str | None = None
-    m3_cargados: float | int | None = None   # total_m3_cargados
+    m3_cargados: float | int | None = None
 
 
-# Normaliza hora a entero “HHMMSS” (o la deja int si ya lo es)
-def _norm_hora(v) -> int | None:
-    if v is None or v == "":
+def _none_if_empty(v):
+    if v is None:
         return None
-    # ya numérico (25500, 73500, …)
+    if isinstance(v, str) and v.strip() == "":
+        return None
+    return v
+
+
+# Normaliza HORA a entero estilo HHMMSS
+def _norm_hora(v) -> int | None:
+    v = _none_if_empty(v)
+    if v is None:
+        return None
+    # numérico ya
     try:
-        n = int(v)
-        return n
+        return int(v)
     except Exception:
         pass
     s = str(v).strip()
-    # quitar no-dígitos
-    only = "".join(ch for ch in s if ch.isdigit())
-    if len(only) == 4:  # HHMM
-        only = only + "00"
-    if len(only) == 6:  # HHMMSS
-        try:
-            return int(only)
-        except Exception:
-            return None
-    # “HH:MM[:SS]”
+    # HH:MM[:SS]
     if ":" in s:
         parts = s.split(":")
         hh = parts[0].zfill(2)
         mm = (parts[1] if len(parts) > 1 else "00").zfill(2)
         ss = (parts[2] if len(parts) > 2 else "00").zfill(2)
-        try:
-            return int(f"{hh}{mm}{ss}")
-        except Exception:
-            return None
+        return int(f"{hh}{mm}{ss}")
+    # HHMM o HHMMSS
+    only = "".join(ch for ch in s if ch.isdigit())
+    if len(only) == 4:
+        only += "00"
+    if len(only) == 6:
+        return int(only)
+    # segundos → HHMMSS (opcional: convertir segundos)
+    try:
+        seg = int(s)
+        if 0 <= seg <= 86399:
+            hh = seg // 3600
+            mm = (seg % 3600) // 60
+            ss = seg % 60
+            return int(f"{hh:02d}{mm:02d}{ss:02d}")
+    except Exception:
+        pass
     return None
 
 
-# -------------------------- Listado --------------------------
+# --------- Listado ----------
 @router.get("/cargas")
 def list_cargas(
     date_from: str | None = Query(None),
@@ -115,88 +127,88 @@ def get_carga(id_carga: int, db: Session = Depends(get_db)):
     return dict(row)
 
 
-# -------------------------- CREAR --------------------------
+# --------- Crear ----------
 @router.post("/cargas", status_code=status.HTTP_201_CREATED)
 def create_carga(payload: CargaIn = Body(...), db: Session = Depends(get_db)):
-    hora = _norm_hora(payload.hora)
+    try:
+        params = {
+            "folio": _none_if_empty(payload.folio),
+            "fecha": _none_if_empty(payload.fecha),
+            "hora": _norm_hora(payload.hora) or 0,
+            "id_operador": _none_if_empty(payload.id_operador),
+            "nombre_operador": _none_if_empty(payload.nombre_operador),
+            "placas_tractocamion": _none_if_empty(payload.placas_tractocamion),
+            "placas_gondola1": _none_if_empty(payload.placas_gondola1),
+            "placas_gondola2": _none_if_empty(payload.placas_gondola2),
+            "destino": _none_if_empty(payload.destino),
+            "m3_cargados": float(payload.m3_cargados or 0),
+        }
+        if not params["fecha"]:
+            raise HTTPException(status_code=400, detail="Campo 'fecha' es requerido")
 
-    params = {
-        "folio": payload.folio,
-        "fecha": payload.fecha,
-        "hora": hora,
-        "id_operador": payload.id_operador,
-        "nombre_operador": payload.nombre_operador,
-        "placas_tractocamion": payload.placas_tractocamion,
-        "placas_gondola1": payload.placas_gondola1,
-        "placas_gondola2": payload.placas_gondola2,
-        "destino": payload.destino,
-        "m3_cargados": payload.m3_cargados,
-    }
-
-    # Campos mínimos
-    if not params["fecha"]:
-        raise HTTPException(status_code=400, detail="Campo 'fecha' es requerido")
-    if params["hora"] is None:
-        params["hora"] = 0  # por compatibilidad si el front aún no envía hora
-    if params["m3_cargados"] is None:
-        params["m3_cargados"] = 0
-
-    # PostgreSQL soporta RETURNING; si usas otro motor, cambia por lastval() o similar
-    sql = text(
-        """
-        INSERT INTO cargasdescargas
-          (folio, fecha_carga, hora_carga, id_operador, nombre_operador,
-           placas_tractocamion, placas_gondola1, placas_gondola2, destino, total_m3_cargados)
-        VALUES
-          (:folio, :fecha, :hora, :id_operador, :nombre_operador,
-           :placas_tractocamion, :placas_gondola1, :placas_gondola2, :destino, :m3_cargados)
-        RETURNING id_carga
-        """
-    )
-    new_id = db.execute(sql, params).scalar_one()
-    db.commit()
-    return get_carga(new_id, db)
+        sql = text("""
+            INSERT INTO cargasdescargas
+              (folio, fecha_carga, hora_carga, id_operador, nombre_operador,
+               placas_tractocamion, placas_gondola1, placas_gondola2, destino, total_m3_cargados)
+            VALUES
+              (:folio, :fecha, :hora, :id_operador, :nombre_operador,
+               :placas_tractocamion, :placas_gondola1, :placas_gondola2, :destino, :m3_cargados)
+            RETURNING id_carga
+        """)
+        new_id = db.execute(sql, params).scalar_one()
+        db.commit()
+        return get_carga(new_id, db)
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        # devuelve el detalle para que lo veas en el banner del front
+        raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 
-# -------------------------- EDITAR --------------------------
+# --------- Editar ----------
 @router.put("/cargas/{id_carga}")
 def update_carga(id_carga: int, payload: CargaIn = Body(...), db: Session = Depends(get_db)):
-    hora = _norm_hora(payload.hora)
+    try:
+        sets = []
+        params: dict = {"id": id_carga}
 
-    # Solo seteamos lo que venga no-nulo
-    sets = []
-    params: dict = {"id": id_carga}
+        def add(col, val, key, conv=None):
+            v = _none_if_empty(val)
+            if conv:
+                v = conv(v)
+            if v is not None:
+                sets.append(f"{col} = :{key}")
+                params[key] = v
 
-    def add(col, val, key):
-        if val is not None:
-            sets.append(f"{col} = :{key}")
-            params[key] = val
+        add("folio", payload.folio, "folio")
+        add("fecha_carga", payload.fecha, "fecha")
+        add("hora_carga", payload.hora, "hora", _norm_hora)
+        add("id_operador", payload.id_operador, "id_operador")
+        add("nombre_operador", payload.nombre_operador, "nombre_operador")
+        add("placas_tractocamion", payload.placas_tractocamion, "placas_tractocamion")
+        add("placas_gondola1", payload.placas_gondola1, "placas_gondola1")
+        add("placas_gondola2", payload.placas_gondola2, "placas_gondola2")
+        add("destino", payload.destino, "destino")
+        add("total_m3_cargados", payload.m3_cargados, "m3_cargados", lambda x: float(x) if x is not None else None)
 
-    add("folio", payload.folio, "folio")
-    add("fecha_carga", payload.fecha, "fecha")
-    add("hora_carga", hora, "hora")
-    add("id_operador", payload.id_operador, "id_operador")
-    add("nombre_operador", payload.nombre_operador, "nombre_operador")
-    add("placas_tractocamion", payload.placas_tractocamion, "placas_tractocamion")
-    add("placas_gondola1", payload.placas_gondola1, "placas_gondola1")
-    add("placas_gondola2", payload.placas_gondola2, "placas_gondola2")
-    add("destino", payload.destino, "destino")
-    add("total_m3_cargados", payload.m3_cargados, "m3_cargados")
+        if not sets:
+            raise HTTPException(status_code=400, detail="Sin cambios")
 
-    if not sets:
-        raise HTTPException(status_code=400, detail="Sin cambios")
-
-    sql = text(f"UPDATE cargasdescargas SET {', '.join(sets)} WHERE id_carga = :id")
-    res = db.execute(sql, params)
-    db.commit()
-
-    if res.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Carga no encontrada")
-
-    return get_carga(id_carga, db)
+        sql = text(f"UPDATE cargasdescargas SET {', '.join(sets)} WHERE id_carga = :id")
+        res = db.execute(sql, params)
+        db.commit()
+        if res.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        return get_carga(id_carga, db)
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 
-# -------------------------- ELIMINAR --------------------------
+# --------- Eliminar ----------
 @router.delete("/cargas/{id_carga}")
 def delete_carga(id_carga: int, db: Session = Depends(get_db)):
     res = db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :id"), {"id": id_carga})
