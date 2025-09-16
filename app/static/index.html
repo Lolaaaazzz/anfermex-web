@@ -48,22 +48,42 @@
     <div class="foot">© 2025 Anfermex. Todos los derechos reservados.</div>
   </main>
 
-  <!-- Inyección del API: debe ir ANTES de app.js -->
+  <!-- API base + Harden: SIEMPRE antes de cualquier JS -->
   <script>
-    window.API_BASE = "https://anfermex-web-production.up.railway.app/api"; // sin slash final
+    window.API_BASE = "https://anfermex-web-production.up.railway.app/api";
+    (function () {
+      window.API_BASE = (window.API_BASE || "/api").replace(/\/+$/,'');
+      const apiAbs = new URL(window.API_BASE, location.href);
+      const apiHost = apiAbs.host;
+      function fixUrl(u) {
+        try {
+          const url = new URL(u, location.href);
+          if (location.protocol === "https:" && url.protocol === "http:" && url.host === apiHost) {
+            url.protocol = "https:";
+          }
+          if (url.origin === location.origin && url.pathname.startsWith("/api")) {
+            const tail = url.pathname.replace(/^\/api/, "");
+            const out  = new URL(apiAbs.pathname + tail + url.search + url.hash, apiAbs.origin);
+            return out.toString();
+          }
+          return url.toString();
+        } catch { return u; }
+      }
+      const _fetch = window.fetch;
+      window.fetch = function(input, init){ const fixed = typeof input==="string"?fixUrl(input):fixUrl(input.url||String(input)); return _fetch(fixed, init); };
+      const _open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(m,u,...r){ return _open.call(this, m, fixUrl(u), ...r); };
+      console.log("[API Harden] activo. API_BASE =", window.API_BASE);
+    })();
   </script>
 
-  <script src="/app/static/assets/app.js?v=11"></script>
+  <script src="/app/static/assets/app.js?v=13"></script>
   <script>
-    // ensure redirect correcto tras login (por si alguna versión vieja quedó cacheada)
+    // evita doble submit; app.js hace el fetch real
     if (!window.__fixLoginRedirect__) {
       document.addEventListener("DOMContentLoaded", () => {
         const f = document.getElementById("loginForm");
-        if (!f) return;
-        f.addEventListener("submit", e => {
-          // el app.js hace el fetch; aquí solo evitamos doble envío por Enter
-          e.preventDefault();
-        });
+        if (f) f.addEventListener("submit", e => e.preventDefault());
       });
       window.__fixLoginRedirect__ = true;
     }
