@@ -1,11 +1,16 @@
 // ====================== Helpers base ======================
-// API: usa window.API_BASE si existe; si ya termina en /api no lo vuelvo a agregar.
-const API = (() => {
-  const base = (window.API_BASE && window.API_BASE.trim() !== "")
-    ? window.API_BASE.trim().replace(/\/+$/,"")
-    : (location.origin.replace(/\/+$/,"") + "/api");
-  return /\/api$/.test(base) ? base : (base + "/api");
-})();
+// API: usa window.API_BASE si existe; NO agrego /api automáticamente.
+// Además, si la página está en https y el API viene en http, lo subo a https para evitar Mixed Content.
+let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
+  .replace(/\/+$/, "");
+try {
+  const locHttps = location.protocol === "https:";
+  const apiUrl = new URL(API, location.href);
+  if (locHttps && apiUrl.protocol === "http:") {
+    apiUrl.protocol = "https:";
+    API = apiUrl.toString().replace(/\/+$/, "");
+  }
+} catch (_) {}
 
 const $ = (s) => document.querySelector(s);
 
@@ -54,14 +59,14 @@ async function fetchJSON(url, opts = {}) {
     if (err.name === "AbortError") throw new Error("Timeout al llamar API (15s). Revisa conectividad del backend.");
     const msg = (err?.message || "").toLowerCase();
     if (msg.includes("failed to fetch") || msg.includes("network"))
-      throw new Error("No se pudo contactar al API. Posibles causas: CORS bloqueado, URL /api incorrecta, HTTPS mezclado con HTTP o el servicio está caído.");
+      throw new Error("No se pudo contactar al API. Posibles causas: CORS bloqueado, URL incorrecta, HTTPS mezclado con HTTP o el servicio está caído.");
     throw err;
   } finally {
     clearTimeout(to);
   }
 }
 
-// POST/PUT fallback (maneja 405 cambiando ruta)
+// POST/PUT fallbacks (manejan 405 cambiando ruta)
 async function postFallback(urls, payload) {
   let lastErr = "No se pudo crear el recurso.";
   for (const u of urls) {
@@ -577,7 +582,6 @@ async function openDescargaForm(id = null) {
   async function startScanner(inputId) {
     if (_scanState.stream) stopScanner();
 
-    // FIX de sintaxis (sin paréntesis extra)
     if (location.protocol !== "https:" && location.hostname !== "localhost") {
       alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
       return;
