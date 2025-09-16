@@ -1,21 +1,33 @@
-// ANFEXT v5.4.1 — NO toca estilos ni estructura. Se monta encima.
-// - Quita emoji en botones de Ticket (usa tus IDs #d_t1/#d_t2 y botones #scan1/#scan2).
-// - Pistola HID: F9 -> Ticket G1, F10 -> Ticket G2. Enter limpia a dígitos.
-// - Editar/Eliminar por delegación en #gridDescargas (y tablas similares).
-// - Editar usa GET /api/descargas/{id}; si falla intenta variantes; si todo falla, raspa la fila.
+// ANFEXT v5.4.2 — compatible con API global y HTTPS
+// - Elimina emoji en botones Ticket, deja "Escanear"
+// - Pistola HID: F9 -> Ticket G1, F10 -> Ticket G2 (Enter limpia a dígitos)
+// - Editar/Eliminar por delegación
+// - GET/DELETE usan la misma API base que app.js (evita Mixed Content)
 
 (function () {
+  // -------- API base segura (igual a app.js) --------
+  let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
+    .replace(/\/+$/, "");
+  try {
+    const locHttps = location.protocol === "https:";
+    const apiUrl = new URL(API, location.href);
+    if (locHttps && apiUrl.protocol === "http:") {
+      apiUrl.protocol = "https:";
+      API = apiUrl.toString().replace(/\/+$/, "");
+    }
+  } catch (_) {}
+
   // -------- Helpers --------
   const $ = (s, r=document) => r.querySelector(s);
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
   const first = (list, root=document) => list.map(s=>$(s,root)).find(Boolean) || null;
   const getToken = () => {
-    try { return localStorage.getItem("anf_token")||localStorage.getItem("token")||localStorage.getItem("access_token")||""; }
+    try { return localStorage.getItem("token") || localStorage.getItem("anf_token") || localStorage.getItem("access_token") || ""; }
     catch { return ""; }
   };
   const toast = (m) => { if (typeof window.toast === "function") { try { window.toast(m, "info", 1100); } catch {} } };
 
-  // -------- Selectores tolerantes (incluye tus IDs reales) --------
+  // -------- Selectores tolerantes --------
   const SEL = {
     d_idCarga : ["#alta-descarga-idcarga",'input[name="id_carga"]', '#d_idc'],
     d_m3g1    : ['#alta-descarga-m3g1','input[name="m3_g1"]','#m3_g1', '#d_g1'],
@@ -32,7 +44,6 @@
     d_fecha   : ['#alta-descarga-fecha','input[name="fecha_descarga"]'],
     d_hora    : ['#horaDescarga','input[name="hora_descarga"]','input[name="hora"]'],
     d_operador: ['#desc-operador','input[name="operador"]','.desc-operador'],
-
     d_table   : ['#gridDescargas','#tabla-descargas','.tabla-descargas','table[data-kind="descargas"]']
   };
 
@@ -66,11 +77,7 @@
   }
   function applyScanButton(input){
     if(!input) return;
-    // botón adyacente o por IDs #scan1/#scan2
-    let btn = nearButton(input);
-    if (!btn) {
-      btn = document.getElementById('scan1') || document.getElementById('scan2') || null;
-    }
+    let btn = nearButton(input) || document.getElementById('scan1') || document.getElementById('scan2') || null;
     if(!btn) return;
     btn.textContent = "Escanear";
     btn.style.backgroundImage = "none";
@@ -94,7 +101,6 @@
     applyScanButton(t1); applyScanButton(t2);
     attachHID(t1); attachHID(t2);
 
-    // Soporte explícito de tus botones si existen
     const b1 = document.getElementById('scan1');
     const b2 = document.getElementById('scan2');
     if (b1 && (t1 || t2)) { b1.textContent='Escanear'; b1.onclick = () => { (t1||t2).focus(); (t1||t2).select?.(); }; }
@@ -142,33 +148,40 @@
     return /editar|edit|pencil|lapiz|modificar/.test(txt+cls+aria) || isIconTxt || el.querySelector?.('.fa-edit,.fa-pen,.icon-edit,.bi-pencil');
   }
 
-  async function apiFetch(url, opts={}){
+  async function apiFetch(path, opts={}){
+    const url = (path.startsWith("http://") || path.startsWith("https://")) ? path : `${API}${path.startsWith("/")?"":"/"}${path}`;
     const headers = Object.assign({"Accept":"application/json"}, opts.headers||{});
     const t=getToken(); if(t) headers["Authorization"]=`Bearer ${t}`;
-    return await fetch(url, Object.assign({}, opts, {headers}));
+    return await fetch(url, Object.assign({}, opts, { headers, cache:"no-store" }));
   }
   async function apiGetDescarga(id){
     const tries = [
-      `/api/descargas/${encodeURIComponent(id)}`,
-      `/api/descargas?id=${encodeURIComponent(id)}`,
-      `/api/descargas/by-id/${encodeURIComponent(id)}`
-    ];
+      `/descargas/${encodeURIComponent(id)}`,
+      `/descargas?id=${encodeURIComponent(id)}`,
+      `/descargas/by-id/${encodeURIComponent(id)}`
+    ].map(p => `/api${p.startsWith("/api")?"":p}`);
     let lastErr;
-    for(const url of tries){
+    for(const path of tries){
       try{
-        const r = await apiFetch(url);
+        const r = await apiFetch(path);
         if(r.ok) return await r.json();
-        lastErr = new Error(`${r.status} ${r.statusText} on ${url}`);
+        lastErr = new Error(`${r.status} ${r.statusText} on ${path}`);
       }catch(e){ lastErr = e; }
     }
     throw lastErr || new Error("GET por id falló");
   }
   async function apiDeleteDescarga(id){
-    let r = await apiFetch(`/api/descargas/${encodeURIComponent(id)}`, { method:"DELETE" });
-    if (r.ok) return;
-    r = await apiFetch(`/api/descargas?id=${encodeURIComponent(id)}`, { method:"DELETE" });
-    if (r.ok) return;
-    throw new Error(`DELETE falló (${r.status} ${r.statusText})`);
+    const paths = [
+      `/api/descargas/${encodeURIComponent(id)}`,
+      `/api/descargas?id=${encodeURIComponent(id)}`
+    ];
+    let last;
+    for (const p of paths){
+      const r = await apiFetch(p, { method:"DELETE" });
+      if (r.ok) return;
+      last = r;
+    }
+    throw new Error(`DELETE falló (${last?.status} ${last?.statusText})`);
   }
 
   function scrapeRowData(node){
@@ -223,7 +236,7 @@
 
   function setupActions(){
     const table = findDescargasTable();
-    if (!table || table._anfBind541) return;
+    if (!table || table._anfBind542) return;
 
     table.addEventListener('click', async (ev)=>{
       let el = ev.target;
@@ -253,7 +266,7 @@
       if (isEdt) { await onEdit(el, id); return; }
     }, true);
 
-    table._anfBind541 = true;
+    table._anfBind542 = true;
   }
 
   // -------- Observer --------
