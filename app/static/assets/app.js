@@ -570,7 +570,7 @@ async function openDescargaForm(id = null) {
 
   async function startScanner(inputId) {
     if (_scanState.stream) stopScanner();
-    if (location.protocol !== "https:" && location.hostname !== "localhost") {
+    if (location.protocol !== "https:" && location.hostname !== "localhost")) {
       alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
       return;
     }
@@ -861,17 +861,3 @@ document.addEventListener("keydown", (e) => {
     document.querySelector("#modalOk")?.click();
   }
 });
-
-// === (Opcional) Debug de API ===
-// window.DEBUG_API = true;
-// const _oldFetch = window.fetch;
-// window.fetch = async (...args) => {
-//   const res = await _oldFetch(...args);
-//   if (window.DEBUG_API) {
-//     const clone = res.clone();
-//     const ct = clone.headers.get("content-type") || "";
-//     const body = ct.includes("application/json") ? await clone.json() : await clone.text();
-//     console.debug("[API]", res.status, res.url, body);
-//   }
-//   return res;
-// };
