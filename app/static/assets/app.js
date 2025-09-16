@@ -40,6 +40,50 @@ async function fetchJSON(url, opts = {}) {
   return body;
 }
 
+// ===== Helpers de fallback para POST/PUT (evita 405) =====
+async function postFallback(urls, payload) {
+  let lastErr = "No se pudo crear el recurso.";
+  for (const url of urls) {
+    try {
+      return await fetchJSON(url, { method: "POST", body: JSON.stringify(payload) });
+    } catch (e) {
+      const msg = (e?.message || "").toLowerCase();
+      if (msg.includes("method not allowed") || msg.includes("405")) { lastErr = e.message; continue; }
+      throw e; // otro error: lo mostramos
+    }
+  }
+  throw new Error(lastErr);
+}
+async function putFallback(urls, payload) {
+  let lastErr = "No se pudo actualizar el recurso.";
+  for (const url of urls) {
+    try {
+      return await fetchJSON(url, { method: "PUT", body: JSON.stringify(payload) });
+    } catch (e) {
+      const msg = (e?.message || "").toLowerCase();
+      if (msg.includes("method not allowed") || msg.includes("405")) { lastErr = e.message; continue; }
+      throw e;
+    }
+  }
+  throw new Error(lastErr);
+}
+function buildCreateUrls(resource) {
+  const base = `${API}/${resource}`;
+  return [
+    `${base}`, `${base}/`, `${base}/create`, `${base}/crear`, `${base}/registrar`, `${base}/nuevo`, `${base}/alta`, `${base}/add`
+  ];
+}
+function buildUpdateUrls(resource, id) {
+  const base = `${API}/${resource}/${encodeURIComponent(id)}`;
+  return [`${base}`, `${base}/`];
+}
+async function apiCreate(resource, payload) {
+  return await postFallback(buildCreateUrls(resource), payload);
+}
+async function apiUpdate(resource, id, payload) {
+  return await putFallback(buildUpdateUrls(resource, id), payload);
+}
+
 // Normaliza respuestas: [], {items:[]}, {rows:[]}, {data:[]}
 const toItems = (data) => {
   if (Array.isArray(data)) return data;
@@ -88,7 +132,7 @@ const pickCI = (obj, ...keys) => {
   return "";
 };
 
-// Detección difusa: busca por "contiene" (case-insensitive)
+// Detección difusa
 const fuzzyPick = (obj, ...needles) => {
   if (!obj) return "";
   const entries = Object.entries(obj);
@@ -103,43 +147,29 @@ const fuzzyPick = (obj, ...needles) => {
   return "";
 };
 
-// Limpia nombre de operador removiendo teléfono si viene como "Nombre | 555-..." (para Descargas)
-const cleanOperadorName = (txt) => {
-  if (!txt) return "";
-  return String(txt).split("|")[0].trim();
-};
+// Limpia nombre operador (quita " | teléfono")
+const cleanOperadorName = (txt) => String(txt || "").split("|")[0].trim();
 
-// Formato hora base (devuelve HH:MM:SS)
+// Formato hora
 const formatHoraFull = (val) => {
   if (val === null || val === undefined || val === "") return "";
   const n = Number(val);
   if (Number.isFinite(n)) {
-    // segundos desde 00:00
     if (n >= 0 && n <= 86400) {
-      const hh = Math.floor(n / 3600);
-      const mm = Math.floor((n % 3600) / 60);
-      const ss = Math.floor(n % 60);
+      const hh = Math.floor(n / 3600), mm = Math.floor((n % 3600) / 60), ss = Math.floor(n % 60);
       return `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
     }
-    // HHMMSS sin ceros iniciales
     let s = String(n);
-    if (s.length <= 6) {
-      s = s.padStart(6, "0");
-      return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
-    }
+    if (s.length <= 6) { s = s.padStart(6,"0"); return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`; }
   }
-  // strings tipo "HHMM" o "HHMMSS"
-  let s = String(val).replace(/\D/g, "");
+  let s = String(val).replace(/\D/g,"");
   if (s.length === 4) return `${s.slice(0,2)}:${s.slice(2,4)}:00`;
   if (s.length === 6) return `${s.slice(0,2)}:${s.slice(2,4)}:${s.slice(4,6)}`;
   return String(val);
 };
-
-// Versión corta para tabla (HH:MM)
 const formatHoraShort = (val) => {
   const full = formatHoraFull(val);
-  if (!full) return "";
-  return full.slice(0,5); // HH:MM
+  return full ? full.slice(0,5) : "";
 };
 
 function openTab(name) {
@@ -150,10 +180,7 @@ function openTab(name) {
 }
 
 // ===== Cache (Empresas) =====
-const CACHE = {
-  empresas: new Map(), // id -> nombre
-  empresasLoaded: false,
-};
+const CACHE = { empresas: new Map(), empresasLoaded: false };
 const refreshEmpresas = async () => {
   try {
     const data = await fetchJSON(`${API}/empresas`);
@@ -164,14 +191,9 @@ const refreshEmpresas = async () => {
       if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
     });
     CACHE.empresasLoaded = true;
-  } catch (e) {
-    console.warn("No pude cargar empresas:", e.message);
-  }
+  } catch (e) { console.warn("No pude cargar empresas:", e.message); }
 };
-const empresaName = (id) => {
-  if (!id && id !== 0) return "";
-  return CACHE.empresas.get(String(id)) || "";
-};
+const empresaName = (id) => (!id && id !== 0) ? "" : (CACHE.empresas.get(String(id)) || "");
 
 // ===== Login =====
 (function () {
@@ -183,15 +205,10 @@ const empresaName = (id) => {
     const password = $("#pass").value;
     if (!username || !password) return alert("Escribe usuario y contraseña");
     try {
-      const data = await fetchJSON(`${API}/auth/login`, {
-        method: "POST",
-        body: JSON.stringify({ username, password })
-      });
+      const data = await fetchJSON(`${API}/auth/login`, { method: "POST", body: JSON.stringify({ username, password }) });
       setToken(data.access_token);
       location.href = "/app/static/dashboard.html";
-    } catch (err) {
-      alert("Login inválido: " + err.message);
-    }
+    } catch (err) { alert("Login inválido: " + err.message); }
   });
 })();
 
@@ -241,21 +258,15 @@ const empresaName = (id) => {
     if (e.target.closest("#btnFiltrarC")) { e.preventDefault(); loadCargas(); return; }
     if (e.target.closest("#btnFiltrarD")) { e.preventDefault(); loadDescargas(); return; }
 
-    // ==== Reportes: soporta ambos sets de IDs ====
-    // Antiguos:
-    if (e.target.closest("#btnPdfCargas"))     { e.preventDefault(); openPdf("cargas"); return; }
-    if (e.target.closest("#btnPdfDescargas"))  { e.preventDefault(); openPdf("descargas"); return; }
-    if (e.target.closest("#btnPlantillaC"))    { e.preventDefault(); openPlantilla("cargas"); return; }
-    if (e.target.closest("#btnPlantillaD"))    { e.preventDefault(); openPlantilla("descargas"); return; }
-    // Nuevos:
-    if (e.target.closest("#pdfCargas"))        { e.preventDefault(); openPdf("cargas"); return; }
-    if (e.target.closest("#pdfDescargas"))     { e.preventDefault(); openPdf("descargas"); return; }
-    if (e.target.closest("#pdfOperadores"))    { e.preventDefault(); openPdf("operadores"); return; }
-    if (e.target.closest("#pdfEmpresas"))      { e.preventDefault(); openPdf("empresas"); return; }
-    if (e.target.closest("#csvCargas"))        { e.preventDefault(); openPlantilla("cargas"); return; }
-    if (e.target.closest("#csvDescargas"))     { e.preventDefault(); openPlantilla("descargas"); return; }
-    if (e.target.closest("#csvOperadores"))    { e.preventDefault(); openPlantilla("operadores"); return; }
-    if (e.target.closest("#csvEmpresas"))      { e.preventDefault(); openPlantilla("empresas"); return; }
+    // Reportes (ids nuevos y viejos)
+    if (e.target.closest("#btnPdfCargas") || e.target.closest("#pdfCargas"))       { e.preventDefault(); openPdf("cargas"); return; }
+    if (e.target.closest("#btnPdfDescargas") || e.target.closest("#pdfDescargas")) { e.preventDefault(); openPdf("descargas"); return; }
+    if (e.target.closest("#btnPlantillaC") || e.target.closest("#csvCargas"))      { e.preventDefault(); openPlantilla("cargas"); return; }
+    if (e.target.closest("#btnPlantillaD") || e.target.closest("#csvDescargas"))   { e.preventDefault(); openPlantilla("descargas"); return; }
+    if (e.target.closest("#pdfOperadores"))                                        { e.preventDefault(); openPdf("operadores"); return; }
+    if (e.target.closest("#pdfEmpresas"))                                          { e.preventDefault(); openPdf("empresas"); return; }
+    if (e.target.closest("#csvOperadores"))                                        { e.preventDefault(); openPlantilla("operadores"); return; }
+    if (e.target.closest("#csvEmpresas"))                                          { e.preventDefault(); openPlantilla("empresas"); return; }
   });
 
   const bindIf = (sel, fn) => { const el = document.querySelector(sel); if (el) el.addEventListener("click", (e)=>{ e.preventDefault(); fn(); }); };
@@ -263,7 +274,7 @@ const empresaName = (id) => {
   bindIf("#tab-descargas",  () => { openTab("descargas");  loadDescargas(); });
   bindIf("#tab-operadores", () => { openTab("operadores"); loadOperadores(); });
   bindIf("#tab-empresas",   () => { openTab("empresas");   loadEmpresas(); });
-  bindIf("#tab-reportes",   () => { openTab("reportes");   /* lazy sin fetch */ });
+  bindIf("#tab-reportes",   () => { openTab("reportes");   });
 
   window.requestAnimationFrame(() => {
     openTab("cargas");
@@ -278,23 +289,19 @@ async function loadCargas() {
   const qs = new URLSearchParams();
   const df = $("#filtroFechaDesdeC")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaC")?.value || ""; if (dt) qs.set("date_to", dt);
-  qs.set("_", Date.now()); // cache-buster adicional
+  qs.set("_", Date.now());
 
   let data;
-  try {
-    data = await fetchJSON(`${API}/cargas?${qs.toString()}`);
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="11">Error: ${e.message}</td></tr>`;
-    return;
-  }
-  const items = toItems(data);
+  try { data = await fetchJSON(`${API}/cargas?${qs.toString()}`); }
+  catch (e) { tbody.innerHTML = `<tr><td colspan="11">Error: ${e.message}</td></tr>`; return; }
 
+  const items = toItems(data);
   tbody.innerHTML = items.map(r => {
-    const operador = pickCI(r, "operador", "nombre_operador", "conductor", "nombre");
-    const tracto   = pickCI(r, "placas_tracto", "placas_tractocamion", "tracto");
-    const g1       = pickCI(r, "gondola1", "placas_gondola1", "g1");
-    const g2       = pickCI(r, "gondola2", "placas_gondola2", "g2");
-    const horaFmt  = formatHoraShort(pickCI(r, "hora", "time"));
+    const operador = pickCI(r,"operador","nombre_operador","conductor","nombre");
+    const tracto   = pickCI(r,"placas_tracto","placas_tractocamion","tracto");
+    const g1       = pickCI(r,"gondola1","placas_gondola1","g1");
+    const g2       = pickCI(r,"gondola2","placas_gondola2","g2");
+    const horaFmt  = formatHoraShort(pickCI(r,"hora","time"));
     const m3       = pickCI(r,"m3_cargados","m3_mina","m3");
     return `
       <tr>
@@ -325,14 +332,10 @@ async function loadDescargas() {
   qs.set("_", Date.now());
 
   let data;
-  try {
-    data = await fetchJSON(`${API}/descargas?${qs.toString()}`);
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="12">Error: ${e.message}</td></tr>`;
-    return;
-  }
-  const items = toItems(data);
+  try { data = await fetchJSON(`${API}/descargas?${qs.toString()}`); }
+  catch (e) { tbody.innerHTML = `<tr><td colspan="12">Error: ${e.message}</td></tr>`; return; }
 
+  const items = toItems(data);
   tbody.innerHTML = items.map(r => {
     const mMina = Number(pickCI(r,"m3_mina","m3_cargados") || 0);
     const g1 = Number(pickCI(r,"m3_desc_g1","m3_g1") || 0);
@@ -340,9 +343,7 @@ async function loadDescargas() {
     const total = +(g1 + g2).toFixed(2);
     const dif = +(total - mMina).toFixed(2);
     const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
-
     const operador = cleanOperadorName(pickCI(r,"operador","nombre_operador") || "");
-
     return `
       <tr>
         <td>${pickCI(r,"id","id_descarga")}</td>
@@ -379,7 +380,7 @@ function openModal(title, inner, onok) {
     clearErr();
     ok.disabled = true;
     try {
-      await (onok?.());  // si onok tira error, NO cerramos
+      await (onok?.());  // si onok lanza error, NO cerramos
       dlg.close("ok");
     } catch (err) {
       showErr(err?.message || String(err));
@@ -413,15 +414,15 @@ async function openCargaForm(id = null) {
       folio:         strOrNull($("#c_folio").value),
       fecha:         $("#c_fecha").value || null,
       hora:          strOrNull($("#c_hora").value),
-      id_operador:   strOrNull($("#c_idop").value),   // si tu backend lo quiere numérico: intOrNull
+      id_operador:   strOrNull($("#c_idop").value),   // si backend quiere num: intOrNull
       placas_tracto: strOrNull($("#c_tracto").value),
       gondola1:      strOrNull($("#c_g1").value),
       gondola2:      strOrNull($("#c_g2").value),
       m3_cargados:   numOrNull($("#c_m3").value),
       destino:       strOrNull($("#c_destino").value)
     };
-    if (id) await fetchJSON(`${API}/cargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else     await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
+    if (id) await apiUpdate("cargas", id, payload);
+    else     await apiCreate("cargas", payload);
 
     // Aviso si la fecha queda fuera del filtro actual
     const fFrom = $("#filtroFechaDesdeC"), fTo = $("#filtroFechaHastaC");
@@ -429,9 +430,7 @@ async function openCargaForm(id = null) {
       const ok =
         (!fFrom.value || fFrom.value <= payload.fecha) &&
         (!fTo.value   || payload.fecha <= fTo.value);
-      if (!ok) {
-        alert(`Guardado OK.\nNota: la fecha ${payload.fecha} queda fuera de tu filtro actual y no se mostrará hasta ajustar el rango.`);
-      }
+      if (!ok) { alert(`Guardado OK.\nNota: la fecha ${payload.fecha} queda fuera del filtro actual.`); }
     }
 
     openTab("cargas");
@@ -464,434 +463,4 @@ async function openDescargaForm(id = null) {
       <label>Fecha <input type="date" id="d_fecha" value="${r.fecha || ""}"></label>
       <label>Hora <input id="d_hora" value="${formatHoraShort(r.hora || "")}" disabled></label>
       <label>Operador <input id="d_operador" value="${cleanOperadorName(r.operador || "")}" disabled></label>
-      <label>M³ mina <input id="d_mina" value="${r.m3_mina || ""}"></label>
-      <label>M³ G1 <input id="d_g1" value="${r.m3_desc_g1 || ""}"></label>
-      <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2 || ""}"></label>
-      <label>Ticket G1
-        <div class="scanrow">
-          <input id="d_t1" class="no-enter" autocomplete="off" inputmode="numeric" value="${r.ticket_g1 || ""}">
-          <button type="button" class="btn-sm scan-btn" id="scan1">Escanear</button>
-        </div>
-      </label>
-      <label>Ticket G2
-        <div class="scanrow">
-          <input id="d_t2" class="no-enter" autocomplete="off" inputmode="numeric" value="${r.ticket_g2 || ""}">
-          <button type="button" class="btn-sm scan-btn" id="scan2">Escanear</button>
-        </div>
-      </label>
-      <label>Destino <input id="d_destino" value="${r.destino || ""}"></label>
-    </div>`;
-  openModal(id ? `Editar descarga #${id}` : "Crear descarga", html, async () => {
-    const payload = {
-      id_carga:     intOrNull($("#d_idc").value),
-      fecha:        $("#d_fecha").value || null,
-      hora:         strOrNull($("#d_hora").value),     // si no la usas, puede ir null
-      m3_mina:      numOrNull($("#d_mina").value),
-      m3_desc_g1:   numOrNull($("#d_g1").value),
-      m3_desc_g2:   numOrNull($("#d_g2").value),
-      ticket_g1:    strOrNull($("#d_t1").value),
-      ticket_g2:    strOrNull($("#d_t2").value),
-      destino:      strOrNull($("#d_destino").value)
-    };
-    if (id) await fetchJSON(`${API}/descargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else     await fetchJSON(`${API}/descargas`,      { method: "POST", body: JSON.stringify(payload) });
-    loadDescargas();
-  });
-
-  // Bloquear Enter en inputs de ticket (pistola láser manda Enter)
-  ["d_t1","d_t2"].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); }
-    });
-  });
-
-  // Autorrelleno al capturar ID Carga
-  on($("#d_idc"), "change", async () => {
-    const v = $("#d_idc").value.trim(); if (!v) return;
-    try {
-      const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
-      $("#d_folio").value    = c?.folio || "";
-      $("#d_operador").value = cleanOperadorName(c?.operador || "");
-      $("#d_mina").value     = c?.m3_cargados || "";
-      $("#d_destino").value  = c?.destino || "";
-    } catch (e) { console.warn(e); }
-  });
-
-  // === Escaneo robusto con más formatos + linterna ===
-  let _scanState = { stream: null, looping: false, track: null, torch: false };
-
-  const stopScanner = () => {
-    try { _scanState.looping = false; } catch {}
-    try { _scanState.track?.applyConstraints?.({ advanced: [{ torch: false }] }); } catch {}
-    try { _scanState.stream?.getTracks()?.forEach(t => t.stop()); } catch {}
-    _scanState = { stream: null, looping: false, track: null, torch: false };
-    document.querySelector("#scanOverlay")?.remove();
-  };
-
-  // Cierra cámara si cierran el modal principal
-  document.querySelector("#modal")?.addEventListener("close", stopScanner, { once: true });
-
-  async function startScanner(inputId) {
-    if (_scanState.stream) stopScanner();
-
-    // HTTPS requerido salvo localhost
-    if (location.protocol !== "https:" && location.hostname !== "localhost") {
-      alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
-      return;
-    }
-
-    // UI overlay
-    const overlay = document.createElement("div");
-    overlay.id = "scanOverlay";
-    overlay.style.cssText = `
-      position: fixed; inset: 0; background: rgba(0,0,0,.6);
-      display:flex; align-items:center; justify-content:center; z-index: 9999;
-    `;
-    overlay.innerHTML = `
-      <div style="background:#111;border:1px solid #333;border-radius:12px; padding:16px; width:min(460px, 92vw); color:#eaeaf0;">
-        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <strong>Escanear código</strong>
-          <div style="display:flex; gap:8px;">
-            <button id="scanTorch" class="btn-sm scan-btn" title="Linterna">Linterna</button>
-            <button id="scanCancel" class="btn-sm scan-btn">Cancelar</button>
-          </div>
-        </div>
-        <video id="scanVideo" style="width:100%;border-radius:8px; background:#000;" playsinline muted></video>
-        <div style="margin-top:10px; font-size:12px; opacity:.8">
-          Apunta el código al centro. Se cerrará al detectar.
-        </div>
-      </div>
-    `;
-    document.body.appendChild(overlay);
-
-    const cancelBtn = overlay.querySelector("#scanCancel");
-    const torchBtn  = overlay.querySelector("#scanTorch");
-    cancelBtn.addEventListener("click", stopScanner);
-
-    if (!("BarcodeDetector" in window)) {
-      stopScanner();
-      alert("Tu navegador no soporta lectura por cámara aquí. Usa pistola HID (lector) como teclado.");
-      document.getElementById(inputId)?.focus();
-      return;
-    }
-
-    // Cámara trasera
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1280 },
-          height:{ ideal: 720 }
-        },
-        audio: false
-      });
-    } catch (err) {
-      stopScanner();
-      const msg =
-        err.name === "NotAllowedError" ? "Permiso de cámara denegado."
-      : err.name === "NotFoundError"   ? "No se encontró cámara disponible."
-      : err.name === "NotReadableError"? "La cámara está en uso por otra app."
-      : err.name === "SecurityError"   ? "Bloqueo de seguridad (HTTPS requerido)."
-      : `No se pudo abrir la cámara: ${err.message}`;
-      alert(msg + " Usa pistola HID como alternativa.");
-      document.getElementById(inputId)?.focus();
-      return;
-    }
-
-    _scanState.stream = stream;
-    const video = overlay.querySelector("#scanVideo");
-    video.srcObject = stream;
-    await video.play();
-
-    // Linterna (Android trasera)
-    _scanState.track = stream.getVideoTracks?.()[0] || null;
-    const canTorch = !!_scanState.track?.getCapabilities?.().torch;
-    torchBtn.style.display = canTorch ? "inline-block" : "none";
-    torchBtn.addEventListener("click", async () => {
-      if (!canTorch) return;
-      _scanState.torch = !_scanState.torch;
-      try {
-        await _scanState.track.applyConstraints({ advanced: [{ torch: _scanState.torch }] });
-      } catch (e) {
-        console.debug("No se pudo cambiar linterna:", e?.message || e);
-      }
-    });
-
-    // Formatos ampliados
-    const formats = [
-      "qr_code", "code_128", "code_39", "codabar", "ean_13", "ean_8",
-      "itf", "pdf417", "upc_a", "upc_e", "data_matrix", "aztec"
-    ];
-    const detector = new BarcodeDetector({ formats });
-
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-    _scanState.looping = true;
-    let lastTime = 0;
-
-    const loop = async (ts) => {
-      if (!_scanState.looping) return;
-      // ~15fps
-      if (ts - lastTime < 66) { requestAnimationFrame(loop); return; }
-      lastTime = ts;
-
-      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        try {
-          const bmp = await createImageBitmap(canvas);
-          const codes = await detector.detect(bmp);
-          if (codes && codes.length) {
-            const val = codes[0]?.rawValue || codes[0]?.raw || "";
-            const el = document.getElementById(inputId);
-            if (el) {
-              el.value = val;
-              el.focus();
-              el.select?.();
-            }
-            stopScanner();
-            return;
-          }
-        } catch (e) {
-          // seguimos intentando
-        }
-      }
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
-
-  on($("#scan1"), () => startScanner("d_t1"));
-  on($("#scan2"), () => startScanner("d_t2"));
-}
-async function delDescarga(id) {
-  if (!confirm("¿Eliminar descarga " + id + "?")) return;
-  await fetchJSON(`${API}/descargas/${id}`, { method: "DELETE" });
-  loadDescargas();
-}
-
-async function openOperadorForm(id = null) {
-  if (!CACHE.empresasLoaded) await refreshEmpresas();
-
-  let o = { id: "", nombre: "", telefono: "", id_empresa: "", placas_tractocamion: "", placas_gondola1: "", placas_gondola2: "" };
-  if (id) o = await fetchJSON(`${API}/operadores/${id}`);
-
-  const idEmp = pickCI(o,"id_empresa","empresa_id","idEmp");
-  const opts = [`<option value="">— Sin empresa —</option>`]
-    .concat(Array.from(CACHE.empresas.entries()).map(([k,v]) =>
-      `<option value="${k}" ${String(idEmp)===String(k)?"selected":""}>${v}</option>`)).join("");
-
-  const html = `
-    <div class="form-grid">
-      <label>ID <input id="o_id" value="${pickCI(o,"id","numero_operador")}" ${id ? "disabled" : ""}></label>
-      <label>Nombre <input id="o_nom" value="${pickCI(o,"nombre","nombre_operador") }"></label>
-      <label>Teléfono <input id="o_tel" value="${pickCI(o,"telefono","numero_telefono") }"></label>
-      <label>Empresa
-        <select id="o_emp">${opts}</select>
-      </label>
-      <label>Tracto <input id="o_tracto" value="${pickCI(o,"placas_tractocamion","placas_tracto")}"></label>
-      <label>G1 <input id="o_g1" value="${pickCI(o,"placas_gondola1","gondola1")}"></label>
-      <label>G2 <input id="o_g2" value="${pickCI(o,"placas_gondola2","gondola2")}"></label>
-    </div>`;
-  openModal(id ? `Editar operador #${pickCI(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
-    const payload = {
-      id:                     intOrNull($("#o_id").value),           // si backend usa string: strOrNull
-      nombre:                 strOrNull($("#o_nom").value),
-      telefono:               strOrNull($("#o_tel").value),
-      id_empresa:             intOrNull($("#o_emp").value),
-      placas_tractocamion:    strOrNull($("#o_tracto").value),
-      placas_gondola1:        strOrNull($("#o_g1").value),
-      placas_gondola2:        strOrNull($("#o_g2").value)
-    };
-    if (id) await fetchJSON(`${API}/operadores/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/operadores`, { method: "POST", body: JSON.stringify(payload) });
-    loadOperadores();
-  });
-}
-async function delOperador(id) {
-  if (!confirm("¿Eliminar operador " + id + "?")) return;
-  await fetchJSON(`${API}/operadores/${id}`, { method: "DELETE" });
-  loadOperadores();
-}
-
-async function loadOperadores() {
-  const tb = $("#gridOperadores tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
-  let items = [];
-  try {
-    const data = await fetchJSON(`${API}/operadores`);
-    items = toItems(data);
-  } catch (err) {
-    tb.innerHTML = `<tr><td colspan="8">Error: ${err.message}</td></tr>`;
-    return;
-  }
-  tb.innerHTML = items.map(o => {
-    const id       = pickCI(o, "id", "id_operador", "numero_operador");
-    const nombre   = pickCI(o, "nombre", "nombre_operador", "operador", "nombreCompleto");
-    const tel      = pickCI(o, "telefono", "numero_telefono", "tel");
-    const idEmp    = pickCI(o, "id_empresa", "empresa_id", "idEmp");
-    const empNom   = pickCI(o, "empresa", "nombre_empresa") || empresaName(idEmp);
-    const tracto   = pickCI(o, "placas_tractocamion", "placas_tracto", "tracto", "placas_tracto_camion");
-    const g1       = pickCI(o, "placas_gondola1", "gondola1", "placas_g1");
-    const g2       = pickCI(o, "placas_gondola2", "gondola2", "placas_g2");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${tel || "<span class='muted'>—</span>"}</td>
-        <td>${empNom || "<span class='muted'>—</span>"}</td>
-        <td>${tracto || "<span class='muted'>—</span>"}</td>
-        <td>${g1 || "<span class='muted'>—</span>"}</td>
-        <td>${g2 || "<span class='muted'>—</span>"}</td>
-        <td>
-          <button class="btn-sm" onclick="openOperadorForm(${JSON.stringify(id)})">Editar</button>
-          <button class="btn-sm danger" onclick="delOperador(${JSON.stringify(id)})">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join("");
-}
-
-async function loadEmpresas() {
-  const tb = $("#gridEmpresas tbody"); if (!tb) return;
-  tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
-
-  let items = [];
-  try {
-    const data = await fetchJSON(`${API}/empresas`);
-    items = toItems(data);
-  } catch (err) {
-    tb.innerHTML = `<tr><td colspan="6">Error: ${err.message}</td></tr>`;
-    return;
-  }
-
-  // refresca cache para Operadores
-  CACHE.empresas.clear();
-  items.forEach(e => {
-    const id = String(pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id"));
-    if (id) CACHE.empresas.set(id, pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre"));
-  });
-  CACHE.empresasLoaded = true;
-
-  tb.innerHTML = items.map(e => {
-    const id     = pickCI(e,"id","id_empresa","empresa_id") || fuzzyPick(e,"id_empresa","empresa_id","id");
-    const nombre = pickCI(e,"nombre","empresa","razon_social") || fuzzyPick(e,"razon","empresa","nombre");
-    const plazo  = pickCI(e,"plazo","plazo_dias","dias_plazo","dias","dias_credito","diaspago","plazo_pago")
-                || fuzzyPick(e,"plazo","dias","credito");
-    const cuenta = pickCI(e,"cuenta","no_cuenta","numero_cuenta","cta","cuenta_bancaria","num_cuenta")
-                || fuzzyPick(e,"cuenta","bancaria");
-    const banco  = pickCI(e,"banco","nombre_banco","bank","institucion","banco_nombre")
-                || fuzzyPick(e,"banco","bank","institucion");
-    return `
-      <tr>
-        <td>${id}</td>
-        <td>${nombre || "<span class='muted'>—</span>"}</td>
-        <td>${(plazo || plazo === 0) ? plazo : "<span class='muted'>—</span>"}</td>
-        <td>${cuenta || "<span class='muted'>—</span>"}</td>
-        <td>${banco  || "<span class='muted'>—</span>"}</td>
-        <td>
-          <button class="btn-sm" onclick="openEmpresaForm(${JSON.stringify(id)})">Editar</button>
-          <button class="btn-sm danger" onclick="delEmpresa(${JSON.stringify(id)})">Eliminar</button>
-        </td>
-      </tr>`;
-  }).join("");
-}
-
-async function delEmpresa(id) {
-  if (!confirm("¿Eliminar empresa " + id + "?")) return;
-  await fetchJSON(`${API}/empresas/${id}`, { method: "DELETE" });
-  await loadEmpresas();
-  await refreshEmpresas();
-  await loadOperadores();
-}
-
-// ===== Reportes (PDF/Plantillas) =====
-function buildReportQS() {
-  const qs = new URLSearchParams();
-
-  const periodSel = document.querySelector("#repPeriod");
-  if (periodSel) {
-    const period = periodSel.value || "today";
-    qs.set("period", period);
-    if (period === "custom") {
-      const f = $("#repFrom")?.value || "";
-      const t = $("#repTo")?.value || "";
-      if (f) qs.set("from", f);
-      if (t) qs.set("to", t);
-    }
-    return qs.toString();
-  }
-
-  // compat anterior
-  const from = $("#repFrom")?.value || "";
-  const to   = $("#repTo")?.value || "";
-  const agg  = $("#repTipo")?.value || ""; // si lo usabas
-  if (from) qs.set("from", from);
-  if (to)   qs.set("to", to);
-  if (agg)  qs.set("tipo", agg);
-  return qs.toString();
-}
-
-function openPdf(tipo) {
-  const qs = buildReportQS();
-  window.open(`${API}/reportes/${tipo}/pdf?${qs}`, "_blank");
-}
-function openPlantilla(tipo) {
-  const rows = $("#plantillaRows")?.value || "";
-  const qs = rows ? `?${new URLSearchParams({ rows }).toString()}` : "";
-  window.open(`${API}/reportes/${tipo}/plantilla${qs}`, "_blank");
-}
-
-/* ===== UX extra para ESCÁNER HID (pistola) =====
-   - Selecciona el texto al enfocar inputs (para sobreescribir rápido)
-   - F7 -> enfoca Ticket G1; F8 -> Ticket G2 (cuando existan)
-   - Enter dentro de un modal -> Guardar (equivalente click en "Guardar"), PERO
-     ignora .no-enter y cuando hay overlay de cámara
-*/
-document.addEventListener("focusin", (e) => {
-  if (e.target.matches("input[type='text'], input:not([type]), input[type='number']")) {
-    e.target.select?.();
-  }
-});
-document.addEventListener("keydown", (e) => {
-  const dlg = document.querySelector("#modal[open]");
-  if (!dlg) return;
-
-  // atajos F7/F8 para tickets
-  if (e.key === "F7" && document.querySelector("#d_t1")) {
-    e.preventDefault();
-    document.querySelector("#d_t1").focus();
-    return;
-  }
-  if (e.key === "F8" && document.querySelector("#d_t2")) {
-    e.preventDefault();
-    document.querySelector("#d_t2").focus();
-    return;
-  }
-
-  const isNoEnter = e.target?.closest?.(".no-enter");
-  const scanOpen  = !!document.querySelector("#scanOverlay");
-
-  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && !isNoEnter && !scanOpen) {
-    e.preventDefault();
-    document.querySelector("#modalOk")?.click();
-  }
-});
-
-// === (Opcional) Debug de API en consola ===
-// window.DEBUG_API = true;
-// const _oldFetch = window.fetch;
-// window.fetch = async (...args) => {
-//   const res = await _oldFetch(...args);
-//   if (window.DEBUG_API) {
-//     const clone = res.clone();
-//     const ct = clone.headers.get("content-type") || "";
-//     const body = ct.includes("application/json") ? await clone.json() : await clone.text();
-//     console.debug("[API]", res.status, res.url, body);
-//   }
-//   return res;
-// };
+      <label>M³ mina <in
