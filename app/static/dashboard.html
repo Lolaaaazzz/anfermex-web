@@ -4,7 +4,6 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
-  <!-- Ruta corregida al CSS -->
   <link rel="stylesheet" href="/app/static/assets/style.css" />
 </head>
 <body data-page="dashboard">
@@ -23,7 +22,6 @@
   </header>
 
   <main class="container">
-
     <!-- ========== PANEL CARGAS ========== -->
     <section data-panel="cargas">
       <div class="toolbar">
@@ -34,7 +32,6 @@
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
-
       <div class="table-wrapper">
         <table id="gridCargas" class="grid">
           <thead>
@@ -59,7 +56,6 @@
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
         </div>
       </div>
-
       <div class="table-wrapper">
         <table id="gridDescargas" class="grid">
           <thead>
@@ -80,7 +76,6 @@
       <div class="toolbar">
         <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
       </div>
-
       <div class="table-wrapper">
         <table id="gridOperadores" class="grid">
           <thead>
@@ -99,7 +94,6 @@
       <div class="toolbar">
         <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
       </div>
-
       <div class="table-wrapper">
         <table id="gridEmpresas" class="grid">
           <thead>
@@ -136,10 +130,9 @@
       </div>
       <div id="previewReporte" class="preview"></div>
     </section>
-
   </main>
 
-  <!-- ========== MODAL (requerido por app.js) ========== -->
+  <!-- ========== MODAL ========== -->
   <dialog id="modal">
     <form method="dialog" class="modal">
       <h3 id="modalTitle">Título</h3>
@@ -151,14 +144,38 @@
     </form>
   </dialog>
 
-  <!-- Inyección del API: debe ir ANTES de app.js -->
+  <!-- API base + Harden ANTES de los JS -->
   <script>
     window.API_BASE = "https://anfermex-web-production.up.railway.app/api";
+    (function () {
+      window.API_BASE = (window.API_BASE || "/api").replace(/\/+$/,'');
+      const apiAbs = new URL(window.API_BASE, location.href);
+      const apiHost = apiAbs.host;
+      function fixUrl(u) {
+        try {
+          const url = new URL(u, location.href);
+          if (location.protocol === "https:" && url.protocol === "http:" && url.host === apiHost) {
+            url.protocol = "https:";
+          }
+          if (url.origin === location.origin && url.pathname.startsWith("/api")) {
+            const tail = url.pathname.replace(/^\/api/, "");
+            const out  = new URL(apiAbs.pathname + tail + url.search + url.hash, apiAbs.origin);
+            return out.toString();
+          }
+          return url.toString();
+        } catch { return u; }
+      }
+      const _fetch = window.fetch;
+      window.fetch = function(input, init){ const fixed = typeof input==="string"?fixUrl(input):fixUrl(input.url||String(input)); return _fetch(fixed, init); };
+      const _open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(m,u,...r){ return _open.call(this, m, fixUrl(u), ...r); };
+      console.log("[API Harden] activo. API_BASE =", window.API_BASE);
+    })();
   </script>
 
   <!-- Scripts -->
-  <script src="/app/static/assets/app.js?v=11"></script>
-  <script src="/app/static/assets/reportes-ui.js?v=1"></script>
-  <script src="/app/static/assets/anf-ext.js?v=5.4.1"></script>
+  <script src="/app/static/assets/app.js?v=13"></script>
+  <script src="/app/static/assets/reportes-ui.js?v=1.1"></script>
+  <script src="/app/static/assets/anf-ext.js?v=5.4.2"></script>
 </body>
 </html>
