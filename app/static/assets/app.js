@@ -21,23 +21,42 @@ function authHeaders() {
   return t ? { Authorization: "Bearer " + t } : {};
 }
 
+// ===== fetchJSON con timeout y mensajes claros (CORS/HTTPS/red) =====
 async function fetchJSON(url, opts = {}) {
-  const res = await fetch(url, {
-    cache: "no-store", // evita respuestas cacheadas
-    ...opts,
-    headers: {
-      "Content-Type": "application/json",
-      ...(opts.headers || {}),
-      ...authHeaders()
+  const controller = new AbortController();
+  const to = setTimeout(() => controller.abort(), opts.timeout ?? 15000);
+
+  try {
+    const res = await fetch(url, {
+      cache: "no-store",
+      ...opts,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(opts.headers || {}),
+        ...authHeaders()
+      }
+    });
+
+    const ct = res.headers.get("content-type") || "";
+    let body = ct.includes("application/json") ? await res.json() : await res.text();
+
+    if (!res.ok) {
+      const msg = body?.detail || body?.message || (typeof body === "string" ? body : JSON.stringify(body));
+      throw new Error(msg || `HTTP ${res.status}`);
     }
-  });
-  const ct = res.headers.get("content-type") || "";
-  let body = ct.includes("application/json") ? await res.json() : await res.text();
-  if (!res.ok) {
-    const msg = body?.detail || body?.message || (typeof body === "string" ? body : JSON.stringify(body));
-    throw new Error(msg);
+    return body;
+
+  } catch (err) {
+    if (err.name === "AbortError") throw new Error("Timeout al llamar API (15s). Revisa conectividad del backend.");
+    const msg = (err?.message || "").toLowerCase();
+    if (msg.includes("failed to fetch") || msg.includes("networkerror")) {
+      throw new Error("No se pudo contactar al API. Posibles causas: CORS bloqueado, URL /api incorrecta, HTTPS mezclado con HTTP o el servicio está caído.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(to);
   }
-  return body;
 }
 
 // ===== Helpers de fallback para POST/PUT (evita 405) =====
@@ -150,7 +169,7 @@ const fuzzyPick = (obj, ...needles) => {
 // Limpia nombre operador (quita " | teléfono")
 const cleanOperadorName = (txt) => String(txt || "").split("|")[0].trim();
 
-// Formato hora
+// Formato hora base
 const formatHoraFull = (val) => {
   if (val === null || val === undefined || val === "") return "";
   const n = Number(val);
@@ -171,6 +190,23 @@ const formatHoraShort = (val) => {
   const full = formatHoraFull(val);
   return full ? full.slice(0,5) : "";
 };
+
+// ==== NUEVO: helpers para input de tiempo (24h) ====
+function anyToHHMM(val) {
+  const full = formatHoraFull(val);
+  return full ? full.slice(0,5) : "";
+}
+function hhmmToHHMMSS(s) {
+  if (!s) return null;
+  const parts = String(s).trim().split(":");
+  let hh = parts[0] || "00";
+  let mm = parts[1] || "00";
+  let ss = parts[2] || "00";
+  if (hh.length === 1) hh = "0" + hh;
+  if (mm.length === 1) mm = "0" + mm;
+  if (ss.length === 1) ss = "0" + ss;
+  return `${hh}${mm}${ss}`;
+}
 
 function openTab(name) {
   document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
@@ -400,7 +436,7 @@ async function openCargaForm(id = null) {
     <div class="form-grid">
       <label>Folio <input id="c_folio" value="${r.folio || ""}"></label>
       <label>Fecha <input type="date" id="c_fecha" value="${r.fecha || ""}"></label>
-      <label>Hora <input id="c_hora" value="${r.hora || ""}" placeholder="HHMMSS / HHMM / segundos"></label>
+      <label>Hora <input id="c_hora" type="time" step="1" value="${anyToHHMM(r.hora || "")}"></label>
       <label>ID Operador <input id="c_idop" value="${r.id_operador || ""}"></label>
       <label>Operador <input id="c_operador" value="${r.operador || ""}" disabled></label>
       <label>Tracto <input id="c_tracto" value="${r.placas_tracto || ""}"></label>
@@ -413,7 +449,7 @@ async function openCargaForm(id = null) {
     const payload = {
       folio:         strOrNull($("#c_folio").value),
       fecha:         $("#c_fecha").value || null,
-      hora:          strOrNull($("#c_hora").value),
+      hora:          hhmmToHHMMSS($("#c_hora").value), // enviamos HHMMSS
       id_operador:   strOrNull($("#c_idop").value),   // si backend quiere num: intOrNull
       placas_tracto: strOrNull($("#c_tracto").value),
       gondola1:      strOrNull($("#c_g1").value),
