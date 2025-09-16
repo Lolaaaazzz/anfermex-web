@@ -48,6 +48,11 @@
     <div class="foot">© 2025 Anfermex. Todos los derechos reservados.</div>
   </main>
 
+  <!-- Inyección del API: debe ir ANTES de app.js -->
+  <script>
+    window.API_BASE = "https://anfermex-web-production.up.railway.app"; // sin slash final
+  </script>
+
   <script src="/app/static/assets/app.js"></script>
   <script>
     // ensure redirect correcto tras login (por si alguna versión vieja quedó cacheada)
