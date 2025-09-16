@@ -56,19 +56,16 @@
   }
   const toHHMM = (val) => {
     if (!val) return "";
-    if (/^\d{1,6}$/.test(String(val))) {
-      let s = String(val).padStart(6, "0");
-      return `${s.slice(0,2)}:${s.slice(2,4)}`;
-    }
+    if (/^\d{1,6}$/.test(String(val))) { let s = String(val).padStart(6, "0"); return `${s.slice(0,2)}:${s.slice(2,4)}`; }
     if (/^\d{2}:\d{2}/.test(String(val))) return val.slice(0,5);
     return "";
   };
-  // >>> NUEVO: para DB (HH:MM -> HH:MM:00)
   const toDbTime = (ui) => {
     if (!ui) return null;
     const [h="00", m="00"] = String(ui).split(":");
     return `${h.padStart(2,"0")}:${m.padStart(2,"0")}:00`;
   };
+  const fmt2 = (n) => (n==null||isNaN(n) ? "—" : Number(n).toFixed(2));
 
   // ====== Tabs & boot ======
   function openTab(name) {
@@ -104,7 +101,7 @@
     openTab("cargas"); loadCargas();
   });
 
-  // ====== Banners en modal ======
+  // ====== Modal helpers ======
   function modalError(msg) {
     const body = $("#modalBody");
     if (!body) return;
@@ -116,8 +113,6 @@
     const body = $("#modalBody");
     body?.querySelector(".alert")?.remove();
   }
-
-  // ====== CRUD Modals ======
   function openModal(title, inner, onok) {
     const dlg  = $("#modal");
     const body = $("#modalBody");
@@ -131,7 +126,8 @@
     dlg.showModal();
   }
 
-  // ---- Cargas ----
+  // =========================================================
+  // ========================= CARGAS ========================
   async function loadCargas() {
     const tb = $("#gridCargas tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="11">Cargando...</td></tr>`;
@@ -163,7 +159,8 @@
     }
   }
 
-  document.addEventListener("click", async (e) => {
+  // >>> Scopear handlers SOLO a la tabla de Cargas
+  on($("#gridCargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-carga]");
     const rm = e.target.closest("[data-del-carga]");
     if (ed) { e.preventDefault(); openCargaForm(ed.getAttribute("data-edit-carga")); }
@@ -177,8 +174,9 @@
   });
 
   async function openCargaForm(id=null) {
-    let r = { fecha: new Date().toISOString().slice(0,10) };
-    if (id) { try { r = await fetchJSON(`${API}/cargas/${id}`); } catch(e){ modalError(e.message); } }
+    let r = {};
+    if (id) { try { r = await fetchJSON(`${API}/cargas/${id}`); } catch(e){ modalError(e.message); r={}; } }
+    else { r = { fecha: new Date().toISOString().slice(0,10) }; }
 
     const html = `
       <style>
@@ -188,60 +186,31 @@
         .form-grid input{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}
       </style>
       <div class="form-grid">
-        <label>Folio
-          <input id="c_folio" value="${r.folio ?? ""}" autocomplete="one-time-code" required>
-        </label>
-        <label>Fecha
-          <input id="c_fecha" type="date" value="${r.fecha ?? ""}" required>
-        </label>
-
-        <label>Hora
-          <input id="c_hora" type="time" step="60" value="${toHHMM(r.hora)||""}" required>
-        </label>
-        <label>ID Operador
-          <input id="c_id_operador" inputmode="numeric" value="${r.id_operador ?? ""}" required>
-        </label>
-
-        <label>Operador
-          <input id="c_operador" value="${r.operador ?? ""}" placeholder="(autorrellenable)">
-        </label>
-        <label>Tracto
-          <input id="c_tracto" value="${r.placas_tractocamion || r.placas_tracto || ""}">
-        </label>
-
-        <label>Góndola 1
-          <input id="c_g1" value="${r.gondola1 ?? ""}">
-        </label>
-        <label>Góndola 2
-          <input id="c_g2" value="${r.gondola2 ?? ""}">
-        </label>
-
-        <label>M³ cargados
-          <input id="c_m3" type="number" step="0.01" value="${r.m3_cargados ?? ""}">
-        </label>
-        <label>Destino
-          <input id="c_destino" value="${r.destino ?? ""}">
-        </label>
-
-        <!-- >>> NUEVO: campo oculto para id_empresa (no cambia UI) -->
-        <label style="display:none">ID Empresa
-          <input id="c_id_empresa" value="${r.id_empresa ?? ""}">
-        </label>
+        <label>Folio <input id="c_folio" value="${r.folio ?? ""}" autocomplete="one-time-code" required></label>
+        <label>Fecha <input id="c_fecha" type="date" value="${r.fecha ?? ""}" required></label>
+        <label>Hora <input id="c_hora" type="time" step="60" value="${toHHMM(r.hora)||""}" required></label>
+        <label>ID Operador <input id="c_id_operador" inputmode="numeric" value="${r.id_operador ?? ""}" required></label>
+        <label>Operador <input id="c_operador" value="${r.operador ?? ""}" placeholder="(autorrellenable)"></label>
+        <label>Tracto <input id="c_tracto" value="${r.placas_tractocamion || r.placas_tracto || ""}"></label>
+        <label>Góndola 1 <input id="c_g1" value="${r.gondola1 ?? ""}"></label>
+        <label>Góndola 2 <input id="c_g2" value="${r.gondola2 ?? ""}"></label>
+        <label>M³ cargados <input id="c_m3" type="number" step="0.01" value="${r.m3_cargados ?? ""}"></label>
+        <label>Destino <input id="c_destino" value="${r.destino ?? ""}"></label>
+        <label style="display:none">ID Empresa <input id="c_id_empresa" value="${r.id_empresa ?? ""}"></label>
       </div>
     `;
 
     openModal(id ? `Editar carga #${id}` : "Crear carga", html, async () => {
       clearModalError();
-
       const folio      = $("#c_folio")?.value.trim();
       const fecha      = $("#c_fecha")?.value;
       const horaUI     = $("#c_hora")?.value.trim();
       const idOperText = $("#c_id_operador")?.value.trim();
 
-      if (!folio)            return modalError("Folio es obligatorio");
-      if (!fecha)            return modalError("Fecha es obligatoria");
-      if (!horaUI)           return modalError("Hora es obligatoria");
-      if (!idOperText)       return modalError("ID Operador es obligatorio");
+      if (!folio) return modalError("Folio es obligatorio");
+      if (!fecha) return modalError("Fecha es obligatoria");
+      if (!horaUI) return modalError("Hora es obligatoria");
+      if (!idOperText) return modalError("ID Operador es obligatorio");
       if (!/^\d+$/.test(idOperText)) return modalError("ID Operador debe ser numérico");
 
       const payload = {
@@ -263,15 +232,11 @@
         else    await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
         $("#modal")?.close();
         loadCargas();
-      } catch (err) {
-        modalError(err.message);
-      }
+      } catch (err) { modalError(err.message); }
     });
 
-    // Autorrelleno por ID Operador (incluye id_empresa)
     on($("#c_id_operador"), "change", async () => {
-      const v = $("#c_id_operador").value.trim();
-      if (!v) return;
+      const v = $("#c_id_operador").value.trim(); if (!v) return;
       try {
         const op = await fetchJSON(`${API}/operadores/${encodeURIComponent(v)}`);
         $("#c_operador").value   = op?.nombre_operador || op?.nombre || "";
@@ -279,11 +244,12 @@
         $("#c_g1").value         = op?.placas_gondola1 || "";
         $("#c_g2").value         = op?.placas_gondola2 || "";
         $("#c_id_empresa").value = op?.id_empresa || op?.empresa_id || "";
-      } catch { /* ignore */ }
+      } catch {}
     });
   }
 
-  // ---- Descargas ----
+  // =========================================================
+  // ======================= DESCARGAS =======================
   async function loadDescargas() {
     const tb = $("#gridDescargas tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="12">Cargando...</td></tr>`;
@@ -302,11 +268,11 @@
           <td>${r.folio ?? "—"}</td>
           <td>${r.fecha ?? "—"}</td>
           <td>${(r.operador||"").split("|")[0] || "—"}</td>
-          <td class="num">${mMina}</td>
-          <td class="num">${g1}</td>
-          <td class="num">${g2}</td>
-          <td class="num">${tot.toFixed(2)}</td>
-          <td class="num"><span class="badge ${cls}">${dif.toFixed(2)}</span></td>
+          <td class="num">${fmt2(mMina)}</td>
+          <td class="num">${fmt2(g1)}</td>
+          <td class="num">${fmt2(g2)}</td>
+          <td class="num">${fmt2(tot)}</td>
+          <td class="num"><span class="badge ${cls}">${fmt2(dif)}</span></td>
           <td class="mono ellipsis" title="${r.ticket_g1||""}">${r.ticket_g1||"—"}</td>
           <td class="mono ellipsis" title="${r.ticket_g2||""}">${r.ticket_g2||"—"}</td>
           <td>
@@ -320,15 +286,11 @@
     }
   }
 
-  // >>> NUEVO: handlers de Editar / Eliminar en Descargas
-  document.addEventListener("click", async (e) => {
+  // >>> Scopear handlers SOLO a la tabla de Descargas
+  on($("#gridDescargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-desc]");
     const rm = e.target.closest("[data-del-desc]");
-    if (ed) {
-      e.preventDefault();
-      const id = ed.getAttribute("data-edit-desc");
-      openDescargaForm(id);
-    }
+    if (ed) { e.preventDefault(); openDescargaForm(ed.getAttribute("data-edit-desc")); }
     if (rm) {
       e.preventDefault();
       const id = rm.getAttribute("data-del-desc");
@@ -339,12 +301,21 @@
   });
 
   async function openDescargaForm(id=null) {
-    let r = { fecha: new Date().toISOString().slice(0,10) };
-    if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); } }
+    // >>> Solo fecha hoy cuando CREAS (no en editar)
+    let r = {};
+    if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); r={}; } }
+    else    { r = { fecha: new Date().toISOString().slice(0,10) }; }
+
     const html = `
-      <style>.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid label{display:flex;flex-direction:column;gap:6px}.form-grid input{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}.input-with-btn{display:flex;gap:6px;align-items:center}.btn-sm{padding:6px 10px;border-radius:8px;border:1px solid #2e3b55;background:#172236;color:#dfe8ff;cursor:pointer}</style>
+      <style>
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        .form-grid label{display:flex;flex-direction:column;gap:6px}
+        .form-grid input{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}
+        .input-with-btn{display:flex;gap:6px;align-items:center}
+        .btn-sm{padding:6px 10px;border-radius:8px;border:1px solid #2e3b55;background:#172236;color:#dfe8ff;cursor:pointer}
+      </style>
       <div class="form-grid">
-        <label>ID Carga <input id="d_idc" value="${r.id_carga||""}"></label>
+        <label>ID Carga <input id="d_idc" value="${r.id_carga||""}" inputmode="numeric"></label>
         <label>Folio <input id="d_folio" value="${r.folio||""}" disabled></label>
         <label>Fecha <input id="d_fecha" type="date" value="${(r.fecha||"").slice(0,10)}"></label>
         <label>Operador <input id="d_operador" value="${(r.operador||"").split("|")[0]||""}" disabled></label>
@@ -354,7 +325,6 @@
         <label>Ticket G1 <div class="input-with-btn"><input id="d_t1" value="${r.ticket_g1||""}"><button id="scan1" type="button" class="btn-sm">Escanear</button></div></label>
         <label>Ticket G2 <div class="input-with-btn"><input id="d_t2" value="${r.ticket_g2||""}"><button id="scan2" type="button" class="btn-sm">Escanear</button></div></label>
         <label>Destino <input id="d_destino" value="${r.destino||""}"></label>
-        <!-- >>> NUEVO: id_empresa oculto (autorrelleno desde la carga) -->
         <input id="d_id_empresa" type="hidden" value="${r.id_empresa||""}">
       </div>`;
     openModal(id?"Editar descarga":"Crear descarga", html, async () => {
@@ -378,10 +348,9 @@
         id_carga: Number(id_carga),
         id_empresa: Number(emp),
         destino,
-        fecha_descarga: fecha,          // DATE (YYYY-MM-DD)
-        hora_descarga: null,            // si agregas hh:mm, mapea aquí
+        fecha_descarga: fecha,
+        hora_descarga: null,
         m3_cargados: Number(m3_mina||0),
-        // m3_descargados => lo calcula backend (g1+g2) si no va
         m3_descargados_g1: g1===""? null : Number(g1),
         m3_descargados_g2: g2===""? null : Number(g2),
         nombre_operador_descarga: operador || null,
@@ -390,7 +359,7 @@
       };
 
       try {
-        if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) }); // requiere PUT backend
+        if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
         else    await fetchJSON(`${API}/descargas`,      { method:"POST", body: JSON.stringify(payload) });
         $("#modal")?.close(); loadDescargas();
       } catch(e){ modalError(e.message); }
@@ -401,20 +370,20 @@
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
         const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
-        $("#d_folio").value    = c?.folio || "";
-        $("#d_operador").value = (c?.operador||"").split("|")[0] || "";
-        $("#d_mina").value     = c?.m3_cargados || c?.m3 || "";
-        $("#d_destino").value  = c?.destino || "";
+        $("#d_folio").value      = c?.folio || "";
+        $("#d_operador").value   = (c?.operador||"").split("|")[0] || "";
+        $("#d_mina").value       = c?.m3_cargados || c?.m3 || "";
+        $("#d_destino").value    = c?.destino || "";
         $("#d_id_empresa").value = c?.id_empresa || c?.empresa_id || "";
       } catch {}
     });
 
-    // Foco rápido para modo escáner
     on($("#scan1"), "click", () => $("#d_t1")?.focus());
     on($("#scan2"), "click", () => $("#d_t2")?.focus());
   }
 
-  // ---- Operadores ----
+  // =========================================================
+  // ======================== OPERADORES =====================
   async function loadOperadores() {
     const tb = $("#gridOperadores tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
@@ -471,7 +440,7 @@
     });
   }
 
-  document.addEventListener("click", async (e) => {
+  on($("#gridOperadores"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-op]");
     const rm = e.target.closest("[data-del-op]");
     if (ed) { e.preventDefault(); openOperadorForm(ed.getAttribute("data-edit-op")); }
@@ -484,7 +453,8 @@
     }
   });
 
-  // ---- Empresas ----
+  // =========================================================
+  // ========================= EMPRESAS ======================
   async function loadEmpresas() {
     const tb = $("#gridEmpresas tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="6">Cargando...</td></tr>`;
@@ -533,7 +503,7 @@
     });
   }
 
-  document.addEventListener("click", async (e) => {
+  on($("#gridEmpresas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-emp]");
     const rm = e.target.closest("[data-del-emp]");
     if (ed) { e.preventDefault(); openEmpresaForm(ed.getAttribute("data-edit-emp")); }
