@@ -34,7 +34,7 @@ async function fetchJSON(url, opts = {}) {
   const ct = res.headers.get("content-type") || "";
   let body = ct.includes("application/json") ? await res.json() : await res.text();
   if (!res.ok) {
-    const msg = body?.detail || (typeof body === "string" ? body : JSON.stringify(body));
+    const msg = body?.detail || body?.message || (typeof body === "string" ? body : JSON.stringify(body));
     throw new Error(msg);
   }
   return body;
@@ -47,6 +47,24 @@ const toItems = (data) => {
   if (data?.rows)  return data.rows;
   if (data?.data)  return data.data;
   return [];
+};
+
+// Coerción de tipos para payloads
+const strOrNull = (v) => {
+  const s = (v ?? "").toString().trim();
+  return s === "" ? null : s;
+};
+const numOrNull = (v) => {
+  const s = (v ?? "").toString().trim();
+  if (s === "") return null;
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+const intOrNull = (v) => {
+  const s = (v ?? "").toString().trim();
+  if (s === "") return null;
+  const n = parseInt(s, 10);
+  return Number.isFinite(n) ? n : null;
 };
 
 // Primer valor válido (no null/undefined/"")
@@ -346,12 +364,30 @@ async function loadDescargas() {
   }).join("");
 }
 
-// ===== Modal helper =====
+// ===== Modal helper (NO se cierra si hay error) =====
 function openModal(title, inner, onok) {
   const dlg = $("#modal"), body = $("#modalBody"), ttl = $("#modalTitle"), ok = $("#modalOk");
-  ttl.textContent = title; body.innerHTML = inner;
-  const handler = (ev) => { ev.preventDefault(); dlg.close("ok"); ok.removeEventListener("click", handler); onok && onok(); };
-  ok.addEventListener("click", handler);
+  ttl.textContent = title;
+  body.innerHTML = `<div id="modalMsg" class="modal-msg" style="display:none;margin-bottom:8px;padding:8px;border-radius:6px;background:#ffecec;border:1px solid #ffb3b3;color:#7a0000;font-size:13px;"></div>` + inner;
+
+  const msgEl = $("#modalMsg");
+  const showErr = (txt) => { if (!msgEl) return; msgEl.textContent = txt || "Error"; msgEl.style.display = "block"; };
+  const clearErr = () => { if (!msgEl) return; msgEl.textContent = ""; msgEl.style.display = "none"; };
+
+  const handler = async (ev) => {
+    ev.preventDefault();
+    clearErr();
+    ok.disabled = true;
+    try {
+      await (onok?.());  // si onok tira error, NO cerramos
+      dlg.close("ok");
+    } catch (err) {
+      showErr(err?.message || String(err));
+    } finally {
+      ok.disabled = false;
+    }
+  };
+  ok.addEventListener("click", handler, { once: true });
   dlg.showModal();
 }
 
@@ -374,10 +410,15 @@ async function openCargaForm(id = null) {
     </div>`;
   openModal(id ? `Editar carga #${id}` : "Crear carga", html, async () => {
     const payload = {
-      folio: $("#c_folio").value.trim(), fecha: $("#c_fecha").value, hora: $("#c_hora").value,
-      id_operador: $("#c_idop").value.trim(), placas_tracto: $("#c_tracto").value.trim(),
-      gondola1: $("#c_g1").value.trim(), gondola2: $("#c_g2").value.trim(),
-      m3_cargados: $("#c_m3").value.trim(), destino: $("#c_destino").value.trim()
+      folio:         strOrNull($("#c_folio").value),
+      fecha:         $("#c_fecha").value || null,
+      hora:          strOrNull($("#c_hora").value),
+      id_operador:   strOrNull($("#c_idop").value),   // si tu backend lo quiere numérico: intOrNull
+      placas_tracto: strOrNull($("#c_tracto").value),
+      gondola1:      strOrNull($("#c_g1").value),
+      gondola2:      strOrNull($("#c_g2").value),
+      m3_cargados:   numOrNull($("#c_m3").value),
+      destino:       strOrNull($("#c_destino").value)
     };
     if (id) await fetchJSON(`${API}/cargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
     else     await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
@@ -442,9 +483,15 @@ async function openDescargaForm(id = null) {
     </div>`;
   openModal(id ? `Editar descarga #${id}` : "Crear descarga", html, async () => {
     const payload = {
-      id_carga: $("#d_idc").value.trim(), fecha: $("#d_fecha").value, hora: $("#d_hora").value,
-      m3_mina: $("#d_mina").value, m3_desc_g1: $("#d_g1").value, m3_desc_g2: $("#d_g2").value,
-      ticket_g1: $("#d_t1").value.trim(), ticket_g2: $("#d_t2").value.trim(), destino: $("#d_destino").value.trim()
+      id_carga:     intOrNull($("#d_idc").value),
+      fecha:        $("#d_fecha").value || null,
+      hora:         strOrNull($("#d_hora").value),     // si no la usas, puede ir null
+      m3_mina:      numOrNull($("#d_mina").value),
+      m3_desc_g1:   numOrNull($("#d_g1").value),
+      m3_desc_g2:   numOrNull($("#d_g2").value),
+      ticket_g1:    strOrNull($("#d_t1").value),
+      ticket_g2:    strOrNull($("#d_t2").value),
+      destino:      strOrNull($("#d_destino").value)
     };
     if (id) await fetchJSON(`${API}/descargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
     else     await fetchJSON(`${API}/descargas`,      { method: "POST", body: JSON.stringify(payload) });
@@ -653,13 +700,13 @@ async function openOperadorForm(id = null) {
     </div>`;
   openModal(id ? `Editar operador #${pickCI(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
     const payload = {
-      id: $("#o_id").value.trim(),
-      nombre: $("#o_nom").value.trim(),
-      telefono: $("#o_tel").value.trim(),
-      id_empresa: $("#o_emp").value.trim() || null,
-      placas_tractocamion: $("#o_tracto").value.trim(),
-      placas_gondola1: $("#o_g1").value.trim(),
-      placas_gondola2: $("#o_g2").value.trim()
+      id:                     intOrNull($("#o_id").value),           // si backend usa string: strOrNull
+      nombre:                 strOrNull($("#o_nom").value),
+      telefono:               strOrNull($("#o_tel").value),
+      id_empresa:             intOrNull($("#o_emp").value),
+      placas_tractocamion:    strOrNull($("#o_tracto").value),
+      placas_gondola1:        strOrNull($("#o_g1").value),
+      placas_gondola2:        strOrNull($("#o_g2").value)
     };
     if (id) await fetchJSON(`${API}/operadores/${id}`, { method: "PUT", body: JSON.stringify(payload) });
     else await fetchJSON(`${API}/operadores`, { method: "POST", body: JSON.stringify(payload) });
@@ -834,3 +881,17 @@ document.addEventListener("keydown", (e) => {
     document.querySelector("#modalOk")?.click();
   }
 });
+
+// === (Opcional) Debug de API en consola ===
+// window.DEBUG_API = true;
+// const _oldFetch = window.fetch;
+// window.fetch = async (...args) => {
+//   const res = await _oldFetch(...args);
+//   if (window.DEBUG_API) {
+//     const clone = res.clone();
+//     const ct = clone.headers.get("content-type") || "";
+//     const body = ct.includes("application/json") ? await clone.json() : await clone.text();
+//     console.debug("[API]", res.status, res.url, body);
+//   }
+//   return res;
+// };
