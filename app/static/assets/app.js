@@ -23,6 +23,7 @@ function authHeaders() {
 
 async function fetchJSON(url, opts = {}) {
   const res = await fetch(url, {
+    cache: "no-store", // evita respuestas cacheadas
     ...opts,
     headers: {
       "Content-Type": "application/json",
@@ -259,8 +260,17 @@ async function loadCargas() {
   const qs = new URLSearchParams();
   const df = $("#filtroFechaDesdeC")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaC")?.value || ""; if (dt) qs.set("date_to", dt);
-  const data = await fetchJSON(`${API}/cargas?${qs.toString()}`);
+  qs.set("_", Date.now()); // cache-buster adicional
+
+  let data;
+  try {
+    data = await fetchJSON(`${API}/cargas?${qs.toString()}`);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="11">Error: ${e.message}</td></tr>`;
+    return;
+  }
   const items = toItems(data);
+
   tbody.innerHTML = items.map(r => {
     const operador = pickCI(r, "operador", "nombre_operador", "conductor", "nombre");
     const tracto   = pickCI(r, "placas_tracto", "placas_tractocamion", "tracto");
@@ -294,8 +304,17 @@ async function loadDescargas() {
   const qs = new URLSearchParams();
   const df = $("#filtroFechaDesdeD")?.value || ""; if (df) qs.set("date_from", df);
   const dt = $("#filtroFechaHastaD")?.value || ""; if (dt) qs.set("date_to", dt);
-  const data = await fetchJSON(`${API}/descargas?${qs.toString()}`);
+  qs.set("_", Date.now());
+
+  let data;
+  try {
+    data = await fetchJSON(`${API}/descargas?${qs.toString()}`);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="12">Error: ${e.message}</td></tr>`;
+    return;
+  }
   const items = toItems(data);
+
   tbody.innerHTML = items.map(r => {
     const mMina = Number(pickCI(r,"m3_mina","m3_cargados") || 0);
     const g1 = Number(pickCI(r,"m3_desc_g1","m3_g1") || 0);
@@ -303,7 +322,9 @@ async function loadDescargas() {
     const total = +(g1 + g2).toFixed(2);
     const dif = +(total - mMina).toFixed(2);
     const difCls = dif < 0 ? "neg" : dif > 0 ? "pos" : "neu";
+
     const operador = cleanOperadorName(pickCI(r,"operador","nombre_operador") || "");
+
     return `
       <tr>
         <td>${pickCI(r,"id","id_descarga")}</td>
@@ -359,8 +380,21 @@ async function openCargaForm(id = null) {
       m3_cargados: $("#c_m3").value.trim(), destino: $("#c_destino").value.trim()
     };
     if (id) await fetchJSON(`${API}/cargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/cargas`, { method: "POST", body: JSON.stringify(payload) });
-    loadCargas();
+    else     await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
+
+    // Aviso si la fecha queda fuera del filtro actual
+    const fFrom = $("#filtroFechaDesdeC"), fTo = $("#filtroFechaHastaC");
+    if ((fFrom?.value || fTo?.value) && payload.fecha) {
+      const ok =
+        (!fFrom.value || fFrom.value <= payload.fecha) &&
+        (!fTo.value   || payload.fecha <= fTo.value);
+      if (!ok) {
+        alert(`Guardado OK.\nNota: la fecha ${payload.fecha} queda fuera de tu filtro actual y no se mostrará hasta ajustar el rango.`);
+      }
+    }
+
+    openTab("cargas");
+    await loadCargas();
   });
   on($("#c_idop"), "change", async (e) => {
     const idv = e.target.value.trim(); if (!idv) return;
@@ -394,13 +428,13 @@ async function openDescargaForm(id = null) {
       <label>M³ G2 <input id="d_g2" value="${r.m3_desc_g2 || ""}"></label>
       <label>Ticket G1
         <div class="scanrow">
-          <input id="d_t1" value="${r.ticket_g1 || ""}">
+          <input id="d_t1" class="no-enter" autocomplete="off" inputmode="numeric" value="${r.ticket_g1 || ""}">
           <button type="button" class="btn-sm scan-btn" id="scan1">Escanear</button>
         </div>
       </label>
       <label>Ticket G2
         <div class="scanrow">
-          <input id="d_t2" value="${r.ticket_g2 || ""}">
+          <input id="d_t2" class="no-enter" autocomplete="off" inputmode="numeric" value="${r.ticket_g2 || ""}">
           <button type="button" class="btn-sm scan-btn" id="scan2">Escanear</button>
         </div>
       </label>
@@ -413,9 +447,20 @@ async function openDescargaForm(id = null) {
       ticket_g1: $("#d_t1").value.trim(), ticket_g2: $("#d_t2").value.trim(), destino: $("#d_destino").value.trim()
     };
     if (id) await fetchJSON(`${API}/descargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-    else await fetchJSON(`${API}/descargas`, { method: "POST", body: JSON.stringify(payload) });
+    else     await fetchJSON(`${API}/descargas`,      { method: "POST", body: JSON.stringify(payload) });
     loadDescargas();
   });
+
+  // Bloquear Enter en inputs de ticket (pistola láser manda Enter)
+  ["d_t1","d_t2"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); }
+    });
+  });
+
+  // Autorrelleno al capturar ID Carga
   on($("#d_idc"), "change", async () => {
     const v = $("#d_idc").value.trim(); if (!v) return;
     try {
@@ -427,37 +472,204 @@ async function openDescargaForm(id = null) {
     } catch (e) { console.warn(e); }
   });
 
-  // Escaneo con cámara (fallback a pistola HID)
-  const scanTicket = async (inputId) => {
-    const el = document.getElementById(inputId);
-    if ("BarcodeDetector" in window) {
-      try {
-        const detector = new BarcodeDetector({ formats: ["code_128", "ean_13", "ean_8", "qr_code"] });
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        const video = document.createElement("video");
-        video.srcObject = stream; video.playsInline = true; await video.play();
-        const canvas = document.createElement("canvas"); const ctx = canvas.getContext("2d");
-        const tick = async () => {
-          if (video.readyState === 4) {
-            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-            const bmp = await createImageBitmap(canvas);
-            const codes = await detector.detect(bmp);
-            if (codes.length) { el.value = codes[0].rawValue || codes[0].raw || ""; stream.getTracks().forEach(t => t.stop()); return; }
-          }
-          requestAnimationFrame(tick);
-        };
-        tick();
-      } catch (e) { el.focus(); alert("Activa cámara o usa pistola láser."); }
-    } else { el.focus(); alert("Con pistola láser: enfoca el input y escanea."); }
+  // === Escaneo robusto con más formatos + linterna ===
+  let _scanState = { stream: null, looping: false, track: null, torch: false };
+
+  const stopScanner = () => {
+    try { _scanState.looping = false; } catch {}
+    try { _scanState.track?.applyConstraints?.({ advanced: [{ torch: false }] }); } catch {}
+    try { _scanState.stream?.getTracks()?.forEach(t => t.stop()); } catch {}
+    _scanState = { stream: null, looping: false, track: null, torch: false };
+    document.querySelector("#scanOverlay")?.remove();
   };
-  on($("#scan1"), () => scanTicket("d_t1"));
-  on($("#scan2"), () => scanTicket("d_t2"));
+
+  // Cierra cámara si cierran el modal principal
+  document.querySelector("#modal")?.addEventListener("close", stopScanner, { once: true });
+
+  async function startScanner(inputId) {
+    if (_scanState.stream) stopScanner();
+
+    // HTTPS requerido salvo localhost
+    if (location.protocol !== "https:" && location.hostname !== "localhost") {
+      alert("Para usar la cámara necesitas HTTPS (localhost en dev sí funciona).");
+      return;
+    }
+
+    // UI overlay
+    const overlay = document.createElement("div");
+    overlay.id = "scanOverlay";
+    overlay.style.cssText = `
+      position: fixed; inset: 0; background: rgba(0,0,0,.6);
+      display:flex; align-items:center; justify-content:center; z-index: 9999;
+    `;
+    overlay.innerHTML = `
+      <div style="background:#111;border:1px solid #333;border-radius:12px; padding:16px; width:min(460px, 92vw); color:#eaeaf0;">
+        <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong>Escanear código</strong>
+          <div style="display:flex; gap:8px;">
+            <button id="scanTorch" class="btn-sm scan-btn" title="Linterna">Linterna</button>
+            <button id="scanCancel" class="btn-sm scan-btn">Cancelar</button>
+          </div>
+        </div>
+        <video id="scanVideo" style="width:100%;border-radius:8px; background:#000;" playsinline muted></video>
+        <div style="margin-top:10px; font-size:12px; opacity:.8">
+          Apunta el código al centro. Se cerrará al detectar.
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const cancelBtn = overlay.querySelector("#scanCancel");
+    const torchBtn  = overlay.querySelector("#scanTorch");
+    cancelBtn.addEventListener("click", stopScanner);
+
+    if (!("BarcodeDetector" in window)) {
+      stopScanner();
+      alert("Tu navegador no soporta lectura por cámara aquí. Usa pistola HID (lector) como teclado.");
+      document.getElementById(inputId)?.focus();
+      return;
+    }
+
+    // Cámara trasera
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height:{ ideal: 720 }
+        },
+        audio: false
+      });
+    } catch (err) {
+      stopScanner();
+      const msg =
+        err.name === "NotAllowedError" ? "Permiso de cámara denegado."
+      : err.name === "NotFoundError"   ? "No se encontró cámara disponible."
+      : err.name === "NotReadableError"? "La cámara está en uso por otra app."
+      : err.name === "SecurityError"   ? "Bloqueo de seguridad (HTTPS requerido)."
+      : `No se pudo abrir la cámara: ${err.message}`;
+      alert(msg + " Usa pistola HID como alternativa.");
+      document.getElementById(inputId)?.focus();
+      return;
+    }
+
+    _scanState.stream = stream;
+    const video = overlay.querySelector("#scanVideo");
+    video.srcObject = stream;
+    await video.play();
+
+    // Linterna (Android trasera)
+    _scanState.track = stream.getVideoTracks?.()[0] || null;
+    const canTorch = !!_scanState.track?.getCapabilities?.().torch;
+    torchBtn.style.display = canTorch ? "inline-block" : "none";
+    torchBtn.addEventListener("click", async () => {
+      if (!canTorch) return;
+      _scanState.torch = !_scanState.torch;
+      try {
+        await _scanState.track.applyConstraints({ advanced: [{ torch: _scanState.torch }] });
+      } catch (e) {
+        console.debug("No se pudo cambiar linterna:", e?.message || e);
+      }
+    });
+
+    // Formatos ampliados
+    const formats = [
+      "qr_code", "code_128", "code_39", "codabar", "ean_13", "ean_8",
+      "itf", "pdf417", "upc_a", "upc_e", "data_matrix", "aztec"
+    ];
+    const detector = new BarcodeDetector({ formats });
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    _scanState.looping = true;
+    let lastTime = 0;
+
+    const loop = async (ts) => {
+      if (!_scanState.looping) return;
+      // ~15fps
+      if (ts - lastTime < 66) { requestAnimationFrame(loop); return; }
+      lastTime = ts;
+
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        try {
+          const bmp = await createImageBitmap(canvas);
+          const codes = await detector.detect(bmp);
+          if (codes && codes.length) {
+            const val = codes[0]?.rawValue || codes[0]?.raw || "";
+            const el = document.getElementById(inputId);
+            if (el) {
+              el.value = val;
+              el.focus();
+              el.select?.();
+            }
+            stopScanner();
+            return;
+          }
+        } catch (e) {
+          // seguimos intentando
+        }
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  on($("#scan1"), () => startScanner("d_t1"));
+  on($("#scan2"), () => startScanner("d_t2"));
 }
 async function delDescarga(id) {
   if (!confirm("¿Eliminar descarga " + id + "?")) return;
   await fetchJSON(`${API}/descargas/${id}`, { method: "DELETE" });
   loadDescargas();
+}
+
+async function openOperadorForm(id = null) {
+  if (!CACHE.empresasLoaded) await refreshEmpresas();
+
+  let o = { id: "", nombre: "", telefono: "", id_empresa: "", placas_tractocamion: "", placas_gondola1: "", placas_gondola2: "" };
+  if (id) o = await fetchJSON(`${API}/operadores/${id}`);
+
+  const idEmp = pickCI(o,"id_empresa","empresa_id","idEmp");
+  const opts = [`<option value="">— Sin empresa —</option>`]
+    .concat(Array.from(CACHE.empresas.entries()).map(([k,v]) =>
+      `<option value="${k}" ${String(idEmp)===String(k)?"selected":""}>${v}</option>`)).join("");
+
+  const html = `
+    <div class="form-grid">
+      <label>ID <input id="o_id" value="${pickCI(o,"id","numero_operador")}" ${id ? "disabled" : ""}></label>
+      <label>Nombre <input id="o_nom" value="${pickCI(o,"nombre","nombre_operador") }"></label>
+      <label>Teléfono <input id="o_tel" value="${pickCI(o,"telefono","numero_telefono") }"></label>
+      <label>Empresa
+        <select id="o_emp">${opts}</select>
+      </label>
+      <label>Tracto <input id="o_tracto" value="${pickCI(o,"placas_tractocamion","placas_tracto")}"></label>
+      <label>G1 <input id="o_g1" value="${pickCI(o,"placas_gondola1","gondola1")}"></label>
+      <label>G2 <input id="o_g2" value="${pickCI(o,"placas_gondola2","gondola2")}"></label>
+    </div>`;
+  openModal(id ? `Editar operador #${pickCI(o,"id","numero_operador")}` : "Nuevo operador", html, async () => {
+    const payload = {
+      id: $("#o_id").value.trim(),
+      nombre: $("#o_nom").value.trim(),
+      telefono: $("#o_tel").value.trim(),
+      id_empresa: $("#o_emp").value.trim() || null,
+      placas_tractocamion: $("#o_tracto").value.trim(),
+      placas_gondola1: $("#o_g1").value.trim(),
+      placas_gondola2: $("#o_g2").value.trim()
+    };
+    if (id) await fetchJSON(`${API}/operadores/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+    else await fetchJSON(`${API}/operadores`, { method: "POST", body: JSON.stringify(payload) });
+    loadOperadores();
+  });
+}
+async function delOperador(id) {
+  if (!confirm("¿Eliminar operador " + id + "?")) return;
+  await fetchJSON(`${API}/operadores/${id}`, { method: "DELETE" });
+  loadOperadores();
 }
 
 async function loadOperadores() {
@@ -590,7 +802,8 @@ function openPlantilla(tipo) {
 /* ===== UX extra para ESCÁNER HID (pistola) =====
    - Selecciona el texto al enfocar inputs (para sobreescribir rápido)
    - F7 -> enfoca Ticket G1; F8 -> Ticket G2 (cuando existan)
-   - Enter dentro de un modal -> Guardar (equivalente click en "Guardar")
+   - Enter dentro de un modal -> Guardar (equivalente click en "Guardar"), PERO
+     ignora .no-enter y cuando hay overlay de cámara
 */
 document.addEventListener("focusin", (e) => {
   if (e.target.matches("input[type='text'], input:not([type]), input[type='number']")) {
@@ -601,6 +814,7 @@ document.addEventListener("keydown", (e) => {
   const dlg = document.querySelector("#modal[open]");
   if (!dlg) return;
 
+  // atajos F7/F8 para tickets
   if (e.key === "F7" && document.querySelector("#d_t1")) {
     e.preventDefault();
     document.querySelector("#d_t1").focus();
@@ -611,7 +825,11 @@ document.addEventListener("keydown", (e) => {
     document.querySelector("#d_t2").focus();
     return;
   }
-  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+
+  const isNoEnter = e.target?.closest?.(".no-enter");
+  const scanOpen  = !!document.querySelector("#scanOverlay");
+
+  if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && !isNoEnter && !scanOpen) {
     e.preventDefault();
     document.querySelector("#modalOk")?.click();
   }
