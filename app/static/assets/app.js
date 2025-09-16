@@ -1,5 +1,4 @@
-<!-- /app/static/assets/app.js -->
-<script>
+// ===================== app.js (SIN <script>) =====================
 (() => {
   // ====== API base + hardening ======
   const API = (window.API_BASE || "/api").replace(/\/+$/, "");
@@ -55,8 +54,6 @@
     }
     return body;
   }
-
-  // Hora helpers
   const toHHMM = (val) => {
     if (!val) return "";
     if (/^\d{1,6}$/.test(String(val))) { // 25500 / 705 / 170530
@@ -203,7 +200,7 @@
           <input id="c_operador" value="${r.operador ?? ""}" placeholder="(autorrellenable)">
         </label>
         <label>Tracto
-          <input id="c_tracto" value="${r.placas_tracto ?? ""}">
+          <input id="c_tracto" value="${r.placas_tractocamion || r.placas_tracto || ""}">
         </label>
 
         <label>Góndola 1
@@ -239,7 +236,7 @@
       const payload = {
         folio,
         fecha,
-        hora: horaUI, // "HH:MM" -> el backend convierte a segundos
+        hora: horaUI, // "HH:MM"
         id_operador: Number(idOperText),
         operador: $("#c_operador")?.value.trim() || null,
         placas_tractocamion: $("#c_tracto")?.value.trim() || null,
@@ -273,7 +270,7 @@
     });
   }
 
-  // ---- Descargas (lista + modal mínimo; el escáner lo trae tu anf-ext.js) ----
+  // ---- Descargas ----
   async function loadDescargas() {
     const tb = $("#gridDescargas tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="12">Cargando...</td></tr>`;
@@ -310,7 +307,6 @@
     }
   }
 
-  // (Dejo openDescargaForm mínimo; si lo usas, el escáner del anf-ext.js seguirá funcionando)
   async function openDescargaForm(id=null) {
     let r = { fecha: new Date().toISOString().slice(0,10) };
     if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); } }
@@ -345,7 +341,6 @@
         $("#modal")?.close(); loadDescargas();
       } catch(e){ modalError(e.message); }
     });
-    // Autorrelleno al teclear ID Carga
     on($("#d_idc"), "change", async () => {
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
@@ -513,4 +508,3 @@
   })();
 
 })();
-</script>
