@@ -63,6 +63,12 @@
     if (/^\d{2}:\d{2}/.test(String(val))) return val.slice(0,5);
     return "";
   };
+  // >>> NUEVO: para DB (HH:MM -> HH:MM:00)
+  const toDbTime = (ui) => {
+    if (!ui) return null;
+    const [h="00", m="00"] = String(ui).split(":");
+    return `${h.padStart(2,"0")}:${m.padStart(2,"0")}:00`;
+  };
 
   // ====== Tabs & boot ======
   function openTab(name) {
@@ -141,7 +147,7 @@
           <td>${r.fecha ?? "—"}</td>
           <td>${toHHMM(r.hora) || "—"}</td>
           <td>${r.operador ?? "—"}</td>
-          <td>${r.placas_tracto ?? "—"}</td>
+          <td>${r.placas_tracto ?? r.placas_tractocamion ?? "—"}</td>
           <td>${r.gondola1 ?? "—"}</td>
           <td>${r.gondola2 ?? "—"}</td>
           <td class="num">${r.m3_cargados ?? "—"}</td>
@@ -216,6 +222,11 @@
         <label>Destino
           <input id="c_destino" value="${r.destino ?? ""}">
         </label>
+
+        <!-- >>> NUEVO: campo oculto para id_empresa (no cambia UI) -->
+        <label style="display:none">ID Empresa
+          <input id="c_id_empresa" value="${r.id_empresa ?? ""}">
+        </label>
       </div>
     `;
 
@@ -236,14 +247,17 @@
       const payload = {
         folio,
         fecha,
-        hora: horaUI, // "HH:MM"
+        // >>> NUEVO: convertir a formato DB
+        hora: toDbTime(horaUI),
         id_operador: Number(idOperText),
         operador: $("#c_operador")?.value.trim() || null,
         placas_tractocamion: $("#c_tracto")?.value.trim() || null,
         placas_gondola1: $("#c_g1")?.value.trim() || null,
         placas_gondola2: $("#c_g2")?.value.trim() || null,
         destino: $("#c_destino")?.value.trim() || null,
-        m3_cargados: Number($("#c_m3")?.value || 0)
+        m3_cargados: Number($("#c_m3")?.value || 0),
+        // >>> NUEVO: enviar id_empresa si está
+        id_empresa: $("#c_id_empresa")?.value ? Number($("#c_id_empresa").value) : null,
       };
 
       try {
@@ -256,16 +270,18 @@
       }
     });
 
-    // Autorrelleno por ID Operador
+    // Autorrelleno por ID Operador (incluye id_empresa)  ======================
     on($("#c_id_operador"), "change", async () => {
       const v = $("#c_id_operador").value.trim();
       if (!v) return;
       try {
         const op = await fetchJSON(`${API}/operadores/${encodeURIComponent(v)}`);
-        $("#c_operador").value = op?.nombre_operador || op?.nombre || "";
-        $("#c_tracto").value   = op?.placas_tractocamion || "";
-        $("#c_g1").value       = op?.placas_gondola1 || "";
-        $("#c_g2").value       = op?.placas_gondola2 || "";
+        $("#c_operador").value   = op?.nombre_operador || op?.nombre || "";
+        $("#c_tracto").value     = op?.placas_tractocamion || op?.placas_tracto || "";
+        $("#c_g1").value         = op?.placas_gondola1 || "";
+        $("#c_g2").value         = op?.placas_gondola2 || "";
+        // >>> NUEVO: guardamos empresa asociada si viene
+        $("#c_id_empresa").value = op?.id_empresa || op?.empresa_id || "";
       } catch { /* ignore */ }
     });
   }
