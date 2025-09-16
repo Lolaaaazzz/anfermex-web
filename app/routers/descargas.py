@@ -4,13 +4,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..db import get_db
 
-# NUEVO: sólo para el POST (modelo de entrada)
+# modelos pydantic
 from pydantic import BaseModel
 from typing import Optional
 from datetime import date, time
 
 router = APIRouter(prefix="/api", tags=["descargas"])
 
+# ===================== LISTAR =====================
 @router.get("/descargas")
 def list_descargas(
     date_from: str | None = Query(None),
@@ -30,51 +31,84 @@ def list_descargas(
           d.m3_descargados_g1 AS m3_desc_g1,
           d.m3_descargados_g2 AS m3_desc_g2,
           d.codigo_barras_ticket_descarga   AS ticket_g1,
-          d.codigo_barras_ticket_descarga_1 AS ticket_g2
+          d.codigo_barras_ticket_descarga_1 AS ticket_g2,
+          d.destino AS destino
         FROM descargas d
         JOIN cargasdescargas c ON c.id_carga = d.id_carga
         WHERE 1=1 {df} {dt}
         ORDER BY d.fecha_descarga, c.folio
     """
-
     rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
-# ================== NUEVO: modelo para crear ==================
+# ===================== GET BY ID =====================
+@router.get("/descargas/{id_descarga}")
+def get_descarga(id_descarga: int, db: Session = Depends(get_db)):
+    sql = text("""
+      SELECT
+        d.id_descarga,
+        d.id_carga,
+        d.fecha_descarga AS fecha,
+        d.hora_descarga  AS hora,
+        d.destino,
+        d.m3_cargados,
+        d.m3_descargados,
+        d.m3_descargados_g1,
+        d.m3_descargados_g2,
+        d.id_empresa,
+        d.nombre_operador_descarga AS operador,
+        d.codigo_barras_ticket_descarga   AS ticket_g1,
+        d.codigo_barras_ticket_descarga_1 AS ticket_g2,
+        c.folio
+      FROM descargas d
+      LEFT JOIN cargasdescargas c ON c.id_carga = d.id_carga
+      WHERE d.id_descarga = :id
+    """)
+    r = db.execute(sql, {"id": id_descarga}).mappings().first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Descarga no encontrada")
+    return dict(r)
+
+# ===================== MODELOS =====================
 class DescargaIn(BaseModel):
     id_carga: int
     id_empresa: int
     destino: str
-
-    # Fechas/horas
     fecha_descarga: date
     hora_descarga: Optional[time] = None
-
-    # Volúmenes (si no llega m3_descargados, se calcula = g1+g2)
     m3_cargados: float
     m3_descargados: Optional[float] = None
     m3_descargados_g1: Optional[float] = None
     m3_descargados_g2: Optional[float] = None
-
-    # Snapshots / extras
     nombre_operador_descarga: Optional[str] = None
     placas_gondola1_descarga: Optional[str] = None
     placas_gondola2_descarga: Optional[str] = None
     observaciones: Optional[str] = None
-
-    # Tickets (modo escáner)
     codigo_barras_ticket_descarga: Optional[str] = None
     codigo_barras_ticket_descarga_1: Optional[str] = None
 
+class DescargaUpdate(BaseModel):
+    # todos opcionales para PUT parcial
+    id_carga: Optional[int] = None
+    id_empresa: Optional[int] = None
+    destino: Optional[str] = None
+    fecha_descarga: Optional[date] = None
+    hora_descarga: Optional[time] = None
+    m3_cargados: Optional[float] = None
+    m3_descargados: Optional[float] = None
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
+    nombre_operador_descarga: Optional[str] = None
+    placas_gondola1_descarga: Optional[str] = None
+    placas_gondola2_descarga: Optional[str] = None
+    observaciones: Optional[str] = None
+    codigo_barras_ticket_descarga: Optional[str] = None
+    codigo_barras_ticket_descarga_1: Optional[str] = None
+
+# ===================== CREAR =====================
 @router.post("/descargas")
 def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
-    """
-    Inserta una descarga en tabla `descargas`.
-    Reglas:
-      - Si no viene m3_descargados, se calcula como (g1 or 0) + (g2 or 0).
-      - Requiere: id_carga, id_empresa, destino, fecha_descarga, m3_cargados y m3_descargados (directo o calculado).
-    """
-    # Calcular m3_descargados si no viene
+    # calcular m3_descargados si no viene pero sí vienen g1/g2
     m3_desc = payload.m3_descargados
     if m3_desc is None:
         g1 = float(payload.m3_descargados_g1 or 0)
@@ -125,8 +159,8 @@ def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
 
     params = {
         "id_carga": payload.id_carga,
-        "fecha_descarga": payload.fecha_descarga,      # DATE
-        "hora_descarga": payload.hora_descarga,        # TIME or None
+        "fecha_descarga": payload.fecha_descarga,
+        "hora_descarga": payload.hora_descarga,
         "destino": destino,
         "m3_cargados": float(payload.m3_cargados),
         "m3_descargados": float(m3_desc),
@@ -150,6 +184,50 @@ def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
+# ===================== ACTUALIZAR =====================
+@router.put("/descargas/{id_descarga}")
+def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Depends(get_db)):
+    data = payload.model_dump(exclude_unset=True)
+
+    # valida destino si viene vacío
+    if "destino" in data and (data["destino"] or "").strip() == "":
+        raise HTTPException(status_code=400, detail="destino es requerido")
+
+    # calcula m3_descargados si no viene y sí hay g1/g2 en el payload
+    if data.get("m3_descargados") is None and ("m3_descargados_g1" in data or "m3_descargados_g2" in data):
+        g1 = data.get("m3_descargados_g1", None)
+        g2 = data.get("m3_descargados_g2", None)
+        data["m3_descargados"] = float(g1 or 0) + float(g2 or 0)
+
+    if not data:
+        return {"ok": True, "id_descarga": id_descarga}  # nada que actualizar
+
+    fields = [
+      "id_carga","fecha_descarga","hora_descarga","destino",
+      "m3_cargados","m3_descargados","m3_descargados_g1","m3_descargados_g2",
+      "id_empresa","nombre_operador_descarga",
+      "placas_gondola1_descarga","placas_gondola2_descarga","observaciones",
+      "codigo_barras_ticket_descarga","codigo_barras_ticket_descarga_1"
+    ]
+    set_cols = [f"{k} = :{k}" for k in fields if k in data]
+    if not set_cols:
+        return {"ok": True, "id_descarga": id_descarga}
+
+    sql = text(f"UPDATE descargas SET {', '.join(set_cols)} WHERE id_descarga = :id")
+    params = {k: data.get(k) for k in fields if k in data}
+    params["id"] = id_descarga
+
+    try:
+        res = db.execute(sql, params)
+        db.commit()
+        if res.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        return {"ok": True, "id_descarga": id_descarga}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"DB error: {e}")
+
+# ===================== ELIMINAR =====================
 @router.delete("/descargas/{id_descarga}")
 def delete_descarga(id_descarga: int, db: Session = Depends(get_db)):
     res = db.execute(text("DELETE FROM descargas WHERE id_descarga = :id"), {"id": id_descarga})
