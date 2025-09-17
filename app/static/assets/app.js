@@ -104,10 +104,7 @@
   }
 
   // ====== Quick search helpers (client-side) ======
-  const norm = (s) => (s||"").toString()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .toLowerCase();
-
+  const norm = (s) => (s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   function rowMatches(rowData, query){
     const q = norm(query).trim();
     if (!q) return true;
@@ -129,7 +126,6 @@
       return norm(rowData.all).includes(tok);
     });
   }
-
   function wireQuickSearch(inputEl, tableEl, projector){
     if (!inputEl || !tableEl) return;
     inputEl.addEventListener("input", () => {
@@ -144,21 +140,47 @@
   // ====== Roles (RBAC) ======
   const ROLE = (localStorage.getItem("role") || "operador").toLowerCase();
 
-  function can(action){
-    const m = {
-      admin:      { write:true, del:true, tabs:["cargas","descargas","operadores","empresas","reportes"] },
-      supervisor: { write:false, del:false, tabs:["cargas","descargas","operadores","empresas"] },
-      operador:   { write:false, del:false, tabs:["cargas","descargas"] }
-    }[ROLE] || { write:false, del:false, tabs:["cargas","descargas"] };
+  /**
+   * can(action, resource)
+   * action: "create" | "edit" | "delete" | "tabs"
+   * resource: "cargas" | "descargas" | "operadores" | "empresas" | "reportes"
+   */
+  function can(action, resource){
+    const policy = {
+      admin: {
+        tabs: new Set(["cargas","descargas","operadores","empresas","reportes"]),
+        create: { cargas:true, descargas:true, operadores:true, empresas:true },
+        edit:   { cargas:true, descargas:true, operadores:true, empresas:true },
+        delete: { cargas:true, descargas:true, operadores:true, empresas:true },
+      },
+      supervisor: {
+        tabs: new Set(["cargas","descargas","operadores","empresas"]), // no reportes
+        create: { cargas:true, descargas:true, operadores:true, empresas:true },
+        edit:   { cargas:false, descargas:false, operadores:false, empresas:false },
+        delete: { cargas:false, descargas:false, operadores:false, empresas:false },
+      },
+      operador: {
+        tabs: new Set(["cargas","descargas"]), // solo ve estas
+        create: { cargas:true, descargas:true, operadores:false, empresas:false },
+        edit:   { cargas:false, descargas:false, operadores:false, empresas:false },
+        delete: { cargas:false, descargas:false, operadores:false, empresas:false },
+      }
+    }[ROLE] || {
+      tabs: new Set(["cargas","descargas"]),
+      create: { cargas:false, descargas:false, operadores:false, empresas:false },
+      edit:   { cargas:false, descargas:false, operadores:false, empresas:false },
+      delete: { cargas:false, descargas:false, operadores:false, empresas:false },
+    };
 
-    if (action === "write")  return !!m.write;
-    if (action === "delete") return !!m.del;
-    if (action === "tabs")   return m.tabs;
+    if (action === "tabs") return policy.tabs;
+    if (action === "create") return !!policy.create?.[resource];
+    if (action === "edit")   return !!policy.edit?.[resource];
+    if (action === "delete") return !!policy.delete?.[resource];
     return false;
   }
 
   function applyRoleUI(){
-    const allowed = new Set(can("tabs"));
+    const allowedTabs = can("tabs");
     const tabMap = [
       ["cargas",     "#tab-cargas"],
       ["descargas",  "#tab-descargas"],
@@ -170,21 +192,26 @@
     for (const [name, sel] of tabMap){
       const el = document.querySelector(sel);
       if (!el) continue;
-      const ok = allowed.has(name);
+      const ok = allowedTabs.has(name);
       el.style.display = ok ? "" : "none";
       if (!firstShown && ok) firstShown = name;
     }
-    // Botones de creación
-    const write = can("write");
-    ["#btnNewCarga","#btnNewDescarga","#btnNewOperador","#btnNewEmpresa"].forEach(sel => {
+    // Botones de creación por recurso
+    const btns = [
+      ["#btnNewCarga",     "cargas"],
+      ["#btnNewDescarga",  "descargas"],
+      ["#btnNewOperador",  "operadores"],
+      ["#btnNewEmpresa",   "empresas"],
+    ];
+    for (const [sel, res] of btns){
       const b = document.querySelector(sel);
-      if (b) b.style.display = write ? "" : "none";
-    });
+      if (b) b.style.display = can("create", res) ? "" : "none";
+    }
 
     // Si la activa no es válida, abre la primera permitida
     const activeTab = document.querySelector(".tab.active");
     const activeName = activeTab?.id?.replace(/^tab-/, "");
-    if (!allowed.has(activeName) && firstShown){
+    if (!allowedTabs.has(activeName) && firstShown){
       openTab(firstShown);
       if (firstShown === "cargas") loadCargas();
       else if (firstShown === "descargas") loadDescargas();
@@ -205,7 +232,7 @@
     const t = e.target.closest(".tab");
     if (t) {
       const name = t.id?.replace(/^tab-/, "");
-      const allowed = new Set(can("tabs"));
+      const allowed = can("tabs");
       if (!allowed.has(name)) { e.preventDefault(); return; }
       if (name === "cargas")    { e.preventDefault(); openTab("cargas");    loadCargas(); }
       if (name === "descargas") { e.preventDefault(); openTab("descargas"); loadDescargas(); }
@@ -220,16 +247,16 @@
       location.href = "/";
     }
 
-    // Botones crear (doble seguro por rol)
-    if (e.target.closest("#btnNewCarga"))    { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openCargaForm(); }
-    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openDescargaForm(); }
-    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openOperadorForm(); }
-    if (e.target.closest("#btnNewEmpresa"))  { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openEmpresaForm(); }
+    // Botones crear (valida CREATE por recurso)
+    if (e.target.closest("#btnNewCarga"))    { e.preventDefault(); if(!can("create","cargas")) return alert("Sin permisos para crear."); openCargaForm(); }
+    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); if(!can("create","descargas")) return alert("Sin permisos para crear."); openDescargaForm(); }
+    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); if(!can("create","operadores")) return alert("Sin permisos para crear."); openOperadorForm(); }
+    if (e.target.closest("#btnNewEmpresa"))  { e.preventDefault(); if(!can("create","empresas")) return alert("Sin permisos para crear."); openEmpresaForm(); }
 
     if (e.target.closest("#btnFiltrarC"))    { e.preventDefault(); loadCargas(); }
     if (e.target.closest("#btnFiltrarD"))    { e.preventDefault(); loadDescargas(); }
 
-    // === Limpiar filtros ===
+    // Limpiar filtros
     if (e.target.closest("#btnClearC")) {
       e.preventDefault();
       const ids = ["filtroFechaDesdeC","filtroFechaHastaC","qCargas"];
@@ -298,8 +325,8 @@
           <td class="num">${r.m3_cargados ?? "—"}</td>
           <td>${r.destino ?? "—"}</td>
           <td>
-            ${ can("write")  ? `<button class="btn-sm" data-edit-carga="${r.id}">Editar</button>` : "" }
-            ${ can("delete") ? `<button class="btn-sm danger" data-del-carga="${r.id}">Eliminar</button>` : "" }
+            ${ can("edit","cargas")   ? `<button class="btn-sm" data-edit-carga="${r.id}">Editar</button>` : "" }
+            ${ can("delete","cargas") ? `<button class="btn-sm danger" data-del-carga="${r.id}">Eliminar</button>` : "" }
           </td>
         </tr>
       `).join("");
@@ -329,11 +356,11 @@
     const ed = e.target.closest("[data-edit-carga]");
     const rm = e.target.closest("[data-del-carga]");
     if (ed) {
-      if (!can("write")) return alert("Sin permisos para editar.");
+      if (!can("edit","cargas")) return alert("Sin permisos para editar.");
       e.preventDefault(); openCargaForm(ed.getAttribute("data-edit-carga"));
     }
     if (rm) {
-      if (!can("delete")) return alert("Sin permisos para eliminar.");
+      if (!can("delete","cargas")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-carga");
       if (!confirm(`¿Eliminar carga #${id}?`)) return;
@@ -370,7 +397,6 @@
     `;
 
     openModal(id ? `Editar carga #${id}` : "Crear carga", html, async () => {
-      if (!can("write")) return modalError("Sin permisos para guardar.");
       clearModalError();
       const folio      = $("#c_folio")?.value.trim();
       const fecha      = $("#c_fecha")?.value;
@@ -399,8 +425,13 @@
       };
 
       try {
-        if (id) await fetchJSON(`${API}/cargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-        else    await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
+        if (id) {
+          if (!can("edit","cargas")) return modalError("Sin permisos para editar.");
+          await fetchJSON(`${API}/cargas/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+        } else {
+          if (!can("create","cargas")) return modalError("Sin permisos para crear.");
+          await fetchJSON(`${API}/cargas`,      { method: "POST", body: JSON.stringify(payload) });
+        }
         $("#modal")?.close();
         loadCargas();
       } catch (err) { modalError(err.message); }
@@ -447,8 +478,8 @@
           <td class="mono ellipsis" title="${r.ticket_g1||""}">${r.ticket_g1||"—"}</td>
           <td class="mono ellipsis" title="${r.ticket_g2||""}">${r.ticket_g2||"—"}</td>
           <td>
-            ${ can("write")  ? `<button class="btn-sm" data-edit-desc="${r.id}">Editar</button>` : "" }
-            ${ can("delete") ? `<button class="btn-sm danger" data-del-desc="${r.id}">Eliminar</button>` : "" }
+            ${ can("edit","descargas")   ? `<button class="btn-sm" data-edit-desc="${r.id}">Editar</button>` : "" }
+            ${ can("delete","descargas") ? `<button class="btn-sm danger" data-del-desc="${r.id}">Eliminar</button>` : "" }
           </td>
         </tr>`;
       }).join("");
@@ -477,11 +508,11 @@
     const ed = e.target.closest("[data-edit-desc]");
     const rm = e.target.closest("[data-del-desc]");
     if (ed) {
-      if (!can("write")) return alert("Sin permisos para editar.");
+      if (!can("edit","descargas")) return alert("Sin permisos para editar.");
       e.preventDefault(); openDescargaForm(ed.getAttribute("data-edit-desc"));
     }
     if (rm) {
-      if (!can("delete")) return alert("Sin permisos para eliminar.");
+      if (!can("delete","descargas")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-desc");
       if (!confirm(`¿Eliminar descarga #${id}?`)) return;
@@ -519,7 +550,7 @@
         <input id="d_id_empresa" type="hidden" value="${r.id_empresa||""}">
       </div>`;
     openModal(id?"Editar descarga":"Crear descarga", html, async () => {
-      if (!can("write")) return modalError("Sin permisos para guardar.");
+      clearModalError();
       const id_carga = $("#d_idc")?.value.trim();
       const fecha    = $("#d_fecha")?.value || "";
       const m3_mina  = $("#d_mina")?.value;
@@ -548,11 +579,15 @@
         codigo_barras_ticket_descarga: t1 || null,
         codigo_barras_ticket_descarga_1: t2 || null
       };
-      if (!id) payload.id_carga = Number(id_carga); // SOLO CREATE
-
       try {
-        if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-        else    await fetchJSON(`${API}/descargas`,      { method:"POST", body: JSON.stringify(payload) });
+        if (id) {
+          if (!can("edit","descargas")) return modalError("Sin permisos para editar.");
+          await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
+        } else {
+          if (!can("create","descargas")) return modalError("Sin permisos para crear.");
+          payload.id_carga = Number(id_carga);
+          await fetchJSON(`${API}/descargas`,      { method:"POST", body: JSON.stringify(payload) });
+        }
         $("#modal")?.close(); loadDescargas();
       } catch(e){ modalError(e.message); }
     });
@@ -595,8 +630,8 @@
           <td>${o.placas_gondola1 || "—"}</td>
           <td>${o.placas_gondola2 || "—"}</td>
           <td>
-            ${ can("write")  ? `<button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>` : "" }
-            ${ can("delete") ? `<button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>` : "" }
+            ${ can("edit","operadores")   ? `<button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>` : "" }
+            ${ can("delete","operadores") ? `<button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>` : "" }
           </td>
         </tr>`;
       }).join("");
@@ -647,7 +682,7 @@
         <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
       </div>`;
     openModal(id?"Editar operador":"Nuevo operador", html, async () => {
-      if (!can("write")) return modalError("Sin permisos para guardar.");
+      clearModalError();
       const payload = {
         id: $("#o_id")?.value.trim(),
         nombre: $("#o_nom")?.value.trim(),
@@ -658,8 +693,13 @@
         placas_gondola2: $("#o_g2")?.value.trim()
       };
       try {
-        if (id) await fetchJSON(`${API}/operadores/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-        else    await fetchJSON(`${API}/operadores`,      { method:"POST", body: JSON.stringify(payload) });
+        if (id) {
+          if (!can("edit","operadores")) return modalError("Sin permisos para editar.");
+          await fetchJSON(`${API}/operadores/${id}`, { method:"PUT", body: JSON.stringify(payload) });
+        } else {
+          if (!can("create","operadores")) return modalError("Sin permisos para crear.");
+          await fetchJSON(`${API}/operadores`,      { method:"POST", body: JSON.stringify(payload) });
+        }
         $("#modal")?.close(); loadOperadores();
       } catch(e){ modalError(e.message); }
     });
@@ -672,11 +712,11 @@
     const ed = e.target.closest("[data-edit-op]");
     const rm = e.target.closest("[data-del-op]");
     if (ed) {
-      if (!can("write")) return alert("Sin permisos para editar.");
+      if (!can("edit","operadores")) return alert("Sin permisos para editar.");
       e.preventDefault(); openOperadorForm(ed.getAttribute("data-edit-op"));
     }
     if (rm) {
-      if (!can("delete")) return alert("Sin permisos para eliminar.");
+      if (!can("delete","operadores")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-op");
       if (!confirm(`¿Eliminar operador #${id}?`)) return;
@@ -699,8 +739,8 @@
           <td>${e.cuenta || "—"}</td>
           <td>${e.banco  || "—"}</td>
           <td>
-            ${ can("write")  ? `<button class="btn-sm" data-edit-emp="${e.id||e.id_empresa}">Editar</button>` : "" }
-            ${ can("delete") ? `<button class="btn-sm danger" data-del-emp="${e.id||e.id_empresa}">Eliminar</button>` : "" }
+            ${ can("edit","empresas")   ? `<button class="btn-sm" data-edit-emp="${e.id||e.id_empresa}">Editar</button>` : "" }
+            ${ can("delete","empresas") ? `<button class="btn-sm danger" data-del-emp="${e.id||e.id_empresa}">Eliminar</button>` : "" }
           </td>
         </tr>`).join("");
 
@@ -735,7 +775,7 @@
         <label>Banco <input id="em_banco" value="${x.banco||x.bank||""}"></label>
       </div>`;
     openModal(id?"Editar empresa":"Nueva empresa", html, async () => {
-      if (!can("write")) return modalError("Sin permisos para guardar.");
+      clearModalError();
       const payload = {
         nombre: $("#em_nom")?.value.trim(),
         plazo:  Number($("#em_plazo")?.value || 0),
@@ -743,8 +783,13 @@
         banco:  $("#em_banco")?.value.trim()
       };
       try {
-        if (id) await fetchJSON(`${API}/empresas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
-        else    await fetchJSON(`${API}/empresas`,      { method:"POST", body: JSON.stringify(payload) });
+        if (id) {
+          if (!can("edit","empresas")) return modalError("Sin permisos para editar.");
+          await fetchJSON(`${API}/empresas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
+        } else {
+          if (!can("create","empresas")) return modalError("Sin permisos para crear.");
+          await fetchJSON(`${API}/empresas`,      { method:"POST", body: JSON.stringify(payload) });
+        }
         await getEmpresasCache(true); // refrescar cache para operadores
         $("#modal")?.close(); loadEmpresas();
       } catch(e){ modalError(e.message); }
@@ -755,11 +800,11 @@
     const ed = e.target.closest("[data-edit-emp]");
     const rm = e.target.closest("[data-del-emp]");
     if (ed) {
-      if (!can("write")) return alert("Sin permisos para editar.");
+      if (!can("edit","empresas")) return alert("Sin permisos para editar.");
       e.preventDefault(); openEmpresaForm(ed.getAttribute("data-edit-emp"));
     }
     if (rm) {
-      if (!can("delete")) return alert("Sin permisos para eliminar.");
+      if (!can("delete","empresas")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-emp");
       if (!confirm(`¿Eliminar empresa #${id}?`)) return;
@@ -769,6 +814,17 @@
   });
 
   // ====== Login page ======
+  function parseJwt(token){
+    try {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(jsonPayload);
+    } catch { return null; }
+  }
+
   (function loginBoot() {
     if (document.body.dataset.page !== "login") return;
     const form = $("#loginForm");
@@ -782,8 +838,17 @@
           method: "POST",
           body: JSON.stringify({ username, password })
         });
-        localStorage.setItem("token", data.access_token);
-        if (data.role) localStorage.setItem("role", (data.role||"operador").toLowerCase());
+        // token + role (si el backend no manda role, lo leemos del JWT)
+        const token = data.access_token;
+        localStorage.setItem("token", token);
+        const roleFromApi = (data.role || "").toLowerCase();
+        if (roleFromApi) {
+          localStorage.setItem("role", roleFromApi);
+        } else {
+          const payload = parseJwt(token) || {};
+          const role = (payload.role || "operador").toLowerCase();
+          localStorage.setItem("role", role);
+        }
         location.href = "/app/static/dashboard.html";
       } catch (err) {
         alert("Login inválido: " + err.message);
