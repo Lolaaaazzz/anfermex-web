@@ -103,6 +103,44 @@
     return EMP_CACHE;
   }
 
+  // ====== Quick search helpers (client-side) ======
+  const norm = (s) => (s||"").toString()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase();
+
+  function rowMatches(rowData, query){
+    const q = norm(query).trim();
+    if (!q) return true;
+    const tokens = q.split(/\s+/);
+    return tokens.every(tok => {
+      const m = tok.match(/^(id|op|emp|folio|dest):(.+)$/);
+      if (m){
+        const [,k,val] = m;
+        const v = norm(val);
+        const field = {
+          id:   rowData.id,
+          op:   rowData.operador,
+          emp:  rowData.empresa,
+          folio:rowData.folio,
+          dest: rowData.destino,
+        }[k] || "";
+        return norm(field).includes(v);
+      }
+      return norm(rowData.all).includes(tok);
+    });
+  }
+
+  function wireQuickSearch(inputEl, tableEl, projector){
+    if (!inputEl || !tableEl) return;
+    inputEl.addEventListener("input", () => {
+      const q = inputEl.value;
+      for (const tr of tableEl.querySelectorAll("tbody tr")){
+        const data = projector(tr);
+        tr.style.display = rowMatches(data, q) ? "" : "none";
+      }
+    });
+  }
+
   // ====== Tabs & boot ======
   function openTab(name) {
     document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
@@ -162,7 +200,6 @@
     dlg.showModal();
   }
 
-  // =========================================================
   // ========================= CARGAS ========================
   async function loadCargas() {
     const tb = $("#gridCargas tbody"); if (!tb) return;
@@ -190,12 +227,28 @@
           </td>
         </tr>
       `).join("");
+
+      // Quick search Cargas
+      const projC = (tr) => {
+        const t = tr.querySelectorAll("td");
+        return {
+          id:      t[0]?.textContent || "",
+          folio:   t[1]?.textContent || "",
+          fecha:   t[2]?.textContent || "",
+          hora:    t[3]?.textContent || "",
+          operador:t[4]?.textContent || "",
+          destino: t[9]?.textContent || "",
+          all:     tr.textContent || ""
+        };
+      };
+      wireQuickSearch(document.getElementById("qCargas"),
+                      document.getElementById("gridCargas"),
+                      projC);
     } catch (e) {
       tb.innerHTML = `<tr><td colspan="11">Error: ${e.message}</td></tr>`;
     }
   }
 
-  // Handlers SOLO en la tabla de Cargas
   on($("#gridCargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-carga]");
     const rm = e.target.closest("[data-del-carga]");
@@ -285,7 +338,6 @@
     });
   }
 
-  // =========================================================
   // ======================= DESCARGAS =======================
   async function loadDescargas() {
     const tb = $("#gridDescargas tbody"); if (!tb) return;
@@ -319,12 +371,27 @@
           </td>
         </tr>`;
       }).join("");
+
+      // Quick search Descargas
+      const projD = (tr) => {
+        const t = tr.querySelectorAll("td");
+        return {
+          id:      t[0]?.textContent || "",
+          folio:   t[1]?.textContent || "",
+          fecha:   t[2]?.textContent || "",
+          operador:t[3]?.textContent || "",
+          destino: "",
+          all:     tr.textContent || ""
+        };
+      };
+      wireQuickSearch(document.getElementById("qDescargas"),
+                      document.getElementById("gridDescargas"),
+                      projD);
     } catch (e) {
       tb.innerHTML = `<tr><td colspan="12">Error: ${e.message}</td></tr>`;
     }
   }
 
-  // Handlers SOLO en la tabla de Descargas
   on($("#gridDescargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-desc]");
     const rm = e.target.closest("[data-del-desc]");
@@ -404,7 +471,6 @@
       } catch(e){ modalError(e.message); }
     });
 
-    // Autorrelleno por ID Carga — solo cuando CREAS
     if (!id) on($("#d_idc"), "change", async () => {
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
@@ -421,7 +487,6 @@
     on($("#scan2"), "click", () => $("#d_t2")?.focus());
   }
 
-  // =========================================================
   // ======================== OPERADORES =====================
   async function loadOperadores() {
     const tb = $("#gridOperadores tbody"); if (!tb) return;
@@ -449,6 +514,21 @@
           </td>
         </tr>`;
       }).join("");
+
+      // Quick search Operadores
+      const projO = (tr) => {
+        const t = tr.querySelectorAll("td");
+        return {
+          id:      t[0]?.textContent || "",
+          operador:t[1]?.textContent || "",
+          telefono:t[2]?.textContent || "",
+          empresa: t[3]?.textContent || "",
+          all:     tr.textContent || ""
+        };
+      };
+      wireQuickSearch(document.getElementById("qOperadores"),
+                      document.getElementById("gridOperadores"),
+                      projO);
     } catch (e) {
       tb.innerHTML = `<tr><td colspan="8">Error: ${e.message}</td></tr>`;
     }
@@ -458,7 +538,6 @@
     let o = { id:"", nombre:"", telefono:"", id_empresa:"", placas_tractocamion:"", placas_gondola1:"", placas_gondola2:"" };
     if (id) { try { o = await fetchJSON(`${API}/operadores/${id}`); } catch(e){ modalError(e.message); } }
 
-    // Traer empresas para el dropdown
     const empCache = await getEmpresasCache();
     const empOptions = (empCache.list || []).map(e =>
       `<option value="${e.id}">${e.nombre}</option>`
@@ -481,7 +560,6 @@
         <label>G1 <input id="o_g1" value="${o.placas_gondola1||""}"></label>
         <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
       </div>`;
-
     openModal(id?"Editar operador":"Nuevo operador", html, async () => {
       const payload = {
         id: $("#o_id")?.value.trim(),
@@ -499,7 +577,6 @@
       } catch(e){ modalError(e.message); }
     });
 
-    // preseleccionar empresa actual si existe
     const sel = $("#o_emp");
     if (sel && currEmp) sel.value = String(currEmp);
   }
@@ -517,7 +594,6 @@
     }
   });
 
-  // =========================================================
   // ========================= EMPRESAS ======================
   async function loadEmpresas() {
     const tb = $("#gridEmpresas tbody"); if (!tb) return;
@@ -536,6 +612,21 @@
             <button class="btn-sm danger" data-del-emp="${e.id||e.id_empresa}">Eliminar</button>
           </td>
         </tr>`).join("");
+
+      // Quick search Empresas
+      const projE = (tr) => {
+        const t = tr.querySelectorAll("td");
+        return {
+          id:     t[0]?.textContent || "",
+          nombre: t[1]?.textContent || "",
+          cuenta: t[3]?.textContent || "",
+          banco:  t[4]?.textContent || "",
+          all:    tr.textContent || ""
+        };
+      };
+      wireQuickSearch(document.getElementById("qEmpresas"),
+                      document.getElementById("gridEmpresas"),
+                      projE);
     } catch (e) {
       tb.innerHTML = `<tr><td colspan="6">Error: ${e.message}</td></tr>`;
     }
