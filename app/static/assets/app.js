@@ -301,7 +301,7 @@
   });
 
   async function openDescargaForm(id=null) {
-    // >>> Solo fecha hoy cuando CREAS (no en editar)
+    // Solo fecha hoy al CREAR; al EDITAR no tocar fecha
     let r = {};
     if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); r={}; } }
     else    { r = { fecha: new Date().toISOString().slice(0,10) }; }
@@ -315,7 +315,7 @@
         .btn-sm{padding:6px 10px;border-radius:8px;border:1px solid #2e3b55;background:#172236;color:#dfe8ff;cursor:pointer}
       </style>
       <div class="form-grid">
-        <label>ID Carga <input id="d_idc" value="${r.id_carga||""}" inputmode="numeric"></label>
+        <label>ID Carga <input id="d_idc" value="${r.id_carga||""}" inputmode="numeric" ${id ? "disabled" : ""}></label>
         <label>Folio <input id="d_folio" value="${r.folio||""}" disabled></label>
         <label>Fecha <input id="d_fecha" type="date" value="${(r.fecha||"").slice(0,10)}"></label>
         <label>Operador <input id="d_operador" value="${(r.operador||"").split("|")[0]||""}" disabled></label>
@@ -345,7 +345,6 @@
       if (!emp)      throw new Error("No hay ID de empresa asociado a la carga");
 
       const payload = {
-        id_carga: Number(id_carga),
         id_empresa: Number(emp),
         destino,
         fecha_descarga: fecha,
@@ -357,6 +356,8 @@
         codigo_barras_ticket_descarga: t1 || null,
         codigo_barras_ticket_descarga_1: t2 || null
       };
+      // >>> SOLO en CREATE mandamos id_carga
+      if (!id) payload.id_carga = Number(id_carga);
 
       try {
         if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
@@ -365,8 +366,8 @@
       } catch(e){ modalError(e.message); }
     });
 
-    // Autorrelleno por ID Carga
-    on($("#d_idc"), "change", async () => {
+    // Autorrelleno por ID Carga — solo cuando CREAS (el input no está disabled)
+    if (!id) on($("#d_idc"), "change", async () => {
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
         const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
