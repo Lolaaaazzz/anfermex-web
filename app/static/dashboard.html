@@ -5,18 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
   <link rel="stylesheet" href="/app/static/assets/style.css" />
-  <!-- Estilo mínimo para inputs de búsqueda (no rompe tu CSS existente) -->
   <style>
-    .quick-input {
-      width: 280px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid #26344a;
-      background: #0f1928;
-      color: #e8f0ff;
-      margin-left: 8px;
+    /* opcional: uniformar inputs */
+    .quick-input, .date-input {
+      width: 240px; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid #26344a; background:#0f1928; color:#e8f0ff;
     }
-    .toolbar .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .toolbar .filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   </style>
 </head>
 <body data-page="dashboard">
@@ -40,11 +35,12 @@
       <div class="toolbar">
         <button id="btnNewCarga" class="btn">+ Crear carga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
+          <!-- Calendarios -->
+          <input id="filtroFechaDesdeC" type="date" class="date-input" />
+          <input id="filtroFechaHastaC" type="date" class="date-input" />
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
-          <!-- Buscador rápido Cargas -->
-          <input id="qCargas" class="quick-input" placeholder="Buscar cargas (op:garcia folio:1090 dest:patos)" />
+          <!-- Buscador rápido -->
+          <input id="qCargas" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
       <div class="table-wrapper">
@@ -66,11 +62,12 @@
       <div class="toolbar">
         <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
         <div class="filters">
-          <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
-          <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
+          <!-- Calendarios -->
+          <input id="filtroFechaDesdeD" type="date" class="date-input" />
+          <input id="filtroFechaHastaD" type="date" class="date-input" />
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
-          <!-- Buscador rápido Descargas -->
-          <input id="qDescargas" class="quick-input" placeholder="Buscar descargas (op:garcia folio:0001)" />
+          <!-- Buscador rápido -->
+          <input id="qDescargas" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
       <div class="table-wrapper">
@@ -93,8 +90,7 @@
       <div class="toolbar">
         <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
         <div class="filters">
-          <!-- Buscador rápido Operadores -->
-          <input id="qOperadores" class="quick-input" placeholder="Buscar operadores (id:40 emp:los patos)" />
+          <input id="qOperadores" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
       <div class="table-wrapper">
@@ -115,8 +111,7 @@
       <div class="toolbar">
         <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
         <div class="filters">
-          <!-- Buscador rápido Empresas -->
-          <input id="qEmpresas" class="quick-input" placeholder="Buscar empresas (banco:banamex)" />
+          <input id="qEmpresas" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
       <div class="table-wrapper">
