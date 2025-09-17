@@ -5,33 +5,47 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 from ..db import get_db
-from ..auth import hash_plain, create_token  # ya existen en tu proyecto
+from ..auth import hash_plain, create_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+# ====== Schemas ======
 class LoginBody(BaseModel):
     username: str
     password: str
 
-class TokenOut(BaseModel):
+class LoginOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    role: str
+    username: str
 
+# ====== User fetch (soporta varias convenciones de columnas) ======
 def _fetch_user_row(db: Session, username: str):
     """
-    Intenta distintas convenciones de columnas para que no truene si tu tabla
-    'usuarios' tiene nombres diferentes (usuario/username, password_sha256/password_hash/password, etc).
-    Devuelve un dict con: id, username, role, pass_hash  o None si no existe.
+    Devuelve dict con: id, username, role, pass_hash  o None si no existe.
+    Prioriza el esquema real que tienes:
+      - id_usuario, nombre_usuario, contrasena, rol
+    y luego prueba variantes por compatibilidad.
     """
     candidates = [
-        # id, usuario, role, password_sha256
+        # Tu esquema observado en Workbench
+        """
+        SELECT
+          id_usuario      AS id,
+          nombre_usuario  AS username,
+          rol             AS role,
+          contrasena      AS pass_hash
+        FROM usuarios
+        WHERE nombre_usuario = :u
+        LIMIT 1
+        """,
+
+        # Otras variantes comunes
         "SELECT id, usuario AS username, role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
-        # id, username, role, password_hash
-        "SELECT id, username AS username, role, password_hash AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
-        # id, username, role, password
-        "SELECT id, username AS username, role, password AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
-        # id, usuario, rol, password_sha256
-        "SELECT id, usuario AS username, rol AS role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
+        "SELECT id, username AS username, role, password_hash  AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
+        "SELECT id, username AS username, role, password       AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
+        "SELECT id, usuario  AS username, rol  AS role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
     ]
     for sql in candidates:
         try:
@@ -39,27 +53,32 @@ def _fetch_user_row(db: Session, username: str):
             if row:
                 return dict(row)
         except Exception:
-            # Si una variante falla por columnas inexistentes, probamos la siguiente
+            # Si falla por columnas inexistentes, intentamos la siguiente
             continue
     return None
 
-@router.post("/login", response_model=TokenOut)
+# ====== Login ======
+@router.post("/login", response_model=LoginOut)
 def login(body: LoginBody, db: Session = Depends(get_db)):
     user = _fetch_user_row(db, body.username)
     if not user:
-        # Fallback: credenciales de prueba para no bloquearte en producción
-        if body.username == "Aldrin_RV" and body.password == "ALdrinruiz01":
-            token = create_token(user_id=0, username=body.username, role="admin")
-            return {"access_token": token, "token_type": "bearer"}
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
 
-    # Compara SHA-256 (igual que tu escritorio / MySQL SHA2(...,256))
-    hashed = hash_plain(body.password)
+    # Comparar SHA-256 (si en DB está en claro —no recomendado— también coincide si haces hash_plain y DB guarda claro? no;
+    # pero aquí asumimos lo correcto: DB guarda SHA-256 en hex)
+    submitted = hash_plain(body.password)
     stored = (user.get("pass_hash") or "").strip()
-    if hashed.lower() != stored.lower():
+    if submitted.lower() != stored.lower():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Contraseña inválida")
 
     uid = int(user.get("id") or 0)
-    role = user.get("role") or "operador"
-    token = create_token(user_id=uid, username=user.get("username") or body.username, role=role)
-    return {"access_token": token, "token_type": "bearer"}
+    role = (user.get("role") or "operador").lower()
+    username = user.get("username") or body.username
+
+    token = create_token(user_id=uid, username=username, role=role)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "role": role,
+        "username": username,
+    }
