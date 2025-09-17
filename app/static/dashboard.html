@@ -6,7 +6,6 @@
   <title>ANFERMEX • Panel</title>
   <link rel="stylesheet" href="/app/static/assets/style.css" />
   <style>
-    /* opcional: uniformar inputs */
     .quick-input, .date-input {
       width: 240px; padding: 8px 10px; border-radius: 10px;
       border: 1px solid #26344a; background:#0f1928; color:#e8f0ff;
@@ -35,11 +34,10 @@
       <div class="toolbar">
         <button id="btnNewCarga" class="btn">+ Crear carga</button>
         <div class="filters">
-          <!-- Calendarios -->
           <input id="filtroFechaDesdeC" type="date" class="date-input" />
           <input id="filtroFechaHastaC" type="date" class="date-input" />
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
-          <!-- Buscador rápido -->
+          <button id="btnClearC" class="btn btn-ghost">Limpiar</button>
           <input id="qCargas" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
@@ -62,11 +60,10 @@
       <div class="toolbar">
         <button id="btnNewDescarga" class="btn">+ Crear descarga</button>
         <div class="filters">
-          <!-- Calendarios -->
           <input id="filtroFechaDesdeD" type="date" class="date-input" />
           <input id="filtroFechaHastaD" type="date" class="date-input" />
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
-          <!-- Buscador rápido -->
+          <button id="btnClearD" class="btn btn-ghost">Limpiar</button>
           <input id="qDescargas" class="quick-input" placeholder="Buscar" />
         </div>
       </div>
@@ -197,5 +194,21 @@
   <script src="/app/static/assets/app.js?v=13"></script>
   <script src="/app/static/assets/reportes-ui.js?v=1.1"></script>
   <script src="/app/static/assets/anf-ext.js?v=5.4.2"></script>
+
+  <!-- Script extra para botones "Limpiar" -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const clear = (ids, loader) => {
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+        loader();
+      };
+      document.getElementById("btnClearC")?.addEventListener("click", () =>
+        clear(["filtroFechaDesdeC","filtroFechaHastaC","qCargas"], loadCargas)
+      );
+      document.getElementById("btnClearD")?.addEventListener("click", () =>
+        clear(["filtroFechaDesdeD","filtroFechaHastaD","qDescargas"], loadDescargas)
+      );
+    });
+  </script>
 </body>
 </html>
