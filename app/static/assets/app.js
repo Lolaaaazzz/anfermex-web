@@ -67,7 +67,7 @@
   };
   const fmt2 = (n) => (n==null||isNaN(n) ? "—" : Number(n).toFixed(2));
 
-  // >>> NUEVO: validación/limpieza de hora
+  // ====== Hora: validación / limpieza (24h)
   function validTimeHHMM(ui){
     if (!ui || !/^\d{2}:\d{2}$/.test(ui)) return false;
     const [h, m] = ui.split(":").map(n=>+n);
@@ -77,8 +77,23 @@
     const s = String(val||"");
     if (/^\d{2}:\d{2}:\d{2}$/.test(s)) return s.slice(0,5);
     if (/^\d{2}:\d{2}$/.test(s) && validTimeHHMM(s)) return s;
-    const t = toHHMM(s);
+    const t = toHHMM(s);                 // soporta 25500, 705, etc.
     return validTimeHHMM(t) ? t : "";
+  }
+
+  // ====== Operador: construir etiqueta limpia para Descargas
+  function formatOperadorDisplay(opId, opStr){
+    // 1) Corta todo lo que venga después de '|': quita teléfono u otros extras
+    let base = (opStr || "").split("|")[0].trim(); // "19 - David Garcia"
+    // 2) Si ya empieza con "<id> - ", no re-prefijar
+    const alreadyHasId = new RegExp(`^\\s*${opId}\\s*-\\s*`).test(base);
+    if (opId && !alreadyHasId) {
+      // Evita casos "19 - 19 - Nombre"
+      // Si empieza con "<numero> - " distinto del opId, lo dejamos (es dato histórico)
+      base = `${opId} - ${base}`;
+    }
+    // 3) Limpieza final de espacios
+    return base.replace(/\s+/g, " ").trim() || "—";
   }
 
   // ====== Tabs & boot ======
@@ -277,12 +292,13 @@
         const mMina = Number(r.m3_mina||0), g1 = Number(r.m3_desc_g1||0), g2 = Number(r.m3_desc_g2||0);
         const tot = +(g1+g2).toFixed(2), dif = +(tot - mMina).toFixed(2);
         const cls = dif<0 ? "neg" : dif>0 ? "pos" : "neu";
+        const opDisplay = formatOperadorDisplay(r.operador_id, r.operador);
         return `
         <tr>
           <td>${r.id}</td>
           <td>${r.folio ?? "—"}</td>
           <td>${r.fecha ?? "—"}</td>
-          <td>${r.operador_etq || (r.operador||"").split("|")[0] || "—"}</td>
+          <td>${opDisplay}</td>
           <td class="num">${fmt2(mMina)}</td>
           <td class="num">${fmt2(g1)}</td>
           <td class="num">${fmt2(g2)}</td>
@@ -316,12 +332,11 @@
   });
 
   async function openDescargaForm(id=null) {
-    // Solo fecha hoy al CREAR; al EDITAR no tocar fecha
     let r = {};
     if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); r={}; } }
     else    { r = { fecha: new Date().toISOString().slice(0,10) }; }
 
-    const operadorEtq = r.operador_id ? (r.operador_id + " - " + ((r.operador||"").split("|")[0]||"")) : ((r.operador||"").split("|")[0]||"");
+    const operadorEtq = formatOperadorDisplay(r.operador_id, r.operador);
 
     const html = `
       <style>
@@ -369,7 +384,7 @@
         m3_cargados: Number(m3_mina||0),
         m3_descargados_g1: g1===""? null : Number(g1),
         m3_descargados_g2: g2===""? null : Number(g2),
-        nombre_operador_descarga: (operador || "").split(" - ").slice(1).join(" - ") || operador || null,
+        nombre_operador_descarga: (operador || "").replace(/^\s*\d+\s*-\s*/, "").trim() || null,
         codigo_barras_ticket_descarga: t1 || null,
         codigo_barras_ticket_descarga_1: t2 || null
       };
@@ -388,7 +403,7 @@
       try {
         const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
         $("#d_folio").value      = c?.folio || "";
-        $("#d_operador").value   = (c?.id_operador ? (c.id_operador + " - ") : "") + ((c?.operador||"").split("|")[0] || "");
+        $("#d_operador").value   = formatOperadorDisplay(c?.id_operador, c?.operador);
         $("#d_mina").value       = c?.m3_cargados || c?.m3 || "";
         $("#d_destino").value    = c?.destino || "";
         $("#d_id_empresa").value = c?.id_empresa || c?.empresa_id || "";
