@@ -77,23 +77,30 @@
     const s = String(val||"");
     if (/^\d{2}:\d{2}:\d{2}$/.test(s)) return s.slice(0,5);
     if (/^\d{2}:\d{2}$/.test(s) && validTimeHHMM(s)) return s;
-    const t = toHHMM(s);                 // soporta 25500, 705, etc.
+    const t = toHHMM(s);
     return validTimeHHMM(t) ? t : "";
   }
 
-  // ====== Operador: construir etiqueta limpia para Descargas
+  // ====== Operador: etiqueta limpia para Descargas
   function formatOperadorDisplay(opId, opStr){
-    // 1) Corta todo lo que venga después de '|': quita teléfono u otros extras
-    let base = (opStr || "").split("|")[0].trim(); // "19 - David Garcia"
-    // 2) Si ya empieza con "<id> - ", no re-prefijar
+    let base = (opStr || "").split("|")[0].trim();
     const alreadyHasId = new RegExp(`^\\s*${opId}\\s*-\\s*`).test(base);
-    if (opId && !alreadyHasId) {
-      // Evita casos "19 - 19 - Nombre"
-      // Si empieza con "<numero> - " distinto del opId, lo dejamos (es dato histórico)
-      base = `${opId} - ${base}`;
-    }
-    // 3) Limpieza final de espacios
+    if (opId && !alreadyHasId) base = `${opId} - ${base}`;
     return base.replace(/\s+/g, " ").trim() || "—";
+  }
+
+  // ====== Cache de Empresas (para operadores)
+  const EMP_CACHE = { list: null, map: null, ts: 0 };
+  async function getEmpresasCache(force=false){
+    const now = Date.now();
+    if (!force && EMP_CACHE.list && (now - EMP_CACHE.ts) < 60_000) return EMP_CACHE;
+    const { items=[] } = await fetchJSON(`${API}/empresas`);
+    const map = {};
+    for (const e of items) map[String(e.id)] = e.nombre || e.empresa || e.razon_social || "";
+    EMP_CACHE.list = items;
+    EMP_CACHE.map  = map;
+    EMP_CACHE.ts   = now;
+    return EMP_CACHE;
   }
 
   // ====== Tabs & boot ======
@@ -101,7 +108,7 @@
     document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
     const p = document.querySelector(`[data-panel="${name}"]`);
     if (p) p.classList.remove("hide");
-    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + name));
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab" + "-" + name));
   }
 
   document.addEventListener("click", (e) => {
@@ -420,13 +427,19 @@
     const tb = $("#gridOperadores tbody"); if (!tb) return;
     tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
     try {
-      const { items=[] } = await fetchJSON(`${API}/operadores`);
-      tb.innerHTML = items.map(o => `
+      const [{ items=[] }, empCache] = await Promise.all([
+        fetchJSON(`${API}/operadores`),
+        getEmpresasCache()
+      ]);
+      const mapEmp = empCache.map || {};
+      tb.innerHTML = items.map(o => {
+        const empName = o.id_empresa ? (mapEmp[String(o.id_empresa)] || o.id_empresa) : "—";
+        return `
         <tr>
           <td>${o.id || o.numero_operador || ""}</td>
           <td>${o.nombre || o.nombre_operador || "—"}</td>
           <td>${o.telefono || o.numero_telefono || "—"}</td>
-          <td>${o.empresa || o.nombre_empresa || "—"}</td>
+          <td>${empName}</td>
           <td>${o.placas_tractocamion || o.placas_tracto || "—"}</td>
           <td>${o.placas_gondola1 || "—"}</td>
           <td>${o.placas_gondola2 || "—"}</td>
@@ -434,7 +447,8 @@
             <button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>
             <button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>
           </td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
     } catch (e) {
       tb.innerHTML = `<tr><td colspan="8">Error: ${e.message}</td></tr>`;
     }
@@ -443,23 +457,37 @@
   async function openOperadorForm(id=null) {
     let o = { id:"", nombre:"", telefono:"", id_empresa:"", placas_tractocamion:"", placas_gondola1:"", placas_gondola2:"" };
     if (id) { try { o = await fetchJSON(`${API}/operadores/${id}`); } catch(e){ modalError(e.message); } }
+
+    // Traer empresas para el dropdown
+    const empCache = await getEmpresasCache();
+    const empOptions = (empCache.list || []).map(e =>
+      `<option value="${e.id}">${e.nombre}</option>`
+    ).join("");
+    const currEmp = o.id_empresa || o.empresa_id || "";
+
     const html = `
       <style>.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-grid label{display:flex;flex-direction:column;gap:6px}.form-grid input, .form-grid select{padding:10px;border-radius:10px;border:1px solid #26344a;background:#0f1928;color:#e8f0ff}</style>
       <div class="form-grid">
         <label>ID <input id="o_id" value="${o.id||o.numero_operador||""}" ${id?"disabled":""}></label>
         <label>Nombre <input id="o_nom" value="${o.nombre||o.nombre_operador||""}"></label>
         <label>Teléfono <input id="o_tel" value="${o.telefono||o.numero_telefono||""}"></label>
-        <label>Empresa <input id="o_emp" value="${o.id_empresa||o.empresa_id||""}" placeholder="ID empresa"></label>
+        <label>Empresa
+          <select id="o_emp">
+            <option value="">— Sin empresa —</option>
+            ${empOptions}
+          </select>
+        </label>
         <label>Tracto <input id="o_tracto" value="${o.placas_tractocamion||o.placas_tracto||""}"></label>
         <label>G1 <input id="o_g1" value="${o.placas_gondola1||""}"></label>
         <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
       </div>`;
+
     openModal(id?"Editar operador":"Nuevo operador", html, async () => {
       const payload = {
         id: $("#o_id")?.value.trim(),
         nombre: $("#o_nom")?.value.trim(),
         telefono: $("#o_tel")?.value.trim(),
-        id_empresa: $("#o_emp")?.value.trim() || null,
+        id_empresa: $("#o_emp")?.value || null,
         placas_tractocamion: $("#o_tracto")?.value.trim(),
         placas_gondola1: $("#o_g1")?.value.trim(),
         placas_gondola2: $("#o_g2")?.value.trim()
@@ -470,6 +498,10 @@
         $("#modal")?.close(); loadOperadores();
       } catch(e){ modalError(e.message); }
     });
+
+    // preseleccionar empresa actual si existe
+    const sel = $("#o_emp");
+    if (sel && currEmp) sel.value = String(currEmp);
   }
 
   on($("#gridOperadores"), "click", async (e) => {
@@ -530,6 +562,7 @@
       try {
         if (id) await fetchJSON(`${API}/empresas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
         else    await fetchJSON(`${API}/empresas`,      { method:"POST", body: JSON.stringify(payload) });
+        await getEmpresasCache(true); // refrescar cache para operadores
         $("#modal")?.close(); loadEmpresas();
       } catch(e){ modalError(e.message); }
     });
@@ -543,7 +576,7 @@
       e.preventDefault();
       const id = rm.getAttribute("data-del-emp");
       if (!confirm(`¿Eliminar empresa #${id}?`)) return;
-      try { await fetchJSON(`${API}/empresas/${id}`, { method:"DELETE" }); loadEmpresas(); }
+      try { await fetchJSON(`${API}/empresas/${id}`, { method:"DELETE" }); await getEmpresasCache(true); loadEmpresas(); }
       catch (err) { alert("No se pudo eliminar: " + err.message); }
     }
   });
