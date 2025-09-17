@@ -67,6 +67,20 @@
   };
   const fmt2 = (n) => (n==null||isNaN(n) ? "—" : Number(n).toFixed(2));
 
+  // >>> NUEVO: validación/limpieza de hora
+  function validTimeHHMM(ui){
+    if (!ui || !/^\d{2}:\d{2}$/.test(ui)) return false;
+    const [h, m] = ui.split(":").map(n=>+n);
+    return h>=0 && h<=23 && m>=0 && m<=59;
+  }
+  function safeHHMM(val){
+    const s = String(val||"");
+    if (/^\d{2}:\d{2}:\d{2}$/.test(s)) return s.slice(0,5);
+    if (/^\d{2}:\d{2}$/.test(s) && validTimeHHMM(s)) return s;
+    const t = toHHMM(s);
+    return validTimeHHMM(t) ? t : "";
+  }
+
   // ====== Tabs & boot ======
   function openTab(name) {
     document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
@@ -141,7 +155,7 @@
           <td>${r.id}</td>
           <td>${r.folio ?? "—"}</td>
           <td>${r.fecha ?? "—"}</td>
-          <td>${toHHMM(r.hora) || "—"}</td>
+          <td>${safeHHMM(r.hora) || "—"}</td>
           <td>${r.operador ?? "—"}</td>
           <td>${r.placas_tracto ?? r.placas_tractocamion ?? "—"}</td>
           <td>${r.gondola1 ?? "—"}</td>
@@ -159,7 +173,7 @@
     }
   }
 
-  // >>> Scopear handlers SOLO a la tabla de Cargas
+  // Handlers SOLO en la tabla de Cargas
   on($("#gridCargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-carga]");
     const rm = e.target.closest("[data-del-carga]");
@@ -188,7 +202,7 @@
       <div class="form-grid">
         <label>Folio <input id="c_folio" value="${r.folio ?? ""}" autocomplete="one-time-code" required></label>
         <label>Fecha <input id="c_fecha" type="date" value="${r.fecha ?? ""}" required></label>
-        <label>Hora <input id="c_hora" type="time" step="60" value="${toHHMM(r.hora)||""}" required></label>
+        <label>Hora <input id="c_hora" type="time" step="60" value="${safeHHMM(r.hora)||""}" required></label>
         <label>ID Operador <input id="c_id_operador" inputmode="numeric" value="${r.id_operador ?? ""}" required></label>
         <label>Operador <input id="c_operador" value="${r.operador ?? ""}" placeholder="(autorrellenable)"></label>
         <label>Tracto <input id="c_tracto" value="${r.placas_tractocamion || r.placas_tracto || ""}"></label>
@@ -210,6 +224,7 @@
       if (!folio) return modalError("Folio es obligatorio");
       if (!fecha) return modalError("Fecha es obligatoria");
       if (!horaUI) return modalError("Hora es obligatoria");
+      if (!validTimeHHMM(horaUI)) return modalError("Hora inválida (usa HH:MM de 00:00 a 23:59)");
       if (!idOperText) return modalError("ID Operador es obligatorio");
       if (!/^\d+$/.test(idOperText)) return modalError("ID Operador debe ser numérico");
 
@@ -267,7 +282,7 @@
           <td>${r.id}</td>
           <td>${r.folio ?? "—"}</td>
           <td>${r.fecha ?? "—"}</td>
-          <td>${(r.operador||"").split("|")[0] || "—"}</td>
+          <td>${r.operador_etq || (r.operador||"").split("|")[0] || "—"}</td>
           <td class="num">${fmt2(mMina)}</td>
           <td class="num">${fmt2(g1)}</td>
           <td class="num">${fmt2(g2)}</td>
@@ -286,7 +301,7 @@
     }
   }
 
-  // >>> Scopear handlers SOLO a la tabla de Descargas
+  // Handlers SOLO en la tabla de Descargas
   on($("#gridDescargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-desc]");
     const rm = e.target.closest("[data-del-desc]");
@@ -306,6 +321,8 @@
     if (id) { try { r = await fetchJSON(`${API}/descargas/${id}`); } catch(e){ modalError(e.message); r={}; } }
     else    { r = { fecha: new Date().toISOString().slice(0,10) }; }
 
+    const operadorEtq = r.operador_id ? (r.operador_id + " - " + ((r.operador||"").split("|")[0]||"")) : ((r.operador||"").split("|")[0]||"");
+
     const html = `
       <style>
         .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -318,8 +335,8 @@
         <label>ID Carga <input id="d_idc" value="${r.id_carga||""}" inputmode="numeric" ${id ? "disabled" : ""}></label>
         <label>Folio <input id="d_folio" value="${r.folio||""}" disabled></label>
         <label>Fecha <input id="d_fecha" type="date" value="${(r.fecha||"").slice(0,10)}"></label>
-        <label>Operador <input id="d_operador" value="${(r.operador||"").split("|")[0]||""}" disabled></label>
-        <label>M³ mina <input id="d_mina" type="number" step="0.01" value="${r.m3_mina||""}"></label>
+        <label>Operador <input id="d_operador" value="${operadorEtq}" disabled></label>
+        <label>M³ mina <input id="d_mina" type="number" step="0.01" value="${r.m3_mina ?? r.m3_cargados ?? ""}"></label>
         <label>M³ G1   <input id="d_g1"   type="number" step="0.01" value="${r.m3_desc_g1||""}"></label>
         <label>M³ G2   <input id="d_g2"   type="number" step="0.01" value="${r.m3_desc_g2||""}"></label>
         <label>Ticket G1 <div class="input-with-btn"><input id="d_t1" value="${r.ticket_g1||""}"><button id="scan1" type="button" class="btn-sm">Escanear</button></div></label>
@@ -352,12 +369,11 @@
         m3_cargados: Number(m3_mina||0),
         m3_descargados_g1: g1===""? null : Number(g1),
         m3_descargados_g2: g2===""? null : Number(g2),
-        nombre_operador_descarga: operador || null,
+        nombre_operador_descarga: (operador || "").split(" - ").slice(1).join(" - ") || operador || null,
         codigo_barras_ticket_descarga: t1 || null,
         codigo_barras_ticket_descarga_1: t2 || null
       };
-      // >>> SOLO en CREATE mandamos id_carga
-      if (!id) payload.id_carga = Number(id_carga);
+      if (!id) payload.id_carga = Number(id_carga); // SOLO CREATE
 
       try {
         if (id) await fetchJSON(`${API}/descargas/${id}`, { method:"PUT", body: JSON.stringify(payload) });
@@ -366,13 +382,13 @@
       } catch(e){ modalError(e.message); }
     });
 
-    // Autorrelleno por ID Carga — solo cuando CREAS (el input no está disabled)
+    // Autorrelleno por ID Carga — solo cuando CREAS
     if (!id) on($("#d_idc"), "change", async () => {
       const v = $("#d_idc").value.trim(); if (!v) return;
       try {
         const c = await fetchJSON(`${API}/cargas/${encodeURIComponent(v)}`);
         $("#d_folio").value      = c?.folio || "";
-        $("#d_operador").value   = (c?.operador||"").split("|")[0] || "";
+        $("#d_operador").value   = (c?.id_operador ? (c.id_operador + " - ") : "") + ((c?.operador||"").split("|")[0] || "");
         $("#d_mina").value       = c?.m3_cargados || c?.m3 || "";
         $("#d_destino").value    = c?.destino || "";
         $("#d_id_empresa").value = c?.id_empresa || c?.empresa_id || "";
