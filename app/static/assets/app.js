@@ -141,6 +141,58 @@
     });
   }
 
+  // ====== Roles (RBAC) ======
+  const ROLE = (localStorage.getItem("role") || "operador").toLowerCase();
+
+  function can(action){
+    const m = {
+      admin:      { write:true, del:true, tabs:["cargas","descargas","operadores","empresas","reportes"] },
+      supervisor: { write:false, del:false, tabs:["cargas","descargas","operadores","empresas"] },
+      operador:   { write:false, del:false, tabs:["cargas","descargas"] }
+    }[ROLE] || { write:false, del:false, tabs:["cargas","descargas"] };
+
+    if (action === "write")  return !!m.write;
+    if (action === "delete") return !!m.del;
+    if (action === "tabs")   return m.tabs;
+    return false;
+  }
+
+  function applyRoleUI(){
+    const allowed = new Set(can("tabs"));
+    const tabMap = [
+      ["cargas",     "#tab-cargas"],
+      ["descargas",  "#tab-descargas"],
+      ["operadores", "#tab-operadores"],
+      ["empresas",   "#tab-empresas"],
+      ["reportes",   "#tab-reportes"],
+    ];
+    let firstShown = null;
+    for (const [name, sel] of tabMap){
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const ok = allowed.has(name);
+      el.style.display = ok ? "" : "none";
+      if (!firstShown && ok) firstShown = name;
+    }
+    // Botones de creación
+    const write = can("write");
+    ["#btnNewCarga","#btnNewDescarga","#btnNewOperador","#btnNewEmpresa"].forEach(sel => {
+      const b = document.querySelector(sel);
+      if (b) b.style.display = write ? "" : "none";
+    });
+
+    // Si la activa no es válida, abre la primera permitida
+    const activeTab = document.querySelector(".tab.active");
+    const activeName = activeTab?.id?.replace(/^tab-/, "");
+    if (!allowed.has(activeName) && firstShown){
+      openTab(firstShown);
+      if (firstShown === "cargas") loadCargas();
+      else if (firstShown === "descargas") loadDescargas();
+      else if (firstShown === "operadores") loadOperadores();
+      else if (firstShown === "empresas") loadEmpresas();
+    }
+  }
+
   // ====== Tabs & boot ======
   function openTab(name) {
     document.querySelectorAll("[data-panel]").forEach(p => p.classList.add("hide"));
@@ -152,24 +204,32 @@
   document.addEventListener("click", (e) => {
     const t = e.target.closest(".tab");
     if (t) {
-      const id = t.id || "";
-      if (id.endsWith("cargas"))    { e.preventDefault(); openTab("cargas");    loadCargas(); }
-      if (id.endsWith("descargas")) { e.preventDefault(); openTab("descargas"); loadDescargas(); }
-      if (id.endsWith("operadores")){ e.preventDefault(); openTab("operadores");loadOperadores(); }
-      if (id.endsWith("empresas"))  { e.preventDefault(); openTab("empresas");  loadEmpresas(); }
-      if (id.endsWith("reportes"))  { e.preventDefault(); openTab("reportes");  }
+      const name = t.id?.replace(/^tab-/, "");
+      const allowed = new Set(can("tabs"));
+      if (!allowed.has(name)) { e.preventDefault(); return; }
+      if (name === "cargas")    { e.preventDefault(); openTab("cargas");    loadCargas(); }
+      if (name === "descargas") { e.preventDefault(); openTab("descargas"); loadDescargas(); }
+      if (name === "operadores"){ e.preventDefault(); openTab("operadores");loadOperadores(); }
+      if (name === "empresas")  { e.preventDefault(); openTab("empresas");  loadEmpresas(); }
+      if (name === "reportes")  { e.preventDefault(); openTab("reportes");  }
     }
     if (e.target.closest("#btn-logout")) {
-      e.preventDefault(); localStorage.removeItem("token"); location.href = "/";
+      e.preventDefault();
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      location.href = "/";
     }
-    if (e.target.closest("#btnNewCarga"))    { e.preventDefault(); openCargaForm(); }
-    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); openDescargaForm(); }
-    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); openOperadorForm(); }
-    if (e.target.closest("#btnNewEmpresa"))  { e.preventDefault(); openEmpresaForm(); }
+
+    // Botones crear (doble seguro por rol)
+    if (e.target.closest("#btnNewCarga"))    { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openCargaForm(); }
+    if (e.target.closest("#btnNewDescarga")) { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openDescargaForm(); }
+    if (e.target.closest("#btnNewOperador")) { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openOperadorForm(); }
+    if (e.target.closest("#btnNewEmpresa"))  { e.preventDefault(); if(!can("write")) return alert("Sin permisos para crear."); openEmpresaForm(); }
+
     if (e.target.closest("#btnFiltrarC"))    { e.preventDefault(); loadCargas(); }
     if (e.target.closest("#btnFiltrarD"))    { e.preventDefault(); loadDescargas(); }
 
-    // === NUEVO: Limpiar filtros ===
+    // === Limpiar filtros ===
     if (e.target.closest("#btnClearC")) {
       e.preventDefault();
       const ids = ["filtroFechaDesdeC","filtroFechaHastaC","qCargas"];
@@ -186,7 +246,9 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     if (document.body.dataset.page === "login") return;
-    openTab("cargas"); loadCargas();
+    applyRoleUI();
+    openTab("cargas");
+    loadCargas();
   });
 
   // ====== Modal helpers ======
@@ -236,8 +298,8 @@
           <td class="num">${r.m3_cargados ?? "—"}</td>
           <td>${r.destino ?? "—"}</td>
           <td>
-            <button class="btn-sm" data-edit-carga="${r.id}">Editar</button>
-            <button class="btn-sm danger" data-del-carga="${r.id}">Eliminar</button>
+            ${ can("write")  ? `<button class="btn-sm" data-edit-carga="${r.id}">Editar</button>` : "" }
+            ${ can("delete") ? `<button class="btn-sm danger" data-del-carga="${r.id}">Eliminar</button>` : "" }
           </td>
         </tr>
       `).join("");
@@ -266,8 +328,12 @@
   on($("#gridCargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-carga]");
     const rm = e.target.closest("[data-del-carga]");
-    if (ed) { e.preventDefault(); openCargaForm(ed.getAttribute("data-edit-carga")); }
+    if (ed) {
+      if (!can("write")) return alert("Sin permisos para editar.");
+      e.preventDefault(); openCargaForm(ed.getAttribute("data-edit-carga"));
+    }
     if (rm) {
+      if (!can("delete")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-carga");
       if (!confirm(`¿Eliminar carga #${id}?`)) return;
@@ -304,6 +370,7 @@
     `;
 
     openModal(id ? `Editar carga #${id}` : "Crear carga", html, async () => {
+      if (!can("write")) return modalError("Sin permisos para guardar.");
       clearModalError();
       const folio      = $("#c_folio")?.value.trim();
       const fecha      = $("#c_fecha")?.value;
@@ -380,8 +447,8 @@
           <td class="mono ellipsis" title="${r.ticket_g1||""}">${r.ticket_g1||"—"}</td>
           <td class="mono ellipsis" title="${r.ticket_g2||""}">${r.ticket_g2||"—"}</td>
           <td>
-            <button class="btn-sm" data-edit-desc="${r.id}">Editar</button>
-            <button class="btn-sm danger" data-del-desc="${r.id}">Eliminar</button>
+            ${ can("write")  ? `<button class="btn-sm" data-edit-desc="${r.id}">Editar</button>` : "" }
+            ${ can("delete") ? `<button class="btn-sm danger" data-del-desc="${r.id}">Eliminar</button>` : "" }
           </td>
         </tr>`;
       }).join("");
@@ -409,8 +476,12 @@
   on($("#gridDescargas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-desc]");
     const rm = e.target.closest("[data-del-desc]");
-    if (ed) { e.preventDefault(); openDescargaForm(ed.getAttribute("data-edit-desc")); }
+    if (ed) {
+      if (!can("write")) return alert("Sin permisos para editar.");
+      e.preventDefault(); openDescargaForm(ed.getAttribute("data-edit-desc"));
+    }
     if (rm) {
+      if (!can("delete")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-desc");
       if (!confirm(`¿Eliminar descarga #${id}?`)) return;
@@ -448,6 +519,7 @@
         <input id="d_id_empresa" type="hidden" value="${r.id_empresa||""}">
       </div>`;
     openModal(id?"Editar descarga":"Crear descarga", html, async () => {
+      if (!can("write")) return modalError("Sin permisos para guardar.");
       const id_carga = $("#d_idc")?.value.trim();
       const fecha    = $("#d_fecha")?.value || "";
       const m3_mina  = $("#d_mina")?.value;
@@ -459,10 +531,10 @@
       const operador = $("#d_operador")?.value.trim();
       const emp      = $("#d_id_empresa")?.value.trim();
 
-      if (!id_carga) throw new Error("ID Carga es obligatorio");
-      if (!fecha)    throw new Error("Fecha es obligatoria");
-      if (!destino)  throw new Error("Destino es obligatorio");
-      if (!emp)      throw new Error("No hay ID de empresa asociado a la carga");
+      if (!id_carga) return modalError("ID Carga es obligatorio");
+      if (!fecha)    return modalError("Fecha es obligatoria");
+      if (!destino)  return modalError("Destino es obligatorio");
+      if (!emp)      return modalError("No hay ID de empresa asociado a la carga");
 
       const payload = {
         id_empresa: Number(emp),
@@ -523,8 +595,8 @@
           <td>${o.placas_gondola1 || "—"}</td>
           <td>${o.placas_gondola2 || "—"}</td>
           <td>
-            <button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>
-            <button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>
+            ${ can("write")  ? `<button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>` : "" }
+            ${ can("delete") ? `<button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>` : "" }
           </td>
         </tr>`;
       }).join("");
@@ -575,6 +647,7 @@
         <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
       </div>`;
     openModal(id?"Editar operador":"Nuevo operador", html, async () => {
+      if (!can("write")) return modalError("Sin permisos para guardar.");
       const payload = {
         id: $("#o_id")?.value.trim(),
         nombre: $("#o_nom")?.value.trim(),
@@ -598,8 +671,12 @@
   on($("#gridOperadores"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-op]");
     const rm = e.target.closest("[data-del-op]");
-    if (ed) { e.preventDefault(); openOperadorForm(ed.getAttribute("data-edit-op")); }
+    if (ed) {
+      if (!can("write")) return alert("Sin permisos para editar.");
+      e.preventDefault(); openOperadorForm(ed.getAttribute("data-edit-op"));
+    }
     if (rm) {
+      if (!can("delete")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-op");
       if (!confirm(`¿Eliminar operador #${id}?`)) return;
@@ -622,8 +699,8 @@
           <td>${e.cuenta || "—"}</td>
           <td>${e.banco  || "—"}</td>
           <td>
-            <button class="btn-sm" data-edit-emp="${e.id||e.id_empresa}">Editar</button>
-            <button class="btn-sm danger" data-del-emp="${e.id||e.id_empresa}">Eliminar</button>
+            ${ can("write")  ? `<button class="btn-sm" data-edit-emp="${e.id||e.id_empresa}">Editar</button>` : "" }
+            ${ can("delete") ? `<button class="btn-sm danger" data-del-emp="${e.id||e.id_empresa}">Eliminar</button>` : "" }
           </td>
         </tr>`).join("");
 
@@ -658,6 +735,7 @@
         <label>Banco <input id="em_banco" value="${x.banco||x.bank||""}"></label>
       </div>`;
     openModal(id?"Editar empresa":"Nueva empresa", html, async () => {
+      if (!can("write")) return modalError("Sin permisos para guardar.");
       const payload = {
         nombre: $("#em_nom")?.value.trim(),
         plazo:  Number($("#em_plazo")?.value || 0),
@@ -676,8 +754,12 @@
   on($("#gridEmpresas"), "click", async (e) => {
     const ed = e.target.closest("[data-edit-emp]");
     const rm = e.target.closest("[data-del-emp]");
-    if (ed) { e.preventDefault(); openEmpresaForm(ed.getAttribute("data-edit-emp")); }
+    if (ed) {
+      if (!can("write")) return alert("Sin permisos para editar.");
+      e.preventDefault(); openEmpresaForm(ed.getAttribute("data-edit-emp"));
+    }
     if (rm) {
+      if (!can("delete")) return alert("Sin permisos para eliminar.");
       e.preventDefault();
       const id = rm.getAttribute("data-del-emp");
       if (!confirm(`¿Eliminar empresa #${id}?`)) return;
@@ -701,6 +783,7 @@
           body: JSON.stringify({ username, password })
         });
         localStorage.setItem("token", data.access_token);
+        if (data.role) localStorage.setItem("role", (data.role||"operador").toLowerCase());
         location.href = "/app/static/dashboard.html";
       } catch (err) {
         alert("Login inválido: " + err.message);
