@@ -26,6 +26,8 @@ def list_descargas(
           c.folio       AS folio,
           d.fecha_descarga AS fecha,
           COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
+          c.id_operador AS operador_id,
+          CONCAT(c.id_operador, ' - ', COALESCE(d.nombre_operador_descarga, c.nombre_operador)) AS operador_etq,
           COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
           d.m3_descargados_g1 AS m3_desc_g1,
           d.m3_descargados_g2 AS m3_desc_g2,
@@ -47,18 +49,20 @@ def get_descarga(id_descarga: int, db: Session = Depends(get_db)):
       SELECT
         d.id_descarga,
         d.id_carga,
-        d.fecha_descarga AS fecha,
-        d.hora_descarga  AS hora,
+        d.fecha_descarga  AS fecha,
+        d.hora_descarga   AS hora,
         d.destino,
         d.m3_cargados,
         d.m3_descargados,
         d.m3_descargados_g1,
         d.m3_descargados_g2,
+        COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina, -- NUEVO
         d.id_empresa,
         d.nombre_operador_descarga AS operador,
         d.codigo_barras_ticket_descarga   AS ticket_g1,
         d.codigo_barras_ticket_descarga_1 AS ticket_g2,
-        c.folio
+        c.folio,
+        c.id_operador AS operador_id
       FROM descargas d
       LEFT JOIN cargasdescargas c ON c.id_carga = d.id_carga
       WHERE d.id_descarga = :id
@@ -87,7 +91,7 @@ class DescargaIn(BaseModel):
     codigo_barras_ticket_descarga_1: Optional[str] = None
 
 class DescargaUpdate(BaseModel):
-    # todos opcionales para PUT parcial (NO incluye id_carga: no se permite cambiar)
+    # PUT parcial: NO se permite cambiar id_carga
     id_empresa: Optional[int] = None
     destino: Optional[str] = None
     fecha_descarga: Optional[date] = None
