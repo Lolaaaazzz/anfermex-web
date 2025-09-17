@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..db import get_db
 
-# modelos pydantic
 from pydantic import BaseModel
 from typing import Optional
 from datetime import date, time
@@ -88,8 +87,7 @@ class DescargaIn(BaseModel):
     codigo_barras_ticket_descarga_1: Optional[str] = None
 
 class DescargaUpdate(BaseModel):
-    # todos opcionales para PUT parcial
-    id_carga: Optional[int] = None
+    # todos opcionales para PUT parcial (NO incluye id_carga: no se permite cambiar)
     id_empresa: Optional[int] = None
     destino: Optional[str] = None
     fecha_descarga: Optional[date] = None
@@ -108,7 +106,6 @@ class DescargaUpdate(BaseModel):
 # ===================== CREAR =====================
 @router.post("/descargas")
 def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
-    # calcular m3_descargados si no viene pero sí vienen g1/g2
     m3_desc = payload.m3_descargados
     if m3_desc is None:
         g1 = float(payload.m3_descargados_g1 or 0)
@@ -184,7 +181,7 @@ def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-# ===================== ACTUALIZAR =====================
+# ===================== ACTUALIZAR (sin permitir cambiar id_carga) =====================
 @router.put("/descargas/{id_descarga}")
 def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Depends(get_db)):
     data = payload.model_dump(exclude_unset=True)
@@ -200,10 +197,11 @@ def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Dep
         data["m3_descargados"] = float(g1 or 0) + float(g2 or 0)
 
     if not data:
-        return {"ok": True, "id_descarga": id_descarga}  # nada que actualizar
+        return {"ok": True, "id_descarga": id_descarga}
 
+    # Campos permitidos (id_carga NO se actualiza)
     fields = [
-      "id_carga","fecha_descarga","hora_descarga","destino",
+      "fecha_descarga","hora_descarga","destino",
       "m3_cargados","m3_descargados","m3_descargados_g1","m3_descargados_g2",
       "id_empresa","nombre_operador_descarga",
       "placas_gondola1_descarga","placas_gondola2_descarga","observaciones",
