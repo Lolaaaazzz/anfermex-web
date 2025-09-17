@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ANFERMEX • Panel</title>
   <link rel="stylesheet" href="/app/static/assets/style.css" />
+  <!-- Estilo mínimo para inputs de búsqueda (no rompe tu CSS existente) -->
+  <style>
+    .quick-input {
+      width: 280px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #26344a;
+      background: #0f1928;
+      color: #e8f0ff;
+      margin-left: 8px;
+    }
+    .toolbar .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  </style>
 </head>
 <body data-page="dashboard">
 
@@ -30,6 +43,8 @@
           <input id="filtroFechaDesdeC" placeholder="dd/mm/aaaa" />
           <input id="filtroFechaHastaC" placeholder="dd/mm/aaaa" />
           <button id="btnFiltrarC" class="btn btn-ghost">Filtrar</button>
+          <!-- Buscador rápido Cargas -->
+          <input id="qCargas" class="quick-input" placeholder="Buscar cargas (op:garcia folio:1090 dest:patos)" />
         </div>
       </div>
       <div class="table-wrapper">
@@ -54,6 +69,8 @@
           <input id="filtroFechaDesdeD" placeholder="dd/mm/aaaa" />
           <input id="filtroFechaHastaD" placeholder="dd/mm/aaaa" />
           <button id="btnFiltrarD" class="btn btn-ghost">Filtrar</button>
+          <!-- Buscador rápido Descargas -->
+          <input id="qDescargas" class="quick-input" placeholder="Buscar descargas (op:garcia folio:0001)" />
         </div>
       </div>
       <div class="table-wrapper">
@@ -75,6 +92,10 @@
     <section data-panel="operadores" class="hide">
       <div class="toolbar">
         <button id="btnNewOperador" class="btn">+ Nuevo operador</button>
+        <div class="filters">
+          <!-- Buscador rápido Operadores -->
+          <input id="qOperadores" class="quick-input" placeholder="Buscar operadores (id:40 emp:los patos)" />
+        </div>
       </div>
       <div class="table-wrapper">
         <table id="gridOperadores" class="grid">
@@ -93,6 +114,10 @@
     <section data-panel="empresas" class="hide">
       <div class="toolbar">
         <button id="btnNewEmpresa" class="btn">+ Nueva empresa</button>
+        <div class="filters">
+          <!-- Buscador rápido Empresas -->
+          <input id="qEmpresas" class="quick-input" placeholder="Buscar empresas (banco:banamex)" />
+        </div>
       </div>
       <div class="table-wrapper">
         <table id="gridEmpresas" class="grid">
