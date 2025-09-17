@@ -168,6 +168,20 @@
     if (e.target.closest("#btnNewEmpresa"))  { e.preventDefault(); openEmpresaForm(); }
     if (e.target.closest("#btnFiltrarC"))    { e.preventDefault(); loadCargas(); }
     if (e.target.closest("#btnFiltrarD"))    { e.preventDefault(); loadDescargas(); }
+
+    // === NUEVO: Limpiar filtros ===
+    if (e.target.closest("#btnClearC")) {
+      e.preventDefault();
+      const ids = ["filtroFechaDesdeC","filtroFechaHastaC","qCargas"];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) { el.value = ""; el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); }});
+      loadCargas();
+    }
+    if (e.target.closest("#btnClearD")) {
+      e.preventDefault();
+      const ids = ["filtroFechaDesdeD","filtroFechaHastaD","qDescargas"];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) { el.value = ""; el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); }});
+      loadDescargas();
+    }
   });
 
   window.addEventListener("DOMContentLoaded", () => {
