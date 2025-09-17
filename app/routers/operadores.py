@@ -9,7 +9,7 @@ from ..db import get_db
 router = APIRouter(prefix="/api", tags=["operadores"])
 
 # ==========================
-# Modelos de entrada (Pydantic)
+# Modelos
 # ==========================
 class OperadorIn(BaseModel):
     id: int
@@ -31,7 +31,7 @@ class OperadorUpdate(BaseModel):
     capacidad_carga_m3: Optional[float] = None
 
 # ==========================
-# Utilidades
+# Utils
 # ==========================
 def normalize_phone(p: Optional[str]) -> Optional[str]:
     if not p:
@@ -44,6 +44,12 @@ def normalize_plate(p: Optional[str]) -> Optional[str]:
         return None
     v = p.strip().upper()
     return v or None
+
+def assert_empresa_exists(db: Session, id_emp: int):
+    """Lanza 400 si la empresa no existe (evita error 1452 de FK)."""
+    ok = db.execute(text("SELECT 1 FROM empresas WHERE id_empresa = :e LIMIT 1"), {"e": id_emp}).first()
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"La empresa con ID {id_emp} no existe")
 
 # ==========================
 # Listar
@@ -98,7 +104,6 @@ def get_operador(id: int, db: Session = Depends(get_db)):
 # ==========================
 @router.post("/operadores")
 def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
-    # Validaciones ligeras y normalizaciones (sin romper UX)
     if not str(payload.id).isdigit():
         raise HTTPException(status_code=400, detail="ID de operador debe ser numérico")
 
@@ -109,6 +114,10 @@ def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
     ).first()
     if dup:
         raise HTTPException(status_code=409, detail="Ya existe un operador con ese ID")
+
+    # Validar empresa si viene
+    if payload.id_empresa is not None:
+        assert_empresa_exists(db, payload.id_empresa)
 
     telefono = normalize_phone(payload.telefono)
     placas_t = normalize_plate(payload.placas_tractocamion)
@@ -154,17 +163,23 @@ def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
         return {"ok": True, "id": payload.id}
     except Exception as e:
         db.rollback()
+        msg = str(e)
+        if "foreign key" in msg.lower():
+            raise HTTPException(status_code=400, detail="id_empresa inválido: esa empresa no existe")
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # ==========================
-# Actualizar (PUT parcial; ID en path, no se cambia)
+# Actualizar (PUT parcial)
 # ==========================
 @router.put("/operadores/{id}")
 def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_db)):
     data = payload.model_dump(exclude_unset=True)
-
     if not data:
         return {"ok": True, "id": id}
+
+    # Validar empresa si viene
+    if "id_empresa" in data and data["id_empresa"] is not None:
+        assert_empresa_exists(db, int(data["id_empresa"]))
 
     # Normalizaciones
     if "telefono" in data:
@@ -178,7 +193,6 @@ def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_
     if "nombre" in data and data["nombre"]:
         data["nombre"] = data["nombre"].strip()
 
-    # Construir SET dinámico mapeando a columnas reales
     mapping = {
         "nombre": "nombre_operador",
         "telefono": "numero_telefono",
@@ -213,6 +227,9 @@ def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_
         return {"ok": True, "id": id}
     except Exception as e:
         db.rollback()
+        msg = str(e)
+        if "foreign key" in msg.lower():
+            raise HTTPException(status_code=400, detail="id_empresa inválido: esa empresa no existe")
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # ==========================
