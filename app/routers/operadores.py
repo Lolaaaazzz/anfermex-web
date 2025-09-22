@@ -16,7 +16,7 @@ class OperadorIn(BaseModel):
     id: int
     nombre: str
     telefono: Optional[str] = None
-    id_empresa: Optional[int] = None
+    id_empresa: int                       # obligatorio (NOT NULL en DB)
     placas_tractocamion: Optional[str] = None
     placas_gondola1: Optional[str] = None
     placas_gondola2: Optional[str] = None
@@ -34,11 +34,11 @@ class OperadorUpdate(BaseModel):
 # ==========================
 # Utils
 # ==========================
-def normalize_phone(p: Optional[str]) -> Optional[str]:
-    if not p:
+def keep_phone_format(p: Optional[str]) -> Optional[str]:
+    """Guarda el teléfono exactamente como lo ingresa el usuario."""
+    if p is None:
         return None
-    digits = "".join(ch for ch in p if ch.isdigit())
-    return digits or None
+    return p.strip() or None
 
 def normalize_plate(p: Optional[str]) -> Optional[str]:
     if p is None:
@@ -47,7 +47,7 @@ def normalize_plate(p: Optional[str]) -> Optional[str]:
     return v or None
 
 def assert_empresa_exists(db: Session, id_emp: int):
-    """Lanza 400 si la empresa no existe (evita error 1452 de FK)."""
+    """Lanza 400 si la empresa no existe (evita error de FK)."""
     ok = db.execute(text("SELECT 1 FROM empresas WHERE id_empresa = :e LIMIT 1"), {"e": id_emp}).first()
     if not ok:
         raise HTTPException(status_code=400, detail=f"La empresa con ID {id_emp} no existe")
@@ -126,11 +126,10 @@ def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
     if dup:
         raise HTTPException(status_code=409, detail="Ya existe un operador con ese ID")
 
-    # Validar empresa si viene
-    if payload.id_empresa is not None:
-        assert_empresa_exists(db, payload.id_empresa)
+    # Validar empresa (obligatorio)
+    assert_empresa_exists(db, payload.id_empresa)
 
-    telefono = normalize_phone(payload.telefono)
+    telefono = keep_phone_format(payload.telefono)
     placas_t = normalize_plate(payload.placas_tractocamion)
     placas_g1 = normalize_plate(payload.placas_gondola1)
     placas_g2 = normalize_plate(payload.placas_gondola2)
@@ -197,7 +196,7 @@ def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_
 
     # Normalizaciones
     if "telefono" in data:
-        data["telefono"] = normalize_phone(data["telefono"])
+        data["telefono"] = keep_phone_format(data["telefono"])
     if "placas_tractocamion" in data:
         data["placas_tractocamion"] = normalize_plate(data["placas_tractocamion"])
     if "placas_gondola1" in data:
