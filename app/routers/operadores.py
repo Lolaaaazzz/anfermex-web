@@ -1,10 +1,11 @@
 # app/routers/operadores.py
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from pydantic import BaseModel
 from typing import Optional
 from ..db import get_db
+from ..deps import role_required  # RBAC
 
 router = APIRouter(prefix="/api", tags=["operadores"])
 
@@ -52,9 +53,12 @@ def assert_empresa_exists(db: Session, id_emp: int):
         raise HTTPException(status_code=400, detail=f"La empresa con ID {id_emp} no existe")
 
 # ==========================
-# Listar
+# Listar  (admin/supervisor)
 # ==========================
-@router.get("/operadores")
+@router.get(
+    "/operadores",
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def list_operadores(db: Session = Depends(get_db)):
     sql = """
       SELECT
@@ -73,9 +77,12 @@ def list_operadores(db: Session = Depends(get_db)):
     return {"items": [dict(r) for r in rows]}
 
 # ==========================
-# Obtener por ID
+# Obtener por ID (admin/supervisor)
 # ==========================
-@router.get("/operadores/{id}")
+@router.get(
+    "/operadores/{id}",
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def get_operador(id: int, db: Session = Depends(get_db)):
     row = db.execute(
         text(
@@ -100,9 +107,13 @@ def get_operador(id: int, db: Session = Depends(get_db)):
     return dict(row)
 
 # ==========================
-# Crear
+# Crear (admin/supervisor)
 # ==========================
-@router.post("/operadores")
+@router.post(
+    "/operadores",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
     if not str(payload.id).isdigit():
         raise HTTPException(status_code=400, detail="ID de operador debe ser numérico")
@@ -169,9 +180,12 @@ def crear_operador(payload: OperadorIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # ==========================
-# Actualizar (PUT parcial)
+# Actualizar (SOLO admin)
 # ==========================
-@router.put("/operadores/{id}")
+@router.put(
+    "/operadores/{id}",
+    dependencies=[Depends(role_required("admin"))],
+)
 def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_db)):
     data = payload.model_dump(exclude_unset=True)
     if not data:
@@ -233,9 +247,12 @@ def update_operador(id: int, payload: OperadorUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # ==========================
-# Eliminar
+# Eliminar (SOLO admin)
 # ==========================
-@router.delete("/operadores/{id}")
+@router.delete(
+    "/operadores/{id}",
+    dependencies=[Depends(role_required("admin"))],
+)
 def delete_operador(id: int, db: Session = Depends(get_db)):
     try:
         res = db.execute(text("DELETE FROM operadores WHERE numero_operador = :id"), {"id": id})
