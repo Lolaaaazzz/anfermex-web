@@ -1,10 +1,11 @@
 # app/routers/cargas.py
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import date
 from ..db import get_db
+from ..deps import role_required  # RBAC
 import re
 
 router = APIRouter(prefix="/api", tags=["cargas"])
@@ -103,8 +104,11 @@ class CargaIn(BaseModel):
     id_empresa: int | None = None  # opcional; se deduce si no llega
 
 
-# ----------------- Rutas -----------------
-@router.get("/cargas")
+# ----------------- Rutas (con RBAC) -----------------
+@router.get(
+    "/cargas",
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def list_cargas(
     date_from: str | None = Query(None),
     date_to: str | None = Query(None),
@@ -130,11 +134,17 @@ def list_cargas(
        WHERE 1=1 {df} {dt}
        ORDER BY c.fecha_carga, c.hora_carga, c.folio
     """
-    rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
+    params = {}
+    if date_from: params["df"] = date_from
+    if date_to:   params["dt"] = date_to
+    rows = db.execute(text(sql), params).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
 
-@router.get("/cargas/{id_carga}")
+@router.get(
+    "/cargas/{id_carga}",
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def get_carga(id_carga: int, db: Session = Depends(get_db)):
     row = db.execute(
         text(
@@ -165,8 +175,13 @@ def get_carga(id_carga: int, db: Session = Depends(get_db)):
     return dict(row)
 
 
-@router.post("/cargas")
+@router.post(
+    "/cargas",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def create_carga(payload: CargaIn, db: Session = Depends(get_db)):
+    # Validación de hora
     hora_norm = _to_time_hhmmss(payload.hora)
     if not hora_norm:
         raise HTTPException(status_code=422, detail="Hora inválida. Usa formato HH:MM (24h).")
@@ -207,7 +222,10 @@ def create_carga(payload: CargaIn, db: Session = Depends(get_db)):
     return {"id": int(new_id), "ok": True}
 
 
-@router.put("/cargas/{id_carga}")
+@router.put(
+    "/cargas/{id_carga}",
+    dependencies=[Depends(role_required("admin"))],  # SOLO admin puede editar
+)
 def update_carga(id_carga: int, payload: CargaIn, db: Session = Depends(get_db)):
     hora_norm = _to_time_hhmmss(payload.hora)
     if not hora_norm:
@@ -256,7 +274,10 @@ def update_carga(id_carga: int, payload: CargaIn, db: Session = Depends(get_db))
     return {"ok": True, "id": id_carga}
 
 
-@router.delete("/cargas/{id_carga}")
+@router.delete(
+    "/cargas/{id_carga}",
+    dependencies=[Depends(role_required("admin"))],  # SOLO admin puede eliminar
+)
 def delete_carga(id_carga: int, db: Session = Depends(get_db)):
     res = db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :id"), {"id": id_carga})
     db.commit()
