@@ -1,8 +1,9 @@
 # app/routers/descargas.py
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..db import get_db
+from ..deps import role_required  # RBAC
 
 from pydantic import BaseModel
 from typing import Optional
@@ -10,8 +11,11 @@ from datetime import date, time
 
 router = APIRouter(prefix="/api", tags=["descargas"])
 
-# ===================== LISTAR =====================
-@router.get("/descargas")
+# ===================== LISTAR (admin/supervisor/operador) =====================
+@router.get(
+    "/descargas",
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def list_descargas(
     date_from: str | None = Query(None),
     date_to: str | None = Query(None),
@@ -39,11 +43,18 @@ def list_descargas(
         WHERE 1=1 {df} {dt}
         ORDER BY d.fecha_descarga, c.folio
     """
-    rows = db.execute(text(sql), {"df": date_from, "dt": date_to}).mappings().all()
+    params = {}
+    if date_from: params["df"] = date_from
+    if date_to:   params["dt"] = date_to
+
+    rows = db.execute(text(sql), params).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
-# ===================== GET BY ID =====================
-@router.get("/descargas/{id_descarga}")
+# ===================== GET BY ID (admin/supervisor/operador) =====================
+@router.get(
+    "/descargas/{id_descarga}",
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def get_descarga(id_descarga: int, db: Session = Depends(get_db)):
     sql = text("""
       SELECT
@@ -56,7 +67,7 @@ def get_descarga(id_descarga: int, db: Session = Depends(get_db)):
         d.m3_descargados,
         d.m3_descargados_g1,
         d.m3_descargados_g2,
-        COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina, -- NUEVO
+        COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
         d.id_empresa,
         d.nombre_operador_descarga AS operador,
         d.codigo_barras_ticket_descarga   AS ticket_g1,
@@ -107,8 +118,12 @@ class DescargaUpdate(BaseModel):
     codigo_barras_ticket_descarga: Optional[str] = None
     codigo_barras_ticket_descarga_1: Optional[str] = None
 
-# ===================== CREAR =====================
-@router.post("/descargas")
+# ===================== CREAR (admin/supervisor/operador) =====================
+@router.post(
+    "/descargas",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
+)
 def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
     m3_desc = payload.m3_descargados
     if m3_desc is None:
@@ -185,8 +200,11 @@ def crear_descarga(payload: DescargaIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-# ===================== ACTUALIZAR (sin permitir cambiar id_carga) =====================
-@router.put("/descargas/{id_descarga}")
+# ===================== ACTUALIZAR (SOLO admin) =====================
+@router.put(
+    "/descargas/{id_descarga}",
+    dependencies=[Depends(role_required("admin"))],  # SOLO admin puede editar
+)
 def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Depends(get_db)):
     data = payload.model_dump(exclude_unset=True)
 
@@ -229,8 +247,11 @@ def update_descarga(id_descarga: int, payload: DescargaUpdate, db: Session = Dep
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-# ===================== ELIMINAR =====================
-@router.delete("/descargas/{id_descarga}")
+# ===================== ELIMINAR (SOLO admin) =====================
+@router.delete(
+    "/descargas/{id_descarga}",
+    dependencies=[Depends(role_required("admin"))],  # SOLO admin puede eliminar
+)
 def delete_descarga(id_descarga: int, db: Session = Depends(get_db)):
     res = db.execute(text("DELETE FROM descargas WHERE id_descarga = :id"), {"id": id_descarga})
     db.commit()
