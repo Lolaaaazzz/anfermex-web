@@ -1,10 +1,11 @@
 # app/routers/empresas.py
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from ..db import get_db
+from ..deps import role_required  # RBAC
 
 router = APIRouter(prefix="/api", tags=["empresas"])
 TABLE = "empresas"
@@ -35,8 +36,11 @@ class EmpresaUpdate(BaseModel):
     cuenta: Optional[str] = None
     banco: Optional[str] = None
 
-# -------- Listar --------
-@router.get("/empresas")
+# -------- Listar (admin/supervisor) --------
+@router.get(
+    "/empresas",
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def list_empresas(db: Session = Depends(get_db)):
     cols = get_cols(db)
 
@@ -52,8 +56,11 @@ def list_empresas(db: Session = Depends(get_db)):
     rows = db.execute(sql).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
-# -------- Obtener por ID --------
-@router.get("/empresas/{emp_id}")
+# -------- Obtener por ID (admin/supervisor) --------
+@router.get(
+    "/empresas/{emp_id}",
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def get_empresa(emp_id: int, db: Session = Depends(get_db)):
     cols = get_cols(db)
     select_parts = ["id_empresa AS id", "nombre_empresa AS nombre"]
@@ -69,13 +76,20 @@ def get_empresa(emp_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Empresa no encontrada")
     return dict(row)
 
-# -------- Crear --------
-@router.post("/empresas")
+# -------- Crear (admin/supervisor) --------
+@router.post(
+    "/empresas",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(role_required("admin", "supervisor"))],
+)
 def crear_empresa(payload: EmpresaIn, db: Session = Depends(get_db)):
     cols = get_cols(db)
 
     insert_cols = ["nombre_empresa"]
-    params: Dict[str, Any] = {"nombre_empresa": payload.nombre.strip()}
+    params: Dict[str, Any] = {"nombre_empresa": (payload.nombre or "").strip()}
+
+    if not params["nombre_empresa"]:
+        raise HTTPException(status_code=400, detail="El nombre es obligatorio")
 
     if col_exists(cols, "plazo") and payload.plazo is not None:
         insert_cols.append("plazo");  params["plazo"]  = int(payload.plazo)
@@ -96,8 +110,11 @@ def crear_empresa(payload: EmpresaIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-# -------- Actualizar --------
-@router.put("/empresas/{emp_id}")
+# -------- Actualizar (SOLO admin) --------
+@router.put(
+    "/empresas/{emp_id}",
+    dependencies=[Depends(role_required("admin"))],
+)
 def update_empresa(emp_id: int, payload: EmpresaUpdate, db: Session = Depends(get_db)):
     data = payload.model_dump(exclude_unset=True)
     if not data:
@@ -107,8 +124,11 @@ def update_empresa(emp_id: int, payload: EmpresaUpdate, db: Session = Depends(ge
     sets, params = [], {"id": emp_id}
 
     if "nombre" in data:
+        nombre = (data["nombre"] or "").strip()
+        if not nombre:
+            raise HTTPException(status_code=400, detail="El nombre no puede ir vacío")
         sets.append("nombre_empresa = :nombre")
-        params["nombre"] = (data["nombre"] or "").strip() or None
+        params["nombre"] = nombre
     if "plazo" in data and col_exists(cols, "plazo"):
         sets.append("plazo = :plazo")
         params["plazo"] = None if data["plazo"] is None else int(data["plazo"])
@@ -133,8 +153,11 @@ def update_empresa(emp_id: int, payload: EmpresaUpdate, db: Session = Depends(ge
         db.rollback()
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-# -------- Eliminar --------
-@router.delete("/empresas/{emp_id}")
+# -------- Eliminar (SOLO admin) --------
+@router.delete(
+    "/empresas/{emp_id}",
+    dependencies=[Depends(role_required("admin"))],
+)
 def delete_empresa(emp_id: int, db: Session = Depends(get_db)):
     try:
         res = db.execute(text(f"DELETE FROM {TABLE} WHERE id_empresa = :id"), {"id": emp_id})
