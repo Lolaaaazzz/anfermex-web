@@ -7,16 +7,32 @@
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--txt)}
-.hide{display:none}
+.hide{display:none !important}
 .muted{color:var(--muted)}
 .mono{font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
 .ellipsis{max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:right}
 
 /* ---------- Topbar / Tabs / Botones ---------- */
-.topbar{display:flex;align-items:center;gap:12px;padding:10px var(--pad);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b1222,#0e1629)}
+.topbar{
+  position: sticky; top:0; z-index:20;
+  display:flex;align-items:center;gap:12px;
+  padding:10px var(--pad);
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#0b1222,#0e1629);
+}
 .brand{font-weight:800;letter-spacing:.5px}
-.tabs{display:flex;gap:8px}
-.tab{background:#1f2937;color:#fff;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;transition:.15s}
+.tabs{
+  display:flex;gap:8px;align-items:center;
+  overflow:auto hidden; scrollbar-width:none; -ms-overflow-style:none;
+  border-radius:999px; padding:2px;
+  background:rgba(255,255,255,.03);
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  background:#1f2937;color:#fff;border:0;border-radius:999px;
+  padding:8px 14px;cursor:pointer;transition:.15s;flex:0 0 auto;
+}
 .tab:hover{filter:brightness(1.1)}
 .tab.active{background:#334155}
 .btn{background:var(--accent);color:#0b1222;border:0;border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:700}
@@ -27,18 +43,26 @@ body{margin:0;background:var(--bg);color:var(--txt)}
 .spacer{flex:1}
 
 /* ---------- Layout paneles ---------- */
-.container{padding:var(--pad)}
-.toolbar{display:flex;align-items:center;gap:10px;margin:8px 0 12px}
-.filters{display:flex;gap:8px;margin-left:auto}
-.filters input{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:8px 10px;border-radius:10px;min-width:140px}
+.container{padding:var(--pad);max-width:1400px;margin:0 auto}
+.toolbar{display:flex;align-items:center;gap:10px;margin:8px 0 12px;flex-wrap:wrap}
+.filters{
+  display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;
+  padding:6px;border:1px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.02)
+}
+.filters input,.filters select{
+  background:var(--card);border:1px solid var(--line);color:var(--txt);
+  padding:8px 10px;border-radius:10px;min-width:140px
+}
 
 /* ---------- Tablas ---------- */
-.table-wrapper{border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-table.grid{width:100%;border-collapse:collapse}
+.table-wrapper{
+  border:1px solid var(--line);border-radius:14px;overflow:auto;
+  background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.25)
+}
+table.grid{width:100%;border-collapse:separate;border-spacing:0;min-width:780px}
 .grid th,.grid td{border-bottom:1px solid var(--line);padding:10px 12px;font-size:14px;vertical-align:middle}
 .grid thead th{position:sticky;top:0;background:#0e1628;z-index:1}
 .grid tbody tr:nth-child(odd){background:rgba(255,255,255,.02)}
-.grid td.num{text-align:right}
 .grid tbody tr:hover{background:#0e1628}
 .grid td .badge{display:inline-block;min-width:54px;text-align:center;padding:4px 8px;border-radius:999px;font-weight:700}
 .grid td .badge.pos{background:rgba(16,185,129,.12);color:#10b981}
@@ -46,160 +70,146 @@ table.grid{width:100%;border-collapse:collapse}
 .grid td .badge.neu{background:rgba(148,163,184,.15);color:#94a3b8}
 
 /* ---------- Modal ---------- */
+dialog#modal{border:0;padding:0;background:transparent}
 dialog#modal::backdrop{background:rgba(0,0,0,.6)}
-.modal{min-width:320px;max-width:720px;padding:var(--pad);background:var(--card);border-radius:14px;border:1px solid var(--line)}
+.modal{
+  min-width:320px;max-width:720px;padding:var(--pad);
+  background:var(--card);border-radius:14px;border:1px solid var(--line)
+}
 .modal h3{margin:0 0 12px}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.form-grid input,.form-grid select{background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.form-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:12px 16px
+}
+.form-grid label{display:flex;flex-direction:column;gap:6px;font-size:.95rem;color:#d9e6f2}
+.form-grid input,.form-grid select,.form-grid textarea{
+  background:#0f2137;border:1px solid #1f3b57;color:#eaf2fb;border-radius:10px;padding:10px 12px;outline:none
+}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{
+  border-color:#3d82ff;box-shadow:0 0 0 3px rgba(61,130,255,.15)
+}
+.scanrow{display:flex;gap:8px;align-items:center}
+.scanrow .btn-sm{height:36px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 
 /* ---------- LOGIN ---------- */
 .auth{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.auth-card{width:100%;max-width:520px;background:linear-gradient(180deg,#0b1222,#0f182d);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.auth-card{
+  width:100%;max-width:520px;background:linear-gradient(180deg,#0b1222,#0f182d);
+  border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 10px 40px rgba(0,0,0,.35)
+}
 .auth-brand{font-weight:900;letter-spacing:.8px;margin-bottom:4px}
 .auth-title{margin:0 0 18px}
 .auth-form{display:grid;gap:14px}
 .auth-label{display:grid;gap:6px}
 .auth-label span{font-size:14px;color:var(--muted)}
-.auth-label input{background:#101a30;border:1px solid var(--line);color:var(--txt);padding:12px;border-radius:12px;outline:none}
+.auth-label input{
+  background:#101a30;border:1px solid var(--line);color:var(--txt);
+  padding:12px;border-radius:12px;outline:none
+}
 .auth-label input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
 .auth-btn{margin-top:6px}
 .auth-foot{margin:18px 0 0;text-align:center;font-size:12px}
 
-/* === Modal / Formularios bonitos === */
-.modal { width: 720px; max-width: 95vw; }
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 16px;
-}
-.form-grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: .95rem;
-  color: #d9e6f2;
-}
-.form-grid input, .form-grid select, .form-grid textarea {
-  background: #0f2137;
-  border: 1px solid #1f3b57;
-  color: #eaf2fb;
-  border-radius: 10px;
-  padding: 10px 12px;
-  outline: none;
-}
-.form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus {
-  border-color: #3d82ff;
-  box-shadow: 0 0 0 3px rgba(61,130,255,.15);
-}
-.scanrow { display: flex; gap: 8px; align-items: center; }
-.scanrow .btn-sm { height: 36px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+/* === Modal / Formularios bonitos extra === */
+.modal{width:720px;max-width:95vw}
+.form-grid{grid-template-columns:repeat(2,minmax(220px,1fr))}
+.modal-actions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.modal-actions .right{display:flex;gap:8px}
 
-/* ===== Reportes modal ===== */
-.modal-reportes { min-width: 560px; }
-.modal-reportes h3 { margin-bottom: .25rem; }
-
-.rep-row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: center; margin: 8px 0; }
-.rep-row label { font-weight: 600; color: var(--fg-2, #333); }
-.rep-row .muted { grid-column: 1 / -1; color: #666; font-size: .875rem; }
-
-.rep-inline { display: flex; gap: 8px; align-items: center; }
-.rep-inline span { opacity: .7; }
-
-.rep-segmented {
-  display: inline-grid;
-  grid-auto-flow: column;
-  gap: 6px;
-  background: #f3f6fa;
-  border: 1px solid #d9e2ef;
-  border-radius: 10px;
-  padding: 6px;
-  width: max-content;
+/* Botón 'Escanear' */
+.scan-btn{
+  color:#000;font-weight:700;background:#f0f0f0;border:1px solid #cfcfcf;
+  border-radius:8px;padding:6px 12px;cursor:pointer;line-height:1;
+  transition:background .2s ease,transform .05s ease;
 }
-.rep-segmented input[type="radio"] { display: none; }
-.rep-segmented label {
-  padding: 6px 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: .92rem;
-  user-select: none;
-}
-.rep-segmented input:checked + label {
-  background: #1f3a62;
-  color: #fff;
+.scan-btn:hover{background:#e2e2e2}
+.scan-btn:active{transform:translateY(1px)}
+
+/* Etiquetas / badges (fallback) */
+.badge{padding:2px 6px;border-radius:6px}
+.badge.pos{background:rgba(0,180,0,.15);color:#00a000}
+.badge.neg{background:rgba(220,0,0,.15);color:#cc0000}
+.badge.neu{background:rgba(0,0,0,.12);color:#bbb}
+
+/* ---------- Accesibilidad ---------- */
+.tab:focus-visible,.btn:focus-visible,.btn-ghost:focus-visible,.btn-sm:focus-visible,
+input:focus-visible,select:focus-visible{
+  outline:2px solid rgba(61,130,255,.55);
+  outline-offset:2px;
 }
 
-.modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.modal-actions .right { display: flex; gap: 8px; }
-
-.hide { display: none !important; }
-
-/* Texto en modales / botones de acción que salían casi negros */
-.modal * , .dialog * , .card * , .form * {
-  color: #e5e7eb; /* blanco suave para dark UI */
+/* Hover sutil en desktop */
+@media (hover:hover){
+  .btn-ghost:hover{background:rgba(255,255,255,.05)}
+  .tab:hover{background:#3b4658}
 }
 
-/* Botoncito de escanear sin emoji, estilo discreto */
-.anf-scan-btn {
-  font-size: 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.15);
-  background: rgba(255,255,255,0.06);
-  color: #e5e7eb;
-}
-.anf-scan-btn:hover { filter: brightness(1.08); }
+/* =========================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================= */
 
-/* Botón 'Escanear' – alto contraste y moderno */
-.scan-btn {
-  color: #000;                /* texto negro */
-  font-weight: 700;           /* bold */
-  background: #f0f0f0;        /* gris claro */
-  border: 1px solid #cfcfcf;  /* borde sutil */
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
-  line-height: 1;
-  transition: background 0.2s ease, transform 0.05s ease;
+/* <= 1200px */
+@media (max-width:1200px){
+  table.grid{min-width:720px}
 }
 
-.scan-btn:hover { background: #e2e2e2; }
-.scan-btn:active { transform: translateY(1px); }
-
-/* Fila input + botón escanear */
-.scanrow {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+/* <= 1024px (tablets horizontal / laptops chicos) */
+@media (max-width:1024px){
+  .container{padding:12px}
+  .form-grid{grid-template-columns:repeat(2,minmax(200px,1fr))}
+  .filters input,.filters select{min-width:130px}
 }
 
-/* Opcional: inputs con monoespaciado para tickets */
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+/* <= 768px (tablets vertical) */
+@media (max-width:768px){
+  .topbar{padding:10px 12px}
+  .tabs{max-width:75vw}
+  .toolbar{gap:10px}
+  .filters{width:100%;padding:10px;border-style:solid}
+  .filters input,.filters select{min-width:0;flex:1 1 160px}
+  .modal{min-width:auto;width:96vw;height:92vh;overflow:auto;border-radius:18px}
+  .modal-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent 0%,rgba(15,25,45,.92) 40%);padding-top:12px}
+  .form-grid{grid-template-columns:1fr}
 
-/* Etiquetas y badges (si no las tenías) */
-.badge { padding: 2px 6px; border-radius: 6px; }
-.badge.pos { background: rgba(0,180,0,.15); color: #00a000; }
-.badge.neg { background: rgba(220,0,0,.15); color: #cc0000; }
-.badge.neu { background: rgba(0,0,0,.12); color: #bbb; }
+  /* Ocultar columnas menos críticas en tablet */
+  /* CARGAS: ID, G1, G2 */
+  #gridCargas th:nth-child(1), #gridCargas td:nth-child(1){display:none}
+  #gridCargas th:nth-child(7), #gridCargas td:nth-child(7){display:none}
+  #gridCargas th:nth-child(8), #gridCargas td:nth-child(8){display:none}
 
-/* Helpers de tabla */
-.muted { opacity: .6; }
-.num { text-align: right; }
-.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* DESCARGAS: tickets (largos) */
+  #gridDescargas th:nth-child(10), #gridDescargas td:nth-child(10){display:none}
+  #gridDescargas th:nth-child(11), #gridDescargas td:nth-child(11){display:none}
 
-/* Modal grid (si ya lo usabas, ajusta) */
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: 12px 16px;
+  /* OPERADORES: teléfono */
+  #gridOperadores th:nth-child(3), #gridOperadores td:nth-child(3){display:none}
+
+  /* EMPRESAS: cuenta */
+  #gridEmpresas th:nth-child(4), #gridEmpresas td:nth-child(4){display:none}
 }
-.form-grid label { display: grid; gap: 6px; }
-.form-grid input, .form-grid select {
-  padding: 8px 10px;
-  border: 1px solid #2c2c34;
-  border-radius: 8px;
-  background: #12121a;
-  color: #e9e9ef;
+
+/* <= 520px (móviles grandes) */
+@media (max-width:520px){
+  .tabs{max-width:70vw}
+  .btn,.btn-ghost{padding:10px 12px;font-size:14px}
+  .btn-sm{padding:8px 10px;font-size:12px}
+  .filters{gap:8px}
+  .filters input,.filters select{flex:1 1 120px;padding:10px}
+  table.grid{min-width:680px}
+
+  /* CARGAS: oculta placas tracto para priorizar folio/fecha/operador/m3/destino */
+  #gridCargas th:nth-child(6), #gridCargas td:nth-child(6){display:none}
+
+  /* DESCARGAS: oculta columna operador extensa (etiqueta formateada) */
+  #gridDescargas th:nth-child(4), #gridDescargas td:nth-child(4){display:none}
 }
 
+/* <= 390px (móviles chicos) */
+@media (max-width:390px){
+  .topbar{gap:6px}
+  .tab{padding:7px 10px;font-size:13px}
+  .btn,.btn-ghost{padding:9px 10px;font-size:13px}
+  .filters{padding:8px}
+  .filters input,.filters select{padding:9px;font-size:13px}
+  .modal{width:98vw;height:94vh}
+}
