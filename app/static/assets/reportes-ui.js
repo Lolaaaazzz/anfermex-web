@@ -1,9 +1,9 @@
-// Reportes UI - ANFERMEX v1.2 (con JWT)
-// - Usa la API global (evita Mixed Content)
-// - Incluye Authorization: Bearer <token> en la descarga de PDFs
+// Reportes UI - ANFERMEX v1.3 (JWT + "Viajes por empresa")
+// - No rompe cargas/descargas/operadores/empresas
+// - Agrega opción "Viajes por empresa" si no existe
 
 (() => {
-  // API base segura, igual que app.js
+  // API base segura (igual que app.js)
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
     .replace(/\/+$/, "");
   try {
@@ -13,20 +13,28 @@
       apiUrl.protocol = "https:";
       API = apiUrl.toString().replace(/\/+$/, "");
     }
-  } catch (_) {}
+  } catch (_){}
 
   const $ = (s, r = document) => r.querySelector(s);
 
   // Controles del panel "Reportes"
-  const tipoSel   = $("#tipoReporte");
-  const periodoSel= $("#periodoReporte");
-  const desdeInp  = $("#desdeReporte");
-  const hastaInp  = $("#hastaReporte");
-  const genBtn    = $("#btnGenerarReporte");
+  const tipoSel    = $("#tipoReporte");
+  const periodoSel = $("#periodoReporte");
+  const desdeInp   = $("#desdeReporte");
+  const hastaInp   = $("#hastaReporte");
+  const genBtn     = $("#btnGenerarReporte");
 
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
-  // --- Helpers de fechas ---
+  // Inserta opción "Viajes por empresa" si no está
+  if (!tipoSel.querySelector('option[value="empresas_viajes"]')) {
+    const opt = document.createElement("option");
+    opt.value = "empresas_viajes";
+    opt.textContent = "Viajes por empresa";
+    tipoSel.appendChild(opt);
+  }
+
+  // Helpers fecha
   const fmt = (d) => d.toISOString().slice(0,10);
   const parseDate = (str) => {
     if (!str) return null;
@@ -37,23 +45,27 @@
   };
   const toYMD = (str) => { const d = parseDate(str); return d ? fmt(d) : ""; };
 
-  const startOfWeek = (d) => { const x = new Date(d); const day = x.getDay(); const diff = (day + 6) % 7; x.setDate(x.getDate() - diff); x.setHours(0,0,0,0); return x; };
-  const endOfWeek   = (d) => { const s = startOfWeek(d); const x = new Date(s); x.setDate(s.getDate() + 6); x.setHours(23,59,59,999); return x; };
-  const startOfMonth= (date) => new Date(date.getFullYear(), date.getMonth(), 1);
-  const endOfMonth  = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  const startOfWeek  = (d) => { const x = new Date(d); const day = x.getDay(); const diff = (day + 6) % 7; x.setDate(x.getDate() - diff); x.setHours(0,0,0,0); return x; };
+  const endOfWeek    = (d) => { const s = startOfWeek(d); const x = new Date(s); x.setDate(s.getDate() + 6); x.setHours(23,59,59,999); return x; };
+  const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
+  const endOfMonth   = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // Forzamos calendario
+  // Forzamos input tipo date
   desdeInp.type = "date";
   hastaInp.type = "date";
 
   function refreshUI() {
-    const kind   = tipoSel.value;
+    const kind = tipoSel.value;
     const period = periodoSel.value;
+
+    // Catálogos puros sin rango: operadores/empresas
     if (kind === "operadores" || kind === "empresas") {
       desdeInp.style.display = "none";
       hastaInp.style.display = "none";
       return;
     }
+
+    // Con rango: cargas, descargas y NUEVO empresas_viajes
     desdeInp.style.display = "";
     hastaInp.style.display = "";
 
@@ -65,12 +77,15 @@
     } else if (period === "week") {
       const s = startOfWeek(today), e = endOfWeek(today);
       desdeInp.value = fmt(s); hastaInp.value = fmt(e);
+      hastaInp.style.display = "";
     } else if (period === "month") {
       const s = startOfMonth(today), e = endOfMonth(today);
       desdeInp.value = fmt(s); hastaInp.value = fmt(e);
+      hastaInp.style.display = "";
     } else {
       desdeInp.value = fmt(today);
       hastaInp.value = fmt(today);
+      hastaInp.style.display = "";
     }
   }
 
@@ -92,11 +107,19 @@
   periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
-  // Construir URL al backend usando API base
+  // Construcción de URL según tipo
   function buildUrl(kind, d1, d2) {
-    if (kind === "operadores" || kind === "empresas") {
-      return `${API}/reportes/${kind}/pdf`;
+    if (kind === "operadores") return `${API}/reportes/operadores/pdf`;
+    if (kind === "empresas")   return `${API}/reportes/empresas/pdf`;
+    if (kind === "empresas_viajes") {
+      const p = new URLSearchParams();
+      p.set("period", "custom");
+      p.set("from", d1);
+      p.set("to", d2);
+      // si luego quieres filtrar por una sola empresa: p.set("id_empresa", "3");
+      return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
+    // cargas/descargas
     const p = new URLSearchParams();
     p.set("period", "custom");
     p.set("from", d1);
@@ -104,14 +127,12 @@
     return `${API}/reportes/${kind}/pdf?${p.toString()}`;
   }
 
-  // --- Nueva función: abre PDFs con token ---
+  // Abrir PDF con token (Authorization)
   async function openPdfWithAuth(url) {
     const token = localStorage.getItem("token") || localStorage.getItem("anf_token");
-    if (!token) { alert("No hay token. Inicia sesión otra vez."); return; }
+    if (!token) { alert("No hay token. Inicia sesión nuevamente."); return; }
     try {
-      const res = await fetch(url, {
-        headers: { Authorization: "Bearer " + token }
-      });
+      const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
       if (!res.ok) throw new Error(res.status + " " + res.statusText);
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
@@ -121,18 +142,19 @@
     }
   }
 
-  // Acción: generar PDF
+  // Acción: Generar PDF
   genBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    const kind   = tipoSel.value;
+    const kind = tipoSel.value;
     const period = periodoSel.value;
 
+    // Catálogos sin fecha
     if (kind === "operadores" || kind === "empresas") {
       const url = buildUrl(kind, "", "");
-      openPdfWithAuth(url);
-      return;
+      return openPdfWithAuth(url);
     }
 
+    // Con rango
     let from = toYMD(desdeInp.value);
     let to   = (hastaInp.style.display === "none") ? from : toYMD(hastaInp.value);
     if (!from) { alert("Selecciona la fecha (Desde)."); return; }
