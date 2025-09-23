@@ -154,13 +154,13 @@
         delete: { cargas:true, descargas:true, operadores:true, empresas:true },
       },
       supervisor: {
-        tabs: new Set(["cargas","descargas","operadores","empresas"]), // no reportes
+        tabs: new Set(["cargas","descargas","operadores","empresas"]),
         create: { cargas:true, descargas:true, operadores:true, empresas:true },
         edit:   { cargas:false, descargas:false, operadores:false, empresas:false },
         delete: { cargas:false, descargas:false, operadores:false, empresas:false },
       },
       operador: {
-        tabs: new Set(["cargas","descargas"]), // solo ve estas
+        tabs: new Set(["cargas","descargas"]),
         create: { cargas:true, descargas:true, operadores:false, empresas:false },
         edit:   { cargas:false, descargas:false, operadores:false, empresas:false },
         delete: { cargas:false, descargas:false, operadores:false, empresas:false },
@@ -611,7 +611,7 @@
   // ======================== OPERADORES =====================
   async function loadOperadores() {
     const tb = $("#gridOperadores tbody"); if (!tb) return;
-    tb.innerHTML = `<tr><td colspan="8">Cargando...</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="9">Cargando...</td></tr>`;
     try {
       const [{ items=[] }, empCache] = await Promise.all([
         fetchJSON(`${API}/operadores`),
@@ -620,15 +620,18 @@
       const mapEmp = empCache.map || {};
       tb.innerHTML = items.map(o => {
         const empName = o.id_empresa ? (mapEmp[String(o.id_empresa)] || o.id_empresa) : "—";
+        const tel = o.telefono_pretty || o.telefono || o.numero_telefono || "—";
+        const cap = o.capacidad_carga_m3!=null ? fmt2(o.capacidad_carga_m3) : "—";
         return `
         <tr>
           <td>${o.id || o.numero_operador || ""}</td>
           <td>${o.nombre || o.nombre_operador || "—"}</td>
-          <td>${o.telefono || o.numero_telefono || "—"}</td>
+          <td>${tel}</td>
           <td>${empName}</td>
           <td>${o.placas_tractocamion || o.placas_tracto || "—"}</td>
           <td>${o.placas_gondola1 || "—"}</td>
           <td>${o.placas_gondola2 || "—"}</td>
+          <td class="num">${cap}</td>
           <td>
             ${ can("edit","operadores")   ? `<button class="btn-sm" data-edit-op="${o.id||o.numero_operador}">Editar</button>` : "" }
             ${ can("delete","operadores") ? `<button class="btn-sm danger" data-del-op="${o.id||o.numero_operador}">Eliminar</button>` : "" }
@@ -651,12 +654,12 @@
                       document.getElementById("gridOperadores"),
                       projO);
     } catch (e) {
-      tb.innerHTML = `<tr><td colspan="8">Error: ${e.message}</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="9">Error: ${e.message}</td></tr>`;
     }
   }
 
   async function openOperadorForm(id=null) {
-    let o = { id:"", nombre:"", telefono:"", id_empresa:"", placas_tractocamion:"", placas_gondola1:"", placas_gondola2:"" };
+    let o = { id:"", nombre:"", telefono:"", id_empresa:"", placas_tractocamion:"", placas_gondola1:"", placas_gondola2:"", capacidad_carga_m3:"" };
     if (id) { try { o = await fetchJSON(`${API}/operadores/${id}`); } catch(e){ modalError(e.message); } }
 
     const empCache = await getEmpresasCache();
@@ -670,7 +673,7 @@
       <div class="form-grid">
         <label>ID <input id="o_id" value="${o.id||o.numero_operador||""}" ${id?"disabled":""}></label>
         <label>Nombre <input id="o_nom" value="${o.nombre||o.nombre_operador||""}"></label>
-        <label>Teléfono <input id="o_tel" value="${o.telefono||o.numero_telefono||""}"></label>
+        <label>Teléfono <input id="o_tel" value="${o.telefono_pretty||o.telefono||o.numero_telefono||""}"></label>
         <label>Empresa
           <select id="o_emp">
             <option value="">— Sin empresa —</option>
@@ -680,17 +683,19 @@
         <label>Tracto <input id="o_tracto" value="${o.placas_tractocamion||o.placas_tracto||""}"></label>
         <label>G1 <input id="o_g1" value="${o.placas_gondola1||""}"></label>
         <label>G2 <input id="o_g2" value="${o.placas_gondola2||""}"></label>
+        <label>M³ (capacidad) <input id="o_cap" type="number" step="0.01" value="${o.capacidad_carga_m3 ?? ""}"></label>
       </div>`;
     openModal(id?"Editar operador":"Nuevo operador", html, async () => {
       clearModalError();
       const payload = {
         id: $("#o_id")?.value.trim(),
         nombre: $("#o_nom")?.value.trim(),
-        telefono: $("#o_tel")?.value.trim(),
+        telefono: $("#o_tel")?.value.trim(), // se envía tal cual lo escribes
         id_empresa: $("#o_emp")?.value || null,
         placas_tractocamion: $("#o_tracto")?.value.trim(),
         placas_gondola1: $("#o_g1")?.value.trim(),
-        placas_gondola2: $("#o_g2")?.value.trim()
+        placas_gondola2: $("#o_g2")?.value.trim(),
+        capacidad_carga_m3: $("#o_cap")?.value === "" ? null : Number($("#o_cap")?.value)
       };
       try {
         if (id) {
