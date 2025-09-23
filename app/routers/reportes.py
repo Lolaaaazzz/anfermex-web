@@ -320,16 +320,13 @@ def _db_fetch(kind: str, f: str, t: str, db: Session) -> List[Dict[str, Any]]:
         return [dict(r) for r in db.execute(sql).mappings().all()]
 
     if kind == "empresas":
-        # columnas opcionales si existen
-        # si no existen, quedan NULL y no afectan el PDF
         sql = text("""
             SELECT
               id_empresa AS id,
               nombre_empresa AS nombre,
-              /* columnas opcionales, no todas las DB las tienen */
-              (SELECT plazo   FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS plazo,
-              (SELECT cuenta  FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS cuenta,
-              (SELECT banco   FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS banco
+              (SELECT plazo  FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)  AS plazo,
+              (SELECT cuenta FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)  AS cuenta,
+              (SELECT banco  FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)  AS banco
             FROM empresas
             ORDER BY nombre_empresa
         """)
@@ -418,7 +415,8 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
 COLUMNS = {
     "cargas":      ["id", "folio", "fecha", "hora", "operador", "tel_operador", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
     "descargas":   ["id", "folio", "fecha", "operador", "m3_mina", "m3_desc_g1", "m3_desc_g2", "total", "dif", "ticket_g1", "ticket_g2"],
-    "operadores":  ["id", "nombre_operador", "numero_telefono", "id_empresa", "placas_tractocamion", "placas_gondola1", "placas_gondola2"],
+    # Incluye capacidad_carga_m3 para que salga en el PDF
+    "operadores":  ["id", "nombre_operador", "numero_telefono", "id_empresa", "placas_tractocamion", "placas_gondola1", "placas_gondola2", "capacidad_carga_m3"],
     "empresas":    ["id", "nombre", "plazo", "cuenta", "banco"],
 }
 
@@ -441,7 +439,22 @@ def _derive_and_trim(kind: str, rows: List[Dict[str, Any]], columns: List[str]) 
         out.append({c: r.get(c, "") if r.get(c) is not None else "" for c in columns})
     return out
 
-def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str], db: Session) -> StreamingResponse:
+def _filter_operadores_by_empresa(rows: List[Dict[str, Any]], empresa_id: Optional[int]) -> List[Dict[str, Any]]:
+    if not empresa_id:
+        return rows
+    out = []
+    for r in rows:
+        val = r.get("id_empresa")
+        try:
+            if val is None:
+                continue
+            if int(val) == int(empresa_id):
+                out.append(r)
+        except Exception:
+            continue
+    return out
+
+def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str], db: Session, empresa_id: Optional[int] = None) -> StreamingResponse:
     f, t, _ = _resolve_period(period, from_, to_)
     res = _try_many(kind, f, t, limit=100000)
     rows = res["data"] if isinstance(res["data"], list) else []
@@ -449,6 +462,10 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
     # Fallback a DB si no hay filas por HTTP
     if not rows:
         rows = _db_fetch(kind, f, t, db)
+
+    # Filtro por empresa para operadores (si se pide)
+    if kind == "operadores" and empresa_id:
+        rows = _filter_operadores_by_empresa(rows, empresa_id)
 
     columns = COLUMNS[kind]
     rows = _derive_and_trim(kind, rows, columns)
@@ -459,6 +476,8 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
         "operadores": "Catálogo de Operadores",
         "empresas": "Catálogo de Empresas",
     }[kind]
+    if kind == "operadores" and empresa_id:
+        titulo += f" — Empresa #{empresa_id}"
 
     pdf = _build_pdf_report(titulo, (f, t), rows, columns)
     fn = f"reporte_{kind}_{f}_{t}.pdf"
@@ -470,7 +489,7 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
 # ---------------------------------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v10-http+db-fallback-2025-09-22", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v11-http+db-fallback-op-por-empresa-2025-09-23", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -482,17 +501,22 @@ def diag(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    empresa_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
 ):
     f, t, _ = _resolve_period(period, from_, to_)
     res = _try_many(kind, f, t, limit=100000)
     http_rows = len(res["data"]) if isinstance(res["data"], list) else 0
+    rows = res["data"] if isinstance(res["data"], list) else []
+    if kind == "operadores" and empresa_id:
+        rows = _filter_operadores_by_empresa(rows, empresa_id)
     db_rows = len(_db_fetch(kind, f, t, db)) if http_rows == 0 else None
     out = {
         "kind": kind,
         "period": {"from": f, "to": t},
-        "http_count": http_rows,
+        "http_count": len(rows) if http_rows else 0,
         "db_fallback_count": db_rows,
+        "empresa_id": empresa_id,
         "meta": {
             "ok": res["ok"],
             "source": "http_internal",
@@ -502,7 +526,7 @@ def diag(
             "local_filter": res["local_filter"],
             "first_row_keys": res.get("first_row_keys", []),
         },
-        "preview": res["data"][:3] if isinstance(res["data"], list) else [],
+        "preview": rows[:3] if isinstance(rows, list) else [],
     }
     return JSONResponse(out)
 
@@ -527,12 +551,14 @@ def pdf_descargas(
 
 @router.get("/operadores/pdf", dependencies=[Depends(role_required("admin"))])
 def pdf_operadores(
+    # catálogos no requieren fechas, pero dejamos period/custom por compat
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    empresa_id: Optional[int] = Query(None, description="Filtra operadores por id_empresa"),
     db: Session = Depends(get_db),
 ):
-    return _pdf_common("operadores", period, from_, to_, db)
+    return _pdf_common("operadores", period, from_, to_, db, empresa_id=empresa_id)
 
 @router.get("/empresas/pdf", dependencies=[Depends(role_required("admin"))])
 def pdf_empresas(
