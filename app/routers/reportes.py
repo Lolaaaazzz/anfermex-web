@@ -12,11 +12,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse, StreamingResponse
 
-# RBAC (admin-only para reportes)
+# RBAC
 from ..deps import role_required
-# DB para fallback directo
-from sqlalchemy import text
+
+# --- DB fallback (para operadores por empresa y catálogos) ---
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from ..db import get_db
 
 # ---------------------------------------
@@ -30,7 +31,7 @@ router = APIRouter(prefix="/api/reportes", tags=["reportes"])
 REPORTES_BASE = os.getenv("REPORTES_BASE", "http://127.0.0.1:8000").rstrip("/")
 
 def _abs(url: str) -> str:
-    if url.startswith("http://") or url.startswith("https://"):
+    if url.startswith(("http://", "https://")):
         return url
     if not url.startswith("/"):
         url = "/" + url
@@ -47,16 +48,14 @@ def _to_iso(s: str) -> Optional[str]:
         return None
     s = s.strip()
     if "T" in s and len(s) >= 10:
-        try:
-            return s[:10]
-        except Exception:
-            pass
-    for fmt in (ISO, DMY, "%Y/%m/%d", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
+        return s[:10]
+    for fmt in (ISO, DMY, "%Y/%m/%d", "%d-%m-%Y",
+                "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
         try:
             return datetime.strptime(s, fmt).date().isoformat()
         except Exception:
             pass
-    if s.isdigit() and len(s) == 8:
+    if s.isdigit() and len(s) == 8:  # 20250818
         try:
             return datetime.strptime(s, "%Y%m%d").date().isoformat()
         except Exception:
@@ -123,7 +122,7 @@ def _build_url(path: str, params: Dict[str, Any]) -> str:
     return f"{path}?{query}" if query else path
 
 # ---------------------------------------
-# Filtro local por fecha (ultra flexible)
+# Filtro local por fecha
 # ---------------------------------------
 _DATE_KEYS = {"fecha","Fecha","FECHA","date","Date","DATE","dia","Dia","día","Día","created_at","updated_at","createdAt","updatedAt"}
 
@@ -143,7 +142,7 @@ def _local_filter_by_date(rows: List[Dict[str, Any]], from_iso: str, to_iso: str
     if not rows:
         return rows, None
     key: Optional[str] = None
-    for k in list(rows[0].keys()):
+    for k in rows[0].keys():
         if k in _DATE_KEYS or k.lower() in ("fecha","date","dia","día"):
             key = k
             break
@@ -162,10 +161,10 @@ def _local_filter_by_date(rows: List[Dict[str, Any]], from_iso: str, to_iso: str
     return out, key
 
 # ---------------------------------------
-# Fetch con fallback y filtro local
+# Fetch HTTP con fallback + unwrap
 # ---------------------------------------
 def _unwrap_items(data: Any) -> List[Dict[str, Any]]:
-    if isinstance(data, dict) and "items" in data and isinstance(data["items"], list):
+    if isinstance(data, dict) and isinstance(data.get("items"), list):
         return data["items"]
     if isinstance(data, list):
         return data
@@ -191,23 +190,8 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
             {"from": fr_dd, "to": to_dd, "limit": limit},
             {"fecha_desde": from_iso, "fecha_hasta": to_iso, "limit": limit},
             {"fecha_desde": fr_dd, "fecha_hasta": to_dd, "limit": limit},
-            {"desde": from_iso, "hasta": to_iso, "limit": limit},
-            {"desde": fr_dd, "hasta": to_dd, "limit": limit},
-            {"fechaini": from_iso, "fechafin": to_iso, "limit": limit},
-            {"fechaini": fr_dd, "fechafin": to_dd, "limit": limit},
-            {"start_date": from_iso, "end_date": to_iso, "limit": limit},
-            {"start_date": fr_dd, "end_date": to_dd, "limit": limit},
-            {"date_from": from_iso, "date_to": to_iso, "limit": limit},  # la tuya
-            {"inicio": from_iso, "fin": to_iso, "limit": limit},
-            {"inicio": fr_dd, "fin": to_dd, "limit": limit},
-            {"start": from_iso, "end": to_iso, "limit": limit},
-            {"start": fr_dd, "end": to_dd, "limit": limit},
-            {"fecha": from_iso, "limit": limit},
-            {"fecha": fr_dd, "limit": limit},
-            {"date": from_iso, "limit": limit},
-            {"date": fr_dd, "limit": limit},
-            {"day": from_iso, "limit": limit},
-            {"day": fr_dd, "limit": limit},
+            {"date_from": from_iso, "date_to": to_iso, "limit": limit},  # lo que usan tus endpoints
+            {"date_from": from_iso, "date_to": to_iso},
         ]
 
         for params in param_variants:
@@ -234,7 +218,7 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
                 local_filter = {"applied": False}
     else:
         base = f"/api/{kind}"
-        url = _build_url(base, {"limit": 100000})
+        url = _build_url(base, {"limit": limit})
         status, data = _http_get_json(url)
         attempts.append({"url": url, "status": status})
         items = _unwrap_items(data)
@@ -259,52 +243,11 @@ def _try_many(kind: str, from_iso: str, to_iso: str, limit: int = 100000) -> Dic
     }
 
 # ---------------------------------------
-# Fallback directo a DB (cuando HTTP no devuelve filas)
+# DB fallback para catálogos / filtros
 # ---------------------------------------
-def _db_fetch(kind: str, f: str, t: str, db: Session) -> List[Dict[str, Any]]:
-    if kind == "cargas":
-        sql = text(f"""
-            SELECT
-              c.id_carga AS id,
-              c.folio,
-              c.fecha_carga AS fecha,
-              c.hora_carga  AS hora,
-              COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
-              o.numero_telefono AS tel_operador,
-              c.placas_tractocamion AS placas_tracto,
-              c.placas_gondola1 AS gondola1,
-              c.placas_gondola2 AS gondola2,
-              c.destino,
-              c.total_m3_cargados AS m3_cargados
-            FROM cargasdescargas c
-            LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-            WHERE c.fecha_carga BETWEEN :f AND :t
-            ORDER BY c.fecha_carga, c.hora_carga, c.folio
-        """)
-        return [dict(r) for r in db.execute(sql, {"f": f, "t": t}).mappings().all()]
-
-    if kind == "descargas":
-        sql = text(f"""
-            SELECT
-              d.id_descarga AS id,
-              c.folio       AS folio,
-              d.fecha_descarga AS fecha,
-              COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
-              COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
-              d.m3_descargados_g1 AS m3_desc_g1,
-              d.m3_descargados_g2 AS m3_desc_g2,
-              d.codigo_barras_ticket_descarga   AS ticket_g1,
-              d.codigo_barras_ticket_descarga_1 AS ticket_g2,
-              d.destino AS destino
-            FROM descargas d
-            JOIN cargasdescargas c ON c.id_carga = d.id_carga
-            WHERE d.fecha_descarga BETWEEN :f AND :t
-            ORDER BY d.fecha_descarga, c.folio
-        """)
-        return [dict(r) for r in db.execute(sql, {"f": f, "t": t}).mappings().all()]
-
+def _db_fetch(kind: str, db: Session, empresa_id: Optional[int] = None) -> List[Dict[str, Any]]:
     if kind == "operadores":
-        sql = text("""
+        base = """
             SELECT
               numero_operador AS id,
               nombre_operador,
@@ -315,25 +258,27 @@ def _db_fetch(kind: str, f: str, t: str, db: Session) -> List[Dict[str, Any]]:
               placas_gondola2,
               capacidad_carga_m3
             FROM operadores
-            ORDER BY nombre_operador
-        """)
-        return [dict(r) for r in db.execute(sql).mappings().all()]
+        """
+        params: Dict[str, Any] = {}
+        if empresa_id:
+            base += " WHERE id_empresa = :eid ORDER BY nombre_operador"
+            params["eid"] = int(empresa_id)
+        else:
+            base += " ORDER BY nombre_operador"
+        return [dict(r) for r in db.execute(text(base), params).mappings().all()]
 
     if kind == "empresas":
-        # columnas opcionales si existen
-        # si no existen, quedan NULL y no afectan el PDF
-        sql = text("""
-            SELECT
-              id_empresa AS id,
-              nombre_empresa AS nombre,
-              /* columnas opcionales, no todas las DB las tienen */
-              (SELECT plazo   FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS plazo,
-              (SELECT cuenta  FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS cuenta,
-              (SELECT banco   FROM empresas e2 WHERE e2.id_empresa = empresas.id_empresa)   AS banco
-            FROM empresas
-            ORDER BY nombre_empresa
-        """)
-        return [dict(r) for r in db.execute(sql).mappings().all()]
+        sql = """
+          SELECT
+            id_empresa AS id,
+            nombre_empresa AS nombre,
+            COALESCE(plazo, NULL)  AS plazo,
+            COALESCE(cuenta, NULL) AS cuenta,
+            COALESCE(banco, NULL)  AS banco
+          FROM empresas
+          ORDER BY nombre_empresa
+        """
+        return [dict(r) for r in db.execute(text(sql)).mappings().all()]
 
     return []
 
@@ -416,9 +361,12 @@ def _build_pdf_report(titulo: str, periodo: Tuple[str, str], rows: List[Dict[str
 # Columnas visibles en PDF
 # ---------------------------------------
 COLUMNS = {
-    "cargas":      ["id", "folio", "fecha", "hora", "operador", "tel_operador", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
-    "descargas":   ["id", "folio", "fecha", "operador", "m3_mina", "m3_desc_g1", "m3_desc_g2", "total", "dif", "ticket_g1", "ticket_g2"],
-    "operadores":  ["id", "nombre_operador", "numero_telefono", "id_empresa", "placas_tractocamion", "placas_gondola1", "placas_gondola2"],
+    "cargas":      ["id", "folio", "fecha", "hora", "operador", "tel_operador",
+                    "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
+    "descargas":   ["id", "folio", "fecha", "operador", "m3_mina", "m3_desc_g1",
+                    "m3_desc_g2", "total", "dif", "ticket_g1", "ticket_g2"],
+    "operadores":  ["id", "nombre_operador", "numero_telefono", "id_empresa",
+                    "placas_tractocamion", "placas_gondola1", "placas_gondola2", "capacidad_carga_m3"],
     "empresas":    ["id", "nombre", "plazo", "cuenta", "banco"],
 }
 
@@ -441,14 +389,17 @@ def _derive_and_trim(kind: str, rows: List[Dict[str, Any]], columns: List[str]) 
         out.append({c: r.get(c, "") if r.get(c) is not None else "" for c in columns})
     return out
 
-def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str], db: Session) -> StreamingResponse:
+def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str],
+                db: Session | None = None, empresa_id: Optional[int] = None) -> StreamingResponse:
     f, t, _ = _resolve_period(period, from_, to_)
     res = _try_many(kind, f, t, limit=100000)
     rows = res["data"] if isinstance(res["data"], list) else []
 
-    # Fallback a DB si no hay filas por HTTP
-    if not rows:
-        rows = _db_fetch(kind, f, t, db)
+    # Fallback a DB para catálogos y para filtrar operadores por empresa
+    if (not rows) or (kind == "operadores" and empresa_id is not None):
+        if db is None:
+            raise HTTPException(status_code=500, detail="DB no disponible para fallback")
+        rows = _db_fetch(kind, db, empresa_id=empresa_id)
 
     columns = COLUMNS[kind]
     rows = _derive_and_trim(kind, rows, columns)
@@ -462,15 +413,20 @@ def _pdf_common(kind: str, period: str, from_: Optional[str], to_: Optional[str]
 
     pdf = _build_pdf_report(titulo, (f, t), rows, columns)
     fn = f"reporte_{kind}_{f}_{t}.pdf"
-    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
-                             headers={"Content-Disposition": f'inline; filename="{fn}"'})
+    return StreamingResponse(
+        io.BytesIO(pdf),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{fn}"'},
+    )
 
 # ---------------------------------------
 # Endpoints
 # ---------------------------------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v10-http+db-fallback-2025-09-22", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v10-empresaid-operadores-fallbackdb-2025-09-23",
+            "now": datetime.utcnow().isoformat(),
+            "base": REPORTES_BASE}
 
 @router.get("/health")
 def health():
@@ -482,17 +438,18 @@ def diag(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    empresa_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
 ):
     f, t, _ = _resolve_period(period, from_, to_)
     res = _try_many(kind, f, t, limit=100000)
-    http_rows = len(res["data"]) if isinstance(res["data"], list) else 0
-    db_rows = len(_db_fetch(kind, f, t, db)) if http_rows == 0 else None
+    data = res["data"] if isinstance(res["data"], list) else []
+    if (not data) or (kind == "operadores" and empresa_id is not None):
+        data = _db_fetch(kind, db, empresa_id=empresa_id)
     out = {
         "kind": kind,
         "period": {"from": f, "to": t},
-        "http_count": http_rows,
-        "db_fallback_count": db_rows,
+        "count": len(data),
         "meta": {
             "ok": res["ok"],
             "source": "http_internal",
@@ -500,9 +457,9 @@ def diag(
             "picked": res["picked"],
             "error": res["error"],
             "local_filter": res["local_filter"],
-            "first_row_keys": res.get("first_row_keys", []),
+            "first_row_keys": list(data[0].keys()) if data else [],
         },
-        "preview": res["data"][:3] if isinstance(res["data"], list) else [],
+        "preview": data[:3],
     }
     return JSONResponse(out)
 
@@ -514,7 +471,7 @@ def pdf_cargas(
     to_: Optional[str] = Query(None, alias="to"),
     db: Session = Depends(get_db),
 ):
-    return _pdf_common("cargas", period, from_, to_, db)
+    return _pdf_common("cargas", period, from_, to_, db=db)
 
 @router.get("/descargas/pdf", dependencies=[Depends(role_required("admin"))])
 def pdf_descargas(
@@ -523,16 +480,17 @@ def pdf_descargas(
     to_: Optional[str] = Query(None, alias="to"),
     db: Session = Depends(get_db),
 ):
-    return _pdf_common("descargas", period, from_, to_, db)
+    return _pdf_common("descargas", period, from_, to_, db=db)
 
 @router.get("/operadores/pdf", dependencies=[Depends(role_required("admin"))])
 def pdf_operadores(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    empresa_id: Optional[int] = Query(None, description="Filtrar por empresa"),
     db: Session = Depends(get_db),
 ):
-    return _pdf_common("operadores", period, from_, to_, db)
+    return _pdf_common("operadores", period, from_, to_, db=db, empresa_id=empresa_id)
 
 @router.get("/empresas/pdf", dependencies=[Depends(role_required("admin"))])
 def pdf_empresas(
@@ -541,4 +499,4 @@ def pdf_empresas(
     to_: Optional[str] = Query(None, alias="to"),
     db: Session = Depends(get_db),
 ):
-    return _pdf_common("empresas", period, from_, to_, db)
+    return _pdf_common("empresas", period, from_, to_, db=db)
