@@ -41,7 +41,6 @@
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       window.open(blobUrl, "_blank");
-      // Limpieza después de un tiempo
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
     } catch (e) {
       alert("Error de red al generar el PDF: " + (e?.message || e));
