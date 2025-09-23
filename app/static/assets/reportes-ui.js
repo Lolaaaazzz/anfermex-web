@@ -1,4 +1,7 @@
-// Reportes UI - ANFERMEX v1.2 (empresas_operadores + filtro empresa_id)
+// Reportes UI - ANFERMEX v1.2 (con JWT)
+// - Usa la API global (evita Mixed Content)
+// - Incluye Authorization: Bearer <token> en la descarga de PDFs
+
 (() => {
   // API base segura, igual que app.js
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
@@ -15,42 +18,15 @@
   const $ = (s, r = document) => r.querySelector(s);
 
   // Controles del panel "Reportes"
-  const tipoSel    = $("#tipoReporte");
-  const periodoSel = $("#periodoReporte");
-  const desdeInp   = $("#desdeReporte");
-  const hastaInp   = $("#hastaReporte");
-  const genBtn     = $("#btnGenerarReporte");
+  const tipoSel   = $("#tipoReporte");
+  const periodoSel= $("#periodoReporte");
+  const desdeInp  = $("#desdeReporte");
+  const hastaInp  = $("#hastaReporte");
+  const genBtn    = $("#btnGenerarReporte");
 
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
-  // === Agregar tipo: Empresas – Operadores (viajes)
-  if (![...tipoSel.options].some(o => o.value === "empresas_operadores")) {
-    const opt = document.createElement("option");
-    opt.value = "empresas_operadores";
-    opt.textContent = "Empresas – operadores (viajes)";
-    tipoSel.appendChild(opt);
-  }
-
-  // === Campo opcional: ID Empresa (solo para empresas_operadores)
-  // Se crea dinámicamente al lado de fechas
-  let empIdWrap = null;
-  function ensureEmpresaIdInput() {
-    if (empIdWrap) return empIdWrap;
-    empIdWrap = document.createElement("span");
-    empIdWrap.style.display = "none";
-    empIdWrap.style.gap = "6px";
-    empIdWrap.style.alignItems = "center";
-    empIdWrap.style.whiteSpace = "nowrap";
-    empIdWrap.innerHTML = `
-      <input id="empresaIdReporte" placeholder="ID Empresa (opcional)" inputmode="numeric"
-             style="width: 180px; padding: 8px 10px; border-radius: 10px;
-             border: 1px solid #26344a; background:#0f1928; color:#e8f0ff;" />
-    `;
-    // Insertarlo justo después del input "hasta"
-    hastaInp.parentElement?.insertBefore(empIdWrap, hastaInp.nextSibling);
-    return empIdWrap;
-  }
-
+  // --- Helpers de fechas ---
   const fmt = (d) => d.toISOString().slice(0,10);
   const parseDate = (str) => {
     if (!str) return null;
@@ -66,29 +42,20 @@
   const startOfMonth= (date) => new Date(date.getFullYear(), date.getMonth(), 1);
   const endOfMonth  = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // Forzamos type=date en inputs
+  // Forzamos calendario
   desdeInp.type = "date";
   hastaInp.type = "date";
 
   function refreshUI() {
     const kind   = tipoSel.value;
     const period = periodoSel.value;
-
-    const needsDates = (
-      kind === "cargas" ||
-      kind === "descargas" ||
-      kind === "empresas_operadores"
-    );
-
-    // Fechas visibles solo cuando se necesitan
-    desdeInp.style.display = needsDates ? "" : "none";
-    hastaInp.style.display = needsDates ? "" : "none";
-
-    // Campo empresa_id: solo en empresas_operadores
-    ensureEmpresaIdInput();
-    empIdWrap.style.display = (kind === "empresas_operadores") ? "" : "none";
-
-    if (!needsDates) return;
+    if (kind === "operadores" || kind === "empresas") {
+      desdeInp.style.display = "none";
+      hastaInp.style.display = "none";
+      return;
+    }
+    desdeInp.style.display = "";
+    hastaInp.style.display = "";
 
     const today = new Date();
     if (period === "today") {
@@ -98,15 +65,12 @@
     } else if (period === "week") {
       const s = startOfWeek(today), e = endOfWeek(today);
       desdeInp.value = fmt(s); hastaInp.value = fmt(e);
-      hastaInp.style.display = "";
     } else if (period === "month") {
       const s = startOfMonth(today), e = endOfMonth(today);
       desdeInp.value = fmt(s); hastaInp.value = fmt(e);
-      hastaInp.style.display = "";
     } else {
       desdeInp.value = fmt(today);
       hastaInp.value = fmt(today);
-      hastaInp.style.display = "";
     }
   }
 
@@ -133,21 +97,28 @@
     if (kind === "operadores" || kind === "empresas") {
       return `${API}/reportes/${kind}/pdf`;
     }
-    if (kind === "empresas_operadores") {
-      const p = new URLSearchParams();
-      p.set("period", "custom");
-      p.set("from", d1);
-      p.set("to", d2);
-      const empInput = $("#empresaIdReporte");
-      const val = (empInput?.value || "").trim();
-      if (val && /^\d+$/.test(val)) p.set("empresa_id", val);
-      return `${API}/reportes/empresas/operadores/pdf?${p.toString()}`;
-    }
     const p = new URLSearchParams();
     p.set("period", "custom");
     p.set("from", d1);
     p.set("to", d2);
     return `${API}/reportes/${kind}/pdf?${p.toString()}`;
+  }
+
+  // --- Nueva función: abre PDFs con token ---
+  async function openPdfWithAuth(url) {
+    const token = localStorage.getItem("token") || localStorage.getItem("anf_token");
+    if (!token) { alert("No hay token. Inicia sesión otra vez."); return; }
+    try {
+      const res = await fetch(url, {
+        headers: { Authorization: "Bearer " + token }
+      });
+      if (!res.ok) throw new Error(res.status + " " + res.statusText);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, "_blank");
+    } catch (err) {
+      alert("Error al generar PDF: " + err.message);
+    }
   }
 
   // Acción: generar PDF
@@ -158,7 +129,7 @@
 
     if (kind === "operadores" || kind === "empresas") {
       const url = buildUrl(kind, "", "");
-      window.open(url, "_blank");
+      openPdfWithAuth(url);
       return;
     }
 
@@ -176,6 +147,6 @@
     }
 
     const url = buildUrl(kind, from, to);
-    window.open(url, "_blank");
+    openPdfWithAuth(url);
   });
 })();
