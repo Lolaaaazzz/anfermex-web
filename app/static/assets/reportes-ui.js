@@ -1,6 +1,5 @@
-// Reportes UI - ANFERMEX v1.2 (operadores por empresa)
+// Reportes UI - ANFERMEX (token en query para window.open)
 (() => {
-  // API base segura (igual que en app.js / dashboard)
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
     .replace(/\/+$/, "");
   try {
@@ -14,33 +13,13 @@
 
   const $ = (s, r = document) => r.querySelector(s);
 
-  const tipoSel    = $("#tipoReporte");
-  const periodoSel = $("#periodoReporte");
-  const desdeInp   = $("#desdeReporte");
-  const hastaInp   = $("#hastaReporte");
-  const genBtn     = $("#btnGenerarReporte");
-
-  // nuevo: selector de empresa (si no existe, lo creamos en caliente)
-  let empresaWrap = document.getElementById("repEmpWrap");
-  if (!empresaWrap && $("#periodoReporte")?.parentElement) {
-    empresaWrap = document.createElement("span");
-    empresaWrap.id = "repEmpWrap";
-    empresaWrap.style.display = "none";
-    empresaWrap.style.gap = "8px";
-    empresaWrap.style.alignItems = "center";
-    empresaWrap.innerHTML = `
-      <label style="opacity:.8">Empresa:</label>
-      <select id="repEmpresa">
-        <option value="">— Todas —</option>
-      </select>
-    `;
-    $("#periodoReporte").parentElement.appendChild(empresaWrap);
-  }
-  const empresaSel = $("#repEmpresa");
-
+  const tipoSel   = $("#tipoReporte");
+  const periodoSel= $("#periodoReporte");
+  const desdeInp  = $("#desdeReporte");
+  const hastaInp  = $("#hastaReporte");
+  const genBtn    = $("#btnGenerarReporte");
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
-  // ------- Helpers fechas -------
   const fmt = (d) => d.toISOString().slice(0,10);
   const parseDate = (str) => {
     if (!str) return null;
@@ -56,102 +35,56 @@
   const startOfMonth= (date) => new Date(date.getFullYear(), date.getMonth(), 1);
   const endOfMonth  = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // Forzar calendario
-  desdeInp.type = "date";
-  hastaInp.type = "date";
-
-  // ------- Cargar empresas para el combo -------
-  async function loadEmpresas() {
-    try {
-      const res = await fetch(`${API}/empresas`, {
-        headers: { "Content-Type": "application/json",
-                   "Authorization": localStorage.getItem("token") ? `Bearer ${localStorage.getItem("token")}` : "" }
-      });
-      const data = await res.json();
-      const items = Array.isArray(data?.items) ? data.items : [];
-      empresaSel.innerHTML = `<option value="">— Todas —</option>` +
-        items.map(e => `<option value="${e.id||e.id_empresa}">${e.nombre||e.empresa||e.razon_social}</option>`).join("");
-    } catch {
-      // en error, dejamos solo "todas"
-      empresaSel.innerHTML = `<option value="">— Todas —</option>`;
-    }
-  }
-
-  function showEmpresaSelector(show) {
-    if (!empresaWrap) return;
-    empresaWrap.style.display = show ? "inline-flex" : "none";
-    if (show && empresaSel && empresaSel.options.length <= 1) {
-      loadEmpresas();
-    }
-  }
+  desdeInp.type = "date"; hastaInp.type = "date";
 
   function refreshUI() {
     const kind   = tipoSel.value;
     const period = periodoSel.value;
-
-    // operadores / empresas NO usan fechas
     if (kind === "operadores" || kind === "empresas") {
       desdeInp.style.display = "none";
       hastaInp.style.display = "none";
-    } else {
-      desdeInp.style.display = "";
-      hastaInp.style.display = "";
-      const today = new Date();
-      if (period === "today") {
-        desdeInp.value = fmt(today);
-        hastaInp.value = fmt(today);
-        hastaInp.style.display = "none";
-      } else if (period === "week") {
-        const s = startOfWeek(today), e = endOfWeek(today);
-        desdeInp.value = fmt(s); hastaInp.value = fmt(e);
-        hastaInp.style.display = "";
-      } else if (period === "month") {
-        const s = startOfMonth(today), e = endOfMonth(today);
-        desdeInp.value = fmt(s); hastaInp.value = fmt(e);
-        hastaInp.style.display = "";
-      } else { // custom
-        desdeInp.value = fmt(today);
-        hastaInp.value = fmt(today);
-        hastaInp.style.display = "";
-      }
+      return;
     }
-
-    // mostrar selector de empresa SOLO si es operadores
-    showEmpresaSelector(kind === "operadores");
+    desdeInp.style.display = ""; hastaInp.style.display = "";
+    const today = new Date();
+    if (period === "today") {
+      desdeInp.value = fmt(today); hastaInp.value = fmt(today); hastaInp.style.display = "none";
+    } else if (period === "week") {
+      const s = startOfWeek(today), e = endOfWeek(today);
+      desdeInp.value = fmt(s); hastaInp.value = fmt(e);
+    } else if (period === "month") {
+      const s = startOfMonth(today), e = endOfMonth(today);
+      desdeInp.value = fmt(s); hastaInp.value = fmt(e);
+    } else {
+      desdeInp.value = fmt(today); hastaInp.value = fmt(today);
+    }
   }
-
+  tipoSel.addEventListener("change", refreshUI);
+  periodoSel.addEventListener("change", refreshUI);
   desdeInp.addEventListener("change", () => {
     const period = periodoSel.value;
     if (period === "week") {
       const d = parseDate(desdeInp.value) || new Date();
-      desdeInp.value = fmt(startOfWeek(d));
-      hastaInp.value = fmt(endOfWeek(d));
+      desdeInp.value = fmt(startOfWeek(d)); hastaInp.value = fmt(endOfWeek(d));
     }
     if (period === "month") {
       const d = parseDate(desdeInp.value) || new Date();
-      desdeInp.value = fmt(startOfMonth(d));
-      hastaInp.value = fmt(endOfMonth(d));
+      desdeInp.value = fmt(startOfMonth(d)); hastaInp.value = fmt(endOfMonth(d));
     }
   });
-
-  tipoSel.addEventListener("change", refreshUI);
-  periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
-  function buildUrl(kind, d1, d2, empresaId) {
-    if (kind === "operadores") {
-      const p = new URLSearchParams();
-      if (empresaId) p.set("empresa_id", String(empresaId));
-      return `${API}/reportes/operadores/pdf?${p.toString()}`;
-    }
-    if (kind === "empresas") {
-      return `${API}/reportes/empresas/pdf`;
-    }
+  function buildUrl(kind, d1, d2) {
+    const token = localStorage.getItem("token") || localStorage.getItem("anf_token") || "";
     const p = new URLSearchParams();
+    if (token) p.set("access_token", token); // <-- va en query
+    if (kind === "operadores" || kind === "empresas") {
+      return `${API}/reportes/${kind}/pdf?` + p.toString();
+    }
     p.set("period", "custom");
     p.set("from", d1);
     p.set("to", d2);
-    return `${API}/reportes/${kind}/pdf?${p.toString()}`;
+    return `${API}/reportes/${kind}/pdf?` + p.toString();
   }
 
   genBtn.addEventListener("click", (e) => {
@@ -159,17 +92,9 @@
     const kind   = tipoSel.value;
     const period = periodoSel.value;
 
-    if (kind === "operadores") {
-      const empresaId = empresaSel?.value || "";
-      const url = buildUrl(kind, "", "", empresaId);
-      window.open(url, "_blank");
-      return;
-    }
-
-    if (kind === "empresas") {
-      const url = buildUrl(kind, "", "", "");
-      window.open(url, "_blank");
-      return;
+    if (kind === "operadores" || kind === "empresas") {
+      const url = buildUrl(kind, "", "");
+      window.open(url, "_blank"); return;
     }
 
     let from = toYMD(desdeInp.value);
@@ -185,7 +110,7 @@
       from = fmt(startOfMonth(d)); to = fmt(endOfMonth(d));
     }
 
-    const url = buildUrl(kind, from, to, "");
+    const url = buildUrl(kind, from, to);
     window.open(url, "_blank");
   });
 })();
