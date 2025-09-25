@@ -6,7 +6,7 @@ import os
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ def _to_iso(s: str | None) -> Optional[str]:
     if not s:
         return None
     s = s.strip()
+    # corta timestamps tipo 2025-09-24T11:22:33 -> 2025-09-24
     if "T" in s and len(s) >= 10:
         return s[:10]
     for fmt in (ISO, DMY, "%Y/%m/%d", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
@@ -177,6 +178,13 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
     doc.build(elems)
     return buf.getvalue()
 
+# ---------------- Helpers filtros ----------------
+def _split_csv(raw: Optional[str]) -> List[str]:
+    """Convierte 'A, B ,C' -> ['A','B','C'] (sin vacíos)"""
+    if not raw:
+        return []
+    return [p.strip() for p in raw.split(",") if p and p.strip()]
+
 # ---------------- Consultas (BD directa) ----------------
 def _fetch_cargas(
     db: Session,
@@ -189,26 +197,26 @@ def _fetch_cargas(
     conds = ["c.fecha_carga BETWEEN :f AND :t"]
     params: Dict[str, Any] = {"f": f, "t": t}
 
-    # Filtro por empresa
     if id_empresa is not None:
         conds.append("c.id_empresa = :emp")
         params["emp"] = id_empresa
 
-    # Filtro por destino (LIKE)
+    # LIKE destino
     if dest:
         conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
         params["dest"] = f"%{dest.strip()}%"
 
-    # Filtro por lista exacta de destinos (IN)
-    if dest_in:
-        values = [d.strip() for d in dest_in if d and d.strip()]
-        if values:
-            ph = []
-            for i, val in enumerate(values):
-                k = f"d{i}"
-                ph.append(f":{k}")
-                params[k] = val
-            conds.append(f"c.destino IN ({', '.join(ph)})")
+    # IN destino
+    din = dest_in or []
+    if not din and dest and "," in dest:
+        din = _split_csv(dest)
+    if din:
+        ph = []
+        for i, val in enumerate(din):
+            key = f"d{i}"
+            ph.append(f":{key}")
+            params[key] = val
+        conds.append(f"c.destino IN ({', '.join(ph)})")
 
     where_sql = " AND ".join(conds)
 
@@ -251,15 +259,16 @@ def _fetch_descargas(
         conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
         params["dest"] = f"%{dest.strip()}%"
 
-    if dest_in:
-        values = [d.strip() for d in dest_in if d and d.strip()]
-        if values:
-            ph = []
-            for i, val in enumerate(values):
-                k = f"d{i}"
-                ph.append(f":{k}")
-                params[k] = val
-            conds.append(f"c.destino IN ({', '.join(ph)})")
+    din = dest_in or []
+    if not din and dest and "," in dest:
+        din = _split_csv(dest)
+    if din:
+        ph = []
+        for i, val in enumerate(din):
+            key = f"d{i}"
+            ph.append(f":{key}")
+            params[key] = val
+        conds.append(f"c.destino IN ({', '.join(ph)})")
 
     where_sql = " AND ".join(conds)
 
@@ -281,12 +290,12 @@ def _fetch_descargas(
     """)
     rows = [dict(r) for r in db.execute(sql, params).mappings().all()]
     for r in rows:
-        g1  = float(r.get("m3_desc_g1") or 0)
-        g2  = float(r.get("m3_desc_g2") or 0)
+        g1 = float(r.get("m3_desc_g1") or 0)
+        g2 = float(r.get("m3_desc_g2") or 0)
         tot = round(g1 + g2, 2)
-        mina= float(r.get("m3_mina") or 0)
+        mina = float(r.get("m3_mina") or 0)
         r["total"] = tot
-        r["dif"]   = round(tot - mina, 2)
+        r["dif"] = round(tot - mina, 2)
     return rows
 
 def _fetch_operadores(db: Session, id_empresa: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -392,7 +401,7 @@ COLS = {
 # ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v12-filtro-empresa-y-destino-2025-09-24", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v13-filtros-empresa-destino-compat-2025-09-24", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -406,22 +415,31 @@ def diag(
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
     id_empresa: Optional[int] = Query(None),
+    # compat: destino/destinos además de dest/dest_in
     dest: Optional[str] = Query(None, description="Filtro destino LIKE"),
     dest_in: Optional[List[str]] = Query(None, description="dest_in=A&dest_in=B (match exacto)"),
+    destino: Optional[str] = Query(None, alias="destino"),
+    destinos: Optional[str] = Query(None, alias="destinos"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
+    use_dest = dest or destino
+    use_dest_in = dest_in or _split_csv(destinos or "")
     if kind == "cargas":
-        data = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
+        data = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     elif kind == "descargas":
-        data = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
+        data = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     elif kind == "operadores":
         data = _fetch_operadores(db, id_empresa)
     elif kind == "empresas":
         data = _fetch_empresas(db)
     else:
         data = _fetch_empresas_viajes(db, f, t, id_empresa)
-    return JSONResponse({"kind": kind, "from": f, "to": t, "count": (len(data) if isinstance(data, list) else 0), "preview": (data[:3] if isinstance(data, list) else data)})
+    return JSONResponse({
+        "kind": kind, "from": f, "to": t,
+        "count": (len(data) if isinstance(data, list) else 0),
+        "preview": (data[:3] if isinstance(data, list) else data)
+    })
 
 # ---------- PDFs (admin o supervisor) ----------
 @router.get("/cargas/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
@@ -430,12 +448,17 @@ def pdf_cargas(
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
     id_empresa: Optional[int] = Query(None),
+    # compat: admite dest/destino y dest_in/destinos
     dest: Optional[str] = Query(None, description="Filtro por destino (LIKE)"),
     dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=)"),
+    destino: Optional[str] = Query(None, alias="destino"),
+    destinos: Optional[str] = Query(None, alias="destinos"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
-    rows = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
+    use_dest = dest or destino
+    use_dest_in = dest_in or _split_csv(destinos or "")
+    rows = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     pdf = _build_pdf_simple("Reporte de Cargas", f, t, rows, COLS["cargas"])
     fn  = f"reporte_cargas_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
@@ -449,10 +472,14 @@ def pdf_descargas(
     id_empresa: Optional[int] = Query(None),
     dest: Optional[str] = Query(None),
     dest_in: Optional[List[str]] = Query(None),
+    destino: Optional[str] = Query(None, alias="destino"),
+    destinos: Optional[str] = Query(None, alias="destinos"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
-    rows = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
+    use_dest = dest or destino
+    use_dest_in = dest_in or _split_csv(destinos or "")
+    rows = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     pdf = _build_pdf_simple("Reporte de Descargas", f, t, rows, COLS["descargas"])
     fn  = f"reporte_descargas_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
