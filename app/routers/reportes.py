@@ -25,12 +25,8 @@ def _to_iso(s: str | None) -> Optional[str]:
     if not s:
         return None
     s = s.strip()
-    # cortar ISO con hora (ej. 2025-08-18T12:00:00Z)
     if "T" in s and len(s) >= 10:
-        try:
-            return s[:10]
-        except Exception:
-            pass
+        return s[:10]
     for fmt in (ISO, DMY, "%Y/%m/%d", "%d-%m-%Y", "%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S"):
         try:
             return datetime.strptime(s, fmt).date().isoformat()
@@ -50,10 +46,7 @@ def _first_last_of_week(d: date) -> Tuple[date, date]:
 
 def _first_last_of_month(d: date) -> Tuple[date, date]:
     first = d.replace(day=1)
-    if d.month == 12:
-        next_first = d.replace(year=d.year + 1, month=1, day=1)
-    else:
-        next_first = d.replace(month=d.month + 1, day=1)
+    next_first = d.replace(year=d.year + 1, month=1, day=1) if d.month == 12 else d.replace(month=d.month + 1, day=1)
     last = next_first - timedelta(days=1)
     return first, last
 
@@ -73,7 +66,6 @@ def _resolve_period(period: str, from_: Optional[str], to_: Optional[str]) -> Tu
         if not f or not t:
             raise HTTPException(status_code=400, detail="Para 'custom' envía from y to válidos (YYYY-MM-DD).")
         return f, t
-    # default
     return today.isoformat(), today.isoformat()
 
 # ---------------- PDF helpers ----------------
@@ -131,35 +123,22 @@ def _build_pdf_simple(title: str, f: str, t: str, rows: List[Dict[str, Any]], co
     body = styles["BodyText"]
 
     elems: List[Any] = []
-    elems.append(_logo_flowable())
-    elems.append(Spacer(1, 10))
-    elems.append(Paragraph(title, h1))
-    elems.append(Paragraph(f"Periodo: {f} a {t}", body))
-    elems.append(Spacer(1, 8))
-    elems.append(Table([[""]], colWidths=[450],
-                       style=TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1, colors.HexColor("#0e2a38"))])))
-
-    if not rows:
-        elems.append(Spacer(1, 10))
-        elems.append(Paragraph("No hay datos para los criterios seleccionados.", body))
+    elems += [
+        _logo_flowable(),
+        Spacer(1, 10),
+        Paragraph(title, h1),
+        Paragraph(f"Periodo: {f} a {t}", body),
+        Spacer(1, 8),
+        Table([[""]], colWidths=[450], style=TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1, colors.HexColor("#0e2a38"))])),
+    ]
+    if rows:
+        elems += [Spacer(1, 10), _mk_table(rows, columns)]
     else:
-        elems.append(Spacer(1, 10))
-        elems.append(_mk_table(rows, columns))
-
+        elems += [Spacer(1, 10), Paragraph("No hay datos para los criterios seleccionados.", body)]
     doc.build(elems)
     return buf.getvalue()
 
 def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> bytes:
-    """
-    grupos: lista de empresas, cada una:
-      {
-        "empresa_id": int,
-        "empresa": str,
-        "viajes": int,
-        "m3_total": float,
-        "ops": [ { "id_operador": int, "operador": str, "viajes": int, "m3_total": float, "prom_m3": float }, ... ]
-      }
-    """
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=LETTER, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
     styles = getSampleStyleSheet()
@@ -168,12 +147,13 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
     body = styles["BodyText"]
 
     elems: List[Any] = []
-    elems.append(_logo_flowable())
-    elems.append(Spacer(1, 10))
-    elems.append(Paragraph("Viajes por empresa (con operadores)", h1))
-    elems.append(Paragraph(f"Periodo: {f} a {t}", body))
-    elems.append(Spacer(1, 8))
-
+    elems += [
+        _logo_flowable(),
+        Spacer(1, 10),
+        Paragraph("Viajes por empresa (con operadores)", h1),
+        Paragraph(f"Periodo: {f} a {t}", body),
+        Spacer(1, 8),
+    ]
     if not grupos:
         elems.append(Paragraph("No hay datos para los criterios seleccionados.", body))
     else:
@@ -186,15 +166,13 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
             elems.append(Paragraph(f"Total viajes: {g['viajes']}  |  Total m³: {round(g['m3_total'] or 0, 2)}", body))
             elems.append(Spacer(1, 6))
             cols = ["Operador ID", "Operador", "Viajes", "m³ total", "m³ promedio"]
-            rows = []
-            for op in g.get("ops", []):
-                rows.append({
-                    "Operador ID": op.get("id_operador", ""),
-                    "Operador":    op.get("operador", ""),
-                    "Viajes":      op.get("viajes", 0),
-                    "m³ total":    round(op.get("m3_total") or 0, 2),
-                    "m³ promedio": round(op.get("prom_m3") or 0, 2),
-                })
+            rows = [{
+                "Operador ID": op.get("id_operador", ""),
+                "Operador":    op.get("operador", ""),
+                "Viajes":      op.get("viajes", 0),
+                "m³ total":    round(op.get("m3_total") or 0, 2),
+                "m³ promedio": round(op.get("prom_m3") or 0, 2),
+            } for op in g.get("ops", [])]
             elems.append(_mk_table(rows, cols))
     doc.build(elems)
     return buf.getvalue()
@@ -204,15 +182,21 @@ def _fetch_cargas(
     db: Session,
     f: str,
     t: str,
+    id_empresa: Optional[int] = None,
     dest: Optional[str] = None,
     dest_in: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     conds = ["c.fecha_carga BETWEEN :f AND :t"]
     params: Dict[str, Any] = {"f": f, "t": t}
 
+    # Filtro por empresa
+    if id_empresa is not None:
+        conds.append("c.id_empresa = :emp")
+        params["emp"] = id_empresa
+
     # Filtro por destino (LIKE)
     if dest:
-        conds.append("c.destino LIKE :dest")
+        conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
         params["dest"] = f"%{dest.strip()}%"
 
     # Filtro por lista exacta de destinos (IN)
@@ -248,8 +232,38 @@ def _fetch_cargas(
     """)
     return [dict(r) for r in db.execute(sql, params).mappings().all()]
 
-def _fetch_descargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
-    sql = text("""
+def _fetch_descargas(
+    db: Session,
+    f: str,
+    t: str,
+    id_empresa: Optional[int] = None,
+    dest: Optional[str] = None,
+    dest_in: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    conds = ["d.fecha_descarga BETWEEN :f AND :t"]
+    params: Dict[str, Any] = {"f": f, "t": t}
+
+    if id_empresa is not None:
+        conds.append("c.id_empresa = :emp")
+        params["emp"] = id_empresa
+
+    if dest:
+        conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
+        params["dest"] = f"%{dest.strip()}%"
+
+    if dest_in:
+        values = [d.strip() for d in dest_in if d and d.strip()]
+        if values:
+            ph = []
+            for i, val in enumerate(values):
+                k = f"d{i}"
+                ph.append(f":{k}")
+                params[k] = val
+            conds.append(f"c.destino IN ({', '.join(ph)})")
+
+    where_sql = " AND ".join(conds)
+
+    sql = text(f"""
         SELECT
           d.id_descarga AS id,
           c.folio       AS folio,
@@ -262,11 +276,10 @@ def _fetch_descargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
           d.codigo_barras_ticket_descarga_1 AS ticket_g2
         FROM descargas d
         JOIN cargasdescargas c ON c.id_carga = d.id_carga
-        WHERE d.fecha_descarga BETWEEN :f AND :t
+        WHERE {where_sql}
         ORDER BY d.fecha_descarga, c.folio
     """)
-    rows = [dict(r) for r in db.execute(sql, {"f": f, "t": t}).mappings().all()]
-    # Derivados: total/dif
+    rows = [dict(r) for r in db.execute(sql, params).mappings().all()]
     for r in rows:
         g1  = float(r.get("m3_desc_g1") or 0)
         g2  = float(r.get("m3_desc_g2") or 0)
@@ -328,7 +341,6 @@ def _fetch_empresas(db: Session) -> List[Dict[str, Any]]:
     return [dict(r) for r in db.execute(sql).mappings().all()]
 
 def _fetch_empresas_viajes(db: Session, f: str, t: str, id_empresa: Optional[int] = None) -> List[Dict[str, Any]]:
-    # Base por operador
     base = text("""
         SELECT
           c.id_empresa,
@@ -346,7 +358,6 @@ def _fetch_empresas_viajes(db: Session, f: str, t: str, id_empresa: Optional[int
         ORDER BY e.nombre_empresa, operador
     """)
     rows = [dict(r) for r in db.execute(base, {"f": f, "t": t, "emp": id_empresa}).mappings().all()]
-    # Reagrupar por empresa
     grupos: Dict[int, Dict[str, Any]] = {}
     for r in rows:
         eid = int(r.get("id_empresa") or 0)
@@ -368,9 +379,7 @@ def _fetch_empresas_viajes(db: Session, f: str, t: str, id_empresa: Optional[int
         })
         grupos[eid]["viajes"]  += int(r.get("viajes") or 0)
         grupos[eid]["m3_total"]+= float(r.get("m3_total") or 0.0)
-    # Ordenar empresas por nombre
-    out = sorted(grupos.values(), key=lambda g: (g["empresa"] or "").lower())
-    return out
+    return sorted(grupos.values(), key=lambda g: (g["empresa"] or "").lower())
 
 # ---------------- Columnas para PDFs simples ----------------
 COLS = {
@@ -383,7 +392,7 @@ COLS = {
 # ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v11-cargas-dest-filtro-2025-09-24", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v12-filtro-empresa-y-destino-2025-09-24", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -397,26 +406,22 @@ def diag(
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
     id_empresa: Optional[int] = Query(None),
-    # NUEVOS filtros (solo aplica a cargas)
-    dest: Optional[str] = Query(None, description="Filtro por destino (LIKE) — solo cargas"),
-    dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=) — solo cargas"),
+    dest: Optional[str] = Query(None, description="Filtro destino LIKE"),
+    dest_in: Optional[List[str]] = Query(None, description="dest_in=A&dest_in=B (match exacto)"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
     if kind == "cargas":
-        data = _fetch_cargas(db, f, t, dest=dest, dest_in=dest_in)
+        data = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
     elif kind == "descargas":
-        data = _fetch_descargas(db, f, t)
+        data = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
     elif kind == "operadores":
         data = _fetch_operadores(db, id_empresa)
     elif kind == "empresas":
         data = _fetch_empresas(db)
-    else:  # empresas_viajes
+    else:
         data = _fetch_empresas_viajes(db, f, t, id_empresa)
-    return JSONResponse({
-        "kind": kind, "from": f, "to": t, "count": (len(data) if isinstance(data, list) else 0),
-        "preview": (data[:3] if isinstance(data, list) else data)
-    })
+    return JSONResponse({"kind": kind, "from": f, "to": t, "count": (len(data) if isinstance(data, list) else 0), "preview": (data[:3] if isinstance(data, list) else data)})
 
 # ---------- PDFs (admin o supervisor) ----------
 @router.get("/cargas/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
@@ -424,13 +429,13 @@ def pdf_cargas(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
-    # NUEVOS filtros de destino para PDF de cargas
+    id_empresa: Optional[int] = Query(None),
     dest: Optional[str] = Query(None, description="Filtro por destino (LIKE)"),
     dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=)"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
-    rows = _fetch_cargas(db, f, t, dest=dest, dest_in=dest_in)
+    rows = _fetch_cargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
     pdf = _build_pdf_simple("Reporte de Cargas", f, t, rows, COLS["cargas"])
     fn  = f"reporte_cargas_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
@@ -441,10 +446,13 @@ def pdf_descargas(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    id_empresa: Optional[int] = Query(None),
+    dest: Optional[str] = Query(None),
+    dest_in: Optional[List[str]] = Query(None),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
-    rows = _fetch_descargas(db, f, t)
+    rows = _fetch_descargas(db, f, t, id_empresa=id_empresa, dest=dest, dest_in=dest_in)
     pdf = _build_pdf_simple("Reporte de Descargas", f, t, rows, COLS["descargas"])
     fn  = f"reporte_descargas_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
@@ -455,7 +463,6 @@ def pdf_operadores(
     id_empresa: Optional[int] = Query(None, description="Filtra por empresa"),
     db: Session = Depends(get_db),
 ):
-    # Catálogo sin rango de fechas
     rows = _fetch_operadores(db, id_empresa)
     f = t = date.today().isoformat()
     pdf = _build_pdf_simple("Catálogo de Operadores", f, t, rows, COLS["operadores"])
@@ -472,7 +479,7 @@ def pdf_empresas(db: Session = Depends(get_db)):
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
 
-# ---------- NUEVO: Viajes por empresa (con operadores) ----------
+# ---------- Viajes por empresa (con operadores) ----------
 @router.get("/empresas/viajes/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
 def pdf_empresas_viajes(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
