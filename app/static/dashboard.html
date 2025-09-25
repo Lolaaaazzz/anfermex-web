@@ -133,7 +133,7 @@
             <option value="descargas">Descargas</option>
             <option value="operadores">Operadores</option>
             <option value="empresas">Empresas</option>
-            <!-- "Viajes por empresa" lo inserta reportes-ui.js v1.4 si falta -->
+            <!-- "Viajes por empresa" lo inserta reportes-ui.js si falta -->
           </select>
           <select id="periodoReporte">
             <option value="today">Diario</option>
@@ -144,11 +144,15 @@
           <input id="desdeReporte" placeholder="Desde (dd/mm/aaaa)" />
           <input id="hastaReporte" placeholder="Hasta (dd/mm/aaaa)" />
 
-          <!-- NUEVOS filtros opcionales -->
+          <!-- Filtros opcionales -->
           <select id="empresaReporte" title="Empresa (opcional)">
             <option value="">Todas las empresas</option>
           </select>
-          <input id="destinoReporte" class="quick-input" placeholder="Destino (opcional)" />
+
+          <!-- Mostrar "Destino" solo en Cargas/Descargas -->
+          <span id="wrapDestinoReporte" style="display:none">
+            <input id="destinoReporte" class="quick-input" placeholder="Destino (opcional)" />
+          </span>
 
           <button id="btnGenerarReporte" class="btn">Generar PDF</button>
         </div>
@@ -191,7 +195,10 @@
         } catch { return u; }
       }
       const _fetch = window.fetch;
-      window.fetch = function(input, init){ const fixed = typeof input==="string"?fixUrl(input):fixUrl(input.url||String(input)); return _fetch(fixed, init); };
+      window.fetch = function(input, init){
+        const fixed = typeof input==="string" ? fixUrl(input) : fixUrl(input.url||String(input));
+        return _fetch(fixed, init);
+      };
       const _open = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function(m,u,...r){ return _open.call(this, m, fixUrl(u), ...r); };
       console.log("[API Harden] activo. API_BASE =", window.API_BASE);
@@ -200,7 +207,6 @@
 
   <!-- Scripts -->
   <script src="/app/static/assets/app.js?v=13"></script>
-  <!-- ACTUALIZADO a v1.4 -->
   <script src="/app/static/assets/reportes-ui.js?v=1.9"></script>
   <script src="/app/static/assets/anf-ext.js?v=5.4.2"></script>
 
@@ -242,6 +248,20 @@
       } catch (err) {
         console.warn("No se pudo cargar el listado de empresas:", err);
       }
+    });
+  </script>
+
+  <!-- Mostrar/Ocultar "Destino" solo en Cargas/Descargas -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const tipoSel = document.getElementById("tipoReporte");
+      const wrapDest = document.getElementById("wrapDestinoReporte");
+      function toggleDestino() {
+        const kind = (tipoSel?.value || "").toLowerCase();
+        wrapDest.style.display = (kind === "cargas" || kind === "descargas") ? "" : "none";
+      }
+      tipoSel?.addEventListener("change", toggleDestino);
+      toggleDestino();
     });
   </script>
 </body>
