@@ -1,7 +1,8 @@
-// Reportes UI - ANFERMEX v2.1
+// Reportes UI - ANFERMEX v2.2
 // - Auto-inyecta controles si faltan en el DOM
-// - "Destino" solo en Cargas/Descargas/Volteos (hoja de pago)
+// - "Destino" solo en Cargas / Descargas / Volteos (hoja de pago)
 // - JWT en fetch de PDFs
+// - Soporta múltiples destinos separados por coma o punto y coma (dest_in)
 
 (() => {
   // -------- API base segura (igual que app.js) --------
@@ -116,7 +117,7 @@
       destinoInp = document.createElement("input");
       destinoInp.id = "destinoReporte";
       destinoInp.className = "quick-input";
-      destinoInp.placeholder = "Destino (opcional)";
+      destinoInp.placeholder = "Destino (opcional) — separa múltiples con coma o ;";
       wrapDest.appendChild(destinoInp);
     }
 
@@ -209,13 +210,21 @@
   refreshUI();
 
   // ====== 4) Construcción de URL ======
+  function splitDestinos(raw) {
+    // Soporta comas o punto y coma como separador
+    return raw
+      .split(/[;,]/g)
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
   function addDestinoParamsIfNeeded(kind, p) {
     const raw = (destinoInp && destinoInp.value || "").trim();
     if (!raw) return;
     if (kind !== "cargas" && kind !== "descargas" && kind !== "volteos_pagos") return; // solo aplica aquí
-    const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+    const parts = splitDestinos(raw);
     if (parts.length > 1) parts.forEach(v => p.append("dest_in", v));
-    else p.set("dest", raw);
+    else p.set("dest", parts[0]);
   }
 
   function buildUrl(kind, d1, d2) {
@@ -324,5 +333,5 @@
     }
   })();
 
-  console.log("[Reportes UI v2.1] listo");
+  console.log("[Reportes UI v2.2] listo");
 })();
