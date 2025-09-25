@@ -178,6 +178,80 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
     doc.build(elems)
     return buf.getvalue()
 
+# ======== NUEVO: PDF Hoja de Pago Volteos (7 y 14 m³) ========
+def _build_pdf_volteos_pagos(f: str, t: str, empresas: List[Dict[str, Any]]) -> bytes:
+    """
+    empresas: [
+      {
+        'empresa_id': int, 'empresa': str,
+        'ops': [
+          {'id_operador': int, 'operador': str, 'v7': int, 'v14': int, 'vt': int, 'importe': float}
+        ],
+        'totales': {'v7': int, 'v14': int, 'vt': int, 'importe': float}
+      }, ...
+    ]
+    """
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=LETTER, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontSize=18, alignment=1, spaceAfter=6)
+    h2 = ParagraphStyle("H2", parent=styles["Heading2"], fontSize=14, spaceAfter=6)
+    body = styles["BodyText"]
+
+    elems: List[Any] = []
+    elems += [
+        _logo_flowable(),
+        Spacer(1, 10),
+        Paragraph("Hoja de Pago – Volteos (7 m³ = $600 | 14 m³ = $1200)", h1),
+        Paragraph(f"Periodo: {f} a {t}", body),
+        Spacer(1, 8),
+    ]
+
+    if not empresas:
+        elems.append(Paragraph("No hay datos para los criterios seleccionados.", body))
+    else:
+        total_global = {"v7": 0, "v14": 0, "vt": 0, "importe": 0.0}
+        first = True
+        for g in empresas:
+            if not first:
+                elems.append(PageBreak())
+            first = False
+
+            elems.append(Paragraph(f"Empresa: {g['empresa']} (ID {g['empresa_id']})", h2))
+            elems.append(Spacer(1, 6))
+
+            cols = ["Operador ID", "Operador", "Viajes 7 m³", "Viajes 14 m³", "Total viajes", "Importe ($)"]
+            rows = []
+            for op in g.get("ops", []):
+                rows.append({
+                    "Operador ID": op["id_operador"],
+                    "Operador": op["operador"],
+                    "Viajes 7 m³": op["v7"],
+                    "Viajes 14 m³": op["v14"],
+                    "Total viajes": op["vt"],
+                    "Importe ($)": round(op["importe"], 2),
+                })
+            elems.append(_mk_table(rows, cols))
+            elems.append(Spacer(1, 6))
+
+            tot = g.get("totales", {"v7": 0, "v14": 0, "vt": 0, "importe": 0.0})
+            elems.append(Paragraph(
+                f"<b>Totales empresa</b> – 7 m³: {tot['v7']} | 14 m³: {tot['v14']} | Viajes: {tot['vt']} | "
+                f"Importe: ${round(tot['importe'],2)}", body))
+
+            total_global["v7"] += tot["v7"]
+            total_global["v14"] += tot["v14"]
+            total_global["vt"] += tot["vt"]
+            total_global["importe"] += float(tot["importe"] or 0)
+
+        elems.append(Spacer(1, 10))
+        elems.append(Paragraph(
+            f"<b>TOTAL GENERAL</b> – 7 m³: {total_global['v7']} | 14 m³: {total_global['v14']} | "
+            f"Viajes: {total_global['vt']} | Importe: ${round(total_global['importe'],2)}", body))
+
+    doc.build(elems)
+    return buf.getvalue()
+
 # ---------------- Helpers filtros ----------------
 def _split_csv(raw: Optional[str]) -> List[str]:
     """Convierte 'A, B ,C' -> ['A','B','C'] (sin vacíos)"""
@@ -390,6 +464,103 @@ def _fetch_empresas_viajes(db: Session, f: str, t: str, id_empresa: Optional[int
         grupos[eid]["m3_total"]+= float(r.get("m3_total") or 0.0)
     return sorted(grupos.values(), key=lambda g: (g["empresa"] or "").lower())
 
+# ======== NUEVO: fetch para Hoja de Pago Volteos ========
+def _fetch_volteos_pagos(
+    db: Session,
+    f: str,
+    t: str,
+    id_empresa: Optional[int] = None,
+    dest: Optional[str] = None,
+    dest_in: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Detecta viajes de volteos según capacidad del operador: 7 m³ o 14 m³.
+    Tarifa: 7 m³ = $600; 14 m³ = $1200 (flat por viaje).
+    Agrupa por empresa y operador.
+    """
+    conds = ["c.fecha_carga BETWEEN :f AND :t", "o.capacidad_carga_m3 IN (7,14)"]
+    params: Dict[str, Any] = {"f": f, "t": t}
+
+    if id_empresa is not None:
+        conds.append("c.id_empresa = :emp")
+        params["emp"] = id_empresa
+
+    if dest:
+        conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
+        params["dest"] = f"%{dest.strip()}%"
+
+    din = dest_in or []
+    if not din and dest and "," in dest:
+        din = _split_csv(dest)
+    if din:
+        ph = []
+        for i, val in enumerate(din):
+            key = f"d{i}"
+            ph.append(f":{key}")
+            params[key] = val
+        conds.append(f"c.destino IN ({', '.join(ph)})")
+
+    where_sql = " AND ".join(conds)
+
+    sql = text(f"""
+        SELECT
+          c.id_empresa,
+          e.nombre_empresa,
+          c.id_operador,
+          COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
+          o.capacidad_carga_m3 AS cap
+        FROM cargasdescargas c
+        LEFT JOIN operadores o ON o.numero_operador = c.id_operador
+        LEFT JOIN empresas   e ON e.id_empresa = c.id_empresa
+        WHERE {where_sql}
+    """)
+    rows = [dict(r) for r in db.execute(sql, params).mappings().all()]
+
+    # Agrupar por empresa y operador y contar por capacidad
+    empresas: Dict[int, Dict[str, Any]] = {}
+    for r in rows:
+        eid = int(r.get("id_empresa") or 0)
+        ename = (r.get("nombre_empresa") or f"Empresa {eid}").strip()
+        op_id = int(r.get("id_operador") or 0)
+        op_nm = (r.get("operador") or "").strip()
+        cap = int(r.get("cap") or 0)
+
+        if eid not in empresas:
+            empresas[eid] = {
+                "empresa_id": eid,
+                "empresa": ename,
+                "ops": {},
+            }
+        ops = empresas[eid]["ops"]
+        if op_id not in ops:
+            ops[op_id] = {"id_operador": op_id, "operador": op_nm, "v7": 0, "v14": 0, "vt": 0, "importe": 0.0}
+
+        if cap == 7:
+            ops[op_id]["v7"] += 1
+            ops[op_id]["vt"] += 1
+            ops[op_id]["importe"] += 600.0
+        elif cap == 14:
+            ops[op_id]["v14"] += 1
+            ops[op_id]["vt"] += 1
+            ops[op_id]["importe"] += 1200.0
+        # si viene otra capacidad, no suma (restringimos por IN (7,14) arriba)
+
+    # Transformar a listas ordenadas + totales por empresa
+    out: List[Dict[str, Any]] = []
+    for eid, g in empresas.items():
+        ops_list = list(g["ops"].values())
+        ops_list.sort(key=lambda x: (x["operador"].lower(), x["id_operador"]))
+        tot = {
+            "v7": sum(o["v7"] for o in ops_list),
+            "v14": sum(o["v14"] for o in ops_list),
+            "vt": sum(o["vt"] for o in ops_list),
+            "importe": round(sum(o["importe"] for o in ops_list), 2),
+        }
+        out.append({"empresa_id": g["empresa_id"], "empresa": g["empresa"], "ops": ops_list, "totales": tot})
+
+    out.sort(key=lambda g: (g["empresa"] or "").lower())
+    return out
+
 # ---------------- Columnas para PDFs simples ----------------
 COLS = {
     "cargas":     ["id", "folio", "fecha", "hora", "operador", "tel_operador", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
@@ -401,7 +572,7 @@ COLS = {
 # ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v13-filtros-empresa-destino-compat-2025-09-24", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v14-volteos-pagos-2025-09-24", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -410,7 +581,7 @@ def health():
 # ---------- Diag (admin o supervisor) ----------
 @router.get("/diag", dependencies=[Depends(role_required("admin","supervisor"))])
 def diag(
-    kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas|empresas_viajes)$"),
+    kind: str = Query(..., pattern="^(cargas|descargas|operadores|empresas|empresas_viajes|volteos_pagos)$"),
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
@@ -433,8 +604,10 @@ def diag(
         data = _fetch_operadores(db, id_empresa)
     elif kind == "empresas":
         data = _fetch_empresas(db)
-    else:
+    elif kind == "empresas_viajes":
         data = _fetch_empresas_viajes(db, f, t, id_empresa)
+    else:  # volteos_pagos
+        data = _fetch_volteos_pagos(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     return JSONResponse({
         "kind": kind, "from": f, "to": t,
         "count": (len(data) if isinstance(data, list) else 0),
@@ -506,7 +679,6 @@ def pdf_empresas(db: Session = Depends(get_db)):
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
 
-# ---------- Viajes por empresa (con operadores) ----------
 @router.get("/empresas/viajes/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
 def pdf_empresas_viajes(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
@@ -519,5 +691,28 @@ def pdf_empresas_viajes(
     grupos = _fetch_empresas_viajes(db, f, t, id_empresa)
     pdf = _build_pdf_empresas_viajes(f, t, grupos)
     fn  = f"viajes_por_empresa_{f}_{t}.pdf" if not id_empresa else f"viajes_empresa_{id_empresa}_{f}_{t}.pdf"
+    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
+                             headers={"Content-Disposition": f'inline; filename="{fn}"'})
+
+# ======== NUEVO: Endpoint PDF Hoja de Pago – Volteos ========
+@router.get("/volteos/pagos/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
+def pdf_volteos_pagos(
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
+    from_: Optional[str] = Query(None, alias="from"),
+    to_: Optional[str] = Query(None, alias="to"),
+    id_empresa: Optional[int] = Query(None, description="Opcional: filtra a una empresa"),
+    # mismos filtros de destino para compatibilidad con UI
+    dest: Optional[str] = Query(None, description="Filtro por destino (LIKE)"),
+    dest_in: Optional[List[str]] = Query(None, description="Lista exacta de destinos (repite dest_in=)"),
+    destino: Optional[str] = Query(None, alias="destino"),
+    destinos: Optional[str] = Query(None, alias="destinos"),
+    db: Session = Depends(get_db),
+):
+    f, t = _resolve_period(period, from_, to_)
+    use_dest = dest or destino
+    use_dest_in = dest_in or _split_csv(destinos or "")
+    empresas = _fetch_volteos_pagos(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
+    pdf = _build_pdf_volteos_pagos(f, t, empresas)
+    fn = f"hoja_pago_volteos_{f}_{t}.pdf" if not id_empresa else f"hoja_pago_volteos_emp{int(id_empresa)}_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
