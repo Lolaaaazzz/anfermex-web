@@ -1,6 +1,6 @@
-// Reportes UI - ANFERMEX v2.0
+// Reportes UI - ANFERMEX v2.1
 // - Auto-inyecta controles si faltan en el DOM
-// - "Destino" solo en Cargas/Descargas
+// - "Destino" solo en Cargas/Descargas/Volteos (hoja de pago)
 // - JWT en fetch de PDFs
 
 (() => {
@@ -62,10 +62,18 @@
         <option value="empresas">Empresas</option>
       `;
     }
+    // Viajes por empresa (si falta)
     if (!tipoSel.querySelector('option[value="empresas_viajes"]')) {
       const opt = document.createElement("option");
       opt.value = "empresas_viajes";
       opt.textContent = "Viajes por empresa";
+      tipoSel.appendChild(opt);
+    }
+    // NUEVO: Hoja de pago – Volteos (si falta)
+    if (!tipoSel.querySelector('option[value="volteos_pagos"]')) {
+      const opt = document.createElement("option");
+      opt.value = "volteos_pagos";
+      opt.textContent = "Hoja de pago – Volteos";
       tipoSel.appendChild(opt);
     }
 
@@ -95,7 +103,7 @@
       empresaSel.appendChild(opt0);
     }
 
-    // wrapper destino + input (opcional, visible solo en cargas/descargas)
+    // wrapper destino + input (opcional, visible solo en cargas/descargas/volteos_pagos)
     let wrapDest = $("#wrapDestinoReporte");
     if (!wrapDest) {
       wrapDest = document.createElement("span");
@@ -145,7 +153,7 @@
   // ====== 3) UI dinámico (fechas + mostrar/ocultar "Destino") ======
   function toggleDestino() {
     const kind = (tipoSel.value || "").toLowerCase();
-    wrapDest.style.display = (kind === "cargas" || kind === "descargas") ? "" : "none";
+    wrapDest.style.display = (kind === "cargas" || kind === "descargas" || kind === "volteos_pagos") ? "" : "none";
   }
 
   function refreshUI() {
@@ -204,7 +212,7 @@
   function addDestinoParamsIfNeeded(kind, p) {
     const raw = (destinoInp && destinoInp.value || "").trim();
     if (!raw) return;
-    if (kind !== "cargas" && kind !== "descargas") return; // solo aplica aquí
+    if (kind !== "cargas" && kind !== "descargas" && kind !== "volteos_pagos") return; // solo aplica aquí
     const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) parts.forEach(v => p.append("dest_in", v));
     else p.set("dest", raw);
@@ -229,6 +237,17 @@
       p.set("to", d2);
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
+    }
+
+    // NUEVO: Hoja de pago – Volteos
+    if (kind === "volteos_pagos") {
+      const p = new URLSearchParams();
+      p.set("period", "custom");
+      p.set("from", d1);
+      p.set("to", d2);
+      if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
+      addDestinoParamsIfNeeded(kind, p); // admite filtro por destino
+      return `${API}/reportes/volteos/pagos/pdf?${p.toString()}`;
     }
 
     // cargas / descargas con rango
@@ -257,8 +276,8 @@
   // ====== 6) Click ======
   genBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    const kind   = tipoSel.value;
-    const period = periodoSel.value;
+    const kind   = (tipoSel.value || "").toLowerCase();
+    const period = (periodoSel.value || "").toLowerCase();
 
     if (kind === "operadores" || kind === "empresas") {
       const url = buildUrl(kind, "", "");
@@ -287,6 +306,7 @@
     if (!empresaSel) return;
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("anf_token") || "";
+      // Si tu API_BASE ya apunta a /api, aquí quedará /api/empresas
       const res = await fetch(API.replace(/\/reportes$/, "") + "/empresas", {
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }
       });
@@ -304,5 +324,5 @@
     }
   })();
 
-  console.log("[Reportes UI v2.0] listo");
+  console.log("[Reportes UI v2.1] listo");
 })();
