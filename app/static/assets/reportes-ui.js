@@ -1,4 +1,4 @@
-// Reportes UI - ANFERMEX v1.5 (JWT + empresas_viajes + filtros empresa/destino para cargas/descargas)
+// Reportes UI - ANFERMEX v1.6 (JWT + empresas_viajes + destino SOLO en cargas/descargas)
 (() => {
   // API base segura (igual que app.js)
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
@@ -21,13 +21,13 @@
   const hastaInp    = $("#hastaReporte");
   const genBtn      = $("#btnGenerarReporte");
 
-  // Filtros opcionales (si existen en el HTML se usan)
-  const empresaSel  = $("#empresaReporte");   // <select> con ID de empresa
-  const destinoInp  = $("#destinoReporte");   // <input>  texto: "Tonalá" o "Tonalá, Zalatitán"
+  // Filtros opcionales (si existen)
+  const empresaSel  = $("#empresaReporte");   // <select> ID empresa
+  const destinoInp  = $("#destinoReporte");   // <input> destino(s)
 
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
-  // Inserta opción "Viajes por empresa" si no está
+  // Inserta "Viajes por empresa" si no está
   if (!tipoSel.querySelector('option[value="empresas_viajes"]')) {
     const opt = document.createElement("option");
     opt.value = "empresas_viajes";
@@ -51,7 +51,7 @@
   const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
   const endOfMonth   = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // Forzamos input tipo date
+  // Inputs tipo date
   desdeInp.type = "date";
   hastaInp.type = "date";
 
@@ -59,14 +59,14 @@
     const kind = tipoSel.value;
     const period = periodoSel.value;
 
-    // Catálogos puros sin rango: operadores/empresas
+    // Catálogos sin rango: operadores/empresas
     if (kind === "operadores" || kind === "empresas") {
       desdeInp.style.display = "none";
       hastaInp.style.display = "none";
       return;
     }
 
-    // Con rango: cargas, descargas y empresas_viajes
+    // Con rango: cargas, descargas, empresas_viajes
     desdeInp.style.display = "";
     hastaInp.style.display = "";
 
@@ -108,23 +108,23 @@
   periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
-  // Helper: añade filtros de destino a URLSearchParams
-  function addDestinoParams(p) {
+  // Añade filtros de destino SOLO cuando aplica
+  function addDestinoParamsIfNeeded(kind, p) {
     if (!destinoInp || !destinoInp.value) return;
+    if (kind !== "cargas" && kind !== "descargas") return; // <-- SOLO cargas/descargas
     const raw = destinoInp.value.trim();
     if (!raw) return;
-    // Si trae comas => lista exacta (dest_in), si no => LIKE (dest)
     const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) {
-      parts.forEach(v => p.append("dest_in", v));
+      parts.forEach(v => p.append("dest_in", v));   // exact match (IN)
     } else {
-      p.set("dest", raw); // <- nombre correcto que espera el backend
+      p.set("dest", raw);                           // LIKE
     }
   }
 
-  // Construcción de URL según tipo (+ filtros opcionales)
+  // Construcción de URL según tipo (+ filtros)
   function buildUrl(kind, d1, d2) {
-    // Catálogo Operadores (con filtro opcional por empresa)
+    // Operadores (con id_empresa opcional)
     if (kind === "operadores") {
       const p = new URLSearchParams();
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
@@ -132,12 +132,12 @@
       return `${API}/reportes/operadores/pdf${qs ? "?" + qs : ""}`;
     }
 
-    // Catálogo Empresas
+    // Empresas
     if (kind === "empresas") {
       return `${API}/reportes/empresas/pdf`;
     }
 
-    // Viajes por empresa (con rango y filtro opcional por empresa)
+    // Viajes por empresa
     if (kind === "empresas_viajes") {
       const p = new URLSearchParams();
       p.set("period", "custom");
@@ -147,17 +147,17 @@
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
 
-    // Cargas / Descargas (con rango) + filtros empresa/destino
+    // Cargas / Descargas
     const p = new URLSearchParams();
     p.set("period", "custom");
     p.set("from", d1);
     p.set("to", d2);
     if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
-    addDestinoParams(p);
+    addDestinoParamsIfNeeded(kind, p); // <-- destino solo aquí
     return `${API}/reportes/${kind}/pdf?${p.toString()}`;
   }
 
-  // Abrir PDF con token (Authorization)
+  // Abrir PDF con token
   async function openPdfWithAuth(url) {
     const token = localStorage.getItem("token") || localStorage.getItem("anf_token");
     if (!token) { alert("No hay token. Inicia sesión nuevamente."); return; }
