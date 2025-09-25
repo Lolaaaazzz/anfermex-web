@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -178,7 +179,7 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
     doc.build(elems)
     return buf.getvalue()
 
-# ======== NUEVO: PDF Hoja de Pago Volteos (7 y 14 m³) agrupado por operador ========
+# ======== PDF Hoja de Pago Volteos (7 y 14 m³) agrupado por operador ========
 def _build_pdf_volteos_pagos(f: str, t: str, empresas: List[Dict[str, Any]]) -> bytes:
     """
     empresas: [
@@ -252,7 +253,7 @@ def _build_pdf_volteos_pagos(f: str, t: str, empresas: List[Dict[str, Any]]) -> 
     doc.build(elems)
     return buf.getvalue()
 
-# ======== NUEVO: PDF Hoja de Pago Volteos (por viaje, con totales) ========
+# ======== PDF Hoja de Pago Volteos (por viaje, con totales) ========
 def _build_pdf_volteos_list(f: str, t: str, rows: List[Dict[str, Any]], columns: List[str]) -> bytes:
     """
     Tabla por viaje con totales generales:
@@ -536,7 +537,7 @@ def _fetch_empresas_viajes(db: Session, f: str, t: str, id_empresa: Optional[int
         grupos[eid]["m3_total"]+= float(r.get("m3_total") or 0.0)
     return sorted(grupos.values(), key=lambda g: (g["empresa"] or "").lower())
 
-# ======== NUEVO: fetch para Hoja de Pago Volteos (agrupado operador) ========
+# ======== fetch para Hoja de Pago Volteos (agrupado operador) ========
 def _fetch_volteos_pagos(
     db: Session,
     f: str,
@@ -632,7 +633,7 @@ def _fetch_volteos_pagos(
     out.sort(key=lambda g: (g["empresa"] or "").lower())
     return out
 
-# ======== NUEVO: fetch para Hoja de Pago Volteos (por viaje) ========
+# ======== fetch para Hoja de Pago Volteos (por viaje) ========
 VOLTEO_RULES = [(8.0, 600), (15.0, 1200)]  # <=8 => 600 ; <=15 => 1200
 VOLTEO_TOL = 0.5  # tolerancia m³ para status OK/REV
 
@@ -724,7 +725,7 @@ COLS = {
     "descargas":  ["id", "folio", "fecha", "operador", "m3_mina", "m3_desc_g1", "m3_desc_g2", "total", "dif", "ticket_g1", "ticket_g2"],
     "operadores": ["id", "nombre_operador", "numero_telefono", "id_empresa", "placas_tractocamion", "placas_gondola1", "placas_gondola2"],
     "empresas":   ["id", "nombre", "plazo", "cuenta", "banco"],
-    # NUEVO: columnas para la hoja de pago por viaje
+    # columnas para la hoja de pago por viaje
     "volteos":    ["No.", "Folio", "Placa", "M3 mina", "Ticket m3", "Precio", "Status"],
 }
 
@@ -855,7 +856,7 @@ def pdf_empresas_viajes(
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
 
-# ======== EXISTENTE: Endpoint PDF Hoja de Pago – Volteos (agrupado por operador) ========
+# ======== Endpoint PDF Hoja de Pago – Volteos (agrupado por operador) ========
 @router.get("/volteos/pagos/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
 def pdf_volteos_pagos(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
@@ -878,7 +879,7 @@ def pdf_volteos_pagos(
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
 
-# ======== NUEVO: Endpoint PDF Hoja de Pago – Volteos (por viaje, con totales) ========
+# ======== Endpoint PDF Hoja de Pago – Volteos (por viaje, con totales) ========
 @router.get("/volteos/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
 def pdf_volteos_list(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
