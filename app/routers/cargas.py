@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from datetime import date
+from typing import List, Optional
 from ..db import get_db
 from ..deps import role_required  # RBAC
 import re
@@ -110,12 +111,46 @@ class CargaIn(BaseModel):
     dependencies=[Depends(role_required("admin", "supervisor", "operador"))],
 )
 def list_cargas(
-    date_from: str | None = Query(None),
-    date_to: str | None = Query(None),
+    date_from: Optional[str] = Query(None),
+    date_to: Optional[str]   = Query(None),
+    dest: Optional[str]      = Query(None, description="Filtro por destino con LIKE"),
+    dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=)"),
     db: Session = Depends(get_db),
 ):
-    df = "AND c.fecha_carga >= :df" if date_from else ""
-    dt = "AND c.fecha_carga <= :dt" if date_to else ""
+    """
+    Lista cargas con filtros:
+      - date_from / date_to (YYYY-MM-DD)
+      - dest (LIKE %dest%)
+      - dest_in (IN (...)) usando dest_in=valor&dest_in=valor2
+    """
+    conds = ["1=1"]
+    params: dict = {}
+
+    if date_from:
+        conds.append("c.fecha_carga >= :df")
+        params["df"] = date_from
+    if date_to:
+        conds.append("c.fecha_carga <= :dt")
+        params["dt"] = date_to
+
+    # Filtro por destino (LIKE)
+    if dest:
+        conds.append("c.destino LIKE :dest")
+        params["dest"] = f"%{dest.strip()}%"
+
+    # Filtro por varios destinos exactos (IN)
+    if dest_in:
+        values = [d.strip() for d in dest_in if d and d.strip()]
+        if values:
+            placeholders = []
+            for i, val in enumerate(values):
+                key = f"d{i}"
+                placeholders.append(f":{key}")
+                params[key] = val
+            conds.append(f"c.destino IN ({', '.join(placeholders)})")
+
+    where_sql = " AND ".join(conds)
+
     sql = f"""
        SELECT
          c.id_carga AS id,
@@ -131,12 +166,9 @@ def list_cargas(
          c.total_m3_cargados AS m3_cargados
        FROM cargasdescargas c
        LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-       WHERE 1=1 {df} {dt}
+       WHERE {where_sql}
        ORDER BY c.fecha_carga, c.hora_carga, c.folio
     """
-    params = {}
-    if date_from: params["df"] = date_from
-    if date_to:   params["dt"] = date_to
     rows = db.execute(text(sql), params).mappings().all()
     return {"items": [dict(r) for r in rows]}
 
