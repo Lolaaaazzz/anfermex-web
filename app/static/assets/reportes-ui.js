@@ -1,4 +1,4 @@
-// Reportes UI - ANFERMEX v1.4 (JWT + empresas_viajes + filtros opcionales empresa/destino)
+// Reportes UI - ANFERMEX v1.5 (JWT + empresas_viajes + filtros empresa/destino para cargas/descargas)
 (() => {
   // API base segura (igual que app.js)
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
@@ -21,9 +21,9 @@
   const hastaInp    = $("#hastaReporte");
   const genBtn      = $("#btnGenerarReporte");
 
-  // Controles opcionales (si existen en el HTML se usan, si no, se ignoran)
+  // Filtros opcionales (si existen en el HTML se usan)
   const empresaSel  = $("#empresaReporte");   // <select> con ID de empresa
-  const destinoInp  = $("#destinoReporte");   // <input>  con texto de destino
+  const destinoInp  = $("#destinoReporte");   // <input>  texto: "Tonalá" o "Tonalá, Zalatitán"
 
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
@@ -108,6 +108,20 @@
   periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
+  // Helper: añade filtros de destino a URLSearchParams
+  function addDestinoParams(p) {
+    if (!destinoInp || !destinoInp.value) return;
+    const raw = destinoInp.value.trim();
+    if (!raw) return;
+    // Si trae comas => lista exacta (dest_in), si no => LIKE (dest)
+    const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      parts.forEach(v => p.append("dest_in", v));
+    } else {
+      p.set("dest", raw); // <- nombre correcto que espera el backend
+    }
+  }
+
   // Construcción de URL según tipo (+ filtros opcionales)
   function buildUrl(kind, d1, d2) {
     // Catálogo Operadores (con filtro opcional por empresa)
@@ -133,12 +147,13 @@
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
 
-    // Cargas / Descargas (con rango) + filtro destino opcional
+    // Cargas / Descargas (con rango) + filtros empresa/destino
     const p = new URLSearchParams();
     p.set("period", "custom");
     p.set("from", d1);
     p.set("to", d2);
-    if (destinoInp && destinoInp.value) p.set("destino", destinoInp.value.trim());
+    if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
+    addDestinoParams(p);
     return `${API}/reportes/${kind}/pdf?${p.toString()}`;
   }
 
