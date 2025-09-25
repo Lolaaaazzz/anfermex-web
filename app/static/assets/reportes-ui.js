@@ -1,7 +1,4 @@
-// Reportes UI - ANFERMEX v1.3 (JWT + "Viajes por empresa")
-// - No rompe cargas/descargas/operadores/empresas
-// - Agrega opción "Viajes por empresa" si no existe
-
+// Reportes UI - ANFERMEX v1.4 (JWT + empresas_viajes + filtros opcionales empresa/destino)
 (() => {
   // API base segura (igual que app.js)
   let API = (window.API_BASE && window.API_BASE.trim() !== "" ? window.API_BASE.trim() : location.origin)
@@ -18,11 +15,15 @@
   const $ = (s, r = document) => r.querySelector(s);
 
   // Controles del panel "Reportes"
-  const tipoSel    = $("#tipoReporte");
-  const periodoSel = $("#periodoReporte");
-  const desdeInp   = $("#desdeReporte");
-  const hastaInp   = $("#hastaReporte");
-  const genBtn     = $("#btnGenerarReporte");
+  const tipoSel     = $("#tipoReporte");
+  const periodoSel  = $("#periodoReporte");
+  const desdeInp    = $("#desdeReporte");
+  const hastaInp    = $("#hastaReporte");
+  const genBtn      = $("#btnGenerarReporte");
+
+  // Controles opcionales (si existen en el HTML se usan, si no, se ignoran)
+  const empresaSel  = $("#empresaReporte");   // <select> con ID de empresa
+  const destinoInp  = $("#destinoReporte");   // <input>  con texto de destino
 
   if (!tipoSel || !periodoSel || !desdeInp || !hastaInp || !genBtn) return;
 
@@ -65,7 +66,7 @@
       return;
     }
 
-    // Con rango: cargas, descargas y NUEVO empresas_viajes
+    // Con rango: cargas, descargas y empresas_viajes
     desdeInp.style.display = "";
     hastaInp.style.display = "";
 
@@ -107,23 +108,37 @@
   periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
-  // Construcción de URL según tipo
+  // Construcción de URL según tipo (+ filtros opcionales)
   function buildUrl(kind, d1, d2) {
-    if (kind === "operadores") return `${API}/reportes/operadores/pdf`;
-    if (kind === "empresas")   return `${API}/reportes/empresas/pdf`;
+    // Catálogo Operadores (con filtro opcional por empresa)
+    if (kind === "operadores") {
+      const p = new URLSearchParams();
+      if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
+      const qs = p.toString();
+      return `${API}/reportes/operadores/pdf${qs ? "?" + qs : ""}`;
+    }
+
+    // Catálogo Empresas
+    if (kind === "empresas") {
+      return `${API}/reportes/empresas/pdf`;
+    }
+
+    // Viajes por empresa (con rango y filtro opcional por empresa)
     if (kind === "empresas_viajes") {
       const p = new URLSearchParams();
       p.set("period", "custom");
       p.set("from", d1);
       p.set("to", d2);
-      // si luego quieres filtrar por una sola empresa: p.set("id_empresa", "3");
+      if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
-    // cargas/descargas
+
+    // Cargas / Descargas (con rango) + filtro destino opcional
     const p = new URLSearchParams();
     p.set("period", "custom");
     p.set("from", d1);
     p.set("to", d2);
+    if (destinoInp && destinoInp.value) p.set("destino", destinoInp.value.trim());
     return `${API}/reportes/${kind}/pdf?${p.toString()}`;
   }
 
@@ -145,7 +160,7 @@
   // Acción: Generar PDF
   genBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    const kind = tipoSel.value;
+    const kind   = tipoSel.value;
     const period = periodoSel.value;
 
     // Catálogos sin fecha
