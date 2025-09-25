@@ -1,6 +1,6 @@
-// Reportes UI - ANFERMEX v2.2
+// Reportes UI - ANFERMEX v2.1
 // - Auto-inyecta controles si faltan en el DOM
-// - "Destino" solo en Cargas/Descargas/Volteos (hoja de pago y detalle)
+// - "Destino" solo en Cargas/Descargas/Volteos (hoja de pago)
 // - JWT en fetch de PDFs
 
 (() => {
@@ -69,18 +69,11 @@
       opt.textContent = "Viajes por empresa";
       tipoSel.appendChild(opt);
     }
-    // Hoja de pago – Volteos (resumen por capacidad) si falta
+    // NUEVO: Hoja de pago – Volteos (si falta)
     if (!tipoSel.querySelector('option[value="volteos_pagos"]')) {
       const opt = document.createElement("option");
       opt.value = "volteos_pagos";
       opt.textContent = "Hoja de pago – Volteos";
-      tipoSel.appendChild(opt);
-    }
-    // NUEVO: Hoja de pago – Volteos (detalle por viaje) si falta
-    if (!tipoSel.querySelector('option[value="volteos_detalle"]')) {
-      const opt = document.createElement("option");
-      opt.value = "volteos_detalle";
-      opt.textContent = "Hoja de pago – Volteos (detalle)";
       tipoSel.appendChild(opt);
     }
 
@@ -110,7 +103,7 @@
       empresaSel.appendChild(opt0);
     }
 
-    // wrapper destino + input (opcional, visible solo en cargas/descargas/volteos_pagos/volteos_detalle)
+    // wrapper destino + input (opcional, visible solo en cargas/descargas/volteos_pagos)
     let wrapDest = $("#wrapDestinoReporte");
     if (!wrapDest) {
       wrapDest = document.createElement("span");
@@ -160,9 +153,7 @@
   // ====== 3) UI dinámico (fechas + mostrar/ocultar "Destino") ======
   function toggleDestino() {
     const kind = (tipoSel.value || "").toLowerCase();
-    wrapDest.style.display =
-      (kind === "cargas" || kind === "descargas" || kind === "volteos_pagos" || kind === "volteos_detalle")
-        ? "" : "none";
+    wrapDest.style.display = (kind === "cargas" || kind === "descargas" || kind === "volteos_pagos") ? "" : "none";
   }
 
   function refreshUI() {
@@ -221,7 +212,7 @@
   function addDestinoParamsIfNeeded(kind, p) {
     const raw = (destinoInp && destinoInp.value || "").trim();
     if (!raw) return;
-    if (kind !== "cargas" && kind !== "descargas" && kind !== "volteos_pagos" && kind !== "volteos_detalle") return; // solo aplica aquí
+    if (kind !== "cargas" && kind !== "descargas" && kind !== "volteos_pagos") return; // solo aplica aquí
     const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
     if (parts.length > 1) parts.forEach(v => p.append("dest_in", v));
     else p.set("dest", raw);
@@ -248,7 +239,7 @@
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
 
-    // Hoja de pago – Volteos (resumen por capacidad)
+    // NUEVO: Hoja de pago – Volteos
     if (kind === "volteos_pagos") {
       const p = new URLSearchParams();
       p.set("period", "custom");
@@ -257,17 +248,6 @@
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
       addDestinoParamsIfNeeded(kind, p); // admite filtro por destino
       return `${API}/reportes/volteos/pagos/pdf?${p.toString()}`;
-    }
-
-    // NUEVO: Hoja de pago – Volteos (detalle por viaje)
-    if (kind === "volteos_detalle") {
-      const p = new URLSearchParams();
-      p.set("period", "custom");
-      p.set("from", d1);
-      p.set("to", d2);
-      if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
-      addDestinoParamsIfNeeded(kind, p); // admite filtro por destino
-      return `${API}/reportes/volteos/detalle/pdf?${p.toString()}`;
     }
 
     // cargas / descargas con rango
@@ -344,5 +324,5 @@
     }
   })();
 
-  console.log("[Reportes UI v2.2] listo");
+  console.log("[Reportes UI v2.1] listo");
 })();
