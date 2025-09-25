@@ -1,7 +1,8 @@
 // Reportes UI - ANFERMEX v2.2
-// - Agrega opción "Volteos (por viaje)" -> /reportes/volteos/pdf
-// - "Destino" visible en Cargas/Descargas/Volteos/Volteos_pagos
+// - Auto-inyecta controles si faltan en el DOM
+// - "Destino" solo en Cargas / Descargas / Volteos (hoja de pago)
 // - JWT en fetch de PDFs
+// - Soporta múltiples destinos separados por coma o punto y coma (dest_in)
 
 (() => {
   // -------- API base segura (igual que app.js) --------
@@ -18,24 +19,29 @@
 
   const $ = (s, r = document) => r.querySelector(s);
 
-  // ====== 1) Asegurar controles ======
+  // ====== 1) Asegurar que exista el toolbar de Reportes con sus controles ======
   function ensureReportesControls() {
     const panel = document.querySelector('section[data-panel="reportes"]');
     if (!panel) return null;
 
     let filters = panel.querySelector(".toolbar .filters");
+    // Si no existe toolbar/filters, créalos completos
     if (!filters) {
       const toolbar = document.createElement("div");
       toolbar.className = "toolbar";
+
       const h3 = document.createElement("h3");
       h3.textContent = "Generar reportes PDF";
+
       filters = document.createElement("div");
       filters.className = "filters";
+
       toolbar.appendChild(h3);
       toolbar.appendChild(filters);
       panel.prepend(toolbar);
     }
 
+    // Helper para crear/asegurar un elemento por id
     const ensure = (tag, id, attrs = {}) => {
       let el = document.getElementById(id);
       if (!el) {
@@ -57,25 +63,18 @@
         <option value="empresas">Empresas</option>
       `;
     }
-    // Viajes por empresa
+    // Viajes por empresa (si falta)
     if (!tipoSel.querySelector('option[value="empresas_viajes"]')) {
       const opt = document.createElement("option");
       opt.value = "empresas_viajes";
       opt.textContent = "Viajes por empresa";
       tipoSel.appendChild(opt);
     }
-    // Hoja de pago – Volteos (agrupado por operador)
+    // NUEVO: Hoja de pago – Volteos (si falta)
     if (!tipoSel.querySelector('option[value="volteos_pagos"]')) {
       const opt = document.createElement("option");
       opt.value = "volteos_pagos";
-      opt.textContent = "Hoja de pago – Volteos (agrupado)";
-      tipoSel.appendChild(opt);
-    }
-    // NUEVO: Volteos (por viaje)
-    if (!tipoSel.querySelector('option[value="volteos"]')) {
-      const opt = document.createElement("option");
-      opt.value = "volteos";
-      opt.textContent = "Volteos (por viaje)";
+      opt.textContent = "Hoja de pago – Volteos";
       tipoSel.appendChild(opt);
     }
 
@@ -105,7 +104,7 @@
       empresaSel.appendChild(opt0);
     }
 
-    // destino (opcional)
+    // wrapper destino + input (opcional, visible solo en cargas/descargas/volteos_pagos)
     let wrapDest = $("#wrapDestinoReporte");
     if (!wrapDest) {
       wrapDest = document.createElement("span");
@@ -118,7 +117,7 @@
       destinoInp = document.createElement("input");
       destinoInp.id = "destinoReporte";
       destinoInp.className = "quick-input";
-      destinoInp.placeholder = "Destino (opcional)";
+      destinoInp.placeholder = "Destino (opcional) — separa múltiples con coma o ;";
       wrapDest.appendChild(destinoInp);
     }
 
@@ -131,7 +130,10 @@
   }
 
   const ctrl = ensureReportesControls();
-  if (!ctrl) { console.warn("[Reportes UI] No se encontró el panel de reportes."); return; }
+  if (!ctrl) {
+    console.warn("[Reportes UI] No se encontró el panel de reportes.");
+    return;
+  }
   const { tipoSel, periodoSel, desdeInp, hastaInp, empresaSel, destinoInp, wrapDest, genBtn } = ctrl;
 
   // ====== 2) Helpers de fecha ======
@@ -149,19 +151,22 @@
   const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
   const endOfMonth   = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  // ====== 3) UI dinámico ======
+  // ====== 3) UI dinámico (fechas + mostrar/ocultar "Destino") ======
   function toggleDestino() {
     const kind = (tipoSel.value || "").toLowerCase();
-    wrapDest.style.display = (kind === "cargas" || kind === "descargas" || kind === "volteos" || kind === "volteos_pagos") ? "" : "none";
+    wrapDest.style.display = (kind === "cargas" || kind === "descargas" || kind === "volteos_pagos") ? "" : "none";
   }
-  function refreshUI() {
-    const kind = (tipoSel.value || "").toLowerCase();
-    const period = (periodoSel.value || "").toLowerCase();
 
+  function refreshUI() {
+    const kind = tipoSel.value;
+    const period = periodoSel.value;
+
+    // catálogos sin rango
     if (kind === "operadores" || kind === "empresas") {
       desdeInp.style.display = "none";
       hastaInp.style.display = "none";
     } else {
+      // con rango
       desdeInp.style.display = "";
       hastaInp.style.display = "";
       const today = new Date();
@@ -185,8 +190,9 @@
     }
     toggleDestino();
   }
+
   desdeInp.addEventListener("change", () => {
-    const period = (periodoSel.value || "").toLowerCase();
+    const period = periodoSel.value;
     if (period === "week") {
       const d = parseDate(desdeInp.value) || new Date();
       desdeInp.value = fmt(startOfWeek(d));
@@ -198,53 +204,62 @@
       hastaInp.value = fmt(endOfMonth(d));
     }
   });
+
   tipoSel.addEventListener("change", refreshUI);
   periodoSel.addEventListener("change", refreshUI);
   refreshUI();
 
-  // ====== 4) URL builder ======
+  // ====== 4) Construcción de URL ======
+  function splitDestinos(raw) {
+    // Soporta comas o punto y coma como separador
+    return raw
+      .split(/[;,]/g)
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
   function addDestinoParamsIfNeeded(kind, p) {
     const raw = (destinoInp && destinoInp.value || "").trim();
     if (!raw) return;
-    if (!["cargas","descargas","volteos","volteos_pagos"].includes(kind)) return;
-    const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (kind !== "cargas" && kind !== "descargas" && kind !== "volteos_pagos") return; // solo aplica aquí
+    const parts = splitDestinos(raw);
     if (parts.length > 1) parts.forEach(v => p.append("dest_in", v));
-    else p.set("dest", raw);
+    else p.set("dest", parts[0]);
   }
 
   function buildUrl(kind, d1, d2) {
+    // operadores (con empresa opcional)
     if (kind === "operadores") {
       const p = new URLSearchParams();
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
       const qs = p.toString();
       return `${API}/reportes/operadores/pdf${qs ? "?" + qs : ""}`;
     }
+    // empresas
     if (kind === "empresas") return `${API}/reportes/empresas/pdf`;
 
+    // viajes por empresa
     if (kind === "empresas_viajes") {
       const p = new URLSearchParams();
-      p.set("period", "custom"); p.set("from", d1); p.set("to", d2);
+      p.set("period", "custom");
+      p.set("from", d1);
+      p.set("to", d2);
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
       return `${API}/reportes/empresas/viajes/pdf?${p.toString()}`;
     }
 
-    // NUEVOS:
+    // NUEVO: Hoja de pago – Volteos
     if (kind === "volteos_pagos") {
       const p = new URLSearchParams();
-      p.set("period", "custom"); p.set("from", d1); p.set("to", d2);
+      p.set("period", "custom");
+      p.set("from", d1);
+      p.set("to", d2);
       if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
-      addDestinoParamsIfNeeded(kind, p);
+      addDestinoParamsIfNeeded(kind, p); // admite filtro por destino
       return `${API}/reportes/volteos/pagos/pdf?${p.toString()}`;
     }
-    if (kind === "volteos") { // por viaje
-      const p = new URLSearchParams();
-      p.set("period", "custom"); p.set("from", d1); p.set("to", d2);
-      if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
-      addDestinoParamsIfNeeded(kind, p);
-      return `${API}/reportes/volteos/pdf?${p.toString()}`;
-    }
 
-    // cargas / descargas
+    // cargas / descargas con rango
     const p = new URLSearchParams();
     p.set("period", "custom"); p.set("from", d1); p.set("to", d2);
     if (empresaSel && empresaSel.value) p.set("id_empresa", empresaSel.value);
@@ -295,15 +310,16 @@
     openPdfWithAuth(url);
   });
 
-  // ====== 7) Rellenar combo de empresas ======
+  // ====== 7) Rellenar combo de empresas (si existe endpoint) ======
   (async () => {
     if (!empresaSel) return;
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("anf_token") || "";
+      // Si tu API_BASE ya apunta a /api, aquí quedará /api/empresas
       const res = await fetch(API.replace(/\/reportes$/, "") + "/empresas", {
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }
       });
-      if (!res.ok) return;
+      if (!res.ok) return; // silencioso si 401/404
       const data = await res.json().catch(() => ({ items: [] }));
       const items = Array.isArray(data) ? data : (data.items || []);
       for (const e of items) {
