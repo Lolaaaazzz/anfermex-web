@@ -200,8 +200,35 @@ def _build_pdf_empresas_viajes(f: str, t: str, grupos: List[Dict[str, Any]]) -> 
     return buf.getvalue()
 
 # ---------------- Consultas (BD directa) ----------------
-def _fetch_cargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
-    sql = text("""
+def _fetch_cargas(
+    db: Session,
+    f: str,
+    t: str,
+    dest: Optional[str] = None,
+    dest_in: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    conds = ["c.fecha_carga BETWEEN :f AND :t"]
+    params: Dict[str, Any] = {"f": f, "t": t}
+
+    # Filtro por destino (LIKE)
+    if dest:
+        conds.append("c.destino LIKE :dest")
+        params["dest"] = f"%{dest.strip()}%"
+
+    # Filtro por lista exacta de destinos (IN)
+    if dest_in:
+        values = [d.strip() for d in dest_in if d and d.strip()]
+        if values:
+            ph = []
+            for i, val in enumerate(values):
+                k = f"d{i}"
+                ph.append(f":{k}")
+                params[k] = val
+            conds.append(f"c.destino IN ({', '.join(ph)})")
+
+    where_sql = " AND ".join(conds)
+
+    sql = text(f"""
         SELECT
           c.id_carga AS id,
           c.folio,
@@ -216,10 +243,10 @@ def _fetch_cargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
           c.total_m3_cargados AS m3_cargados
         FROM cargasdescargas c
         LEFT JOIN operadores o ON o.numero_operador = c.id_operador
-        WHERE c.fecha_carga BETWEEN :f AND :t
+        WHERE {where_sql}
         ORDER BY c.fecha_carga, c.hora_carga, c.folio
     """)
-    return [dict(r) for r in db.execute(sql, {"f": f, "t": t}).mappings().all()]
+    return [dict(r) for r in db.execute(sql, params).mappings().all()]
 
 def _fetch_descargas(db: Session, f: str, t: str) -> List[Dict[str, Any]]:
     sql = text("""
@@ -356,7 +383,7 @@ COLS = {
 # ---------------- Endpoints ----------------
 @router.get("/version")
 def version():
-    return {"reportes_version": "v10-db-directa-viajes-empresa-2025-09-23", "now": datetime.utcnow().isoformat()}
+    return {"reportes_version": "v11-cargas-dest-filtro-2025-09-24", "now": datetime.utcnow().isoformat()}
 
 @router.get("/health")
 def health():
@@ -370,11 +397,14 @@ def diag(
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
     id_empresa: Optional[int] = Query(None),
+    # NUEVOS filtros (solo aplica a cargas)
+    dest: Optional[str] = Query(None, description="Filtro por destino (LIKE) — solo cargas"),
+    dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=) — solo cargas"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
     if kind == "cargas":
-        data = _fetch_cargas(db, f, t)
+        data = _fetch_cargas(db, f, t, dest=dest, dest_in=dest_in)
     elif kind == "descargas":
         data = _fetch_descargas(db, f, t)
     elif kind == "operadores":
@@ -394,10 +424,13 @@ def pdf_cargas(
     period: str = Query("today", pattern="^(today|week|month|custom)$"),
     from_: Optional[str] = Query(None, alias="from"),
     to_: Optional[str] = Query(None, alias="to"),
+    # NUEVOS filtros de destino para PDF de cargas
+    dest: Optional[str] = Query(None, description="Filtro por destino (LIKE)"),
+    dest_in: Optional[List[str]] = Query(None, description="Lista de destinos exactos (repite dest_in=)"),
     db: Session = Depends(get_db),
 ):
     f, t = _resolve_period(period, from_, to_)
-    rows = _fetch_cargas(db, f, t)
+    rows = _fetch_cargas(db, f, t, dest=dest, dest_in=dest_in)
     pdf = _build_pdf_simple("Reporte de Cargas", f, t, rows, COLS["cargas"])
     fn  = f"reporte_cargas_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
