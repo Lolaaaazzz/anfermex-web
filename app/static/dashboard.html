@@ -133,6 +133,7 @@
             <option value="descargas">Descargas</option>
             <option value="operadores">Operadores</option>
             <option value="empresas">Empresas</option>
+            <!-- "Viajes por empresa" lo inserta reportes-ui.js v1.4 si falta -->
           </select>
           <select id="periodoReporte">
             <option value="today">Diario</option>
@@ -142,6 +143,13 @@
           </select>
           <input id="desdeReporte" placeholder="Desde (dd/mm/aaaa)" />
           <input id="hastaReporte" placeholder="Hasta (dd/mm/aaaa)" />
+
+          <!-- NUEVOS filtros opcionales -->
+          <select id="empresaReporte" title="Empresa (opcional)">
+            <option value="">Todas las empresas</option>
+          </select>
+          <input id="destinoReporte" class="quick-input" placeholder="Destino (opcional)" />
+
           <button id="btnGenerarReporte" class="btn">Generar PDF</button>
         </div>
       </div>
@@ -192,7 +200,8 @@
 
   <!-- Scripts -->
   <script src="/app/static/assets/app.js?v=13"></script>
-  <script src="/app/static/assets/reportes-ui.js?v=1.1"></script>
+  <!-- ACTUALIZADO a v1.4 -->
+  <script src="/app/static/assets/reportes-ui.js?v=1.4"></script>
   <script src="/app/static/assets/anf-ext.js?v=5.4.2"></script>
 
   <!-- Script extra para botones "Limpiar" -->
@@ -208,6 +217,31 @@
       document.getElementById("btnClearD")?.addEventListener("click", () =>
         clear(["filtroFechaDesdeD","filtroFechaHastaD","qDescargas"], loadDescargas)
       );
+    });
+  </script>
+
+  <!-- Rellenar el combo de empresas (opcional) -->
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const sel = document.getElementById("empresaReporte");
+      if (!sel) return;
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("anf_token") || "";
+        const res = await fetch(window.API_BASE + "/empresas", {
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) }
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        const data = await res.json().catch(()=>({ items: [] }));
+        const items = Array.isArray(data) ? data : (data.items || []);
+        for (const e of items) {
+          const opt = document.createElement("option");
+          opt.value = (e.id || e.id_empresa || "").toString();
+          opt.textContent = e.nombre || e.empresa || e.razon_social || opt.value;
+          sel.appendChild(opt);
+        }
+      } catch (err) {
+        console.warn("No se pudo cargar el listado de empresas:", err);
+      }
     });
   </script>
 </body>
