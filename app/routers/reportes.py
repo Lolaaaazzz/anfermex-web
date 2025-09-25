@@ -252,6 +252,116 @@ def _build_pdf_volteos_pagos(f: str, t: str, empresas: List[Dict[str, Any]]) -> 
     doc.build(elems)
     return buf.getvalue()
 
+# ======== NUEVO: PDF Hoja de Pago – Volteos (DETALLE por viaje) ========
+def _build_pdf_volteos_detalle(f: str, t: str, viajes: List[Dict[str, Any]]) -> bytes:
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=LETTER, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle("H1", parent=styles["Heading1"], fontSize=18, alignment=1, spaceAfter=6)
+    body = styles["BodyText"]
+    hdr  = ParagraphStyle("hdr", alignment=1, fontSize=9, leading=11, textColor=colors.whitesmoke)
+
+    def _fmt_money(n: float) -> str: return f"${n:,.2f}"
+    def _fmt_m3(x: float | None) -> str: return f"{(x or 0):,.2f}"
+
+    elems: List[Any] = []
+    elems += [
+        _logo_flowable(),
+        Spacer(1, 10),
+        Paragraph("Hoja de Pago – Volteos (7 m³ = $600 | 14 m³ = $1200)", h1),
+        Paragraph(f"Periodo: {f} a {t}", body),
+        Spacer(1, 8),
+    ]
+
+    if not viajes:
+        elems += [Paragraph("No hay datos para los criterios seleccionados.", body)]
+        doc.build(elems)
+        return buf.getvalue()
+
+    # Agrupar por operador
+    from collections import defaultdict
+    por_op: Dict[Tuple[int, str], List[Dict[str, Any]]] = defaultdict(list)
+    for v in viajes:
+        key = (int(v.get("id_operador") or 0), str(v.get("operador") or ""))
+        por_op[key].append(v)
+
+    total_general_importe = 0.0
+
+    for (op_id, op_nom), rows in sorted(por_op.items(), key=lambda kv: (kv[0][1].lower(), kv[0][0])):
+        elems.append(Spacer(1, 6))
+        elems.append(Paragraph(f"Operador: {op_nom} (ID {op_id})", body))
+
+        data = [[
+            "No.", "Folio", "Placa", "M3 mina", "Ticket m3", "Precio", "Status"
+        ]]
+
+        no = 1
+        total_op = 0.0
+        for v in rows:
+            m3_mina = float(v.get("m3_mina") or 0)
+            ticket  = float(v.get("ticket_m3") or 0)
+
+            # Precio por viaje (según M3 mina) — tolerancias
+            if 6.5 <= m3_mina <= 8.5:
+                precio = 600.0
+            elif 13.0 <= m3_mina <= 15.5:
+                precio = 1200.0
+            else:
+                precio = 0.0
+
+            status = "OK" if precio in (600.0, 1200.0) else "Revisar"
+            total_op += precio
+
+            data.append([
+                str(no),
+                str(v.get("folio") or ""),
+                str(v.get("placa") or ""),
+                _fmt_m3(m3_mina),
+                _fmt_m3(ticket),
+                _fmt_money(precio),
+                status,
+            ])
+            no += 1
+
+        # Totales operador (banda amarilla)
+        data.append(["TOTALES", "", "", "", "", _fmt_money(total_op), ""])
+
+        t = Table(data, colWidths=[28, 58, 82, 62, 62, 66, 66], hAlign="LEFT", repeatRows=1)
+        t.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0e2a38")),
+            ("TEXTCOLOR",  (0,0), (-1,0), colors.white),
+            ("FONTNAME",   (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE",   (0,0), (-1,0), 9),
+            ("ALIGN",      (0,1), (0,-1), "CENTER"),
+            ("ALIGN",      (1,1), (2,-1), "CENTER"),
+            ("ALIGN",      (3,1), (4,-1), "RIGHT"),
+            ("ALIGN",      (5,1), (5,-1), "RIGHT"),
+            ("ALIGN",      (6,1), (6,-1), "CENTER"),
+            ("GRID",       (0,0), (-1,-2), 0.25, colors.grey),
+            ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#ffd54f")),
+            ("FONTNAME",   (0,-1), (-1,-1), "Helvetica-Bold"),
+            ("LINEABOVE",  (0,-1), (-1,-1), 0.5, colors.HexColor("#c6a700")),
+            ("GRID",       (0,-1), (-1,-1), 0.5, colors.HexColor("#c6a700")),
+        ]))
+        elems.append(t)
+
+        total_general_importe += total_op
+
+    # Total general (banda amarilla)
+    elems.append(Spacer(1, 10))
+    tg = Table([["TOTAL GENERAL", "", _fmt_money(total_general_importe)]],
+               colWidths=[280, 160, 120], hAlign="LEFT")
+    tg.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#ffd54f")),
+        ("FONTNAME",   (0,0), (-1,0), "Helvetica-Bold"),
+        ("GRID",       (0,0), (-1,0), 0.5, colors.HexColor("#c6a700")),
+        ("ALIGN",      (-1,0), (-1,0), "RIGHT"),
+    ]))
+    elems.append(tg)
+
+    doc.build(elems)
+    return buf.getvalue()
+
 # ---------------- Helpers filtros ----------------
 def _split_csv(raw: Optional[str]) -> List[str]:
     """Convierte 'A, B ,C' -> ['A','B','C'] (sin vacíos)"""
@@ -561,6 +671,63 @@ def _fetch_volteos_pagos(
     out.sort(key=lambda g: (g["empresa"] or "").lower())
     return out
 
+# ======== NUEVO: fetch DETALLE Volteos (por viaje)
+def _fetch_volteos_detalle(
+    db: Session,
+    f: str,
+    t: str,
+    id_empresa: Optional[int] = None,
+    dest: Optional[str] = None,
+    dest_in: Optional[List[str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Trae viajes con columnas para el PDF de detalle:
+      Folio, Placa (tracto), M3 mina (c.total_m3_cargados), Ticket m3 (d.m3_descargados_g1).
+    No cambia el esquema. Usa tablas existentes: descargas + cargasdescargas (+operadores para nombre).
+    """
+    conds = ["d.fecha_descarga BETWEEN :f AND :t"]
+    params: Dict[str, Any] = {"f": f, "t": t}
+
+    if id_empresa is not None:
+        conds.append("c.id_empresa = :emp")
+        params["emp"] = id_empresa
+
+    if dest:
+        conds.append("LOWER(c.destino) LIKE LOWER(:dest)")
+        params["dest"] = f"%{dest.strip()}%"
+
+    din = dest_in or []
+    if not din and dest and "," in dest:
+        din = _split_csv(dest)
+    if din:
+        ph = []
+        for i, val in enumerate(din):
+            key = f"d{i}"
+            ph.append(f":{key}")
+            params[key] = val
+        conds.append(f"c.destino IN ({', '.join(ph)})")
+
+    where_sql = " AND ".join(conds)
+
+    sql = text(f"""
+        SELECT
+          c.id_carga                    AS id_carga,
+          c.folio                       AS folio,
+          c.placas_tractocamion         AS placa,
+          c.total_m3_cargados           AS m3_mina,
+          d.m3_descargados_g1           AS ticket_m3,
+          COALESCE(c.nombre_operador, o.nombre_operador) AS operador,
+          c.id_operador                 AS id_operador,
+          c.destino                     AS destino,
+          d.fecha_descarga              AS fecha_ticket
+        FROM descargas d
+        JOIN cargasdescargas c ON c.id_carga = d.id_carga
+        LEFT JOIN operadores o ON o.numero_operador = c.id_operador
+        WHERE {where_sql}
+        ORDER BY operador, d.fecha_descarga, c.folio
+    """)
+    return [dict(r) for r in db.execute(sql, params).mappings().all()]
+
 # ---------------- Columnas para PDFs simples ----------------
 COLS = {
     "cargas":     ["id", "folio", "fecha", "hora", "operador", "tel_operador", "placas_tracto", "gondola1", "gondola2", "destino", "m3_cargados"],
@@ -714,5 +881,28 @@ def pdf_volteos_pagos(
     empresas = _fetch_volteos_pagos(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
     pdf = _build_pdf_volteos_pagos(f, t, empresas)
     fn = f"hoja_pago_volteos_{f}_{t}.pdf" if not id_empresa else f"hoja_pago_volteos_emp{int(id_empresa)}_{f}_{t}.pdf"
+    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
+                             headers={"Content-Disposition": f'inline; filename="{fn}"'})
+
+# ======== NUEVO: Endpoint PDF Hoja de Pago – Volteos (DETALLE) ========
+@router.get("/volteos/detalle/pdf", dependencies=[Depends(role_required("admin","supervisor"))])
+def pdf_volteos_detalle(
+    period: str = Query("today", pattern="^(today|week|month|custom)$"),
+    from_: Optional[str] = Query(None, alias="from"),
+    to_: Optional[str]   = Query(None, alias="to"),
+    id_empresa: Optional[int] = Query(None, description="Opcional: filtra a una empresa"),
+    # mismos filtros de destino para compatibilidad con UI
+    dest: Optional[str] = Query(None, description="Filtro por destino (LIKE)"),
+    dest_in: Optional[List[str]] = Query(None, description="Lista exacta de destinos (repite dest_in=)"),
+    destino: Optional[str] = Query(None, alias="destino"),
+    destinos: Optional[str] = Query(None, alias="destinos"),
+    db: Session = Depends(get_db),
+):
+    f, t = _resolve_period(period, from_, to_)
+    use_dest = dest or destino
+    use_dest_in = dest_in or _split_csv(destinos or "")
+    rows = _fetch_volteos_detalle(db, f, t, id_empresa=id_empresa, dest=use_dest, dest_in=use_dest_in)
+    pdf = _build_pdf_volteos_detalle(f, t, rows)
+    fn  = f"hoja_pago_volteos_detalle_{f}_{t}.pdf" if not id_empresa else f"hoja_pago_volteos_detalle_emp{int(id_empresa)}_{f}_{t}.pdf"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'inline; filename="{fn}"'})
