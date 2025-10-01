@@ -6,9 +6,24 @@
     <title>Pagos - ANFERMEX</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .navbar-brand { font-weight: 800; }
+        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+        .badge-estado { font-size: 0.8em; }
+        @media print {
+            .no-print { display: none !important; }
+            .table { font-size: 12px; }
+            .header-print { 
+                text-align: center; 
+                margin-bottom: 20px; 
+                border-bottom: 2px solid #000; 
+                padding-bottom: 10px; 
+            }
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
         <div class="container-fluid">
             <a class="navbar-brand" href="/app/static/dashboard.html">
                 <i class="fas fa-money-bill-wave"></i> ANFERMEX - Pagos
@@ -22,40 +37,537 @@
     </nav>
 
     <div class="container-fluid mt-4">
-        <!-- ... mismo HTML que antes ... -->
+        <!-- Controles -->
+        <div class="row mb-3 no-print">
+            <div class="col-md-6">
+                <button class="btn btn-success" onclick="imprimirTabla()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-primary ms-2" onclick="abrirModalNuevoPago()">
+                    <i class="fas fa-plus"></i> Nuevo Pago
+                </button>
+                <span class="ms-3 text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-outline-primary" onclick="cargarPagos()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabla de pagos -->
+        <div class="card">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Historial de Pagos
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0" id="tablaPagos">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Folio Viaje</th>
+                                <th>Operador</th>
+                                <th>Empresa</th>
+                                <th>Fecha Registro</th>
+                                <th>Fecha Pago</th>
+                                <th>Monto</th>
+                                <th>Estado</th>
+                                <th class="no-print">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pagos-body">
+                            <tr>
+                                <td colspan="9" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
+    <!-- Modal Imprimir -->
+    <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Registros a imprimir:</label>
+                        <select class="form-select" id="cantidadImprimir">
+                            <option value="10">10 registros</option>
+                            <option value="20">20 registros</option>
+                            <option value="50">50 registros</option>
+                            <option value="all" selected>Todos los registros</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
+                        <label class="form-check-label" for="incluirLogo">
+                            Incluir encabezado
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
+                        <i class="fas fa-print"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Pago -->
+    <div class="modal fade no-print" id="modalNuevoPago" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus"></i> Registrar Nuevo Pago</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaError" class="alert alert-danger d-none"></div>
+                    <form id="formNuevoPago">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">ID Viaje *</label>
+                                    <input type="number" class="form-control" id="viajeId" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">ID Tarifa *</label>
+                                    <input type="number" class="form-control" id="tarifaId" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Monto *</label>
+                                    <input type="number" step="0.01" class="form-control" id="montoPago" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Referencia</label>
+                                    <input type="text" class="form-control" id="referenciaPago">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="crearPago()">
+                        <i class="fas fa-save"></i> Registrar Pago
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Marcar como Pagado -->
+    <div class="modal fade no-print" id="modalMarcarPagado" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-check-circle"></i> Marcar como Pagado</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorPago" class="alert alert-danger d-none"></div>
+                    <form id="formMarcarPagado">
+                        <div class="mb-3">
+                            <label class="form-label">Fecha de Pago *</label>
+                            <input type="date" class="form-control" id="fechaPagoReal" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Referencia de Pago</label>
+                            <input type="text" class="form-control" id="referenciaPagoReal">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="confirmarPago()">
+                        <i class="fas fa-check"></i> Marcar como Pagado
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área oculta para impresión -->
+    <div id="areaImpresion" style="display: none;"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
     <script>
-    // ====== CONFIGURACIÓN GLOBAL ======
-    // Forzar HTTPS siempre
-    const API_BASE = 'https://anfermex-web-production.up.railway.app';
-    
-    // O detectar automáticamente pero forzar HTTPS
-    const API_BASE = window.location.protocol === 'https:' 
-        ? window.location.origin 
-        : 'https://anfermex-web-production.up.railway.app';
-    
-    async function cargarPagos() {
-        try {
-            const token = localStorage.getItem('token');
+        // ====== CONFIGURACIÓN ======
+        const API_BASE = 'https://anfermex-web-production.up.railway.app';
+        let pagoSeleccionadoId = null;
+
+        // ====== CARGAR PAGOS ======
+        async function cargarPagos() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/pagos`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Error ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                mostrarPagos(data.items);
+                
+            } catch (error) {
+                console.error('Error cargando pagos:', error);
+                document.getElementById('pagos-body').innerHTML = 
+                    `<tr><td colspan="9" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        Error: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        // ====== MOSTRAR PAGOS ======
+        function mostrarPagos(pagos) {
+            const tbody = document.getElementById('pagos-body');
+            const contador = document.getElementById('contador-registros');
             
-            if (!token) {
+            contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+            
+            if (pagos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                            No hay registros de pagos
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = pagos.map(pago => `
+                <tr>
+                    <td><strong>#${pago.id}</strong></td>
+                    <td>${escapeHtml(pago.folio)}</td>
+                    <td>${escapeHtml(pago.operador)}</td>
+                    <td>${escapeHtml(pago.empresa)}</td>
+                    <td>${formatearFecha(pago.fecha_creacion)}</td>
+                    <td>${pago.fecha_pago === 'Pendiente' ? 
+                        '<span class="text-muted">Pendiente</span>' : 
+                        formatearFecha(pago.fecha_pago)}</td>
+                    <td>
+                        <span class="fw-bold text-success">
+                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                        </span>
+                    </td>
+                    <td>${obtenerBadgeEstado(pago.estado)}</td>
+                    <td class="no-print">
+                        <div class="btn-group btn-group-sm">
+                            ${pago.estado === 'pendiente' ? 
+                                `<button class="btn btn-outline-success" onclick="marcarComoPagado(${pago.id})" title="Marcar como pagado">
+                                    <i class="fas fa-check"></i>
+                                </button>` : ''}
+                            <button class="btn btn-outline-info" onclick="verDetalles(${pago.id})" title="Ver detalles">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ====== FUNCIONES DE GESTIÓN ======
+        function abrirModalNuevoPago() {
+            // Establecer fecha actual por defecto
+            document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+            const modal = new bootstrap.Modal(document.getElementById('modalNuevoPago'));
+            modal.show();
+        }
+
+        async function crearPago() {
+            try {
+                const token = localStorage.getItem('token');
+                const viajeId = document.getElementById('viajeId').value;
+                const tarifaId = document.getElementById('tarifaId').value;
+                const monto = document.getElementById('montoPago').value;
+                const referencia = document.getElementById('referenciaPago').value;
+
+                if (!viajeId || !tarifaId || !monto) {
+                    mostrarError('Todos los campos marcados con * son obligatorios');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/pagos`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        viajes_id: parseInt(viajeId),
+                        tarifa_id: parseInt(tarifaId),
+                        monto: parseFloat(monto),
+                        referencia: referencia
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al crear pago');
+                }
+
+                const result = await response.json();
+                
+                // Cerrar modal y recargar
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoPago'));
+                modal.hide();
+                
+                mostrarMensaje('Pago registrado correctamente', 'success');
+                cargarPagos();
+                
+            } catch (error) {
+                mostrarError(error.message);
+            }
+        }
+
+        function marcarComoPagado(pagoId) {
+            pagoSeleccionadoId = pagoId;
+            // Establecer fecha actual por defecto
+            document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('referenciaPagoReal').value = '';
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
+            modal.show();
+        }
+
+        async function confirmarPago() {
+            try {
+                const token = localStorage.getItem('token');
+                const fechaPago = document.getElementById('fechaPagoReal').value;
+                const referencia = document.getElementById('referenciaPagoReal').value;
+
+                if (!fechaPago) {
+                    mostrarErrorPago('La fecha de pago es obligatoria');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/pagos/${pagoSeleccionadoId}/pagar`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        fecha_pago: fechaPago,
+                        referencia: referencia
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al marcar como pagado');
+                }
+
+                // Cerrar modal y recargar
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalMarcarPagado'));
+                modal.hide();
+                
+                mostrarMensaje('Pago marcado como pagado correctamente', 'success');
+                cargarPagos();
+                
+            } catch (error) {
+                mostrarErrorPago(error.message);
+            }
+        }
+
+        function verDetalles(pagoId) {
+            alert('Detalles del pago #' + pagoId + ' - Funcionalidad por implementar');
+            // Aquí podrías abrir otro modal con información detallada
+        }
+
+        // ====== FUNCIONES HELPER ======
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatearFecha(fecha) {
+            if (!fecha || fecha === 'Pendiente') return fecha;
+            try {
+                return new Date(fecha).toLocaleDateString('es-MX');
+            } catch {
+                return fecha;
+            }
+        }
+
+        function obtenerBadgeEstado(estado) {
+            const estados = {
+                'pagado': 'bg-success',
+                'pendiente': 'bg-warning', 
+                'cancelado': 'bg-danger',
+                'rechazado': 'bg-secondary'
+            };
+            const clase = estados[estado] || 'bg-secondary';
+            const texto = estado || 'pendiente';
+            return `<span class="badge ${clase} badge-estado">${texto}</span>`;
+        }
+
+        function mostrarError(mensaje) {
+            const alerta = document.getElementById('alertaError');
+            alerta.textContent = mensaje;
+            alerta.classList.remove('d-none');
+        }
+
+        function mostrarErrorPago(mensaje) {
+            const alerta = document.getElementById('alertaErrorPago');
+            alerta.textContent = mensaje;
+            alerta.classList.remove('d-none');
+        }
+
+        function mostrarMensaje(mensaje, tipo) {
+            // Crear toast de Bootstrap
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-bg-${type} border-0`;
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${mensaje}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            
+            const container = document.createElement('div');
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            container.appendChild(toast);
+            document.body.appendChild(container);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            // Remover después de animación
+            toast.addEventListener('hidden.bs.toast', () => {
+                container.remove();
+            });
+        }
+
+        // ====== FUNCIONES DE IMPRESIÓN ======
+        function imprimirTabla() {
+            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
+            modal.show();
+        }
+
+        function confirmarImpresion() {
+            const cantidad = document.getElementById('cantidadImprimir').value;
+            const incluirLogo = document.getElementById('incluirLogo').checked;
+            
+            prepararImpresion(cantidad, incluirLogo);
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+            modal.hide();
+            
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
+
+        function prepararImpresion(cantidad, incluirLogo) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
+            
+            let filasAImprimir = [];
+            if (cantidad === 'all') {
+                filasAImprimir = Array.from(todasLasFilas);
+            } else {
+                filasAImprimir = Array.from(todasLasFilas).slice(0, parseInt(cantidad));
+            }
+            
+            let html = '';
+            if (incluirLogo) {
+                html += `
+                    <div class="header-print">
+                        <h2>ANFERMEX</h2>
+                        <h4>Reporte de Pagos</h4>
+                        <p>Generado: ${new Date().toLocaleDateString()} | Registros: ${filasAImprimir.length}</p>
+                    </div>
+                `;
+            }
+            
+            html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px;">`;
+            html += `
+                <thead>
+                    <tr style="background-color: #f8f9fa;">
+                        <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            filasAImprimir.forEach(fila => {
+                const celdas = fila.querySelectorAll('td');
+                // Excluir la última columna (acciones)
+                html += `
+                    <tr>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[5].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            areaImpresion.innerHTML = html;
+        }
+
+        // ====== INICIALIZACIÓN ======
+        document.addEventListener('DOMContentLoaded', function() {
+            // Verificar autenticación
+            if (!localStorage.getItem('token')) {
                 window.location.href = '/app/static/index.html';
                 return;
             }
-    
-            // URL ABSOLUTA con HTTPS explícito
-            const response = await fetch(`${API_BASE}/api/pagos`, {
-                headers: {
-                    'Authorization': 'Bearer ' + token
-                }
-            });
-    
-            // ... resto del código
-        } catch (error) {
-            console.error('Error:', error);
-        }
-    }
+            
+            cargarPagos();
+        });
+
+        // Atajo Ctrl+P
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                imprimirTabla();
+            }
+        });
     </script>
 </body>
 </html>
