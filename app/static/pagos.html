@@ -26,98 +26,36 @@
     </div>
 
     <script>
-        // ====== CONFIGURACIÓN ======
-        const API_BASE = window.location.origin; // https://tu-app.railway.app
-
-        // ====== CARGAR PAGOS ======
-        async function cargarPagos() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                if (!token) {
-                    window.location.href = '/app/static/index.html';
-                    return;
-                }
-
-                // URL ABSOLUTA con HTTPS
-                const response = await fetch(`${API_BASE}/api/pagos`, {
-                    headers: {
-                        'Authorization': 'Bearer ' + token
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error('Error al cargar pagos');
-                }
-
-                const data = await response.json();
-                mostrarPagos(data.items);
-                
-            } catch (error) {
-                document.getElementById('pagos-body').innerHTML = 
-                    `<tr><td colspan="6" class="text-center text-danger">
-                        Error: ${error.message}
-                    </td></tr>`;
-            }
-        }
-
-        // ====== MOSTRAR PAGOS ======
-        function mostrarPagos(pagos) {
-            const tbody = document.getElementById('pagos-body');
+    // ====== CONFIGURACIÓN GLOBAL ======
+    // Forzar HTTPS siempre
+    const API_BASE = 'https://anfermex-web-production.up.railway.app';
+    
+    // O detectar automáticamente pero forzar HTTPS
+    const API_BASE = window.location.protocol === 'https:' 
+        ? window.location.origin 
+        : 'https://anfermex-web-production.up.railway.app';
+    
+    async function cargarPagos() {
+        try {
+            const token = localStorage.getItem('token');
             
-            if (pagos.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                            No hay registros de pagos
-                        </td>
-                    </tr>
-                `;
+            if (!token) {
+                window.location.href = '/app/static/index.html';
                 return;
             }
-
-            tbody.innerHTML = pagos.map(pago => `
-                <tr>
-                    <td><strong>#${pago.id}</strong></td>
-                    <td>${pago.empresa || 'N/A'}</td>
-                    <td>${formatearFecha(pago.fecha_pago)}</td>
-                    <td>
-                        <span class="fw-bold text-success">
-                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                        </span>
-                    </td>
-                    <td>${obtenerBadgeEstado(pago.estado)}</td>
-                    <td>${pago.metodo_pago || 'Transferencia'}</td>
-                </tr>
-            `).join('');
+    
+            // URL ABSOLUTA con HTTPS explícito
+            const response = await fetch(`${API_BASE}/api/pagos`, {
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            });
+    
+            // ... resto del código
+        } catch (error) {
+            console.error('Error:', error);
         }
-
-        // ====== FUNCIONES HELPER ======
-        function formatearFecha(fecha) {
-            if (!fecha) return 'N/A';
-            return new Date(fecha).toLocaleDateString('es-MX');
-        }
-
-        function obtenerBadgeEstado(estado) {
-            const estados = {
-                'pagado': 'bg-success',
-                'pendiente': 'bg-warning', 
-                'cancelado': 'bg-danger',
-                'rechazado': 'bg-secondary'
-            };
-            const clase = estados[estado] || 'bg-secondary';
-            return `<span class="badge ${clase}">${estado || 'pendiente'}</span>`;
-        }
-
-        function imprimirTabla() {
-            window.print();
-        }
-
-        // ====== INICIALIZACIÓN ======
-        document.addEventListener('DOMContentLoaded', function() {
-            cargarPagos();
-        });
+    }
     </script>
 </body>
 </html>
