@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
 
 # Routers
-from app.routers import auth, cargas, descargas, operadores, empresas, reportes
+from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos
 
 APP_TITLE = "ANFERMEX Web"
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
@@ -55,6 +55,8 @@ app.include_router(descargas.router)   # /api/descargas/...
 app.include_router(operadores.router)  # /api/operadores/...
 app.include_router(empresas.router)    # /api/empresas/...
 app.include_router(reportes.router)    # /api/reportes/...
+app.include_router(pagos.router)    # /api/reportes/...
+
 # ---------- Health & Version ----------
 @app.get("/healthz")
 def healthz():
