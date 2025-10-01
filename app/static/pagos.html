@@ -1,64 +1,123 @@
-<!-- app/static/pagos.html -->
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pagos - ANFERMEX</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
-    <nav class="navbar navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container-fluid">
             <a class="navbar-brand" href="/app/static/dashboard.html">
-                ← ANFERMEX - Pagos
+                <i class="fas fa-money-bill-wave"></i> ANFERMEX - Pagos
             </a>
+            <div class="navbar-nav ms-auto">
+                <a class="btn btn-outline-light btn-sm" href="/app/static/dashboard.html">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+            </div>
         </div>
     </nav>
-    
-    <div class="container mt-4">
-        <h2>Registros de Pagos</h2>
-        <div id="pagos-container">Cargando...</div>
+
+    <div class="container-fluid mt-4">
+        <!-- ... mismo HTML que antes ... -->
     </div>
 
     <script>
-        // Usar el mismo JavaScript de tu app principal
+        // ====== CONFIGURACIÓN ======
+        const API_BASE = window.location.origin; // https://tu-app.railway.app
+
+        // ====== CARGAR PAGOS ======
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/pagos', {
+                
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
+                }
+
+                // URL ABSOLUTA con HTTPS
+                const response = await fetch(`${API_BASE}/api/pagos`, {
                     headers: {
                         'Authorization': 'Bearer ' + token
                     }
                 });
-                
-                if (!response.ok) throw new Error('Error al cargar pagos');
-                
+
+                if (!response.ok) {
+                    throw new Error('Error al cargar pagos');
+                }
+
                 const data = await response.json();
                 mostrarPagos(data.items);
+                
             } catch (error) {
-                document.getElementById('pagos-container').innerHTML = 
-                    '<div class="alert alert-danger">Error: ' + error.message + '</div>';
+                document.getElementById('pagos-body').innerHTML = 
+                    `<tr><td colspan="6" class="text-center text-danger">
+                        Error: ${error.message}
+                    </td></tr>`;
             }
         }
 
+        // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-            const html = pagos.map(pago => `
-                <div class="card mb-2">
-                    <div class="card-body">
-                        <h5>${pago.empresa}</h5>
-                        <p>Monto: $${pago.monto} | Fecha: ${pago.fecha_pago}</p>
-                    </div>
-                </div>
-            `).join('');
+            const tbody = document.getElementById('pagos-body');
             
-            document.getElementById('pagos-container').innerHTML = html;
+            if (pagos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                            No hay registros de pagos
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = pagos.map(pago => `
+                <tr>
+                    <td><strong>#${pago.id}</strong></td>
+                    <td>${pago.empresa || 'N/A'}</td>
+                    <td>${formatearFecha(pago.fecha_pago)}</td>
+                    <td>
+                        <span class="fw-bold text-success">
+                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                        </span>
+                    </td>
+                    <td>${obtenerBadgeEstado(pago.estado)}</td>
+                    <td>${pago.metodo_pago || 'Transferencia'}</td>
+                </tr>
+            `).join('');
         }
 
-        // Verificar autenticación
-        if (!localStorage.getItem('token')) {
-            window.location.href = '/app/static/index.html';
-        } else {
-            cargarPagos();
+        // ====== FUNCIONES HELPER ======
+        function formatearFecha(fecha) {
+            if (!fecha) return 'N/A';
+            return new Date(fecha).toLocaleDateString('es-MX');
         }
+
+        function obtenerBadgeEstado(estado) {
+            const estados = {
+                'pagado': 'bg-success',
+                'pendiente': 'bg-warning', 
+                'cancelado': 'bg-danger',
+                'rechazado': 'bg-secondary'
+            };
+            const clase = estados[estado] || 'bg-secondary';
+            return `<span class="badge ${clase}">${estado || 'pendiente'}</span>`;
+        }
+
+        function imprimirTabla() {
+            window.print();
+        }
+
+        // ====== INICIALIZACIÓN ======
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarPagos();
+        });
     </script>
 </body>
 </html>
