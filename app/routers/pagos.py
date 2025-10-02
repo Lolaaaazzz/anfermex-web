@@ -43,13 +43,12 @@ def listar_pagos(
                 v.folio,
                 o.nombre_operador as operador,
                 e.nombre_empresa as empresa,
-                ph.fecha_creacion,  -- ← Fecha cuando se registró el pago
-                ph.fecha_pago,      -- ← Fecha cuando se efectuó el pago
+                ph.fecha_creacion,  
+                ph.fecha_pago,
                 ph.monto,
                 ph.estado,
-                ph.referencia
             FROM pagos_historial ph
-            LEFT JOIN viajes v ON ph.viajes_id = v.id
+            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN operadores o ON v.operador_id = o.id_operador
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
             ORDER BY ph.fecha_creacion DESC  -- ← Ordenar por cuándo se completó
@@ -68,7 +67,6 @@ def listar_pagos(
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
                 "estado": pago.estado or "pendiente",
-                "referencia": pago.referencia
             })
         
         return {
