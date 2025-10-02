@@ -20,7 +20,7 @@
                 padding-bottom: 10px; 
             }
         }
-    </style>
+    </style> 
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
@@ -170,27 +170,34 @@
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
-
-                console.log('Token:', token); // ← Agrega esto para debug
+                console.log('Token:', token);
 
                 if (!token) {
-                    console.error('No hay token en localStorage');
                     window.location.href = '/app/static/index.html';
                     return;
                 }
 
-                const response = await fetch(`${API_BASE}/api/pagos`, {
+                // URL ABSOLUTA con HTTPS explícito
+                const url = 'https://anfermex-web-production.up.railway.app/api/pagos/';
+                console.log('Fetching URL:', url);
+
+                const response = await fetch(url, {
+                    method: 'GET',
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
-                    }
+                    },
+                    mode: 'cors' // ← Agregar esto
                 });
 
+                console.log('Response status:', response.status);
+                
                 if (!response.ok) {
                     throw new Error(`Error ${response.status}: ${response.statusText}`);
                 }
 
                 const data = await response.json();
+                console.log('Data received:', data);
                 mostrarPagos(data.items);
                 
             } catch (error) {
@@ -202,7 +209,6 @@
                     </td></tr>`;
             }
         }
-
         // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
@@ -251,14 +257,6 @@
                     </td>
                 </tr>
             `).join('');
-        }
-
-        // ====== FUNCIONES DE GESTIÓN ======
-        function abrirModalNuevoPago() {
-            // Establecer fecha actual por defecto
-            document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevoPago'));
-            modal.show();
         }
 
         async function crearPago() {
