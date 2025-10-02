@@ -43,9 +43,7 @@
                 <button class="btn btn-success" onclick="imprimirTabla()">
                     <i class="fas fa-print"></i> Imprimir
                 </button>
-                <button class="btn btn-primary ms-2" onclick="abrirModalNuevoPago()">
-                    <i class="fas fa-plus"></i> Nuevo Pago
-                </button>
+
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
@@ -126,51 +124,6 @@
         </div>
     </div>
 
-    <!-- Modal Nuevo Pago -->
-    <div class="modal fade no-print" id="modalNuevoPago" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-plus"></i> Registrar Nuevo Pago</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="alertaError" class="alert alert-danger d-none"></div>
-                    <form id="formNuevoPago">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">ID Viaje *</label>
-                                    <input type="number" class="form-control" id="viajeId" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">ID Tarifa *</label>
-                                    <input type="number" class="form-control" id="tarifaId" required>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Monto *</label>
-                                    <input type="number" step="0.01" class="form-control" id="montoPago" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Referencia</label>
-                                    <input type="text" class="form-control" id="referenciaPago">
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" onclick="crearPago()">
-                        <i class="fas fa-save"></i> Registrar Pago
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal Marcar como Pagado -->
     <div class="modal fade no-print" id="modalMarcarPagado" tabindex="-1">
         <div class="modal-dialog">
@@ -217,8 +170,11 @@
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
-                
+
+                console.log('Token:', token); // ← Agrega esto para debug
+
                 if (!token) {
+                    console.error('No hay token en localStorage');
                     window.location.href = '/app/static/index.html';
                     return;
                 }
