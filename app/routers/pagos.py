@@ -17,11 +17,10 @@ class PagoOut(BaseModel):
     folio: str
     operador: str
     empresa: str
-    fecha_creacion: str  # ← Cuando se registró el pago
-    fecha_pago: Optional[str] = None  # ← Cuando se pagó realmente
+    fecha_creacion: str
+    fecha_pago: Optional[str] = None
     monto: float
     estado: str
-    referencia: Optional[str] = None
 
 class PagosList(BaseModel):
     items: List[PagoOut]
@@ -34,7 +33,7 @@ def listar_pagos(
     user: dict = Depends(get_current_user)
 ):
     """
-    Listar pagos ordenados por fecha_creacion (cuando se completó el viaje)
+    Listar pagos ordenados por fecha_creacion
     """
     try:
         query = text("""
@@ -43,15 +42,15 @@ def listar_pagos(
                 v.folio,
                 o.nombre_operador as operador,
                 e.nombre_empresa as empresa,
-                ph.fecha_creacion,  
+                ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
-                ph.estado,
+                ph.estado
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-            LEFT JOIN operadores o ON v.operador_id = o.id_operador
-            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            ORDER BY ph.fecha_creacion DESC  -- ← Ordenar por cuándo se completó
+            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
+            LEFT JOIN empresas e ON v.proveedor_id = e.id_empresa
+            ORDER BY ph.fecha_creacion DESC
         """)
         
         pagos = db.execute(query).fetchall()
@@ -66,7 +65,7 @@ def listar_pagos(
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
-                "estado": pago.estado or "pendiente",
+                "estado": pago.estado or "pendiente"
             })
         
         return {
@@ -78,12 +77,11 @@ def listar_pagos(
         print(f"Error en pagos: {e}")
         return {"items": [], "total": 0}
 
-# ====== CREAR NUEVO PAGO (al completar viaje) ======
+# ====== CREAR NUEVO PAGO ======
 class PagoCreate(BaseModel):
-    viajes_id: int
+    viaje_id: int
     tarifa_id: int
     monto: float
-    referencia: Optional[str] = None
 
 @router.post("/", status_code=201)
 def crear_pago(
@@ -93,22 +91,19 @@ def crear_pago(
 ):
     """
     Crear un nuevo pago cuando se completa un viaje
-    Se establece fecha_creacion automáticamente
     """
     try:
-        # Insertar con fecha_creacion automática
         query = text("""
             INSERT INTO pagos_historial 
-            (viajes_id, tarifa_id, monto, referencia, fecha_creacion, estado)
+            (viaje_id, tarifa_id, monto, fecha_creacion, estado)
             VALUES 
-            (:viajes_id, :tarifa_id, :monto, :referencia, NOW(), 'pendiente')
+            (:viaje_id, :tarifa_id, :monto, NOW(), 'Pendiente')
         """)
         
         db.execute(query, {
-            "viajes_id": payload.viajes_id,
+            "viaje_id": payload.viaje_id,
             "tarifa_id": payload.tarifa_id, 
-            "monto": payload.monto,
-            "referencia": payload.referencia
+            "monto": payload.monto
         })
         
         nuevo_id = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
@@ -122,8 +117,7 @@ def crear_pago(
 
 # ====== MARCAR COMO PAGADO ======
 class PagoUpdate(BaseModel):
-    fecha_pago: str  # Fecha cuando se efectuó el pago
-    referencia: Optional[str] = None
+    fecha_pago: str
 
 @router.put("/{pago_id}/pagar")
 def marcar_como_pagado(
@@ -133,21 +127,19 @@ def marcar_como_pagado(
     user: dict = Depends(get_current_user)
 ):
     """
-    Marcar un pago como pagado (establecer fecha_pago real)
+    Marcar un pago como pagado
     """
     try:
         query = text("""
             UPDATE pagos_historial 
-            SET estado = 'pagado', 
-                fecha_pago = :fecha_pago,
-                referencia = COALESCE(:referencia, referencia)
+            SET estado = 'Pagado', 
+                fecha_pago = :fecha_pago
             WHERE id = :pago_id
         """)
         
         result = db.execute(query, {
             "pago_id": pago_id,
-            "fecha_pago": payload.fecha_pago,
-            "referencia": payload.referencia
+            "fecha_pago": payload.fecha_pago
         })
         
         db.commit()
