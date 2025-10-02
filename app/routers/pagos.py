@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
-from datetime import datetime
 
 from ..db import get_db
 from ..auth import get_current_user
@@ -27,6 +26,7 @@ class PagosList(BaseModel):
     total: int
 
 # ====== Endpoints ======
+@router.get("/", response_model=PagosList)
 def listar_pagos(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
@@ -108,43 +108,6 @@ def listar_pagos(
         import traceback
         print(f"❌ TRACEBACK: {traceback.format_exc()}")
         return {"items": [], "total": 0}
-# ====== CREAR NUEVO PAGO ======
-class PagoCreate(BaseModel):
-    viaje_id: int
-    tarifa_id: int
-    monto: float
-
-@router.post("/", status_code=201)
-def crear_pago(
-    payload: PagoCreate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """
-    Crear un nuevo pago cuando se completa un viaje
-    """
-    try:
-        query = text("""
-            INSERT INTO pagos_historial 
-            (viaje_id, tarifa_id, monto, fecha_creacion, estado)
-            VALUES 
-            (:viaje_id, :tarifa_id, :monto, NOW(), 'Pendiente')
-        """)
-        
-        db.execute(query, {
-            "viaje_id": payload.viaje_id,
-            "tarifa_id": payload.tarifa_id, 
-            "monto": payload.monto
-        })
-        
-        nuevo_id = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
-        db.commit()
-        
-        return {"ok": True, "id": nuevo_id, "message": "Pago registrado correctamente"}
-        
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error al crear pago: {str(e)}")
 
 # ====== MARCAR COMO PAGADO ======
 class PagoUpdate(BaseModel):
