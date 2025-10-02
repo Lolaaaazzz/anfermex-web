@@ -10,6 +10,10 @@
         .navbar-brand { font-weight: 800; }
         .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
         .badge-estado { font-size: 0.8em; }
+        .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+        .filter-input { font-size: 0.85rem; }
+        .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
+        .sort-btn:hover { background-color: #e9ecef; }
         @media print {
             .no-print { display: none !important; }
             .table { font-size: 12px; }
@@ -20,7 +24,7 @@
                 padding-bottom: 10px; 
             }
         }
-    </style> 
+    </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
@@ -52,6 +56,9 @@
                 <button class="btn btn-outline-primary" onclick="cargarPagos()">
                     <i class="fas fa-sync"></i> Actualizar
                 </button>
+                <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar Filtros
+                </button>
             </div>
         </div>
 
@@ -67,17 +74,100 @@
                     <table class="table table-hover table-striped mb-0" id="tablaPagos">
                         <thead class="table-dark">
                             <tr>
-                                <th>ID</th>
-                                <th>Folio Viaje</th>
-                                <th>Operador</th>
-                                <th>Empresa</th>
-                                <th>Fecha Registro</th>
-                                <th>Fecha Pago</th>
-                                <th>Monto</th>
-                                <th>Estado</th>
+                                <th>
+                                    ID 
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Folio Viaje
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Operador
+                                    <button class="sort-btn text-light" onclick="ordenarPor('operador')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Empresa
+                                    <button class="sort-btn text-light" onclick="ordenarPor('empresa')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Fecha Registro
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Fecha Pago
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Monto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('monto')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Estado
+                                    <button class="sort-btn text-light" onclick="ordenarPor('estado')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
                                 <th class="no-print">Acciones</th>
                             </tr>
                         </thead>
+                        <!-- Fila de filtros -->
+                        <tbody class="filter-row no-print">
+                            <tr>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                           placeholder="Filtrar ID..." oninput="filtrarTabla()" id="filter-id">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                           placeholder="Filtrar folio..." oninput="filtrarTabla()" id="filter-folio">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                           placeholder="Filtrar operador..." oninput="filtrarTabla()" id="filter-operador">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                           placeholder="Filtrar empresa..." oninput="filtrarTabla()" id="filter-empresa">
+                                </td>
+                                <td>
+                                    <input type="date" class="form-control form-control-sm filter-input" 
+                                           oninput="filtrarTabla()" id="filter-fecha-creacion">
+                                </td>
+                                <td>
+                                    <input type="date" class="form-control form-control-sm filter-input" 
+                                           oninput="filtrarTabla()" id="filter-fecha-pago">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                           placeholder="Monto min" oninput="filtrarTabla()" id="filter-monto-min" step="0.01">
+                                </td>
+                                <td>
+                                    <select class="form-control form-control-sm filter-input" onchange="filtrarTabla()" id="filter-estado">
+                                        <option value="">Todos</option>
+                                        <option value="Pendiente">Pendiente</option>
+                                        <option value="Pagado">Pagado</option>
+                                        <option value="Próximo a pagar">Próximo a pagar</option>
+                                        <option value="Expirado">Expirado</option>
+                                    </select>
+                                </td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tbody>
                         <tbody id="pagos-body">
                             <tr>
                                 <td colspan="9" class="text-center">Cargando...</td>
@@ -165,6 +255,8 @@
         // ====== CONFIGURACIÓN ======
         const API_BASE = '';
         let pagoSeleccionadoId = null;
+        let todosLosPagos = [];
+        let ordenActual = { campo: null, ascendente: true };
 
         // ====== CARGAR PAGOS ======
         async function cargarPagos() {
@@ -177,17 +269,13 @@
                     return;
                 }
 
-                // URL ABSOLUTA con HTTPS explícito
-                const url = 'https://anfermex-web-production.up.railway.app/api/pagos/';
-                console.log('Fetching URL:', url);
-
-                const response = await fetch(url, {
+                const response = await fetch(`${API_BASE}/api/pagos/`, {
                     method: 'GET',
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
                     },
-                    mode: 'cors' // ← Agregar esto
+                    mode: 'cors'
                 });
 
                 console.log('Response status:', response.status);
@@ -198,7 +286,8 @@
 
                 const data = await response.json();
                 console.log('Data received:', data);
-                mostrarPagos(data.items);
+                todosLosPagos = data.items;
+                mostrarPagos(todosLosPagos);
                 
             } catch (error) {
                 console.error('Error cargando pagos:', error);
@@ -209,6 +298,7 @@
                     </td></tr>`;
             }
         }
+
         // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
@@ -246,7 +336,7 @@
                     <td>${obtenerBadgeEstado(pago.estado)}</td>
                     <td class="no-print">
                         <div class="btn-group btn-group-sm">
-                            ${pago.estado === 'pendiente' ? 
+                            ${pago.estado === 'Pendiente' ? 
                                 `<button class="btn btn-outline-success" onclick="marcarComoPagado(${pago.id})" title="Marcar como pagado">
                                     <i class="fas fa-check"></i>
                                 </button>` : ''}
@@ -259,55 +349,80 @@
             `).join('');
         }
 
-        async function crearPago() {
-            try {
-                const token = localStorage.getItem('token');
-                const viajeId = document.getElementById('viajeId').value;
-                const tarifaId = document.getElementById('tarifaId').value;
-                const monto = document.getElementById('montoPago').value;
-                const referencia = document.getElementById('referenciaPago').value;
+        // ====== FILTRADO Y ORDENAMIENTO ======
+        function filtrarTabla() {
+            const filtroId = document.getElementById('filter-id').value.toLowerCase();
+            const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
+            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+            const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+            const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
+            const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
+            const filtroMontoMin = document.getElementById('filter-monto-min').value;
+            const filtroEstado = document.getElementById('filter-estado').value;
 
-                if (!viajeId || !tarifaId || !monto) {
-                    mostrarError('Todos los campos marcados con * son obligatorios');
-                    return;
-                }
+            const pagosFiltrados = todosLosPagos.filter(pago => {
+                return (
+                    (filtroId === '' || pago.id.toString().includes(filtroId)) &&
+                    (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
+                    (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
+                    (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
+                    (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
+                    (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
+                    (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
+                    (filtroEstado === '' || pago.estado === filtroEstado)
+                );
+            });
 
-                const response = await fetch(`${API_BASE}/api/pagos`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        viajes_id: parseInt(viajeId),
-                        tarifa_id: parseInt(tarifaId),
-                        monto: parseFloat(monto),
-                        referencia: referencia
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al crear pago');
-                }
-
-                const result = await response.json();
-                
-                // Cerrar modal y recargar
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoPago'));
-                modal.hide();
-                
-                mostrarMensaje('Pago registrado correctamente', 'success');
-                cargarPagos();
-                
-            } catch (error) {
-                mostrarError(error.message);
-            }
+            mostrarPagos(pagosFiltrados);
         }
 
+        function ordenarPor(campo) {
+            if (ordenActual.campo === campo) {
+                ordenActual.ascendente = !ordenActual.ascendente;
+            } else {
+                ordenActual.campo = campo;
+                ordenActual.ascendente = true;
+            }
+
+            const pagosOrdenados = [...todosLosPagos].sort((a, b) => {
+                let valorA = a[campo];
+                let valorB = b[campo];
+
+                // Manejar fechas y números
+                if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
+                    valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
+                    valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
+                } else if (campo === 'monto') {
+                    valorA = parseFloat(valorA) || 0;
+                    valorB = parseFloat(valorB) || 0;
+                } else if (campo === 'id') {
+                    valorA = parseInt(valorA);
+                    valorB = parseInt(valorB);
+                }
+
+                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
+                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
+                return 0;
+            });
+
+            mostrarPagos(pagosOrdenados);
+        }
+
+        function limpiarFiltros() {
+            document.getElementById('filter-id').value = '';
+            document.getElementById('filter-folio').value = '';
+            document.getElementById('filter-operador').value = '';
+            document.getElementById('filter-empresa').value = '';
+            document.getElementById('filter-fecha-creacion').value = '';
+            document.getElementById('filter-fecha-pago').value = '';
+            document.getElementById('filter-monto-min').value = '';
+            document.getElementById('filter-estado').value = '';
+            mostrarPagos(todosLosPagos);
+        }
+
+        // ====== FUNCIONES DE GESTIÓN ======
         function marcarComoPagado(pagoId) {
             pagoSeleccionadoId = pagoId;
-            // Establecer fecha actual por defecto
             document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
             document.getElementById('referenciaPagoReal').value = '';
             
@@ -319,7 +434,6 @@
             try {
                 const token = localStorage.getItem('token');
                 const fechaPago = document.getElementById('fechaPagoReal').value;
-                const referencia = document.getElementById('referenciaPagoReal').value;
 
                 if (!fechaPago) {
                     mostrarErrorPago('La fecha de pago es obligatoria');
@@ -333,8 +447,7 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        fecha_pago: fechaPago,
-                        referencia: referencia
+                        fecha_pago: fechaPago
                     })
                 });
 
@@ -343,7 +456,6 @@
                     throw new Error(errorData.detail || 'Error al marcar como pagado');
                 }
 
-                // Cerrar modal y recargar
                 const modal = bootstrap.Modal.getInstance(document.getElementById('modalMarcarPagado'));
                 modal.hide();
                 
@@ -351,13 +463,13 @@
                 cargarPagos();
                 
             } catch (error) {
+                console.error('❌ Error marcando pago:', error);
                 mostrarErrorPago(error.message);
             }
         }
 
         function verDetalles(pagoId) {
             alert('Detalles del pago #' + pagoId + ' - Funcionalidad por implementar');
-            // Aquí podrías abrir otro modal con información detallada
         }
 
         // ====== FUNCIONES HELPER ======
@@ -379,20 +491,13 @@
 
         function obtenerBadgeEstado(estado) {
             const estados = {
-                'pagado': 'bg-success',
-                'pendiente': 'bg-warning', 
-                'cancelado': 'bg-danger',
-                'rechazado': 'bg-secondary'
+                'Pagado': 'bg-success',
+                'Pendiente': 'bg-warning', 
+                'Próximo a pagar': 'bg-info',
+                'Expirado': 'bg-danger'
             };
             const clase = estados[estado] || 'bg-secondary';
-            const texto = estado || 'pendiente';
-            return `<span class="badge ${clase} badge-estado">${texto}</span>`;
-        }
-
-        function mostrarError(mensaje) {
-            const alerta = document.getElementById('alertaError');
-            alerta.textContent = mensaje;
-            alerta.classList.remove('d-none');
+            return `<span class="badge ${clase} badge-estado">${estado}</span>`;
         }
 
         function mostrarErrorPago(mensaje) {
@@ -402,9 +507,8 @@
         }
 
         function mostrarMensaje(mensaje, tipo) {
-            // Crear toast de Bootstrap
             const toast = document.createElement('div');
-            toast.className = `toast align-items-center text-bg-${type} border-0`;
+            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
             toast.innerHTML = `
                 <div class="d-flex">
                     <div class="toast-body">${mensaje}</div>
@@ -420,7 +524,6 @@
             const bsToast = new bootstrap.Toast(toast);
             bsToast.show();
             
-            // Remover después de animación
             toast.addEventListener('hidden.bs.toast', () => {
                 container.remove();
             });
@@ -452,9 +555,9 @@
             
             let filasAImprimir = [];
             if (cantidad === 'all') {
-                filasAImprimir = Array.from(todasLasFilas);
+                filasAImprimir = Array.from(todasLasFilas).slice(2); // Excluir filas de filtros
             } else {
-                filasAImprimir = Array.from(todasLasFilas).slice(0, parseInt(cantidad));
+                filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
             }
             
             let html = '';
@@ -486,7 +589,6 @@
             
             filasAImprimir.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                // Excluir la última columna (acciones)
                 html += `
                     <tr>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
@@ -506,7 +608,6 @@
 
         // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
-            // Verificar autenticación
             if (!localStorage.getItem('token')) {
                 window.location.href = '/app/static/index.html';
                 return;
@@ -515,7 +616,6 @@
             cargarPagos();
         });
 
-        // Atajo Ctrl+P
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
