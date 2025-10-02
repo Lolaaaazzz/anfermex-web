@@ -39,15 +39,17 @@ def listar_pagos(
             SELECT 
                 ph.id,
                 COALESCE(c.folio, 'SIN-FOLIO') as folio,
-                'N/A' as operador, 
-                'N/A' as empresa,
+                COALESCE(o.nombre_operador, 'N/A') as operador, 
+                COALESCE(e.nombre_empresa, 'N/A') as empresa,
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            Left Join cargasdescargas c on v.carga_id = c.id_carga
+            left join empresas e on v.proveedor_id = e.id_empresa
+            left join operadores o on v.operador_id = o.numero_operador
             ORDER BY ph.fecha_creacion DESC
         """)
         
@@ -59,8 +61,8 @@ def listar_pagos(
             items.append({
                 "id": pago.id,
                 "folio": pago.folio,
-                "operador": "N/A", 
-                "empresa": "N/A",
+                "operador": pago.operador, 
+                "empresa": pago.empresa,
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
