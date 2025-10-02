@@ -20,7 +20,7 @@
                 padding-bottom: 10px; 
             }
         }
-    </style> 
+    </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
@@ -162,6 +162,30 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+        // ====== SOLUCIÓN DEFINITIVA MIXED CONTENT ======
+        (function() {
+            // Interceptar fetch
+            const originalFetch = window.fetch;
+            window.fetch = function(url, options) {
+                if (typeof url === 'string' && url.startsWith('http://')) {
+                    url = url.replace('http://', 'https://');
+                    console.log('URL corregida a HTTPS:', url);
+                }
+                return originalFetch.call(this, url, options);
+            };
+            
+            // Interceptar XMLHttpRequest
+            const originalOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function(method, url, async, user, password) {
+                if (typeof url === 'string' && url.startsWith('http://')) {
+                    url = url.replace('http://', 'https://');
+                }
+                return originalOpen.call(this, method, url, async, user, password);
+            };
+            
+            console.log('✅ HTTPS enforcement activado');
+        })();
+
         // ====== CONFIGURACIÓN ======
         const API_BASE = 'https://anfermex-web-production.up.railway.app';
         let pagoSeleccionadoId = null;
@@ -170,38 +194,38 @@
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
-                console.log('Token:', token);
+                console.log('🔑 Token:', token ? 'EXISTE' : 'NO EXISTE');
 
                 if (!token) {
+                    console.error('❌ No hay token en localStorage');
                     window.location.href = '/app/static/index.html';
                     return;
                 }
 
-                // URL ABSOLUTA con HTTPS explícito
-                const url = 'https://anfermex-web-production.up.railway.app/api/pagos/';
-                console.log('Fetching URL:', url);
-
-                const response = await fetch(url, {
-                    method: 'GET',
+                console.log('🌐 Haciendo request a:', `${API_BASE}/api/pagos`);
+                
+                const response = await fetch(`${API_BASE}/api/pagos`, {
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
-                    },
-                    mode: 'cors' // ← Agregar esto
+                    }
                 });
 
-                console.log('Response status:', response.status);
+                console.log('📡 Response status:', response.status);
+                console.log('📡 Response ok:', response.ok);
                 
                 if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('❌ Response error:', errorText);
                     throw new Error(`Error ${response.status}: ${response.statusText}`);
                 }
 
                 const data = await response.json();
-                console.log('Data received:', data);
+                console.log('📊 Datos recibidos:', data);
                 mostrarPagos(data.items);
                 
             } catch (error) {
-                console.error('Error cargando pagos:', error);
+                console.error('❌ Error cargando pagos:', error);
                 document.getElementById('pagos-body').innerHTML = 
                     `<tr><td colspan="9" class="text-center text-danger">
                         <i class="fas fa-exclamation-triangle"></i><br>
@@ -209,10 +233,13 @@
                     </td></tr>`;
             }
         }
+
         // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
+            
+            console.log('📈 Mostrando pagos:', pagos.length);
             
             contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
             
@@ -246,7 +273,7 @@
                     <td>${obtenerBadgeEstado(pago.estado)}</td>
                     <td class="no-print">
                         <div class="btn-group btn-group-sm">
-                            ${pago.estado === 'pendiente' ? 
+                            ${pago.estado === 'pendiente' || pago.estado === 'Pendiente' ? 
                                 `<button class="btn btn-outline-success" onclick="marcarComoPagado(${pago.id})" title="Marcar como pagado">
                                     <i class="fas fa-check"></i>
                                 </button>` : ''}
@@ -259,52 +286,7 @@
             `).join('');
         }
 
-        async function crearPago() {
-            try {
-                const token = localStorage.getItem('token');
-                const viajeId = document.getElementById('viajeId').value;
-                const tarifaId = document.getElementById('tarifaId').value;
-                const monto = document.getElementById('montoPago').value;
-                const referencia = document.getElementById('referenciaPago').value;
-
-                if (!viajeId || !tarifaId || !monto) {
-                    mostrarError('Todos los campos marcados con * son obligatorios');
-                    return;
-                }
-
-                const response = await fetch(`${API_BASE}/api/pagos`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        viajes_id: parseInt(viajeId),
-                        tarifa_id: parseInt(tarifaId),
-                        monto: parseFloat(monto),
-                        referencia: referencia
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al crear pago');
-                }
-
-                const result = await response.json();
-                
-                // Cerrar modal y recargar
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoPago'));
-                modal.hide();
-                
-                mostrarMensaje('Pago registrado correctamente', 'success');
-                cargarPagos();
-                
-            } catch (error) {
-                mostrarError(error.message);
-            }
-        }
-
+        // ====== FUNCIONES DE GESTIÓN ======
         function marcarComoPagado(pagoId) {
             pagoSeleccionadoId = pagoId;
             // Establecer fecha actual por defecto
@@ -326,6 +308,8 @@
                     return;
                 }
 
+                console.log('💰 Marcando pago como pagado:', pagoSeleccionadoId);
+                
                 const response = await fetch(`${API_BASE}/api/pagos/${pagoSeleccionadoId}/pagar`, {
                     method: 'PUT',
                     headers: {
@@ -333,11 +317,12 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        fecha_pago: fechaPago,
-                        referencia: referencia
+                        fecha_pago: fechaPago
                     })
                 });
 
+                console.log('📡 Response status pago:', response.status);
+                
                 if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.detail || 'Error al marcar como pagado');
@@ -351,13 +336,13 @@
                 cargarPagos();
                 
             } catch (error) {
+                console.error('❌ Error marcando pago:', error);
                 mostrarErrorPago(error.message);
             }
         }
 
         function verDetalles(pagoId) {
             alert('Detalles del pago #' + pagoId + ' - Funcionalidad por implementar');
-            // Aquí podrías abrir otro modal con información detallada
         }
 
         // ====== FUNCIONES HELPER ======
@@ -380,19 +365,15 @@
         function obtenerBadgeEstado(estado) {
             const estados = {
                 'pagado': 'bg-success',
-                'pendiente': 'bg-warning', 
+                'Pagado': 'bg-success',
+                'pendiente': 'bg-warning',
+                'Pendiente': 'bg-warning', 
                 'cancelado': 'bg-danger',
                 'rechazado': 'bg-secondary'
             };
             const clase = estados[estado] || 'bg-secondary';
             const texto = estado || 'pendiente';
             return `<span class="badge ${clase} badge-estado">${texto}</span>`;
-        }
-
-        function mostrarError(mensaje) {
-            const alerta = document.getElementById('alertaError');
-            alerta.textContent = mensaje;
-            alerta.classList.remove('d-none');
         }
 
         function mostrarErrorPago(mensaje) {
@@ -402,9 +383,8 @@
         }
 
         function mostrarMensaje(mensaje, tipo) {
-            // Crear toast de Bootstrap
             const toast = document.createElement('div');
-            toast.className = `toast align-items-center text-bg-${type} border-0`;
+            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
             toast.innerHTML = `
                 <div class="d-flex">
                     <div class="toast-body">${mensaje}</div>
@@ -420,7 +400,6 @@
             const bsToast = new bootstrap.Toast(toast);
             bsToast.show();
             
-            // Remover después de animación
             toast.addEventListener('hidden.bs.toast', () => {
                 container.remove();
             });
@@ -486,7 +465,6 @@
             
             filasAImprimir.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                // Excluir la última columna (acciones)
                 html += `
                     <tr>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
@@ -506,12 +484,16 @@
 
         // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Inicializando página de pagos...');
+            
             // Verificar autenticación
             if (!localStorage.getItem('token')) {
+                console.log('🔒 No autenticado, redirigiendo...');
                 window.location.href = '/app/static/index.html';
                 return;
             }
             
+            console.log('✅ Usuario autenticado, cargando pagos...');
             cargarPagos();
         });
 
