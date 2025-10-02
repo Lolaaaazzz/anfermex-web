@@ -32,16 +32,13 @@ def listar_pagos(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """
-    Listar pagos ordenados por fecha_creacion
-    """
     try:
         query = text("""
             SELECT 
                 ph.id,
-                v.folio,
-                o.nombre_operador as operador,
-                e.nombre_empresa as empresa,
+                COALESCE(v.folio, 'SIN-FOLIO') as folio,
+                COALESCE(o.nombre_operador, 'Operador no encontrado') as operador,
+                COALESCE(e.nombre_empresa, 'Empresa no encontrada') as empresa,
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
@@ -59,24 +56,20 @@ def listar_pagos(
         for pago in pagos:
             items.append({
                 "id": pago.id,
-                "folio": pago.folio or "N/A",
-                "operador": pago.operador or "N/A", 
-                "empresa": pago.empresa or "N/A",
+                "folio": pago.folio,
+                "operador": pago.operador, 
+                "empresa": pago.empresa,
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
                 "estado": pago.estado or "pendiente"
             })
         
-        return {
-            "items": items,
-            "total": len(items)
-        }
+        return {"items": items, "total": len(items)}
         
     except Exception as e:
         print(f"Error en pagos: {e}")
         return {"items": [], "total": 0}
-
 # ====== CREAR NUEVO PAGO ======
 class PagoCreate(BaseModel):
     viaje_id: int
