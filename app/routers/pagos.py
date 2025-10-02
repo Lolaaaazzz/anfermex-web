@@ -34,66 +34,31 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # 1. PRIMERO: Consulta SIMPLE sin JOINs
-        simple_query = text("""
-            SELECT id, viaje_id, monto, estado, fecha_creacion 
-            FROM pagos_historial 
-            ORDER BY fecha_creacion DESC
-        """)
-        pagos_simple = db.execute(simple_query).fetchall()
-        print(f"🔍 DEBUG - Pagos en BD (sin JOINs): {len(pagos_simple)}")
-        
-        # 2. LUEGO: Tu consulta con JOINs
+        # CONSULTA SIMPLIFICADA - solo IDs primero
         query = text("""
             SELECT 
                 ph.id,
-                v.folio,
-                o.nombre_operador as operador,
-                e.nombre_empresa as empresa,
+                'N/A' as folio,
+                'N/A' as operador, 
+                'N/A' as empresa,
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado
             FROM pagos_historial ph
-            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
-            LEFT JOIN empresas e ON v.proveedor_id = e.id_empresa
             ORDER BY ph.fecha_creacion DESC
         """)
         
         pagos = db.execute(query).fetchall()
-        print(f"🔍 DEBUG - Pagos después de JOINs: {len(pagos)}")
-        
-        # 3. DEBUG de relaciones
-        if pagos_simple and not pagos:
-            print("❌ PROBLEMA: Los JOINs están eliminando todos los registros")
-            # Ver un pago específico
-            debug_pago = text("""
-                SELECT 
-                    ph.id as pago_id,
-                    ph.viaje_id,
-                    v.viajes_id as viaje_existe,
-                    v.operador_id,
-                    o.numero_operador as operador_existe,
-                    v.proveedor_id,
-                    e.id_empresa as empresa_existe
-                FROM pagos_historial ph
-                LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-                LEFT JOIN operadores o ON v.operador_id = o.numero_operador
-                LEFT JOIN empresas e ON v.proveedor_id = e.id_empresa
-                WHERE ph.id = :pago_id
-            """)
-            if pagos_simple:
-                pago_ejemplo = db.execute(debug_pago, {"pago_id": pagos_simple[0].id}).fetchone()
-                print(f"🔍 DEBUG - Ejemplo de relaciones: {pago_ejemplo}")
+        print(f"🔍 DEBUG - Pagos encontrados: {len(pagos)}")
         
         items = []
         for pago in pagos:
             items.append({
                 "id": pago.id,
-                "folio": pago.folio or "N/A",
-                "operador": pago.operador or "N/A", 
-                "empresa": pago.empresa or "N/A",
+                "folio": "N/A",
+                "operador": "N/A", 
+                "empresa": "N/A",
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
@@ -108,7 +73,6 @@ def listar_pagos(
         import traceback
         print(f"❌ TRACEBACK: {traceback.format_exc()}")
         return {"items": [], "total": 0}
-
 # ====== MARCAR COMO PAGADO ======
 class PagoUpdate(BaseModel):
     fecha_pago: str
