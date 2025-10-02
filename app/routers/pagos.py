@@ -34,11 +34,11 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # CONSULTA con solo JOIN de folio
+        # CONSULTA con JOIN correcto para el folio
         query = text("""
             SELECT 
                 ph.id,
-                COALESCE(v.folio, 'SIN-FOLIO') as folio,
+                COALESCE(c.folio, 'SIN-FOLIO') as folio,
                 'N/A' as operador, 
                 'N/A' as empresa,
                 ph.fecha_creacion,
@@ -47,6 +47,7 @@ def listar_pagos(
                 ph.estado
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             ORDER BY ph.fecha_creacion DESC
         """)
         
