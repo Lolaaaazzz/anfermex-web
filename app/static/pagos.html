@@ -14,6 +14,15 @@
         .filter-input { font-size: 0.85rem; }
         .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
         .sort-btn:hover { background-color: #e9ecef; }
+        .table-info { background-color: #d1ecf1 !important; }
+        .table-success { background-color: #d4edda !important; }
+        .table-warning { background-color: #fff3cd !important; }
+
+        /* Hacer las filas de totales un poco más altas */
+        #tabla-total tr td {
+            padding: 12px 8px !important;
+            font-size: 1.05em;
+        }
         @media print {
             .no-print { display: none !important; }
             .table { font-size: 12px; }
@@ -22,11 +31,6 @@
                 margin-bottom: 20px; 
                 border-bottom: 2px solid #000; 
                 padding-bottom: 10px; 
-            }
-            /* Evitar que los totales se corten entre páginas */
-            .totales-print { 
-                page-break-inside: avoid; 
-                margin-top: 20px;
             }
         }
     </style>
@@ -228,35 +232,38 @@
                                 <td colspan="9" class="text-center">Cargando...</td>
                             </tr>
                         </tbody>
-                        <div class="row mt-3 no-print">
-                                    <div class="col-md-8 offset-md-2">
-                                        <div class="card">
-                                            <div class="card-body py-2">
-                                                <div class="row text-center">
-                                                    <div class="col-md-4">
-                                                        <div class="border rounded p-2 bg-info bg-opacity-10">
-                                                            <h6 class="mb-1 text-info">TOTAL GENERAL</h6>
-                                                            <h4 class="mb-0 fw-bold text-info" id="total-general">$0.00</h4>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <div class="border rounded p-2 bg-success bg-opacity-10">
-                                                            <h6 class="mb-1 text-success">TOTAL PAGADO</h6>
-                                                            <h4 class="mb-0 fw-bold text-success" id="total-pagado">$0.00</h4>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <div class="border rounded p-2 bg-warning bg-opacity-10">
-                                                            <h6 class="mb-1 text-warning">TOTAL POR PAGAR</h6>
-                                                            <h4 class="mb-0 fw-bold text-warning" id="total-pendiente">$0.00</h4>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>        
+                        <tfoot id="tabla-total" style="display: none;">
+                            <!-- Fila Total General -->
+                            <tr class="table-info">
+                                <td colspan="7" class="text-end fw-bold fs-6">
+                                    TOTAL GENERAL:
+                                </td>
+                                <td class="fw-bold fs-6 text-info">
+                                    $0.00
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                            <!-- Fila Total Pagado -->
+                            <tr class="table-success">
+                                <td colspan="7" class="text-end fw-bold fs-6">
+                                    TOTAL PAGADO:
+                                </td>
+                                <td class="fw-bold fs-6 text-success">
+                                    $0.00
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                            <!-- Fila Total Por Pagar -->
+                            <tr class="table-warning">
+                                <td colspan="7" class="text-end fw-bold fs-6">
+                                    TOTAL POR PAGAR:
+                                </td>
+                                <td class="fw-bold fs-6 text-warning">
+                                    $0.00
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>      
                     </table>
                 </div>
             </div>
@@ -423,88 +430,90 @@ let ordenActual = { campo: null, ascendente: true };
     }
 
     // ====== MOSTRAR PAGOS ======
-    function mostrarPagos(pagos) {
-        const tbody = document.getElementById('pagos-body');
-        const contador = document.getElementById('contador-registros');
-        
-        contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
-        
-        // Calcular totales dinámicos basados en los pagos filtrados
-        const totales = pagos.reduce((acc, pago) => {
-            const monto = pago.monto || 0;
-            acc.general += monto;
-            if (pago.esta_pagado) {
-                acc.pagado += monto;
-            } else {
-                acc.pendiente += monto;
-            }
-            return acc;
-        }, { general: 0, pagado: 0, pendiente: 0 });
+        function mostrarPagos(pagos) {
+            const tbody = document.getElementById('pagos-body');
+            const contador = document.getElementById('contador-registros');
+            const tablaTotal = document.getElementById('tabla-total');
+            
+            contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+            
+            // Calcular totales dinámicos basados en los pagos filtrados
+            const totales = pagos.reduce((acc, pago) => {
+                const monto = pago.monto || 0;
+                acc.general += monto;
+                if (pago.esta_pagado) {
+                    acc.pagado += monto;
+                } else {
+                    acc.pendiente += monto;
+                }
+                return acc;
+            }, { general: 0, pagado: 0, pendiente: 0 });
 
-        // Actualizar los totales fuera de la tabla
-        document.getElementById('total-general').textContent = `$${totales.general.toFixed(2)}`;
-        document.getElementById('total-pagado').textContent = `$${totales.pagado.toFixed(2)}`;
-        document.getElementById('total-pendiente').textContent = `$${totales.pendiente.toFixed(2)}`;
-        
-        if (pagos.length === 0) {
-            tbody.innerHTML = `
+            if (pagos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                            No hay registros de pagos
+                        </td>
+                    </tr>
+                `;
+                tablaTotal.style.display = 'none';
+                return;
+            }
+
+            // Mostrar la sección de totales
+            tablaTotal.style.display = 'table-row-group';
+            
+            // Actualizar los valores en las filas de totales
+            const filasTotales = tablaTotal.querySelectorAll('tr');
+            filasTotales[0].querySelector('td.text-info').textContent = `$${totales.general.toFixed(2)}`;
+            filasTotales[1].querySelector('td.text-success').textContent = `$${totales.pagado.toFixed(2)}`;
+            filasTotales[2].querySelector('td.text-warning').textContent = `$${totales.pendiente.toFixed(2)}`;
+            
+            tbody.innerHTML = pagos.map(pago => `
                 <tr>
-                    <td colspan="11" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                        No hay registros de pagos
+                    <td><strong>#${pago.id}</strong></td>
+                    <td>${escapeHtml(pago.folio)}</td>
+                    <td>${escapeHtml(pago.operador)}</td>
+                    <td>${escapeHtml(pago.empresa)}</td>
+                    <td>
+                        <span class="fw-bold text-primary">
+                            ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                        </span>
+                    </td>
+                    <td>${formatearFecha(pago.fecha_creacion)}</td>
+                    <td>${pago.fecha_pago === 'Pendiente' ? 
+                        '<span class="text-muted">Pendiente</span>' : 
+                        formatearFecha(pago.fecha_pago)}</td>
+                    <td>
+                        <span class="fw-bold text-success">
+                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                        </span>
+                    </td>
+                    <td>${obtenerBadgeEstado(pago.estado)}</td>
+                    <td class="no-print text-center">
+                        <!-- Checkbox para selección múltiple -->
+                        <div class="form-check">
+                            <input class="form-check-input seleccion-pago" type="checkbox" 
+                                value="${pago.id}" 
+                                ${pago.esta_pagado ? 'disabled' : ''}
+                                onchange="actualizarBotonMultiples()">
+                        </div>
+                        <!-- Switch individual -->
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input pago-switch" type="checkbox" 
+                                ${pago.esta_pagado ? 'checked' : ''}
+                                data-pago-id="${pago.id}"
+                                onchange="cambiarEstadoPago(this)">
+                        </div>
                     </td>
                 </tr>
-            `;
-            // Ocultar sección de totales si no hay registros
-            document.querySelector('.row.mt-3 .card').style.display = 'none';
-            return;
+            `).join('');
+            
+            actualizarBotonMultiples();
         }
 
-        // Mostrar sección de totales
-        document.querySelector('.row.mt-3 .card').style.display = 'block';
-        
-        tbody.innerHTML = pagos.map(pago => `
-            <tr>
-                <td><strong>#${pago.id}</strong></td>
-                <td>${escapeHtml(pago.folio)}</td>
-                <td>${escapeHtml(pago.operador)}</td>
-                <td>${escapeHtml(pago.empresa)}</td>
-                <td>
-                    <span class="fw-bold text-primary">
-                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
-                    </span>
-                </td>
-                <td>${formatearFecha(pago.fecha_creacion)}</td>
-                <td>${pago.fecha_pago === 'Pendiente' ? 
-                    '<span class="text-muted">Pendiente</span>' : 
-                    formatearFecha(pago.fecha_pago)}</td>
-                <td>
-                    <span class="fw-bold text-success">
-                        $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                    </span>
-                </td>
-                <td>${obtenerBadgeEstado(pago.estado)}</td>
-                <td class="no-print text-center">
-                    <!-- Checkbox para selección múltiple -->
-                    <div class="form-check">
-                        <input class="form-check-input seleccion-pago" type="checkbox" 
-                            value="${pago.id}" 
-                            ${pago.esta_pagado ? 'disabled' : ''}
-                            onchange="actualizarBotonMultiples()">
-                    </div>
-                    <!-- Switch individual -->
-                    <div class="form-check form-switch mt-1">
-                        <input class="form-check-input pago-switch" type="checkbox" 
-                            ${pago.esta_pagado ? 'checked' : ''}
-                            data-pago-id="${pago.id}"
-                            onchange="cambiarEstadoPago(this)">
-                    </div>
-                </td>
-            </tr>
-        `).join('');
-        
-        actualizarBotonMultiples();
-    }
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
     function actualizarFiltroEstados() {
         const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
@@ -906,7 +915,7 @@ let ordenActual = { campo: null, ascendente: true };
             `;
         }
         
-        html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px; margin-bottom: 20px;">`;
+        html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px;">`;
         html += `
             <thead>
                 <tr style="background-color: #f8f9fa;">
@@ -939,28 +948,44 @@ let ordenActual = { campo: null, ascendente: true };
             `;
         });
         
-        html += `</tbody></table>`;
-        
-        // AGREGAR SECCIÓN DE TOTALES DEBAJO DE LA TABLA EN LA IMPRESIÓN
+        // AGREGAR FILAS DE TOTALES AL FINAL DE LA TABLA
         html += `
-            <div style="margin-top: 20px; page-break-inside: avoid;">
-                <div style="display: flex; justify-content: center; gap: 20px; text-align: center;">
-                    <div style="border: 1px solid #0dcaf0; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
-                        <div style="font-weight: bold; color: #0dcaf0; font-size: 14px;">TOTAL GENERAL</div>
-                        <div style="font-weight: bold; color: #0dcaf0; font-size: 16px;">$${totales.general.toFixed(2)}</div>
-                    </div>
-                    <div style="border: 1px solid #198754; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
-                        <div style="font-weight: bold; color: #198754; font-size: 14px;">TOTAL PAGADO</div>
-                        <div style="font-weight: bold; color: #198754; font-size: 16px;">$${totales.pagado.toFixed(2)}</div>
-                    </div>
-                    <div style="border: 1px solid #ffc107; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
-                        <div style="font-weight: bold; color: #ffc107; font-size: 14px;">TOTAL POR PAGAR</div>
-                        <div style="font-weight: bold; color: #ffc107; font-size: 16px;">$${totales.pendiente.toFixed(2)}</div>
-                    </div>
-                </div>
-            </div>
+            </tbody>
+            <tfoot>
+                <!-- Fila Total General -->
+                <tr style="background-color: #d1e7dd;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                        TOTAL GENERAL:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #0dcaf0;">
+                        $${totales.general.toFixed(2)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+                <!-- Fila Total Pagado -->
+                <tr style="background-color: #d4edda;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                        TOTAL PAGADO:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #198754;">
+                        $${totales.pagado.toFixed(2)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+                <!-- Fila Total Por Pagar -->
+                <tr style="background-color: #fff3cd;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                        TOTAL POR PAGAR:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #ffc107;">
+                        $${totales.pendiente.toFixed(2)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+            </tfoot>
         `;
         
+        html += `</table>`;
         areaImpresion.innerHTML = html;
     }
     // ====== INICIALIZACIÓN ======
