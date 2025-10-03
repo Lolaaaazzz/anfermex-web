@@ -169,8 +169,17 @@
                                            placeholder="m³ min" oninput="filtrarTabla()" id="filter-m3-min" step="0.01">
                                 </td>
                                 <td>
-                                    <input type="date" class="form-control form-control-sm filter-input" 
-                                           oninput="filtrarTabla()" id="filter-fecha-creacion">
+                                    <div class="row g-1">
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Desde" oninput="filtrarTabla()" id="filter-fecha-creacion-desde">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" oninput="filtrarTabla()" id="filter-fecha-creacion-hasta">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Fecha Registro</small>
                                 </td>
                                 <td>
                                     <input type="date" class="form-control form-control-sm filter-input" 
@@ -545,20 +554,36 @@ let ordenActual = { campo: null, ascendente: true };
         const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
         const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
         const filtroM3Min = document.getElementById('filter-m3-min').value;
-        const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
+        const filtroFechaCreacionDesde = document.getElementById('filter-fecha-creacion-desde').value;
+        const filtroFechaCreacionHasta = document.getElementById('filter-fecha-creacion-hasta').value;
         const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
         const filtroMontoMin = document.getElementById('filter-monto-min').value;
         
         const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
 
         const pagosFiltrados = todosLosPagos.filter(pago => {
+            // Convertir fecha_creacion a Date para comparación
+            const fechaCreacionPago = pago.fecha_creacion ? new Date(pago.fecha_creacion) : null;
+            
+            // Filtro por rango de fecha de creación
+            let cumpleFechaCreacion = true;
+            if (filtroFechaCreacionDesde && fechaCreacionPago) {
+                const fechaDesde = new Date(filtroFechaCreacionDesde);
+                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago >= fechaDesde;
+            }
+            if (filtroFechaCreacionHasta && fechaCreacionPago) {
+                const fechaHasta = new Date(filtroFechaCreacionHasta);
+                fechaHasta.setHours(23, 59, 59, 999); // Incluir todo el día hasta
+                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
+            }
+
             return (
                 (filtroId === '' || pago.id.toString().includes(filtroId)) &&
                 (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
                 (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
                 (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
                 (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
-                (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
+                cumpleFechaCreacion && // ✅ NUEVO FILTRO POR RANGO
                 (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
                 (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
                 (estadosSeleccionados.includes(pago.estado))
@@ -567,7 +592,6 @@ let ordenActual = { campo: null, ascendente: true };
 
         mostrarPagos(pagosFiltrados);
     }
-
     function ordenarPor(campo) {
         if (ordenActual.campo === campo) {
             ordenActual.ascendente = !ordenActual.ascendente;
@@ -605,8 +629,8 @@ let ordenActual = { campo: null, ascendente: true };
         document.getElementById('filter-operador').value = '';
         document.getElementById('filter-empresa').value = '';
         document.getElementById('filter-m3-min').value = '';
-        document.getElementById('filter-fecha-creacion').value = '';
-        document.getElementById('filter-fecha-pago').value = '';
+        document.getElementById('filter-fecha-creacion-desde').value = '';
+        document.getElementById('filter-fecha-creacion-hasta').value = ''; 
         document.getElementById('filter-monto-min').value = '';
         
         seleccionarTodosEstados(true);
