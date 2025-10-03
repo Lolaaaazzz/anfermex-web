@@ -20,6 +20,7 @@ class PagoOut(BaseModel):
     fecha_pago: Optional[str] = None
     monto: float
     estado: str
+    m3_descargados: float
 
 class PagosList(BaseModel):
     items: List[PagoOut]
@@ -44,12 +45,14 @@ def listar_pagos(
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
-                ph.estado
+                ph.estado,
+                COALESCE(d.m3_descargados, 0) as m3_descargados
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             Left Join cargasdescargas c on v.carga_id = c.id_carga
             left join empresas e on v.proveedor_id = e.id_empresa
             left join operadores o on v.operador_id = o.numero_operador
+            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             ORDER BY ph.fecha_creacion DESC
         """)
         
@@ -67,6 +70,7 @@ def listar_pagos(
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
                 "estado": pago.estado or "pendiente"
+                "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0
             })
         
         print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
