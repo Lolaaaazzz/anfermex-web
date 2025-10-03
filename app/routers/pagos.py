@@ -176,6 +176,9 @@ def pagar_multiple(
         if not payload.pago_ids:
             raise HTTPException(status_code=400, detail="No se seleccionaron pagos")
         
+        # Convertir lista a tupla para SQL IN clause
+        pago_ids_tuple = tuple(payload.pago_ids)
+        
         query = text("""
             UPDATE pagos_historial 
             SET estado = 'Pagado', 
@@ -185,7 +188,7 @@ def pagar_multiple(
         """)
         
         result = db.execute(query, {
-            "pago_ids": tuple(payload.pago_ids),
+            "pago_ids": pago_ids_tuple,
             "fecha_pago": payload.fecha_pago
         })
         
