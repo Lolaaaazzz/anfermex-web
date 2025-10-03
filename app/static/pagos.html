@@ -350,7 +350,6 @@
             
             // Calcular total dinámico
             const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
-            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;
             celdaTotal.textContent = `$${total.toFixed(2)}`;
             
             if (pagos.length === 0) {
@@ -362,7 +361,6 @@
                         </td>
                     </tr>
                 `;
-                totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $0.00`;
                 tablaTotal.style.display = 'none';  // Ocultar fila de total
                 return;
             }
