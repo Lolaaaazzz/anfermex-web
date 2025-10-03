@@ -129,8 +129,12 @@
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
-                                <th class="no-print">Acciones</th>
-                            </tr>
+                                <th class="no-print">
+                                    Pagado
+                                    <button class="btn btn-sm btn-outline-light ms-1" onclick="marcarTodosComoPagados()" title="Marcar todos como pagados">
+                                        <i class="fas fa-check-double"></i>
+                                    </button>
+                                </th>                            </tr>
                         </thead>
                         <!-- Fila de filtros -->
                         <tbody class="filter-row no-print">
@@ -198,8 +202,12 @@
                                     </div>
                                     <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
                                 </td>
-                                <td class="no-print"></td>
-                            </tr>
+                                <td class="no-print">
+                                    <button class="btn btn-sm btn-success w-100" onclick="mostrarModalPagosMultiples()" id="btn-pagos-multiples">
+                                        <i class="fas fa-money-bill-wave"></i> Confirmar Pagos Seleccionados
+                                    </button>
+                                    </td>                            
+                                </tr>
                         </tbody>
                         <tbody id="pagos-body">
                             <tr>
@@ -343,28 +351,31 @@
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
+            const totalPagos = document.getElementById('total-pagos');
             const tablaTotal = document.getElementById('tabla-total');
-            const celdaTotal = tablaTotal.querySelector('td.text');
+            const celdaTotal = tablaTotal.querySelector('td.text-success');
             
             contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
             
             // Calcular total dinámico
             const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
+            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;
             celdaTotal.textContent = `$${total.toFixed(2)}`;
             
             if (pagos.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center text-muted py-4">  <!-- Cambiado a 10 -->
+                        <td colspan="11" class="text-center text-muted py-4">
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de pagos
                         </td>
                     </tr>
                 `;
-                tablaTotal.style.display = 'none';  // Ocultar fila de total
+                totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $0.00`;
+                tablaTotal.style.display = 'none';
                 return;
             }
-        
+
             // Mostrar la fila de total
             tablaTotal.style.display = 'table-row';
             
@@ -384,20 +395,20 @@
                         '<span class="text-muted">Pendiente</span>' : 
                         formatearFecha(pago.fecha_pago)}</td>
                     <td>
-                        <span class="fw-bold text">
+                        <span class="fw-bold text-success">
                             $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
                         </span>
                     </td>
                     <td>${obtenerBadgeEstado(pago.estado)}</td>
-                    <td class="no-print">
-                        <div class="btn-group btn-group-sm">
-                            ${pago.estado === 'Pendiente' ? 
-                                `<button class="btn btn-outline-success" onclick="marcarComoPagado(${pago.id})" title="Marcar como pagado">
-                                    <i class="fas fa-check"></i>
-                                </button>` : ''}
-                            <button class="btn btn-outline-info" onclick="verDetalles(${pago.id})" title="Ver detalles">
-                                <i class="fas fa-eye"></i>
-                            </button>
+                    <!-- NUEVA COLUMNA CON SWITCH -->
+                    <td class="no-print text-center">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input pago-switch" type="checkbox" 
+                                ${pago.esta_pagado ? 'checked' : ''}
+                                data-pago-id="${pago.id}"
+                                data-folio="${pago.folio}"
+                                data-monto="${pago.monto}"
+                                onchange="cambiarEstadoPago(this)">
                         </div>
                     </td>
                 </tr>
@@ -427,7 +438,51 @@
         checkboxes.forEach(cb => cb.checked = seleccionar);
         actualizarFiltroEstados();
     }
-        // ====== FILTRADO Y ORDENAMIENTO ======
+    
+    async function cambiarEstadoPago(switchElement) {
+        const pagoId = switchElement.getAttribute('data-pago-id');
+        const estaPagado = switchElement.checked;
+        
+        try {
+            const token = localStorage.getItem('token');
+            
+            if (estaPagado) {
+                // Mostrar modal para confirmar pago individual
+                pagoSeleccionadoId = pagoId;
+                document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+                document.getElementById('referenciaPagoReal').value = '';
+                
+                const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
+                modal.show();
+            } else {
+                // Marcar como NO pagado (Pendiente)
+                const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/revertir`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al revertir pago');
+                }
+
+                mostrarMensaje('Pago marcado como pendiente', 'warning');
+                cargarPagos(); // Recargar para actualizar estado
+            }
+            
+        } catch (error) {
+            console.error('Error cambiando estado:', error);
+            // Revertir el switch si hay error
+            switchElement.checked = !estaPagado;
+            mostrarMensaje(error.message, 'danger');
+        }
+    }
+
+
+    
     function filtrarTabla() {
         const filtroId = document.getElementById('filter-id').value.toLowerCase();
         const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
