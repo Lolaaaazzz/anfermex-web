@@ -23,6 +23,11 @@
                 border-bottom: 2px solid #000; 
                 padding-bottom: 10px; 
             }
+            /* Evitar que los totales se corten entre páginas */
+            .totales-print { 
+                page-break-inside: avoid; 
+                margin-top: 20px;
+            }
         }
     </style>
 </head>
@@ -223,23 +228,35 @@
                                 <td colspan="9" class="text-center">Cargando...</td>
                             </tr>
                         </tbody>
-                        <tfoot id="tabla-total" style="display: none;">
-                            <tr class="table-info fw-bold">
-                                <td colspan="5" class="text-end">TOTAL GENERAL:</td>
-                                <td class="text-success">$0.00</td>
-                                <td colspan="5"></td>
-                            </tr>
-                            <tr class="table-success fw-bold">
-                                <td colspan="5" class="text-end">TOTAL PAGADO:</td>
-                                <td class="text-success">$0.00</td>
-                                <td colspan="5"></td>
-                            </tr>
-                            <tr class="table-warning fw-bold">
-                                <td colspan="5" class="text-end">TOTAL POR PAGAR:</td>
-                                <td class="text-warning">$0.00</td>
-                                <td colspan="5"></td>
-                            </tr>
-                        </tfoot>         
+                        <div class="row mt-3 no-print">
+                                    <div class="col-md-8 offset-md-2">
+                                        <div class="card">
+                                            <div class="card-body py-2">
+                                                <div class="row text-center">
+                                                    <div class="col-md-4">
+                                                        <div class="border rounded p-2 bg-info bg-opacity-10">
+                                                            <h6 class="mb-1 text-info">TOTAL GENERAL</h6>
+                                                            <h4 class="mb-0 fw-bold text-info" id="total-general">$0.00</h4>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="border rounded p-2 bg-success bg-opacity-10">
+                                                            <h6 class="mb-1 text-success">TOTAL PAGADO</h6>
+                                                            <h4 class="mb-0 fw-bold text-success" id="total-pagado">$0.00</h4>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="border rounded p-2 bg-warning bg-opacity-10">
+                                                            <h6 class="mb-1 text-warning">TOTAL POR PAGAR</h6>
+                                                            <h4 class="mb-0 fw-bold text-warning" id="total-pendiente">$0.00</h4>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>        
                     </table>
                 </div>
             </div>
@@ -406,10 +423,9 @@ let ordenActual = { campo: null, ascendente: true };
     }
 
     // ====== MOSTRAR PAGOS ======
-        function mostrarPagos(pagos) {
+    function mostrarPagos(pagos) {
         const tbody = document.getElementById('pagos-body');
         const contador = document.getElementById('contador-registros');
-        const tablaTotal = document.getElementById('tabla-total');
         
         contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
         
@@ -425,11 +441,10 @@ let ordenActual = { campo: null, ascendente: true };
             return acc;
         }, { general: 0, pagado: 0, pendiente: 0 });
 
-        // Actualizar las celdas de totales
-        const celdasTotales = tablaTotal.querySelectorAll('td.text-success, td.text-warning');
-        celdasTotales[0].textContent = `$${totales.general.toFixed(2)}`; // Total General
-        celdasTotales[1].textContent = `$${totales.pagado.toFixed(2)}`;  // Total Pagado
-        celdasTotales[2].textContent = `$${totales.pendiente.toFixed(2)}`; // Total Por Pagar
+        // Actualizar los totales fuera de la tabla
+        document.getElementById('total-general').textContent = `$${totales.general.toFixed(2)}`;
+        document.getElementById('total-pagado').textContent = `$${totales.pagado.toFixed(2)}`;
+        document.getElementById('total-pendiente').textContent = `$${totales.pendiente.toFixed(2)}`;
         
         if (pagos.length === 0) {
             tbody.innerHTML = `
@@ -440,12 +455,13 @@ let ordenActual = { campo: null, ascendente: true };
                     </td>
                 </tr>
             `;
-            tablaTotal.style.display = 'none';
+            // Ocultar sección de totales si no hay registros
+            document.querySelector('.row.mt-3 .card').style.display = 'none';
             return;
         }
 
-        // Mostrar la fila de total
-        tablaTotal.style.display = 'table-row';
+        // Mostrar sección de totales
+        document.querySelector('.row.mt-3 .card').style.display = 'block';
         
         tbody.innerHTML = pagos.map(pago => `
             <tr>
@@ -489,7 +505,6 @@ let ordenActual = { campo: null, ascendente: true };
         
         actualizarBotonMultiples();
     }
-
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
     function actualizarFiltroEstados() {
         const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
@@ -853,10 +868,9 @@ let ordenActual = { campo: null, ascendente: true };
         }, 500);
     }
 
-        function prepararImpresion(cantidad, incluirLogo) {
+    function prepararImpresion(cantidad, incluirLogo) {
         const areaImpresion = document.getElementById('areaImpresion');
         const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
-        const filaTotal = document.getElementById('tabla-total');
         
         let filasAImprimir = [];
         if (cantidad === 'all') {
@@ -892,7 +906,7 @@ let ordenActual = { campo: null, ascendente: true };
             `;
         }
         
-        html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px;">`;
+        html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px; margin-bottom: 20px;">`;
         html += `
             <thead>
                 <tr style="background-color: #f8f9fa;">
@@ -925,33 +939,30 @@ let ordenActual = { campo: null, ascendente: true };
             `;
         });
         
-        html += `</tbody>`;
+        html += `</tbody></table>`;
         
-        // AGREGAR TOTALES EN LA IMPRESIÓN
+        // AGREGAR SECCIÓN DE TOTALES DEBAJO DE LA TABLA EN LA IMPRESIÓN
         html += `
-            <tfoot>
-                <tr style="background-color: #d1e7dd; font-weight: bold;">
-                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL GENERAL:</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">$${totales.general.toFixed(2)}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
-                </tr>
-                <tr style="background-color: #d4edda; font-weight: bold;">
-                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL PAGADO:</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">$${totales.pagado.toFixed(2)}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
-                </tr>
-                <tr style="background-color: #fff3cd; font-weight: bold;">
-                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL POR PAGAR:</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; color: #ffc107;">$${totales.pendiente.toFixed(2)}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
-                </tr>
-            </tfoot>
+            <div style="margin-top: 20px; page-break-inside: avoid;">
+                <div style="display: flex; justify-content: center; gap: 20px; text-align: center;">
+                    <div style="border: 1px solid #0dcaf0; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
+                        <div style="font-weight: bold; color: #0dcaf0; font-size: 14px;">TOTAL GENERAL</div>
+                        <div style="font-weight: bold; color: #0dcaf0; font-size: 16px;">$${totales.general.toFixed(2)}</div>
+                    </div>
+                    <div style="border: 1px solid #198754; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
+                        <div style="font-weight: bold; color: #198754; font-size: 14px;">TOTAL PAGADO</div>
+                        <div style="font-weight: bold; color: #198754; font-size: 16px;">$${totales.pagado.toFixed(2)}</div>
+                    </div>
+                    <div style="border: 1px solid #ffc107; padding: 10px; border-radius: 5px; background-color: #f8f9fa; min-width: 150px;">
+                        <div style="font-weight: bold; color: #ffc107; font-size: 14px;">TOTAL POR PAGAR</div>
+                        <div style="font-weight: bold; color: #ffc107; font-size: 16px;">$${totales.pendiente.toFixed(2)}</div>
+                    </div>
+                </div>
+            </div>
         `;
         
-        html += `</table>`;
         areaImpresion.innerHTML = html;
     }
-
     // ====== INICIALIZACIÓN ======
     document.addEventListener('DOMContentLoaded', function() {
         if (!localStorage.getItem('token')) {
