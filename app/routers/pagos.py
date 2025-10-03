@@ -35,7 +35,7 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # CONSULTA con JOIN correcto para el folio
+        # CONSULTA con m3_descargados
         query = text("""
             SELECT 
                 ph.id,
@@ -49,9 +49,9 @@ def listar_pagos(
                 COALESCE(d.m3_descargados, 0) as m3_descargados
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-            Left Join cargasdescargas c on v.carga_id = c.id_carga
-            left join empresas e on v.proveedor_id = e.id_empresa
-            left join operadores o on v.operador_id = o.numero_operador
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
+            LEFT JOIN empresas e ON v.proveedor_id = e.id_empresa
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             ORDER BY ph.fecha_creacion DESC
         """)
@@ -69,7 +69,7 @@ def listar_pagos(
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
-                "estado": pago.estado or "pendiente"
+                "estado": pago.estado or "pendiente",
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0
             })
         
