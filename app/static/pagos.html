@@ -224,12 +224,22 @@
                             </tr>
                         </tbody>
                         <tfoot id="tabla-total" style="display: none;">
-                            <tr class="table fw-bold">
-                                <td colspan="6" class="text-end">MONTO TOTAL:</td>
-                                <td class="text">$0.00</td>
-                                <td colspan="3"></td>
+                            <tr class="table-info fw-bold">
+                                <td colspan="5" class="text-end">TOTAL GENERAL:</td>
+                                <td class="text-success">$0.00</td>
+                                <td colspan="5"></td>
                             </tr>
-                        </tfoot>                
+                            <tr class="table-success fw-bold">
+                                <td colspan="5" class="text-end">TOTAL PAGADO:</td>
+                                <td class="text-success">$0.00</td>
+                                <td colspan="5"></td>
+                            </tr>
+                            <tr class="table-warning fw-bold">
+                                <td colspan="5" class="text-end">TOTAL POR PAGAR:</td>
+                                <td class="text-warning">$0.00</td>
+                                <td colspan="5"></td>
+                            </tr>
+                        </tfoot>         
                     </table>
                 </div>
             </div>
@@ -347,58 +357,79 @@ let todosLosPagos = [];
 let ordenActual = { campo: null, ascendente: true };
 
 // ====== CARGAR PAGOS ======
-async function cargarPagos() {
-    try {
-        const token = localStorage.getItem('token');
-        console.log('Token:', token);
+    async function cargarPagos() {
+        try {
+            const token = localStorage.getItem('token');
+            console.log('Token:', token);
 
-        if (!token) {
-            window.location.href = '/app/static/index.html';
-            return;
+            if (!token) {
+                window.location.href = '/app/static/index.html';
+                return;
+            }
+
+            const response = await fetch(`${API_BASE}/api/pagos/`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                mode: 'cors'
+            });
+
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`Error ${response.status}: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('Data received:', data);
+            todosLosPagos = data.items;
+            
+            // Guardar los totales para usar en la impresión
+            window.totalesPagos = {
+                general: data.total_general || 0,
+                pagado: data.total_pagado || 0,
+                pendiente: data.total_pendiente || 0
+            };
+            
+            mostrarPagos(todosLosPagos);
+            
+        } catch (error) {
+            console.error('Error cargando pagos:', error);
+            document.getElementById('pagos-body').innerHTML = 
+                `<tr><td colspan="11" class="text-center text-danger">
+                    <i class="fas fa-exclamation-triangle"></i><br>
+                    Error: ${error.message}
+                </td></tr>`;
         }
-
-        const response = await fetch(`${API_BASE}/api/pagos/`, {
-            method: 'GET',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            mode: 'cors'
-        });
-
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        console.log('Data received:', data);
-        todosLosPagos = data.items;
-        mostrarPagos(todosLosPagos);
-        
-    } catch (error) {
-        console.error('Error cargando pagos:', error);
-        document.getElementById('pagos-body').innerHTML = 
-            `<tr><td colspan="11" class="text-center text-danger">
-                <i class="fas fa-exclamation-triangle"></i><br>
-                Error: ${error.message}
-            </td></tr>`;
     }
-}
 
     // ====== MOSTRAR PAGOS ======
-    function mostrarPagos(pagos) {
+        function mostrarPagos(pagos) {
         const tbody = document.getElementById('pagos-body');
         const contador = document.getElementById('contador-registros');
         const tablaTotal = document.getElementById('tabla-total');
-        const celdaTotal = tablaTotal.querySelector('td.text');
         
         contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
         
-        // Calcular total dinámico
-        const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
-        celdaTotal.textContent = `$${total.toFixed(2)}`;
+        // Calcular totales dinámicos basados en los pagos filtrados
+        const totales = pagos.reduce((acc, pago) => {
+            const monto = pago.monto || 0;
+            acc.general += monto;
+            if (pago.esta_pagado) {
+                acc.pagado += monto;
+            } else {
+                acc.pendiente += monto;
+            }
+            return acc;
+        }, { general: 0, pagado: 0, pendiente: 0 });
+
+        // Actualizar las celdas de totales
+        const celdasTotales = tablaTotal.querySelectorAll('td.text-success, td.text-warning');
+        celdasTotales[0].textContent = `$${totales.general.toFixed(2)}`; // Total General
+        celdasTotales[1].textContent = `$${totales.pagado.toFixed(2)}`;  // Total Pagado
+        celdasTotales[2].textContent = `$${totales.pendiente.toFixed(2)}`; // Total Por Pagar
         
         if (pagos.length === 0) {
             tbody.innerHTML = `
@@ -822,17 +853,33 @@ async function cargarPagos() {
         }, 500);
     }
 
-    function prepararImpresion(cantidad, incluirLogo) {
+        function prepararImpresion(cantidad, incluirLogo) {
         const areaImpresion = document.getElementById('areaImpresion');
         const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
         const filaTotal = document.getElementById('tabla-total');
         
         let filasAImprimir = [];
         if (cantidad === 'all') {
-            filasAImprimir = Array.from(todasLasFilas).slice(2);
+            filasAImprimir = Array.from(todasLasFilas).slice(2); // Excluir filas de filtros
         } else {
             filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
         }
+        
+        // Calcular totales para la impresión
+        const totales = filasAImprimir.reduce((acc, fila) => {
+            const celdas = fila.querySelectorAll('td');
+            const montoTexto = celdas[7].querySelector('span').textContent;
+            const monto = parseFloat(montoTexto.replace('$', '')) || 0;
+            const estaPagado = celdas[9].querySelector('.pago-switch').checked;
+            
+            acc.general += monto;
+            if (estaPagado) {
+                acc.pagado += monto;
+            } else {
+                acc.pendiente += monto;
+            }
+            return acc;
+        }, { general: 0, pagado: 0, pendiente: 0 });
         
         let html = '';
         if (incluirLogo) {
@@ -878,18 +925,30 @@ async function cargarPagos() {
             `;
         });
         
-        if (filaTotal.style.display !== 'none') {
-            const celdasTotal = filaTotal.querySelectorAll('td');
-            html += `
+        html += `</tbody>`;
+        
+        // AGREGAR TOTALES EN LA IMPRESIÓN
+        html += `
+            <tfoot>
                 <tr style="background-color: #d1e7dd; font-weight: bold;">
-                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">MONTO TOTAL:</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">${celdasTotal[1].textContent}</td>
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL GENERAL:</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">$${totales.general.toFixed(2)}</td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
                 </tr>
-            `;
-        }
+                <tr style="background-color: #d4edda; font-weight: bold;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL PAGADO:</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">$${totales.pagado.toFixed(2)}</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+                <tr style="background-color: #fff3cd; font-weight: bold;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">TOTAL POR PAGAR:</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; color: #ffc107;">$${totales.pendiente.toFixed(2)}</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+            </tfoot>
+        `;
         
-        html += `</tbody></table>`;
+        html += `</table>`;
         areaImpresion.innerHTML = html;
     }
 
