@@ -99,6 +99,12 @@
                                     </button>
                                 </th>
                                 <th>
+                                    m³ Descargados
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
                                     Fecha Registro
                                     <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')">
                                         <i class="fas fa-sort"></i>
@@ -143,6 +149,10 @@
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
                                            placeholder="Filtrar empresa..." oninput="filtrarTabla()" id="filter-empresa">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                           placeholder="m³ min" oninput="filtrarTabla()" id="filter-m3-min" step="0.01">
                                 </td>
                                 <td>
                                     <input type="date" class="form-control form-control-sm filter-input" 
@@ -324,6 +334,11 @@
                     <td>${escapeHtml(pago.folio)}</td>
                     <td>${escapeHtml(pago.operador)}</td>
                     <td>${escapeHtml(pago.empresa)}</td>
+                    <td>
+                    <span class="fw-bold text-primary">
+                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                    </span>
+                    </td>
                     <td>${formatearFecha(pago.fecha_creacion)}</td>
                     <td>${pago.fecha_pago === 'Pendiente' ? 
                         '<span class="text-muted">Pendiente</span>' : 
@@ -355,6 +370,7 @@
             const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
             const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
             const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+            const filtroM3Min = document.getElementById('filter-m3-min').value;
             const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
             const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
             const filtroMontoMin = document.getElementById('filter-monto-min').value;
@@ -413,6 +429,7 @@
             document.getElementById('filter-folio').value = '';
             document.getElementById('filter-operador').value = '';
             document.getElementById('filter-empresa').value = '';
+            document.getElementById('filter-m3-min').value = '';
             document.getElementById('filter-fecha-creacion').value = '';
             document.getElementById('filter-fecha-pago').value = '';
             document.getElementById('filter-monto-min').value = '';
@@ -579,6 +596,7 @@
                         <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
+                        <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th> <!-- NUEVO -->
                         <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Estado</th>
@@ -595,9 +613,10 @@
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[5].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td> <!-- NUEVO -->
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
                     </tr>
                 `;
             });
@@ -605,7 +624,6 @@
             html += `</tbody></table>`;
             areaImpresion.innerHTML = html;
         }
-
         // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
