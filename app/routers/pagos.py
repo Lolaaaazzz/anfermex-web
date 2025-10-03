@@ -20,13 +20,23 @@ class PagoOut(BaseModel):
     fecha_pago: Optional[str] = None
     monto: float
     estado: str
+    esta_pagado: bool  # ✅ NUEVO CAMPO
     m3_descargados: float
 
 class PagosList(BaseModel):
     items: List[PagoOut]
     total: int
 
+class PagoUpdate(BaseModel):
+    fecha_pago: str
+
+class PagosMultiplesCreate(BaseModel):
+    pago_ids: List[int]
+    fecha_pago: str
+    referencia: Optional[str] = None
+
 # ====== Endpoints ======
+
 @router.get("/", response_model=PagosList)
 def listar_pagos(
     db: Session = Depends(get_db),
@@ -35,7 +45,7 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # CONSULTA con m3_descargados
+        # CONSULTA con m3_descargados y esta_pagado
         query = text("""
             SELECT 
                 ph.id,
@@ -46,6 +56,7 @@ def listar_pagos(
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
+                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,  -- ✅ NUEVO CAMPO
                 COALESCE(d.m3_descargados, 0) as m3_descargados
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
@@ -70,6 +81,7 @@ def listar_pagos(
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": float(pago.monto) if pago.monto else 0.0,
                 "estado": pago.estado or "pendiente",
+                "esta_pagado": bool(pago.esta_pagado),  # ✅ NUEVO
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0
             })
         
@@ -81,9 +93,6 @@ def listar_pagos(
         import traceback
         print(f"❌ TRACEBACK: {traceback.format_exc()}")
         return {"items": [], "total": 0}
-# ====== MARCAR COMO PAGADO ======
-class PagoUpdate(BaseModel):
-    fecha_pago: str
 
 @router.put("/{pago_id}/pagar")
 def marcar_como_pagado(
@@ -99,7 +108,8 @@ def marcar_como_pagado(
         query = text("""
             UPDATE pagos_historial 
             SET estado = 'Pagado', 
-                fecha_pago = :fecha_pago
+                fecha_pago = :fecha_pago,
+                esta_pagado = TRUE
             WHERE id = :pago_id
         """)
         
@@ -114,6 +124,79 @@ def marcar_como_pagado(
             raise HTTPException(status_code=404, detail="Pago no encontrado")
             
         return {"ok": True, "message": "Pago marcado como pagado"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.put("/{pago_id}/revertir")
+def revertir_pago(
+    pago_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Revertir un pago a estado Pendiente
+    """
+    try:
+        query = text("""
+            UPDATE pagos_historial 
+            SET estado = 'Pendiente', 
+                fecha_pago = NULL,
+                esta_pagado = FALSE
+            WHERE id = :pago_id
+        """)
+        
+        result = db.execute(query, {"pago_id": pago_id})
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Pago no encontrado")
+            
+        return {"ok": True, "message": "Pago revertido a pendiente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.put("/pagos-multiples")
+def pagar_multiple(
+    payload: PagosMultiplesCreate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Marcar múltiples pagos como pagados
+    """
+    try:
+        if not payload.pago_ids:
+            raise HTTPException(status_code=400, detail="No se seleccionaron pagos")
+        
+        query = text("""
+            UPDATE pagos_historial 
+            SET estado = 'Pagado', 
+                fecha_pago = :fecha_pago,
+                esta_pagado = TRUE
+            WHERE id IN :pago_ids
+        """)
+        
+        result = db.execute(query, {
+            "pago_ids": tuple(payload.pago_ids),
+            "fecha_pago": payload.fecha_pago
+        })
+        
+        db.commit()
+        
+        pagos_actualizados = result.rowcount
+        return {
+            "ok": True, 
+            "message": f"{pagos_actualizados} pagos marcados como pagados",
+            "pagos_actualizados": pagos_actualizados
+        }
         
     except HTTPException:
         raise
