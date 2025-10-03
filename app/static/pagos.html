@@ -346,23 +346,33 @@
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const totalPagos = document.getElementById('total-pagos');
-
+            const tablaTotal = document.getElementById('tabla-total');
+            const celdaTotal = tablaTotal.querySelector('td.text-success');
+            
             contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+            
+            // Calcular total dinámico
             const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
-            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;           
+            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;
+            celdaTotal.textContent = `$${total.toFixed(2)}`;
+            
             if (pagos.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">
+                        <td colspan="10" class="text-center text-muted py-4">  <!-- Cambiado a 10 -->
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de pagos
                         </td>
                     </tr>
                 `;
                 totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $0.00`;
+                tablaTotal.style.display = 'none';  // Ocultar fila de total
                 return;
             }
-
+        
+            // Mostrar la fila de total
+            tablaTotal.style.display = 'table-row';
+            
             tbody.innerHTML = pagos.map(pago => `
                 <tr>
                     <td><strong>#${pago.id}</strong></td>
@@ -370,9 +380,9 @@
                     <td>${escapeHtml(pago.operador)}</td>
                     <td>${escapeHtml(pago.empresa)}</td>
                     <td>
-                    <span class="fw-bold text-primary">
-                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
-                    </span>
+                        <span class="fw-bold text-primary">
+                            ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                        </span>
                     </td>
                     <td>${formatearFecha(pago.fecha_creacion)}</td>
                     <td>${pago.fecha_pago === 'Pendiente' ? 
