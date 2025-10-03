@@ -170,13 +170,35 @@
                                            placeholder="Monto min" oninput="filtrarTabla()" id="filter-monto-min" step="0.01">
                                 </td>
                                 <td>
-                                    <select class="form-control form-control-sm filter-input" onchange="filtrarTabla()" id="filter-estado">
-                                        <option value="">Todos</option>
-                                        <option value="Pendiente">Pendiente</option>
-                                        <option value="Pagado">Pagado</option>
-                                        <option value="Próximo a pagar">Próximo a pagar</option>
-                                        <option value="Expirado">Expirado</option>
-                                    </select>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" 
+                                                type="button" data-bs-toggle="dropdown" 
+                                                style="width: 100%; text-align: left; font-size: 0.85rem;">
+                                            Estados...
+                                        </button>
+                                        <div class="dropdown-menu p-2" style="min-width: 200px;">
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked onchange="actualizarFiltroEstados()">
+                                                <label class="form-check-label" for="estado-pendiente">Pendiente</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked onchange="actualizarFiltroEstados()">
+                                                <label class="form-check-label" for="estado-pagado">Pagado</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked onchange="actualizarFiltroEstados()">
+                                                <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked onchange="actualizarFiltroEstados()">
+                                                <label class="form-check-label" for="estado-expirado">Expirado</label>
+                                            </div>
+                                            <hr class="my-1">
+                                            <button class="btn btn-sm btn-outline-primary w-100" onclick="seleccionarTodosEstados(true)">Todos</button>
+                                            <button class="btn btn-sm btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)">Ninguno</button>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
                                 </td>
                                 <td class="no-print"></td>
                             </tr>
@@ -186,6 +208,13 @@
                                 <td colspan="9" class="text-center">Cargando...</td>
                             </tr>
                         </tbody>
+                        <tfoot id="tabla-total" style="display: none;">
+                            <tr class="table-success fw-bold">
+                                <td colspan="6" class="text-end">MONTO TOTAL:</td>
+                                <td class="text-success">$0.00</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>                
                     </table>
                 </div>
             </div>
@@ -369,34 +398,61 @@
                 </tr>
             `).join('');
         }
-
-        // ====== FILTRADO Y ORDENAMIENTO ======
-        function filtrarTabla() {
-            const filtroId = document.getElementById('filter-id').value.toLowerCase();
-            const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
-            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-            const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
-            const filtroM3Min = document.getElementById('filter-m3-min').value;
-            const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
-            const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
-            const filtroMontoMin = document.getElementById('filter-monto-min').value;
-            const filtroEstado = document.getElementById('filter-estado').value;
-
-            const pagosFiltrados = todosLosPagos.filter(pago => {
-                return (
-                    (filtroId === '' || pago.id.toString().includes(filtroId)) &&
-                    (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
-                    (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
-                    (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
-                    (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
-                    (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
-                    (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
-                    (filtroEstado === '' || pago.estado === filtroEstado)
-                );
-            });
-
-            mostrarPagos(pagosFiltrados);
+        function actualizarFiltroEstados() {
+        const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
+        const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
+        
+        document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
+        
+        // Actualizar texto del botón
+        const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
+        if (estadosSeleccionados.length === 4) {
+            botonEstados.textContent = 'Todos los estados';
+        } else if (estadosSeleccionados.length === 0) {
+            botonEstados.textContent = 'Ningún estado';
+        } else {
+            botonEstados.textContent = `${estadosSeleccionados.length} estados`;
         }
+        
+        filtrarTabla();
+    }
+
+    function seleccionarTodosEstados(seleccionar) {
+        const checkboxes = document.querySelectorAll('.estado-checkbox');
+        checkboxes.forEach(cb => cb.checked = seleccionar);
+        actualizarFiltroEstados();
+    }
+        // ====== FILTRADO Y ORDENAMIENTO ======
+    function filtrarTabla() {
+        const filtroId = document.getElementById('filter-id').value.toLowerCase();
+        const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
+        const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+        const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+        const filtroM3Min = document.getElementById('filter-m3-min').value;
+        const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
+        const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
+        const filtroMontoMin = document.getElementById('filter-monto-min').value;
+        
+        // NUEVO: Obtener estados seleccionados como array
+        const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
+
+        const pagosFiltrados = todosLosPagos.filter(pago => {
+            return (
+                (filtroId === '' || pago.id.toString().includes(filtroId)) &&
+                (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
+                (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
+                (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
+                (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
+                (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
+                (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
+                (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
+                // NUEVO: Filtrar por múltiples estados
+                (estadosSeleccionados.includes(pago.estado))
+            );
+        });
+
+        mostrarPagos(pagosFiltrados);
+    }
 
         function ordenarPor(campo) {
             if (ordenActual.campo === campo) {
@@ -439,7 +495,10 @@
             document.getElementById('filter-fecha-creacion').value = '';
             document.getElementById('filter-fecha-pago').value = '';
             document.getElementById('filter-monto-min').value = '';
-            document.getElementById('filter-estado').value = '';
+            
+            // NUEVO: Resetear estados a "todos seleccionados"
+            seleccionarTodosEstados(true);
+            
             mostrarPagos(todosLosPagos);
         }
 
@@ -575,6 +634,7 @@
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
             const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
+            const filaTotal = document.getElementById('tabla-total');
             
             let filasAImprimir = [];
             if (cantidad === 'all') {
@@ -602,7 +662,7 @@
                         <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th> <!-- NUEVO -->
+                        <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
                         <th style="border: 1px solid #ddd; padding: 8px;">Estado</th>
@@ -619,13 +679,25 @@
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td> <!-- NUEVO -->
+                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
                         <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
                     </tr>
                 `;
             });
+            
+            // NUEVO: Agregar fila de total en la impresión
+            if (filaTotal.style.display !== 'none') {
+                const celdasTotal = filaTotal.querySelectorAll('td');
+                html += `
+                    <tr style="background-color: #d1e7dd; font-weight: bold;">
+                        <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">MONTO TOTAL:</td>
+                        <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">${celdasTotal[1].textContent}</td>
+                        <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                    </tr>
+                `;
+            }
             
             html += `</tbody></table>`;
             areaImpresion.innerHTML = html;
