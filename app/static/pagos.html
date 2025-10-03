@@ -51,6 +51,9 @@
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
+                <span class="ms-3 text-success fw-bold" id="total-pagos">
+                    <i class="fas fa-money-bill-wave"></i> Total: $0.00
+                </span>                
             </div>
             <div class="col-md-6 text-end">
                 <button class="btn btn-outline-primary" onclick="cargarPagos()">
@@ -313,9 +316,11 @@
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
-            
+            const totalPagos = document.getElementById('total-pagos');
+
             contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
-            
+            const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
+            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;           
             if (pagos.length === 0) {
                 tbody.innerHTML = `
                     <tr>
@@ -325,6 +330,7 @@
                         </td>
                     </tr>
                 `;
+                totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $0.00`;
                 return;
             }
 
