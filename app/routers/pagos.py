@@ -34,7 +34,13 @@ class PagosMultiplesCreate(BaseModel):
     pago_ids: List[int]
     fecha_pago: str
     referencia: Optional[str] = None
-
+    
+class PagosList(BaseModel):
+    items: List[PagoOut]
+    total: int
+    total_general: float
+    total_pagado: float
+    total_pendiente: float
 # ====== Endpoints ======
 
 @router.get("/", response_model=PagosList)
@@ -56,7 +62,7 @@ def listar_pagos(
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
-                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,  -- ✅ NUEVO CAMPO
+                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
@@ -71,7 +77,20 @@ def listar_pagos(
         print(f"🔍 DEBUG - Pagos encontrados: {len(pagos)}")
         
         items = []
+        total_general = 0
+        total_pagado = 0
+        total_pendiente = 0
+        
         for pago in pagos:
+            monto = float(pago.monto) if pago.monto else 0.0
+            esta_pagado = bool(pago.esta_pagado)
+            
+            total_general += monto
+            if esta_pagado:
+                total_pagado += monto
+            else:
+                total_pendiente += monto
+            
             items.append({
                 "id": pago.id,
                 "folio": pago.folio,
@@ -79,21 +98,32 @@ def listar_pagos(
                 "empresa": pago.empresa,
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
-                "monto": float(pago.monto) if pago.monto else 0.0,
+                "monto": monto,
                 "estado": pago.estado or "pendiente",
-                "esta_pagado": bool(pago.esta_pagado),  # ✅ NUEVO
+                "esta_pagado": esta_pagado,
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0
             })
         
         print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
-        return {"items": items, "total": len(items)}
+        return {
+            "items": items, 
+            "total": len(items),
+            "total_general": total_general,
+            "total_pagado": total_pagado,
+            "total_pendiente": total_pendiente
+        }
         
     except Exception as e:
         print(f"❌ ERROR en pagos: {e}")
         import traceback
         print(f"❌ TRACEBACK: {traceback.format_exc()}")
-        return {"items": [], "total": 0}
-
+        return {
+            "items": [], 
+            "total": 0,
+            "total_general": 0,
+            "total_pagado": 0,
+            "total_pendiente": 0
+        }
 @router.put("/{pago_id}/pagar")
 def marcar_como_pagado(
     pago_id: int,
