@@ -203,10 +203,19 @@
                                     <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
                                 </td>
                                 <td class="no-print">
-                                    <button class="btn btn-sm btn-success w-100" onclick="mostrarModalPagosMultiples()" id="btn-pagos-multiples">
-                                        <i class="fas fa-money-bill-wave"></i> Confirmar Pagos Seleccionados
+                                    <button class="btn btn-sm btn-success w-100 mb-1" onclick="mostrarModalPagosMultiples()" 
+                                            id="btn-pagos-multiples" disabled>
+                                        <i class="fas fa-money-bill-wave"></i> Seleccione Pagos
                                     </button>
-                                    </td>                            
+                                    <div class="d-grid gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
+                                            <i class="fas fa-check-square"></i> Todos
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosPagos(false)">
+                                            <i class="fas fa-times-circle"></i> Ninguno
+                                        </button>
+                                    </div>
+                                </td>                           
                                 </tr>
                         </tbody>
                         <tbody id="pagos-body">
@@ -292,6 +301,37 @@
             </div>
         </div>
     </div>
+  <!-- Modal Pagos Múltiples -->
+    <div class="modal fade no-print" id="modalPagosMultiples" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Confirmar Pagos Múltiples</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorMultiples" class="alert alert-danger d-none"></div>
+                    <div id="resumenPagosMultiples"></div>
+                    <form id="formPagosMultiples">
+                        <div class="mb-3">
+                            <label class="form-label">Fecha de Pago *</label>
+                            <input type="date" class="form-control" id="fechaPagoMultiples" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Referencia de Pago (Opcional)</label>
+                            <input type="text" class="form-control" id="referenciaPagoMultiples" placeholder="Referencia opcional">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
+                        <i class="fas fa-check-double"></i> Confirmar Pagos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Área oculta para impresión -->
     <div id="areaImpresion" style="display: none;"></div>
@@ -301,126 +341,131 @@
 
     <script>
         // ====== CONFIGURACIÓN ======
-        const API_BASE = '';
-        let pagoSeleccionadoId = null;
-        let todosLosPagos = [];
-        let ordenActual = { campo: null, ascendente: true };
+const API_BASE = '';
+let pagoSeleccionadoId = null;
+let todosLosPagos = [];
+let ordenActual = { campo: null, ascendente: true };
 
-        // ====== CARGAR PAGOS ======
-        async function cargarPagos() {
-            try {
-                const token = localStorage.getItem('token');
-                console.log('Token:', token);
+// ====== CARGAR PAGOS ======
+async function cargarPagos() {
+    try {
+        const token = localStorage.getItem('token');
+        console.log('Token:', token);
 
-                if (!token) {
-                    window.location.href = '/app/static/index.html';
-                    return;
-                }
-
-                const response = await fetch(`${API_BASE}/api/pagos/`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    mode: 'cors'
-                });
-
-                console.log('Response status:', response.status);
-                
-                if (!response.ok) {
-                    throw new Error(`Error ${response.status}: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                console.log('Data received:', data);
-                todosLosPagos = data.items;
-                mostrarPagos(todosLosPagos);
-                
-            } catch (error) {
-                console.error('Error cargando pagos:', error);
-                document.getElementById('pagos-body').innerHTML = 
-                    `<tr><td colspan="9" class="text-center text-danger">
-                        <i class="fas fa-exclamation-triangle"></i><br>
-                        Error: ${error.message}
-                    </td></tr>`;
-            }
+        if (!token) {
+            window.location.href = '/app/static/index.html';
+            return;
         }
 
-        // ====== MOSTRAR PAGOS ======
-        function mostrarPagos(pagos) {
-            const tbody = document.getElementById('pagos-body');
-            const contador = document.getElementById('contador-registros');
-            const totalPagos = document.getElementById('total-pagos');
-            const tablaTotal = document.getElementById('tabla-total');
-            const celdaTotal = tablaTotal.querySelector('td.text-success');
-            
-            contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
-            
-            // Calcular total dinámico
-            const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
-            totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $${total.toFixed(2)}`;
-            celdaTotal.textContent = `$${total.toFixed(2)}`;
-            
-            if (pagos.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="11" class="text-center text-muted py-4">
-                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                            No hay registros de pagos
-                        </td>
-                    </tr>
-                `;
-                totalPagos.innerHTML = `<i class="fas fa-money-bill-wave"></i> Total: $0.00`;
-                tablaTotal.style.display = 'none';
-                return;
-            }
+        const response = await fetch(`${API_BASE}/api/pagos/`, {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            mode: 'cors'
+        });
 
-            // Mostrar la fila de total
-            tablaTotal.style.display = 'table-row';
-            
-            tbody.innerHTML = pagos.map(pago => `
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('Data received:', data);
+        todosLosPagos = data.items;
+        mostrarPagos(todosLosPagos);
+        
+    } catch (error) {
+        console.error('Error cargando pagos:', error);
+        document.getElementById('pagos-body').innerHTML = 
+            `<tr><td colspan="11" class="text-center text-danger">
+                <i class="fas fa-exclamation-triangle"></i><br>
+                Error: ${error.message}
+            </td></tr>`;
+    }
+}
+
+    // ====== MOSTRAR PAGOS ======
+    function mostrarPagos(pagos) {
+        const tbody = document.getElementById('pagos-body');
+        const contador = document.getElementById('contador-registros');
+        const tablaTotal = document.getElementById('tabla-total');
+        const celdaTotal = tablaTotal.querySelector('td.text');
+        
+        contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+        
+        // Calcular total dinámico
+        const total = pagos.reduce((sum, pago) => sum + (pago.monto || 0), 0);
+        celdaTotal.textContent = `$${total.toFixed(2)}`;
+        
+        if (pagos.length === 0) {
+            tbody.innerHTML = `
                 <tr>
-                    <td><strong>#${pago.id}</strong></td>
-                    <td>${escapeHtml(pago.folio)}</td>
-                    <td>${escapeHtml(pago.operador)}</td>
-                    <td>${escapeHtml(pago.empresa)}</td>
-                    <td>
-                        <span class="fw-bold text-primary">
-                            ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
-                        </span>
-                    </td>
-                    <td>${formatearFecha(pago.fecha_creacion)}</td>
-                    <td>${pago.fecha_pago === 'Pendiente' ? 
-                        '<span class="text-muted">Pendiente</span>' : 
-                        formatearFecha(pago.fecha_pago)}</td>
-                    <td>
-                        <span class="fw-bold text-success">
-                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                        </span>
-                    </td>
-                    <td>${obtenerBadgeEstado(pago.estado)}</td>
-                    <!-- NUEVA COLUMNA CON SWITCH -->
-                    <td class="no-print text-center">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input pago-switch" type="checkbox" 
-                                ${pago.esta_pagado ? 'checked' : ''}
-                                data-pago-id="${pago.id}"
-                                data-folio="${pago.folio}"
-                                data-monto="${pago.monto}"
-                                onchange="cambiarEstadoPago(this)">
-                        </div>
+                    <td colspan="11" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                        No hay registros de pagos
                     </td>
                 </tr>
-            `).join('');
+            `;
+            tablaTotal.style.display = 'none';
+            return;
         }
-        function actualizarFiltroEstados() {
+
+        // Mostrar la fila de total
+        tablaTotal.style.display = 'table-row';
+        
+        tbody.innerHTML = pagos.map(pago => `
+            <tr>
+                <td><strong>#${pago.id}</strong></td>
+                <td>${escapeHtml(pago.folio)}</td>
+                <td>${escapeHtml(pago.operador)}</td>
+                <td>${escapeHtml(pago.empresa)}</td>
+                <td>
+                    <span class="fw-bold text-primary">
+                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                    </span>
+                </td>
+                <td>${formatearFecha(pago.fecha_creacion)}</td>
+                <td>${pago.fecha_pago === 'Pendiente' ? 
+                    '<span class="text-muted">Pendiente</span>' : 
+                    formatearFecha(pago.fecha_pago)}</td>
+                <td>
+                    <span class="fw-bold text-success">
+                        $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                    </span>
+                </td>
+                <td>${obtenerBadgeEstado(pago.estado)}</td>
+                <td class="no-print text-center">
+                    <!-- Checkbox para selección múltiple -->
+                    <div class="form-check">
+                        <input class="form-check-input seleccion-pago" type="checkbox" 
+                            value="${pago.id}" 
+                            ${pago.esta_pagado ? 'disabled' : ''}
+                            onchange="actualizarBotonMultiples()">
+                    </div>
+                    <!-- Switch individual -->
+                    <div class="form-check form-switch mt-1">
+                        <input class="form-check-input pago-switch" type="checkbox" 
+                            ${pago.esta_pagado ? 'checked' : ''}
+                            data-pago-id="${pago.id}"
+                            onchange="cambiarEstadoPago(this)">
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        actualizarBotonMultiples();
+    }
+
+    // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
+    function actualizarFiltroEstados() {
         const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
         const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
         
         document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
         
-        // Actualizar texto del botón
         const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
         if (estadosSeleccionados.length === 4) {
             botonEstados.textContent = 'Todos los estados';
@@ -438,7 +483,191 @@
         checkboxes.forEach(cb => cb.checked = seleccionar);
         actualizarFiltroEstados();
     }
-    
+
+    function filtrarTabla() {
+        const filtroId = document.getElementById('filter-id').value.toLowerCase();
+        const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
+        const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+        const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+        const filtroM3Min = document.getElementById('filter-m3-min').value;
+        const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
+        const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
+        const filtroMontoMin = document.getElementById('filter-monto-min').value;
+        
+        const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
+
+        const pagosFiltrados = todosLosPagos.filter(pago => {
+            return (
+                (filtroId === '' || pago.id.toString().includes(filtroId)) &&
+                (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
+                (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
+                (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
+                (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
+                (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
+                (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
+                (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
+                (estadosSeleccionados.includes(pago.estado))
+            );
+        });
+
+        mostrarPagos(pagosFiltrados);
+    }
+
+    function ordenarPor(campo) {
+        if (ordenActual.campo === campo) {
+            ordenActual.ascendente = !ordenActual.ascendente;
+        } else {
+            ordenActual.campo = campo;
+            ordenActual.ascendente = true;
+        }
+
+        const pagosOrdenados = [...todosLosPagos].sort((a, b) => {
+            let valorA = a[campo];
+            let valorB = b[campo];
+
+            if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
+                valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
+                valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
+            } else if (campo === 'monto') {
+                valorA = parseFloat(valorA) || 0;
+                valorB = parseFloat(valorB) || 0;
+            } else if (campo === 'id') {
+                valorA = parseInt(valorA);
+                valorB = parseInt(valorB);
+            }
+
+            if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
+            if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
+            return 0;
+        });
+
+        mostrarPagos(pagosOrdenados);
+    }
+
+    function limpiarFiltros() {
+        document.getElementById('filter-id').value = '';
+        document.getElementById('filter-folio').value = '';
+        document.getElementById('filter-operador').value = '';
+        document.getElementById('filter-empresa').value = '';
+        document.getElementById('filter-m3-min').value = '';
+        document.getElementById('filter-fecha-creacion').value = '';
+        document.getElementById('filter-fecha-pago').value = '';
+        document.getElementById('filter-monto-min').value = '';
+        
+        seleccionarTodosEstados(true);
+        
+        mostrarPagos(todosLosPagos);
+    }
+
+    // ====== FUNCIONES PARA PAGOS MÚLTIPLES ======
+    function actualizarBotonMultiples() {
+        const checkboxes = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
+        const btnMultiples = document.getElementById('btn-pagos-multiples');
+        
+        if (checkboxes.length > 0) {
+            btnMultiples.disabled = false;
+            btnMultiples.innerHTML = `<i class="fas fa-money-bill-wave"></i> Pagar ${checkboxes.length} Seleccionados`;
+            btnMultiples.classList.remove('btn-secondary');
+            btnMultiples.classList.add('btn-success');
+        } else {
+            btnMultiples.disabled = true;
+            btnMultiples.innerHTML = `<i class="fas fa-money-bill-wave"></i> Seleccione Pagos`;
+            btnMultiples.classList.remove('btn-success');
+            btnMultiples.classList.add('btn-secondary');
+        }
+    }
+
+    function mostrarModalPagosMultiples() {
+        const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
+        
+        if (checkboxesSeleccionados.length === 0) {
+            mostrarMensaje('Por favor seleccione al menos un pago', 'warning');
+            return;
+        }
+        
+        const idsSeleccionados = Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+        const totalSeleccionado = calcularTotalSeleccionado(idsSeleccionados);
+        
+        const resumenHtml = `
+            <div class="alert alert-info">
+                <strong>Resumen de Pagos Seleccionados:</strong><br>
+                - Cantidad: ${idsSeleccionados.length} pagos<br>
+                - Monto total: $${totalSeleccionado.toFixed(2)}<br>
+                - IDs: ${idsSeleccionados.join(', ')}
+            </div>
+        `;
+        
+        document.getElementById('resumenPagosMultiples').innerHTML = resumenHtml;
+        document.getElementById('fechaPagoMultiples').value = new Date().toISOString().split('T')[0];
+        document.getElementById('referenciaPagoMultiples').value = '';
+        
+        window.pagosSeleccionadosMultiples = idsSeleccionados;
+        
+        const modal = new bootstrap.Modal(document.getElementById('modalPagosMultiples'));
+        modal.show();
+    }
+
+    function calcularTotalSeleccionado(ids) {
+        return ids.reduce((total, id) => {
+            const pago = todosLosPagos.find(p => p.id === id);
+            return total + (pago?.monto || 0);
+        }, 0);
+    }
+
+    async function confirmarPagosMultiples() {
+        try {   
+            const token = localStorage.getItem('token');
+            const fechaPago = document.getElementById('fechaPagoMultiples').value;
+
+            if (!fechaPago) {
+                mostrarMensaje('La fecha de pago es obligatoria', 'danger');
+                return;
+            }
+
+            if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
+                mostrarMensaje('No hay pagos seleccionados', 'danger');
+                return;
+            }
+
+            const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    pago_ids: window.pagosSeleccionadosMultiples,
+                    fecha_pago: fechaPago,
+                    referencia: document.getElementById('referenciaPagoMultiples').value
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
+            }
+
+            const result = await response.json();
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
+            modal.hide();
+            
+            mostrarMensaje(result.message, 'success');
+            cargarPagos();
+            
+        } catch (error) {
+            console.error('Error en pagos múltiples:', error);
+            mostrarMensaje(error.message, 'danger');
+        }
+    }
+
+    function seleccionarTodosPagos(seleccionar) {
+        const checkboxes = document.querySelectorAll('.seleccion-pago:not(:disabled)');
+        checkboxes.forEach(cb => cb.checked = seleccionar);
+        actualizarBotonMultiples();
+    }
+
+    // ====== FUNCIONES DE PAGOS INDIVIDUALES ======
     async function cambiarEstadoPago(switchElement) {
         const pagoId = switchElement.getAttribute('data-pago-id');
         const estaPagado = switchElement.checked;
@@ -447,7 +676,6 @@
             const token = localStorage.getItem('token');
             
             if (estaPagado) {
-                // Mostrar modal para confirmar pago individual
                 pagoSeleccionadoId = pagoId;
                 document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
                 document.getElementById('referenciaPagoReal').value = '';
@@ -455,7 +683,6 @@
                 const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
                 modal.show();
             } else {
-                // Marcar como NO pagado (Pendiente)
                 const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/revertir`, {
                     method: 'PUT',
                     headers: {
@@ -470,314 +697,218 @@
                 }
 
                 mostrarMensaje('Pago marcado como pendiente', 'warning');
-                cargarPagos(); // Recargar para actualizar estado
+                cargarPagos();
             }
             
         } catch (error) {
             console.error('Error cambiando estado:', error);
-            // Revertir el switch si hay error
             switchElement.checked = !estaPagado;
             mostrarMensaje(error.message, 'danger');
         }
     }
 
+    async function confirmarPago() {
+        try {
+            const token = localStorage.getItem('token');
+            const fechaPago = document.getElementById('fechaPagoReal').value;
 
-    
-    function filtrarTabla() {
-        const filtroId = document.getElementById('filter-id').value.toLowerCase();
-        const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
-        const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-        const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
-        const filtroM3Min = document.getElementById('filter-m3-min').value;
-        const filtroFechaCreacion = document.getElementById('filter-fecha-creacion').value;
-        const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
-        const filtroMontoMin = document.getElementById('filter-monto-min').value;
-        
-        // NUEVO: Obtener estados seleccionados como array
-        const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
-
-        const pagosFiltrados = todosLosPagos.filter(pago => {
-            return (
-                (filtroId === '' || pago.id.toString().includes(filtroId)) &&
-                (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
-                (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
-                (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
-                (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
-                (filtroFechaCreacion === '' || pago.fecha_creacion.includes(filtroFechaCreacion)) &&
-                (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
-                (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
-                // NUEVO: Filtrar por múltiples estados
-                (estadosSeleccionados.includes(pago.estado))
-            );
-        });
-
-        mostrarPagos(pagosFiltrados);
-    }
-
-        function ordenarPor(campo) {
-            if (ordenActual.campo === campo) {
-                ordenActual.ascendente = !ordenActual.ascendente;
-            } else {
-                ordenActual.campo = campo;
-                ordenActual.ascendente = true;
-            }
-
-            const pagosOrdenados = [...todosLosPagos].sort((a, b) => {
-                let valorA = a[campo];
-                let valorB = b[campo];
-
-                // Manejar fechas y números
-                if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
-                    valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
-                    valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
-                } else if (campo === 'monto') {
-                    valorA = parseFloat(valorA) || 0;
-                    valorB = parseFloat(valorB) || 0;
-                } else if (campo === 'id') {
-                    valorA = parseInt(valorA);
-                    valorB = parseInt(valorB);
-                }
-
-                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                return 0;
-            });
-
-            mostrarPagos(pagosOrdenados);
-        }
-
-        function limpiarFiltros() {
-            document.getElementById('filter-id').value = '';
-            document.getElementById('filter-folio').value = '';
-            document.getElementById('filter-operador').value = '';
-            document.getElementById('filter-empresa').value = '';
-            document.getElementById('filter-m3-min').value = '';
-            document.getElementById('filter-fecha-creacion').value = '';
-            document.getElementById('filter-fecha-pago').value = '';
-            document.getElementById('filter-monto-min').value = '';
-            
-            // NUEVO: Resetear estados a "todos seleccionados"
-            seleccionarTodosEstados(true);
-            
-            mostrarPagos(todosLosPagos);
-        }
-
-        // ====== FUNCIONES DE GESTIÓN ======
-        function marcarComoPagado(pagoId) {
-            pagoSeleccionadoId = pagoId;
-            document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
-            document.getElementById('referenciaPagoReal').value = '';
-            
-            const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
-            modal.show();
-        }
-
-        async function confirmarPago() {
-            try {
-                const token = localStorage.getItem('token');
-                const fechaPago = document.getElementById('fechaPagoReal').value;
-
-                if (!fechaPago) {
-                    mostrarErrorPago('La fecha de pago es obligatoria');
-                    return;
-                }
-
-                const response = await fetch(`${API_BASE}/api/pagos/${pagoSeleccionadoId}/pagar`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        fecha_pago: fechaPago
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al marcar como pagado');
-                }
-
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalMarcarPagado'));
-                modal.hide();
-                
-                mostrarMensaje('Pago marcado como pagado correctamente', 'success');
-                cargarPagos();
-                
-            } catch (error) {
-                console.error('❌ Error marcando pago:', error);
-                mostrarErrorPago(error.message);
-            }
-        }
-
-        function verDetalles(pagoId) {
-            alert('Detalles del pago #' + pagoId + ' - Funcionalidad por implementar');
-        }
-
-        // ====== FUNCIONES HELPER ======
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function formatearFecha(fecha) {
-            if (!fecha || fecha === 'Pendiente') return fecha;
-            try {
-                return new Date(fecha).toLocaleDateString('es-MX');
-            } catch {
-                return fecha;
-            }
-        }
-
-        function obtenerBadgeEstado(estado) {
-            const estados = {
-                'Pagado': 'bg-success',
-                'Pendiente': 'bg-warning', 
-                'Próximo a pagar': 'bg-info',
-                'Expirado': 'bg-danger'
-            };
-            const clase = estados[estado] || 'bg-secondary';
-            return `<span class="badge ${clase} badge-estado">${estado}</span>`;
-        }
-
-        function mostrarErrorPago(mensaje) {
-            const alerta = document.getElementById('alertaErrorPago');
-            alerta.textContent = mensaje;
-            alerta.classList.remove('d-none');
-        }
-
-        function mostrarMensaje(mensaje, tipo) {
-            const toast = document.createElement('div');
-            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
-            toast.innerHTML = `
-                <div class="d-flex">
-                    <div class="toast-body">${mensaje}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            `;
-            
-            const container = document.createElement('div');
-            container.className = 'toast-container position-fixed top-0 end-0 p-3';
-            container.appendChild(toast);
-            document.body.appendChild(container);
-            
-            const bsToast = new bootstrap.Toast(toast);
-            bsToast.show();
-            
-            toast.addEventListener('hidden.bs.toast', () => {
-                container.remove();
-            });
-        }
-
-        // ====== FUNCIONES DE IMPRESIÓN ======
-        function imprimirTabla() {
-            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-            modal.show();
-        }
-
-        function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
-            const incluirLogo = document.getElementById('incluirLogo').checked;
-            
-            prepararImpresion(cantidad, incluirLogo);
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            modal.hide();
-            
-            setTimeout(() => {
-                window.print();
-            }, 500);
-        }
-
-        function prepararImpresion(cantidad, incluirLogo) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
-            const filaTotal = document.getElementById('tabla-total');
-            
-            let filasAImprimir = [];
-            if (cantidad === 'all') {
-                filasAImprimir = Array.from(todasLasFilas).slice(2); // Excluir filas de filtros
-            } else {
-                filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
-            }
-            
-            let html = '';
-            if (incluirLogo) {
-                html += `
-                    <div class="header-print">
-                        <h2>ANFERMEX</h2>
-                        <h4>Reporte de Pagos</h4>
-                        <p>Generado: ${new Date().toLocaleDateString()} | Registros: ${filasAImprimir.length}</p>
-                    </div>
-                `;
-            }
-            
-            html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px;">`;
-            html += `
-                <thead>
-                    <tr style="background-color: #f8f9fa;">
-                        <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
-                        <th style="border: 1px solid #ddd; padding: 8px;">Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-            `;
-            
-            filasAImprimir.forEach(fila => {
-                const celdas = fila.querySelectorAll('td');
-                html += `
-                    <tr>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
-                        <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
-                    </tr>
-                `;
-            });
-            
-            // NUEVO: Agregar fila de total en la impresión
-            if (filaTotal.style.display !== 'none') {
-                const celdasTotal = filaTotal.querySelectorAll('td');
-                html += `
-                    <tr style="background-color: #d1e7dd; font-weight: bold;">
-                        <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">MONTO TOTAL:</td>
-                        <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">${celdasTotal[1].textContent}</td>
-                        <td style="border: 1px solid #ddd; padding: 8px;"></td>
-                    </tr>
-                `;
-            }
-            
-            html += `</tbody></table>`;
-            areaImpresion.innerHTML = html;
-        }
-        // ====== INICIALIZACIÓN ======
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!localStorage.getItem('token')) {
-                window.location.href = '/app/static/index.html';
+            if (!fechaPago) {
+                mostrarErrorPago('La fecha de pago es obligatoria');
                 return;
             }
-            
-            cargarPagos();
-        });
 
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'p') {
-                e.preventDefault();
-                imprimirTabla();
+            const response = await fetch(`${API_BASE}/api/pagos/${pagoSeleccionadoId}/pagar`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    fecha_pago: fechaPago
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || 'Error al marcar como pagado');
             }
+
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalMarcarPagado'));
+            modal.hide();
+            
+            mostrarMensaje('Pago marcado como pagado correctamente', 'success');
+            cargarPagos();
+            
+        } catch (error) {
+            console.error('❌ Error marcando pago:', error);
+            mostrarErrorPago(error.message);
+        }
+    }
+
+    // ====== FUNCIONES HELPER ======
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatearFecha(fecha) {
+        if (!fecha || fecha === 'Pendiente') return fecha;
+        try {
+            return new Date(fecha).toLocaleDateString('es-MX');
+        } catch {
+            return fecha;
+        }
+    }
+
+    function obtenerBadgeEstado(estado) {
+        const estados = {
+            'Pagado': 'bg-success',
+            'Pendiente': 'bg-warning', 
+            'Próximo a pagar': 'bg-info',
+            'Expirado': 'bg-danger'
+        };
+        const clase = estados[estado] || 'bg-secondary';
+        return `<span class="badge ${clase} badge-estado">${estado}</span>`;
+    }
+
+    function mostrarErrorPago(mensaje) {
+        const alerta = document.getElementById('alertaErrorPago');
+        alerta.textContent = mensaje;
+        alerta.classList.remove('d-none');
+    }
+
+    function mostrarMensaje(mensaje, tipo) {
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-bg-${tipo} border-0`;
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">${mensaje}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        
+        const container = document.createElement('div');
+        container.className = 'toast-container position-fixed top-0 end-0 p-3';
+        container.appendChild(toast);
+        document.body.appendChild(container);
+        
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        
+        toast.addEventListener('hidden.bs.toast', () => {
+            container.remove();
         });
+    }
+
+    // ====== FUNCIONES DE IMPRESIÓN ======
+    function imprimirTabla() {
+        const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
+        modal.show();
+    }
+
+    function confirmarImpresion() {
+        const cantidad = document.getElementById('cantidadImprimir').value;
+        const incluirLogo = document.getElementById('incluirLogo').checked;
+        
+        prepararImpresion(cantidad, incluirLogo);
+        
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+        modal.hide();
+        
+        setTimeout(() => {
+            window.print();
+        }, 500);
+    }
+
+    function prepararImpresion(cantidad, incluirLogo) {
+        const areaImpresion = document.getElementById('areaImpresion');
+        const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
+        const filaTotal = document.getElementById('tabla-total');
+        
+        let filasAImprimir = [];
+        if (cantidad === 'all') {
+            filasAImprimir = Array.from(todasLasFilas).slice(2);
+        } else {
+            filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
+        }
+        
+        let html = '';
+        if (incluirLogo) {
+            html += `
+                <div class="header-print">
+                    <h2>ANFERMEX</h2>
+                    <h4>Reporte de Pagos</h4>
+                    <p>Generado: ${new Date().toLocaleDateString()} | Registros: ${filasAImprimir.length}</p>
+                </div>
+            `;
+        }
+        
+        html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px;">`;
+        html += `
+            <thead>
+                <tr style="background-color: #f8f9fa;">
+                    <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
+        
+        filasAImprimir.forEach(fila => {
+            const celdas = fila.querySelectorAll('td');
+            html += `
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
+                </tr>
+            `;
+        });
+        
+        if (filaTotal.style.display !== 'none') {
+            const celdasTotal = filaTotal.querySelectorAll('td');
+            html += `
+                <tr style="background-color: #d1e7dd; font-weight: bold;">
+                    <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right;">MONTO TOTAL:</td>
+                    <td style="border: 1px solid #ddd; padding: 8px; color: #198754;">${celdasTotal[1].textContent}</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;"></td>
+                </tr>
+            `;
+        }
+        
+        html += `</tbody></table>`;
+        areaImpresion.innerHTML = html;
+    }
+
+    // ====== INICIALIZACIÓN ======
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!localStorage.getItem('token')) {
+            window.location.href = '/app/static/index.html';
+            return;
+        }
+        
+        cargarPagos();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'p') {
+        e.preventDefault();
+        imprimirTabla();
+    }
+});
     </script>
 </body>
 </html>
