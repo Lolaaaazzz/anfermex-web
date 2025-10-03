@@ -51,7 +51,7 @@
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
-                <span class="ms-3 text-success fw-bold" id="total-pagos">
+                <span class="ms-3 text fw-bold" id="total-pagos">
                     <i class="fas fa-money-bill-wave"></i> Total: $0.00
                 </span>                
             </div>
@@ -209,9 +209,9 @@
                             </tr>
                         </tbody>
                         <tfoot id="tabla-total" style="display: none;">
-                            <tr class="table-success fw-bold">
+                            <tr class="table fw-bold">
                                 <td colspan="6" class="text-end">MONTO TOTAL:</td>
-                                <td class="text-success">$0.00</td>
+                                <td class="text">$0.00</td>
                                 <td colspan="3"></td>
                             </tr>
                         </tfoot>                
@@ -347,7 +347,7 @@
             const contador = document.getElementById('contador-registros');
             const totalPagos = document.getElementById('total-pagos');
             const tablaTotal = document.getElementById('tabla-total');
-            const celdaTotal = tablaTotal.querySelector('td.text-success');
+            const celdaTotal = tablaTotal.querySelector('td.text');
             
             contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
             
@@ -389,7 +389,7 @@
                         '<span class="text-muted">Pendiente</span>' : 
                         formatearFecha(pago.fecha_pago)}</td>
                     <td>
-                        <span class="fw-bold text-success">
+                        <span class="fw-bold text">
                             $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
                         </span>
                     </td>
