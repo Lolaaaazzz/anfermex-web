@@ -15,88 +15,63 @@
         .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
         .sort-btn:hover { background-color: #e9ecef; }
         
-        /* ELIMINAR estas clases de Bootstrap que interfieren */
-        /* .table-info { background-color: #d1ecf1 !important; } */
-        /* .table-success { background-color: #d4edda !important; } */
-        /* .table-warning { background-color: #fff3cd !important; } */
-        
         /* Estados con colores FUERTES para que se vean */
         .estado-pendiente {
-            background-color: #fff3cd !important; /* Amarillo claro */
+            background-color: #fff3cd !important;
             color: #856404 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .estado-proximo-a-pagar {
-            background-color: #ffeaa7 !important; /* Amarillo más intenso */
+            background-color: #ffeaa7 !important;
             color: #856404 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .estado-expirado {
-            background-color: #f8d7da !important; /* Rojo claro */
+            background-color: #f8d7da !important;
             color: #721c24 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .estado-pagado {
-            background-color: #d4edda !important; /* Verde claro */
+            background-color: #d4edda !important;
             color: #155724 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         /* Quitar color a m3 descargados */
         .m3-descargados {
             background-color: transparent !important;
             color: #000000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
-        /* Colores para los totales - MÁS FUERTES */
+        /* Colores para los totales */
         .total-general {
-            background-color: #d4edda !important; /* Verde */
+            background-color: #d4edda !important;
             color: #155724 !important;
             font-weight: bold !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .total-pagado {
-            background-color: #cce7ff !important; /* Azul */
+            background-color: #cce7ff !important;
             color: #004085 !important;
             font-weight: bold !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .total-a-pagar {
-            background-color: #f8f9fa !important; /* Gris claro */
+            background-color: #f8f9fa !important;
             color: #000000 !important;
             font-weight: bold !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         /* Colores para montos individuales */
         .monto-pagado {
-            background-color: #cce7ff !important; /* Azul */
+            background-color: #cce7ff !important;
             color: #004085 !important;
             font-weight: bold !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
 
         .monto-pendiente {
             background-color: transparent !important;
             color: #000000 !important;
             font-weight: bold !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
         }
         
         /* Hacer las filas de totales un poco más altas */
@@ -137,10 +112,10 @@
             .total-general,
             .total-pagado,
             .total-a-pagar,
-            .monto-pagado,
-            .monto-pendiente {
+            .monto-pagado {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+                background-color: inherit !important;
             }
         }
     </style>
@@ -166,11 +141,9 @@
                 <button class="btn btn-success" onclick="imprimirTabla()">
                     <i class="fas fa-print"></i> Imprimir
                 </button>
-
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
-             
             </div>
             <div class="col-md-6 text-end">
                 <button class="btn btn-outline-primary" onclick="cargarPagos()">
@@ -194,16 +167,66 @@
                     <table class="table table-hover table-striped mb-0" id="tablaPagos">
                         <thead class="table-dark">
                             <tr>
-                                <th>ID</th>
-                                <th>Folio Viaje</th>
-                                <th>Operador</th>
-                                <th>Empresa</th>
-                                <th>m³ Descargados</th>
-                                <th>Fecha Registro</th>
-                                <th>Fecha Pago</th>
-                                <th>Monto</th>
-                                <th>Estado</th>
-                                <th class="no-print">Pagado</th>
+                                <th>
+                                    ID 
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Folio Viaje
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Operador
+                                    <button class="sort-btn text-light" onclick="ordenarPor('operador')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Empresa
+                                    <button class="sort-btn text-light" onclick="ordenarPor('empresa')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    m³ Descargados
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Fecha Registro
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Fecha Pago
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Monto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('monto')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Estado
+                                    <button class="sort-btn text-light" onclick="ordenarPor('estado')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th class="no-print">
+                                    Pagado
+                                    <button class="btn btn-sm btn-outline-light ms-1" onclick="marcarTodosComoPagados()" title="Marcar todos como pagados">
+                                        <i class="fas fa-check-double"></i>
+                                    </button>
+                                </th>
                             </tr>
                         </thead>
                         <!-- Fila de filtros -->
@@ -276,7 +299,7 @@
                                 <td colspan="10" class="text-center">Cargando...</td>
                             </tr>
                         </tbody>
-                        <!-- CORREGIDO: colspan="8" en lugar de "7" y agregados los textos -->
+                        <!-- CORREGIDO: colspan actualizado -->
                         <tfoot id="tabla-total" style="display: none;">
                             <tr class="total-general">
                                 <td colspan="8" class="text-end fw-bold fs-6">
@@ -570,7 +593,6 @@
             
             actualizarBotonMultiples();
         }
-
 
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
     function actualizarFiltroEstados() {
