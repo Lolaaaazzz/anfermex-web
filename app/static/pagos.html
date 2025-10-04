@@ -305,7 +305,7 @@
                                 <td colspan="8" class="text-end fw-bold fs-6">
                                     TOTAL GENERAL:
                                 </td>
-                                <td class="fw-bold fs-6">
+                                <td class="fw-bold fs-6" id="total-general">
                                     $0.00
                                 </td>
                                 <td class="no-print"></td>
@@ -314,7 +314,7 @@
                                 <td colspan="8" class="text-end fw-bold fs-6">
                                     TOTAL PAGADO:
                                 </td>
-                                <td class="fw-bold fs-6">
+                                <td class="fw-bold fs-6" id="total-pagado">
                                     $0.00
                                 </td>
                                 <td class="no-print"></td>
@@ -323,12 +323,12 @@
                                 <td colspan="8" class="text-end fw-bold fs-6">
                                     TOTAL POR PAGAR:
                                 </td>
-                                <td class="fw-bold fs-6">
+                                <td class="fw-bold fs-6" id="total-pendiente">
                                     $0.00
                                 </td>
                                 <td class="no-print"></td>
                             </tr>
-                        </tfoot>      
+                        </tfoot> 
                     </table>
                 </div>
             </div>
@@ -475,7 +475,19 @@
 
                 const data = await response.json();
                 console.log('Data received:', data);
+                
+                // Verificar la estructura de datos
+                if (!data.items) {
+                    console.error('Estructura de datos inesperada:', data);
+                    throw new Error('Estructura de datos inesperada del servidor');
+                }
+                
                 todosLosPagos = data.items;
+                
+                // DEBUG: Verificar algunos registros
+                if (todosLosPagos.length > 0) {
+                    console.log('Primer pago ejemplo:', todosLosPagos[0]);
+                }
                 
                 // Guardar los totales para usar en la impresión
                 window.totalesPagos = {
@@ -498,111 +510,121 @@
 
         // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-        const tbody = document.getElementById('pagos-body');
-        const contador = document.getElementById('contador-registros');
-        const tablaTotal = document.getElementById('tabla-total');
-        
-        contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
-        
-        // Calcular totales dinámicos basados en los pagos filtrados
-        const totales = pagos.reduce((acc, pago) => {
-            const monto = pago.monto || 0;
-            acc.general += monto;
-            if (pago.esta_pagado) {
-                acc.pagado += monto;
-            } else {
-                acc.pendiente += monto;
-            }
-            return acc;
-        }, { general: 0, pagado: 0, pendiente: 0 });
-
-        if (pagos.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="10" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                        No hay registros de pagos
-                    </td>
-                </tr>
-            `;
-            tablaTotal.style.display = 'none';
-            return;
+    const tbody = document.getElementById('pagos-body');
+    const contador = document.getElementById('contador-registros');
+    const tablaTotal = document.getElementById('tabla-total');
+    
+    console.log('Datos recibidos para mostrar:', pagos); // DEBUG
+    
+    contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+    
+    // Calcular totales dinámicos basados en los pagos filtrados
+    const totales = pagos.reduce((acc, pago) => {
+        const monto = parseFloat(pago.monto) || 0;
+        acc.general += monto;
+        if (pago.esta_pagado) {
+            acc.pagado += monto;
+        } else {
+            acc.pendiente += monto;
         }
+        return acc;
+    }, { general: 0, pagado: 0, pendiente: 0 });
 
-        // Mostrar la sección de totales
+    console.log('Totales calculados:', totales); // DEBUG
+
+    if (pagos.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="10" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                    No hay registros de pagos
+                </td>
+            </tr>
+        `;
+        if (tablaTotal) tablaTotal.style.display = 'none';
+        return;
+    }
+
+    // Mostrar la sección de totales
+    if (tablaTotal) {
         tablaTotal.style.display = 'table-row-group';
         
-        // CORRECCIÓN: Actualizar los totales de forma más directa
-        const filasTotales = tablaTotal.querySelectorAll('tr');
+        // CORRECCIÓN: Actualizar los totales usando IDs específicos
+        // Primero agreguemos IDs a las celdas en el HTML
+        const totalGeneralElem = document.getElementById('total-general');
+        const totalPagadoElem = document.getElementById('total-pagado');
+        const totalPendienteElem = document.getElementById('total-pendiente');
         
-        if (filasTotales.length >= 3) {
-            // Encontrar las celdas de monto por su posición (son las segundas celdas en cada fila)
-            const celdasMontos = [
-                filasTotales[0].cells[1], // Total General
-                filasTotales[1].cells[1], // Total Pagado  
-                filasTotales[2].cells[1]  // Total Por Pagar
-            ];
-            
-            if (celdasMontos[0]) celdasMontos[0].textContent = `$${totales.general.toFixed(2)}`;
-            if (celdasMontos[1]) celdasMontos[1].textContent = `$${totales.pagado.toFixed(2)}`;
-            if (celdasMontos[2]) celdasMontos[2].textContent = `$${totales.pendiente.toFixed(2)}`;
-        }
+        if (totalGeneralElem) totalGeneralElem.textContent = `$${totales.general.toFixed(2)}`;
+        if (totalPagadoElem) totalPagadoElem.textContent = `$${totales.pagado.toFixed(2)}`;
+        if (totalPendienteElem) totalPendienteElem.textContent = `$${totales.pendiente.toFixed(2)}`;
+    }
+    
+    // Función auxiliar para normalizar nombres de clase
+    function obtenerClaseEstado(estado) {
+        const clases = {
+            'Pendiente': 'estado-pendiente',
+            'Pagado': 'estado-pagado',
+            'Próximo a pagar': 'estado-proximo-a-pagar',
+            'Expirado': 'estado-expirado'
+        };
+        return clases[estado] || 'estado-pendiente';
+    }
+    
+    // Generar las filas de la tabla
+    tbody.innerHTML = pagos.map(pago => {
+        // DEBUG: Verificar estructura de cada pago
+        console.log('Procesando pago:', pago);
         
-        // Función auxiliar para normalizar nombres de clase
-        function obtenerClaseEstado(estado) {
-            const clases = {
-                'Pendiente': 'estado-pendiente',
-                'Pagado': 'estado-pagado',
-                'Próximo a pagar': 'estado-proximo-a-pagar',
-                'Expirado': 'estado-expirado'
-            };
-            return clases[estado] || 'estado-pendiente';
-        }
+        const monto = parseFloat(pago.monto) || 0;
+        const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
+        const estado = pago.estado || 'Pendiente';
         
-        tbody.innerHTML = pagos.map(pago => `
+        return `
             <tr>
-                <td><strong>#${pago.id}</strong></td>
-                <td>${escapeHtml(pago.folio)}</td>
-                <td>${escapeHtml(pago.operador)}</td>
-                <td>${escapeHtml(pago.empresa)}</td>
+                <td><strong>#${pago.id || 'N/A'}</strong></td>
+                <td>${escapeHtml(pago.folio || '')}</td>
+                <td>${escapeHtml(pago.operador || '')}</td>
+                <td>${escapeHtml(pago.empresa || '')}</td>
                 <td class="m3-descargados">
                     <span class="fw-bold">
-                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                        ${pago.m3_descargados ? parseFloat(pago.m3_descargados).toFixed(2) : '0.00'} m³
                     </span>
                 </td>
                 <td>${formatearFecha(pago.fecha_creacion)}</td>
-                <td>${pago.fecha_pago === 'Pendiente' ? 
+                <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
                     '<span class="text-muted">Pendiente</span>' : 
                     formatearFecha(pago.fecha_pago)}</td>
-                <td class="${pago.esta_pagado ? 'monto-pagado' : 'monto-pendiente'}">
+                <td class="${estaPagado ? 'monto-pagado' : 'monto-pendiente'}">
                     <span class="fw-bold">
-                        $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                        $${monto.toFixed(2)}
                     </span>
                 </td>
-                <td class="${obtenerClaseEstado(pago.estado)}">
-                    ${obtenerBadgeEstado(pago.estado)}
+                <td class="${obtenerClaseEstado(estado)}">
+                    ${obtenerBadgeEstado(estado)}
                 </td>
                 <td class="no-print text-center">
                     <!-- Checkbox para selección múltiple -->
                     <div class="form-check">
                         <input class="form-check-input seleccion-pago" type="checkbox" 
                             value="${pago.id}" 
-                            ${pago.esta_pagado ? 'disabled' : ''}
+                            ${estaPagado ? 'disabled' : ''}
                             onchange="actualizarBotonMultiples()">
                     </div>
                     <!-- Switch individual -->
                     <div class="form-check form-switch mt-1">
                         <input class="form-check-input pago-switch" type="checkbox" 
-                            ${pago.esta_pagado ? 'checked' : ''}
+                            ${estaPagado ? 'checked' : ''}
                             data-pago-id="${pago.id}"
                             onchange="cambiarEstadoPago(this)">
                     </div>
                 </td>
             </tr>
-        `).join('');
-        
-        actualizarBotonMultiples();
-        }
+        `;
+    }).join('');
+    
+    actualizarBotonMultiples();
+}
         
         // Función auxiliar para normalizar nombres de clase
         function obtenerClaseEstado(estado) {
