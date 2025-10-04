@@ -330,32 +330,31 @@
                             </tr>
                         </tbody>
                         <tfoot id="tabla-total" style="display: none;">
-                            <!-- Fila Total General -->
-                            <tr class="table-info">
+                            <tr class="total-general">
                                 <td colspan="7" class="text-end fw-bold fs-6">
                                     TOTAL GENERAL:
                                 </td>
-                                <td class="fw-bold fs-6 text-info">
+                                <td class="fw-bold fs-6">
                                     $0.00
                                 </td>
                                 <td colspan="2"></td>
                             </tr>
                             <!-- Fila Total Pagado -->
-                            <tr class="table-success">
+                            <tr class="total-pagado">
                                 <td colspan="7" class="text-end fw-bold fs-6">
                                     TOTAL PAGADO:
                                 </td>
-                                <td class="fw-bold fs-6 text-success">
+                                <td class="fw-bold fs-6">
                                     $0.00
                                 </td>
                                 <td colspan="2"></td>
                             </tr>
                             <!-- Fila Total Por Pagar -->
-                            <tr class="table-warning">
+                            <tr class="total-a-pagar">
                                 <td colspan="7" class="text-end fw-bold fs-6">
                                     TOTAL POR PAGAR:
                                 </td>
-                                <td class="fw-bold fs-6 text-warning">
+                                <td class="fw-bold fs-6">
                                     $0.00
                                 </td>
                                 <td colspan="2"></td>
@@ -574,8 +573,8 @@ let ordenActual = { campo: null, ascendente: true };
                     <td>${escapeHtml(pago.folio)}</td>
                     <td>${escapeHtml(pago.operador)}</td>
                     <td>${escapeHtml(pago.empresa)}</td>
-                    <td>
-                        <span class="fw-bold text-primary">
+                    <td class="m3-descargados">
+                        <span class="fw-bold">
                             ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
                         </span>
                     </td>
@@ -583,13 +582,14 @@ let ordenActual = { campo: null, ascendente: true };
                     <td>${pago.fecha_pago === 'Pendiente' ? 
                         '<span class="text-muted">Pendiente</span>' : 
                         formatearFecha(pago.fecha_pago)}</td>
-                    <td>
-                        <span class="fw-bold">
-                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                        </span>
-                    </td>
-                    <td>${obtenerBadgeEstado(pago.estado)}</td>
-                    <td class="no-print text-center">
+                        <td class="${pago.esta_pagado ? 'monto-pagado' : 'monto-pendiente'}">
+                            <span class="fw-bold">
+                                $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                            </span>
+                        </td>
+                    <td class="estado-${pago.estado.toLowerCase().replace('ó', 'o').replace(' ', '-')}">
+                        ${obtenerBadgeEstado(pago.estado)}
+                    </td>                    <td class="no-print text-center">
                         <!-- Checkbox para selección múltiple -->
                         <div class="form-check">
                             <input class="form-check-input seleccion-pago" type="checkbox" 
@@ -1061,35 +1061,36 @@ let ordenActual = { campo: null, ascendente: true };
         });
         
         // AGREGAR FILAS DE TOTALES AL FINAL DE LA TABLA
+// AGREGAR FILAS DE TOTALES AL FINAL DE LA TABLA
         html += `
             </tbody>
             <tfoot>
                 <!-- Fila Total General -->
-                <tr style="background-color: #d1e7dd;">
+                <tr class="total-general">
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL GENERAL:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #000000;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
                         $${totales.general.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
                 </tr>
                 <!-- Fila Total Pagado -->
-                <tr style="background-color: #d4edda;">
+                <tr class="total-pagado">
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL PAGADO:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #004085;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
                         $${totales.pagado.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
                 </tr>
                 <!-- Fila Total Por Pagar -->
-                <tr style="background-color: #000000;">
+                <tr class="total-a-pagar">
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL POR PAGAR:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #000000;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
                         $${totales.pendiente.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
