@@ -549,15 +549,19 @@
     if (tablaTotal) {
         tablaTotal.style.display = 'table-row-group';
         
-        // CORRECCIÓN: Actualizar los totales usando IDs específicos
-        // Primero agreguemos IDs a las celdas en el HTML
-        const totalGeneralElem = document.getElementById('total-general');
-        const totalPagadoElem = document.getElementById('total-pagado');
-        const totalPendienteElem = document.getElementById('total-pendiente');
+        // CORRECCIÓN: Buscar las celdas de forma más robusta
+        const filasTotales = tablaTotal.querySelectorAll('tr');
         
-        if (totalGeneralElem) totalGeneralElem.textContent = `$${totales.general.toFixed(2)}`;
-        if (totalPagadoElem) totalPagadoElem.textContent = `$${totales.pagado.toFixed(2)}`;
-        if (totalPendienteElem) totalPendienteElem.textContent = `$${totales.pendiente.toFixed(2)}`;
+        if (filasTotales.length >= 3) {
+            // Las celdas de monto son las segundas celdas (índice 1) en cada fila
+            const celdaTotalGeneral = filasTotales[0].cells[1];
+            const celdaTotalPagado = filasTotales[1].cells[1];
+            const celdaTotalPendiente = filasTotales[2].cells[1];
+            
+            if (celdaTotalGeneral) celdaTotalGeneral.textContent = `$${totales.general.toFixed(2)}`;
+            if (celdaTotalPagado) celdaTotalPagado.textContent = `$${totales.pagado.toFixed(2)}`;
+            if (celdaTotalPendiente) celdaTotalPendiente.textContent = `$${totales.pendiente.toFixed(2)}`;
+        }
     }
     
     // Función auxiliar para normalizar nombres de clase
@@ -573,9 +577,6 @@
     
     // Generar las filas de la tabla
     tbody.innerHTML = pagos.map(pago => {
-        // DEBUG: Verificar estructura de cada pago
-        console.log('Procesando pago:', pago);
-        
         const monto = parseFloat(pago.monto) || 0;
         const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
         const estado = pago.estado || 'Pendiente';
@@ -625,61 +626,6 @@
     
     actualizarBotonMultiples();
 }
-        
-        // Función auxiliar para normalizar nombres de clase
-        function obtenerClaseEstado(estado) {
-            const clases = {
-                'Pendiente': 'estado-pendiente',
-                'Pagado': 'estado-pagado',
-                'Próximo a pagar': 'estado-proximo-a-pagar',
-                'Expirado': 'estado-expirado'
-            };
-            return clases[estado] || 'estado-pendiente';
-        }
-        
-        tbody.innerHTML = pagos.map(pago => `
-            <tr>
-                <td><strong>#${pago.id}</strong></td>
-                <td>${escapeHtml(pago.folio)}</td>
-                <td>${escapeHtml(pago.operador)}</td>
-                <td>${escapeHtml(pago.empresa)}</td>
-                <td class="m3-descargados">
-                    <span class="fw-bold">
-                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
-                    </span>
-                </td>
-                <td>${formatearFecha(pago.fecha_creacion)}</td>
-                <td>${pago.fecha_pago === 'Pendiente' ? 
-                    '<span class="text-muted">Pendiente</span>' : 
-                    formatearFecha(pago.fecha_pago)}</td>
-                <td class="${pago.esta_pagado ? 'monto-pagado' : 'monto-pendiente'}">
-                    <span class="fw-bold">
-                        $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                    </span>
-                </td>
-                <td class="${obtenerClaseEstado(pago.estado)}">
-                    ${obtenerBadgeEstado(pago.estado)}
-                </td>
-                <td class="no-print text-center">
-                    <!-- Checkbox para selección múltiple -->
-                    <div class="form-check">
-                        <input class="form-check-input seleccion-pago" type="checkbox" 
-                            value="${pago.id}" 
-                            ${pago.esta_pagado ? 'disabled' : ''}
-                            onchange="actualizarBotonMultiples()">
-                    </div>
-                    <!-- Switch individual -->
-                    <div class="form-check form-switch mt-1">
-                        <input class="form-check-input pago-switch" type="checkbox" 
-                            ${pago.esta_pagado ? 'checked' : ''}
-                            data-pago-id="${pago.id}"
-                            onchange="cambiarEstadoPago(this)">
-                    </div>
-                </td>
-            </tr>
-        `).join('');
-        
-        actualizarBotonMultiples();
     
 
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
