@@ -497,102 +497,110 @@
         }
 
         // ====== MOSTRAR PAGOS ======
-        function mostrarPagos(pagos) {
-            const tbody = document.getElementById('pagos-body');
-            const contador = document.getElementById('contador-registros');
-            const tablaTotal = document.getElementById('tabla-total');
-            
-            contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
-            
-            // Calcular totales dinámicos basados en los pagos filtrados
-            const totales = pagos.reduce((acc, pago) => {
-                const monto = pago.monto || 0;
-                acc.general += monto;
-                if (pago.esta_pagado) {
-                    acc.pagado += monto;
-                } else {
-                    acc.pendiente += monto;
-                }
-                return acc;
-            }, { general: 0, pagado: 0, pendiente: 0 });
-
-            if (pagos.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="10" class="text-center text-muted py-4">
-                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                            No hay registros de pagos
-                        </td>
-                    </tr>
-                `;
-                tablaTotal.style.display = 'none';
-                return;
+    function mostrarPagos(pagos) {
+        const tbody = document.getElementById('pagos-body');
+        const contador = document.getElementById('contador-registros');
+        const tablaTotal = document.getElementById('tabla-total');
+        
+        contador.innerHTML = `<i class="fas fa-database"></i> ${pagos.length} registros`;
+        
+        // Calcular totales dinámicos basados en los pagos filtrados
+        const totales = pagos.reduce((acc, pago) => {
+            const monto = pago.monto || 0;
+            acc.general += monto;
+            if (pago.esta_pagado) {
+                acc.pagado += monto;
+            } else {
+                acc.pendiente += monto;
             }
+            return acc;
+        }, { general: 0, pagado: 0, pendiente: 0 });
 
-            // Mostrar la sección de totales
-            tablaTotal.style.display = 'table-row-group';
-            
-            // Actualizar los valores en las filas de totales (CORREGIDO)
-            const filasTotales = tablaTotal.querySelectorAll('tr');
-            filasTotales[0].querySelector('td:nth-child(9)').textContent = `$${totales.general.toFixed(2)}`;
-            filasTotales[1].querySelector('td:nth-child(9)').textContent = `$${totales.pagado.toFixed(2)}`;
-            filasTotales[2].querySelector('td:nth-child(9)').textContent = `$${totales.pendiente.toFixed(2)}`;
-            
-            // Función auxiliar para normalizar nombres de clase
-            function obtenerClaseEstado(estado) {
-                const clases = {
-                    'Pendiente': 'estado-pendiente',
-                    'Pagado': 'estado-pagado',
-                    'Próximo a pagar': 'estado-proximo-a-pagar',
-                    'Expirado': 'estado-expirado'
-                };
-                return clases[estado] || 'estado-pendiente';
-            }
-            
-            tbody.innerHTML = pagos.map(pago => `
+        if (pagos.length === 0) {
+            tbody.innerHTML = `
                 <tr>
-                    <td><strong>#${pago.id}</strong></td>
-                    <td>${escapeHtml(pago.folio)}</td>
-                    <td>${escapeHtml(pago.operador)}</td>
-                    <td>${escapeHtml(pago.empresa)}</td>
-                    <td class="m3-descargados">
-                        <span class="fw-bold">
-                            ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
-                        </span>
-                    </td>
-                    <td>${formatearFecha(pago.fecha_creacion)}</td>
-                    <td>${pago.fecha_pago === 'Pendiente' ? 
-                        '<span class="text-muted">Pendiente</span>' : 
-                        formatearFecha(pago.fecha_pago)}</td>
-                    <td class="${pago.esta_pagado ? 'monto-pagado' : 'monto-pendiente'}">
-                        <span class="fw-bold">
-                            $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
-                        </span>
-                    </td>
-                    <td class="${obtenerClaseEstado(pago.estado)}">
-                        ${obtenerBadgeEstado(pago.estado)}
-                    </td>
-                    <td class="no-print text-center">
-                        <!-- Checkbox para selección múltiple -->
-                        <div class="form-check">
-                            <input class="form-check-input seleccion-pago" type="checkbox" 
-                                value="${pago.id}" 
-                                ${pago.esta_pagado ? 'disabled' : ''}
-                                onchange="actualizarBotonMultiples()">
-                        </div>
-                        <!-- Switch individual -->
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input pago-switch" type="checkbox" 
-                                ${pago.esta_pagado ? 'checked' : ''}
-                                data-pago-id="${pago.id}"
-                                onchange="cambiarEstadoPago(this)">
-                        </div>
+                    <td colspan="10" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                        No hay registros de pagos
                     </td>
                 </tr>
-            `).join('');
-            
-            actualizarBotonMultiples();
+            `;
+            tablaTotal.style.display = 'none';
+            return;
         }
+
+        // Mostrar la sección de totales
+        tablaTotal.style.display = 'table-row-group';
+        
+        // CORRECCIÓN: Verificar que los elementos existen antes de acceder a ellos
+        const filasTotales = tablaTotal.querySelectorAll('tr');
+        
+        // Verificar que hay filas y que tienen los elementos esperados
+        if (filasTotales.length >= 3) {
+            const totalGeneralTd = filasTotales[0].querySelector('td:nth-child(9)');
+            const totalPagadoTd = filasTotales[1].querySelector('td:nth-child(9)');
+            const totalPendienteTd = filasTotales[2].querySelector('td:nth-child(9)');
+            
+            if (totalGeneralTd) totalGeneralTd.textContent = `$${totales.general.toFixed(2)}`;
+            if (totalPagadoTd) totalPagadoTd.textContent = `$${totales.pagado.toFixed(2)}`;
+            if (totalPendienteTd) totalPendienteTd.textContent = `$${totales.pendiente.toFixed(2)}`;
+        }
+        
+        // Función auxiliar para normalizar nombres de clase
+        function obtenerClaseEstado(estado) {
+            const clases = {
+                'Pendiente': 'estado-pendiente',
+                'Pagado': 'estado-pagado',
+                'Próximo a pagar': 'estado-proximo-a-pagar',
+                'Expirado': 'estado-expirado'
+            };
+            return clases[estado] || 'estado-pendiente';
+        }
+        
+        tbody.innerHTML = pagos.map(pago => `
+            <tr>
+                <td><strong>#${pago.id}</strong></td>
+                <td>${escapeHtml(pago.folio)}</td>
+                <td>${escapeHtml(pago.operador)}</td>
+                <td>${escapeHtml(pago.empresa)}</td>
+                <td class="m3-descargados">
+                    <span class="fw-bold">
+                        ${pago.m3_descargados ? pago.m3_descargados.toFixed(2) : '0.00'} m³
+                    </span>
+                </td>
+                <td>${formatearFecha(pago.fecha_creacion)}</td>
+                <td>${pago.fecha_pago === 'Pendiente' ? 
+                    '<span class="text-muted">Pendiente</span>' : 
+                    formatearFecha(pago.fecha_pago)}</td>
+                <td class="${pago.esta_pagado ? 'monto-pagado' : 'monto-pendiente'}">
+                    <span class="fw-bold">
+                        $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
+                    </span>
+                </td>
+                <td class="${obtenerClaseEstado(pago.estado)}">
+                    ${obtenerBadgeEstado(pago.estado)}
+                </td>
+                <td class="no-print text-center">
+                    <!-- Checkbox para selección múltiple -->
+                    <div class="form-check">
+                        <input class="form-check-input seleccion-pago" type="checkbox" 
+                            value="${pago.id}" 
+                            ${pago.esta_pagado ? 'disabled' : ''}
+                            onchange="actualizarBotonMultiples()">
+                    </div>
+                    <!-- Switch individual -->
+                    <div class="form-check form-switch mt-1">
+                        <input class="form-check-input pago-switch" type="checkbox" 
+                            ${pago.esta_pagado ? 'checked' : ''}
+                            data-pago-id="${pago.id}"
+                            onchange="cambiarEstadoPago(this)">
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        actualizarBotonMultiples();
+    }
 
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
     function actualizarFiltroEstados() {
