@@ -17,7 +17,81 @@
         .table-info { background-color: #d1ecf1 !important; }
         .table-success { background-color: #d4edda !important; }
         .table-warning { background-color: #fff3cd !important; }
+        .estado-pendiente {
+            background-color: #fff3cd !important; /* Amarillo claro */
+            color: #856404 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
 
+        .estado-por-pagar {
+            background-color: #fff3cd !important; /* Amarillo claro */
+            color: #856404 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .estado-expirado {
+            background-color: #f8d7da !important; /* Rojo claro */
+            color: #721c24 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .estado-pagado {
+            background-color: #d4edda !important; /* Verde claro */
+            color: #155724 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Quitar color a m3 descargados */
+        .m3-descargados {
+            background-color: transparent !important;
+            color: #000000 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Colores para los totales */
+        .total-general {
+            background-color: #d4edda !important; /* Verde */
+            color: #155724 !important;
+            font-weight: bold !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .total-pagado {
+            background-color: #cce7ff !important; /* Azul */
+            color: #004085 !important;
+            font-weight: bold !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .total-a-pagar {
+            background-color: transparent !important;
+            color: #000000 !important;
+            font-weight: bold !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Colores para montos individuales */
+        .monto-pagado {
+            background-color: #cce7ff !important; /* Azul */
+            color: #004085 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .monto-pendiente {
+            background-color: transparent !important;
+            color: #000000 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         /* Hacer las filas de totales un poco más altas */
         #tabla-total tr td {
             padding: 12px 8px !important;
@@ -31,6 +105,20 @@
                 margin-bottom: 20px; 
                 border-bottom: 2px solid #000; 
                 padding-bottom: 10px; 
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+    
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+    
+            th, td {
+                border: 1px solid #000 !important;
+                padding: 8px !important;
             }
         }
     </style>
@@ -198,15 +286,15 @@
                                         </button>
                                         <div class="dropdown-menu p-2" style="min-width: 200px;">
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox estado-pendiente" type="checkbox" value="Pendiente" id="estado-pendiente" checked onchange="actualizarFiltroEstados()">
                                                 <label class="form-check-label" for="estado-pendiente">Pendiente</label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox estado-pagado" type="checkbox" value="Pagado" id="estado-pagado" checked onchange="actualizarFiltroEstados()">
                                                 <label class="form-check-label" for="estado-pagado">Pagado</label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox estado-expirado" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked onchange="actualizarFiltroEstados()">
                                                 <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
                                             </div>
                                             <div class="form-check">
@@ -496,7 +584,7 @@ let ordenActual = { campo: null, ascendente: true };
                         '<span class="text-muted">Pendiente</span>' : 
                         formatearFecha(pago.fecha_pago)}</td>
                     <td>
-                        <span class="fw-bold text-success">
+                        <span class="fw-bold">
                             $${pago.monto ? pago.monto.toFixed(2) : '0.00'}
                         </span>
                     </td>
@@ -981,7 +1069,7 @@ let ordenActual = { campo: null, ascendente: true };
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL GENERAL:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #0dcaf0;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #000000;">
                         $${totales.general.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
@@ -991,17 +1079,17 @@ let ordenActual = { campo: null, ascendente: true };
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL PAGADO:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #198754;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #004085;">
                         $${totales.pagado.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
                 </tr>
                 <!-- Fila Total Por Pagar -->
-                <tr style="background-color: #fff3cd;">
+                <tr style="background-color: #000000;">
                     <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                         TOTAL POR PAGAR:
                     </td>
-                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #ffc107;">
+                    <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px; color: #000000;">
                         $${totales.pendiente.toFixed(2)}
                     </td>
                     <td style="border: 1px solid #ddd; padding: 8px;"></td>
