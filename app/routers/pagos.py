@@ -20,9 +20,11 @@ class PagoOut(BaseModel):
     fecha_pago: Optional[str] = None
     monto: float
     estado: str
-    esta_pagado: bool  # ✅ NUEVO CAMPO
+    esta_pagado: bool 
     m3_descargados: float
-
+    destino: str 
+    numero_fila: int  
+    
 class PagosList(BaseModel):
     items: List[PagoOut]
     total: int
@@ -51,7 +53,7 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # CONSULTA con m3_descargados y esta_pagado
+        # CONSULTA con destino añadido
         query = text("""
             SELECT 
                 ph.id,
@@ -63,7 +65,8 @@ def listar_pagos(
                 ph.monto,
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
-                COALESCE(d.m3_descargados, 0) as m3_descargados
+                COALESCE(d.m3_descargados, 0) as m3_descargados,
+                COALESCE(d.destino, 'N/A') as destino  -- ✅ NUEVO: Columna destino
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
@@ -81,7 +84,8 @@ def listar_pagos(
         total_pagado = 0
         total_pendiente = 0
         
-        for pago in pagos:
+        # ✅ Añadir número de fila auto-incremental
+        for index, pago in enumerate(pagos, 1):
             monto = float(pago.monto) if pago.monto else 0.0
             esta_pagado = bool(pago.esta_pagado)
             
@@ -101,7 +105,9 @@ def listar_pagos(
                 "monto": monto,
                 "estado": pago.estado or "pendiente",
                 "esta_pagado": esta_pagado,
-                "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0
+                "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
+                "destino": pago.destino or "N/A",  # ✅ NUEVO: destino
+                "numero_fila": index  # ✅ NUEVO: número auto-incremental
             })
         
         print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
