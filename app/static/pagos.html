@@ -239,26 +239,26 @@
                         <!-- Fila de filtros -->
                         <tbody class="filter-row no-print">
                             <tr>
-                                <td><!-- Columna # no necesita filtro --></td>
-                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." oninput="filtrarTabla()" id="filter-id"></td>
-                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar folio..." oninput="filtrarTabla()" id="filter-folio"></td>
-                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar operador..." oninput="filtrarTabla()" id="filter-operador"></td>
-                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar empresa..." oninput="filtrarTabla()" id="filter-empresa"></td>
-                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." oninput="filtrarTabla()" id="filter-destino"></td>
-                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" oninput="filtrarTabla()" id="filter-m3-min" step="0.01"></td>
+                                <td><!-- Columna # --></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar folio..." id="filter-folio"></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar operador..." id="filter-operador"></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar empresa..." id="filter-empresa"></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino"></td>
+                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01"></td>
                                 <td>
                                     <div class="row g-1">
                                         <div class="col-6">
-                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" oninput="filtrarTabla()" id="filter-fecha-creacion-desde">
+                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde">
                                         </div>
                                         <div class="col-6">
-                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" oninput="filtrarTabla()" id="filter-fecha-creacion-hasta">
+                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta">
                                         </div>
                                     </div>
                                     <small class="text-muted">Fecha Registro</small>
                                 </td>
-                                <td><input type="date" class="form-control form-control-sm filter-input" oninput="filtrarTabla()" id="filter-fecha-pago"></td>
-                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" oninput="filtrarTabla()" id="filter-monto-min" step="0.01"></td>
+                                <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
+                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="0.01"></td>
                                 <td>
                                     <div class="dropdown">
                                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
@@ -266,19 +266,19 @@
                                         </button>
                                         <div class="dropdown-menu p-2" style="min-width: 200px;">
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked>
                                                 <label class="form-check-label" for="estado-pendiente">Pendiente</label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked>
                                                 <label class="form-check-label" for="estado-pagado">Pagado</label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked>
                                                 <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
                                             </div>
                                             <div class="form-check">
-                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked onchange="actualizarFiltroEstados()">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked>
                                                 <label class="form-check-label" for="estado-expirado">Expirado</label>
                                             </div>
                                             <hr class="my-1">
@@ -289,6 +289,11 @@
                                     <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
                                 </td>
                                 <td class="no-print">
+                                    <!-- BOTÓN BUSCAR NUEVO -->
+                                    <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
+                                        <i class="fas fa-search"></i> Buscar
+                                    </button>
+                                    
                                     <button class="btn btn-sm btn-success w-100 mb-1" onclick="mostrarModalPagosMultiples()" id="btn-pagos-multiples" disabled>
                                         <i class="fas fa-money-bill-wave"></i> Seleccione Pagos
                                     </button>
@@ -300,7 +305,7 @@
                                             <i class="fas fa-times-circle"></i> Ninguno
                                         </button>
                                     </div>
-                                </td>                           
+                                </td>
                             </tr>
                         </tbody>
                         <tbody id="pagos-body">
@@ -309,35 +314,35 @@
                             </tr>
                         </tbody>
                         <!-- CORREGIDO: colspan actualizado -->
-                        <tfoot id="tabla-total" style="display: none;">
-                            <tr class="total-general">
-                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
-                                    TOTAL GENERAL:
-                                </td>
-                                <td class="fw-bold fs-6" id="total-general">
-                                    $0.00
-                                </td>
-                                <td class="no-print"></td>
-                            </tr>
-                            <tr class="total-pagado">
-                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
-                                    TOTAL PAGADO:
-                                </td>
-                                <td class="fw-bold fs-6" id="total-pagado">
-                                    $0.00
-                                </td>
-                                <td class="no-print"></td>
-                            </tr>
-                            <tr class="total-a-pagar">
-                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
-                                    TOTAL POR PAGAR:
-                                </td>
-                                <td class="fw-bold fs-6" id="total-pendiente">
-                                    $0.00
-                                </td>
-                                <td class="no-print"></td>
-                            </tr>
-                        </tfoot>
+                    <tfoot id="tabla-total" style="display: none;">
+                        <tr class="total-general">
+                            <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                TOTAL GENERAL:
+                            </td>
+                            <td class="fw-bold fs-6" id="total-general">
+                                $0.00
+                            </td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr class="total-pagado">
+                            <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                TOTAL PAGADO:
+                            </td>
+                            <td class="fw-bold fs-6" id="total-pagado">
+                                $0.00
+                            </td>
+                            <td class="no-print"></td>
+                        </tr>
+                        <tr class="total-a-pagar">
+                            <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                TOTAL POR PAGAR:
+                            </td>
+                            <td class="fw-bold fs-6" id="total-pendiente">
+                                $0.00
+                            </td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
                     </table>
                 </div>
             </div>
@@ -517,7 +522,6 @@
             }
         }
 
-        // ====== MOSTRAR PAGOS ======
        // ====== MOSTRAR PAGOS ======
 function mostrarPagos(pagos) {
     const tbody = document.getElementById('pagos-body');
@@ -545,7 +549,7 @@ function mostrarPagos(pagos) {
     if (pagos.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="10" class="text-center text-muted py-4">
+                <td colspan="13" class="text-center text-muted py-4"> <!-- Cambiado de 10 a 13 -->
                     <i class="fas fa-inbox fa-2x mb-2"></i><br>
                     No hay registros de pagos
                 </td>
@@ -639,6 +643,47 @@ function mostrarPagos(pagos) {
     actualizarBotonMultiples();
 }
     
+    async function cambiarEstadoPago(switchElement) {
+        const pagoId = switchElement.getAttribute('data-pago-id');
+        const estaPagado = switchElement.checked;
+        
+        try {
+            const token = localStorage.getItem('token');
+            
+            if (estaPagado) {
+                pagoSeleccionadoId = pagoId;
+                document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+                document.getElementById('referenciaPagoReal').value = '';
+                
+                const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
+                modal.show();
+            } else {
+                const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/revertir`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al revertir pago');
+                }
+
+                mostrarMensaje('Pago marcado como pendiente', 'warning');
+                
+                // Recargar datos pero mantener filtros actuales
+                await cargarPagos();
+                aplicarFiltros(); // Re-aplicar los filtros después de recargar
+            }
+            
+        } catch (error) {
+            console.error('Error cambiando estado:', error);
+            switchElement.checked = !estaPagado;
+            mostrarMensaje(error.message, 'danger');
+        }
+    }
 
     // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
     function actualizarFiltroEstados() {
@@ -654,63 +699,15 @@ function mostrarPagos(pagos) {
             botonEstados.textContent = 'Ningún estado';
         } else {
             botonEstados.textContent = `${estadosSeleccionados.length} estados`;
-        }
-        
-        filtrarTabla();
+        }        
     }
 
-    function seleccionarTodosEstados(seleccionar) {
-        const checkboxes = document.querySelectorAll('.estado-checkbox');
-        checkboxes.forEach(cb => cb.checked = seleccionar);
-        actualizarFiltroEstados();
-    }
+function seleccionarTodosEstados(seleccionar) {
+    const checkboxes = document.querySelectorAll('.estado-checkbox');
+    checkboxes.forEach(cb => cb.checked = seleccionar);
+    actualizarFiltroEstados();
+}
 
-
-    function filtrarTabla() {
-        const filtroId = document.getElementById('filter-id').value.toLowerCase();
-        const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
-        const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-        const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
-        const filtroDestino = document.getElementById('filter-destino').value.toLowerCase(); // ✅ NUEVO FILTRO
-        const filtroM3Min = document.getElementById('filter-m3-min').value;
-        const filtroFechaCreacionDesde = document.getElementById('filter-fecha-creacion-desde').value;
-        const filtroFechaCreacionHasta = document.getElementById('filter-fecha-creacion-hasta').value;
-        const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
-        const filtroMontoMin = document.getElementById('filter-monto-min').value;
-        
-        const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
-
-        const pagosFiltrados = todosLosPagos.filter(pago => {
-            // Convertir fecha_creacion a Date para comparación
-            const fechaCreacionPago = pago.fecha_creacion ? normalizarFecha(pago.fecha_creacion) : null;
-            
-            // Filtro por rango de fecha de creación - CORREGIDO
-            let cumpleFechaCreacion = true;
-            if (filtroFechaCreacionDesde && fechaCreacionPago) {
-                const fechaDesde = normalizarFecha(filtroFechaCreacionDesde + 'T00:00:00');
-                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago >= fechaDesde;
-            }
-            if (filtroFechaCreacionHasta && fechaCreacionPago) {
-                const fechaHasta = normalizarFecha(filtroFechaCreacionHasta + 'T23:59:59.999');
-                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
-            }
-
-        return (
-                    (filtroId === '' || pago.id.toString().includes(filtroId)) &&
-                    (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
-                    (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
-                    (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
-                    (filtroDestino === '' || (pago.destino && pago.destino.toLowerCase().includes(filtroDestino))) && // ✅ NUEVO FILTRO
-                    (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
-                    cumpleFechaCreacion &&
-                    (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
-                    (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
-                    (estadosSeleccionados.includes(pago.estado))
-                );
-            });
-
-            mostrarPagos(pagosFiltrados);
-    }
     function formatearNumero(numero) {
         return new Intl.NumberFormat('es-MX', {
             minimumFractionDigits: 2,
@@ -780,16 +777,23 @@ function mostrarPagos(pagos) {
         document.getElementById('filter-folio').value = '';
         document.getElementById('filter-operador').value = '';
         document.getElementById('filter-empresa').value = '';
-        document.getElementById('filter-destino').value = ''; // ✅ NUEVO: limpiar filtro destino
+        document.getElementById('filter-destino').value = '';
         document.getElementById('filter-m3-min').value = '';
         document.getElementById('filter-fecha-creacion-desde').value = '';
         document.getElementById('filter-fecha-creacion-hasta').value = ''; 
+        document.getElementById('filter-fecha-pago').value = '';
         document.getElementById('filter-monto-min').value = '';
         
         seleccionarTodosEstados(true);
         
+        // Mostrar todos los pagos sin filtrar
         mostrarPagos(todosLosPagos);
+        
+        // Actualizar contador
+        const contador = document.getElementById('contador-registros');
+        contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
     }
+
 
     // ====== FUNCIONES PARA PAGOS MÚLTIPLES ======
     function actualizarBotonMultiples() {
@@ -849,51 +853,54 @@ function mostrarPagos(pagos) {
         return total;
     }
     async function confirmarPagosMultiples() {
-        try {   
-            const token = localStorage.getItem('token');
-            const fechaPago = document.getElementById('fechaPagoMultiples').value;
+    try {   
+        const token = localStorage.getItem('token');
+        const fechaPago = document.getElementById('fechaPagoMultiples').value;
 
-            if (!fechaPago) {
-                mostrarMensaje('La fecha de pago es obligatoria', 'danger');
-                return;
-            }
-
-            if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
-                mostrarMensaje('No hay pagos seleccionados', 'danger');
-                return;
-            }
-
-            const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': 'Bearer ' + token,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    pago_ids: window.pagosSeleccionadosMultiples,
-                    fecha_pago: fechaPago,
-                    referencia: document.getElementById('referenciaPagoMultiples').value
-                })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
-            }
-
-            const result = await response.json();
-            
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
-            modal.hide();
-            
-            mostrarMensaje(result.message, 'success');
-            cargarPagos();
-            
-        } catch (error) {
-            console.error('Error en pagos múltiples:', error);
-            mostrarMensaje(error.message, 'danger');
+        if (!fechaPago) {
+            mostrarMensaje('La fecha de pago es obligatoria', 'danger');
+            return;
         }
+
+        if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
+            mostrarMensaje('No hay pagos seleccionados', 'danger');
+            return;
+        }
+
+        const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                pago_ids: window.pagosSeleccionadosMultiples,
+                fecha_pago: fechaPago,
+                referencia: document.getElementById('referenciaPagoMultiples').value
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
+        }
+
+        const result = await response.json();
+        
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
+        modal.hide();
+        
+        mostrarMensaje(result.message, 'success');
+        
+        // Recargar datos pero mantener filtros
+        await cargarPagos();
+        aplicarFiltros(); // Re-aplicar los filtros después de recargar
+        
+    } catch (error) {
+        console.error('Error en pagos múltiples:', error);
+        mostrarMensaje(error.message, 'danger');
     }
+}   
 
     function seleccionarTodosPagos(seleccionar) {
         const checkboxes = document.querySelectorAll('.seleccion-pago:not(:disabled)');
@@ -971,7 +978,10 @@ function mostrarPagos(pagos) {
             modal.hide();
             
             mostrarMensaje('Pago marcado como pagado correctamente', 'success');
-            cargarPagos();
+            
+            // Recargar datos pero mantener filtros
+            await cargarPagos();
+            aplicarFiltros(); // Re-aplicar los filtros después de recargar
             
         } catch (error) {
             console.error('❌ Error marcando pago:', error);
@@ -1062,8 +1072,75 @@ function mostrarPagos(pagos) {
             window.print();
         }, 500);
     }
+    function aplicarFiltros() {
+        const filtroId = document.getElementById('filter-id').value.toLowerCase();
+        const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
+        const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+        const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+        const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
+        const filtroM3Min = document.getElementById('filter-m3-min').value;
+        const filtroFechaCreacionDesde = document.getElementById('filter-fecha-creacion-desde').value;
+        const filtroFechaCreacionHasta = document.getElementById('filter-fecha-creacion-hasta').value;
+        const filtroFechaPago = document.getElementById('filter-fecha-pago').value;
+        const filtroMontoMin = document.getElementById('filter-monto-min').value;
+        
+        const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
 
-   function prepararImpresion(cantidad, incluirLogo) {
+        const pagosFiltrados = todosLosPagos.filter(pago => {
+            // Convertir fecha_creacion a Date para comparación
+            const fechaCreacionPago = pago.fecha_creacion ? normalizarFecha(pago.fecha_creacion) : null;
+            
+            // Filtro por rango de fecha de creación
+            let cumpleFechaCreacion = true;
+            if (filtroFechaCreacionDesde && fechaCreacionPago) {
+                const fechaDesde = normalizarFecha(filtroFechaCreacionDesde + 'T00:00:00');
+                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago >= fechaDesde;
+            }
+            if (filtroFechaCreacionHasta && fechaCreacionPago) {
+                const fechaHasta = normalizarFecha(filtroFechaCreacionHasta + 'T23:59:59.999');
+                cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
+            }
+
+            return (
+                (filtroId === '' || pago.id.toString().includes(filtroId)) &&
+                (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
+                (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
+                (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
+                (filtroDestino === '' || (pago.destino && pago.destino.toLowerCase().includes(filtroDestino))) &&
+                (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
+                cumpleFechaCreacion &&
+                (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
+                (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
+                (estadosSeleccionados.includes(pago.estado))
+            );
+        });
+
+        mostrarPagos(pagosFiltrados);
+        
+        // Mostrar mensaje de resultados
+        const contador = document.getElementById('contador-registros');
+        contador.innerHTML = `<i class="fas fa-filter"></i> ${formatearNumero(pagosFiltrados.length)} de ${formatearNumero(todosLosPagos.length)} registros`;
+    }
+
+function actualizarFiltroEstados() {
+    const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
+    const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
+    
+    document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
+    
+    const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
+    if (estadosSeleccionados.length === 4) {
+        botonEstados.textContent = 'Todos los estados';
+    } else if (estadosSeleccionados.length === 0) {
+        botonEstados.textContent = 'Ningún estado';
+    } else {
+        botonEstados.textContent = `${estadosSeleccionados.length} estados`;
+    }
+    
+    // NOTA: Ya no se llama a filtrarTabla() automáticamente
+}
+
+function prepararImpresion(cantidad, incluirLogo) {
     const areaImpresion = document.getElementById('areaImpresion');
     const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
     
@@ -1075,12 +1152,12 @@ function mostrarPagos(pagos) {
     }
     
     // Calcular totales para la impresión
-    const totales = filasAImprimir.reduce((acc, fila) => {
+    const totales = filasAImprimir.reduce((acc, fila, index) => { // Añadir index como parámetro
         const celdas = fila.querySelectorAll('td');
-        const montoTexto = celdas[7].querySelector('span').textContent;
-        // Remover el símbolo $ y las comas para convertir a número
+        // CORREGIDO: índice actualizado para las nuevas columnas
+        const montoTexto = celdas[9].querySelector('span').textContent; // Cambiado de 7 a 9
         const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
-        const estaPagado = celdas[9].querySelector('.pago-switch').checked;
+        const estaPagado = celdas[11].querySelector('.pago-switch').checked; // Cambiado de 9 a 11
         
         acc.general += monto;
         if (estaPagado) {
@@ -1121,20 +1198,21 @@ function mostrarPagos(pagos) {
         <tbody>
     `;
     
-    filasAImprimir.forEach(fila => {
+    // CORREGIDO: Usar forEach con índice
+    filasAImprimir.forEach((fila, index) => {
         const celdas = fila.querySelectorAll('td');
         html += `
             <tr>
-                 <td style="border: 1px solid #ddd; padding: 6px;">${index + 1}</td>
-                <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
+                <td style="border: 1px solid #ddd; padding: 6px;">${index + 1}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td>
+                <td style="border: 1px solid #ddd; padding: 6px;">${celdas[5].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
-                <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[9].innerHTML}</td>
+                <td style="border: 1px solid #ddd; padding: 6px;">${celdas[10].innerHTML}</td>
             </tr>   
         `;
     });
@@ -1145,7 +1223,7 @@ function mostrarPagos(pagos) {
         <tfoot>
             <!-- Fila Total General -->
             <tr class="total-general">
-                <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                <td colspan="8" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                     TOTAL GENERAL:
                 </td>
                 <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
@@ -1155,7 +1233,7 @@ function mostrarPagos(pagos) {
             </tr>
             <!-- Fila Total Pagado -->
             <tr class="total-pagado">
-                <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                <td colspan="8" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                     TOTAL PAGADO:
                 </td>
                 <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
@@ -1165,7 +1243,7 @@ function mostrarPagos(pagos) {
             </tr>
             <!-- Fila Total Por Pagar -->
             <tr class="total-a-pagar">
-                <td colspan="6" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
+                <td colspan="8" style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold; font-size: 14px;">
                     TOTAL POR PAGAR:
                 </td>
                 <td style="border: 1px solid #ddd; padding: 8px; font-weight: bold; font-size: 14px;">
@@ -1178,7 +1256,7 @@ function mostrarPagos(pagos) {
     
     html += `</table>`;
     areaImpresion.innerHTML = html;
-    }
+}
     // ====== INICIALIZACIÓN ======
     document.addEventListener('DOMContentLoaded', function() {
         if (!localStorage.getItem('token')) {
@@ -1194,6 +1272,17 @@ document.addEventListener('keydown', function(e) {
         e.preventDefault();
         imprimirTabla();
     }
+});
+document.addEventListener('DOMContentLoaded', function() {
+    // Agregar event listener para Enter en los campos de filtro
+    const filterInputs = document.querySelectorAll('.filter-input');
+    filterInputs.forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                aplicarFiltros();
+            }
+        });
+    });
 });
     </script>
 </body>
