@@ -654,6 +654,7 @@ function mostrarPagos(pagos) {
         actualizarFiltroEstados();
     }
 
+
     function filtrarTabla() {
         const filtroId = document.getElementById('filter-id').value.toLowerCase();
         const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
@@ -669,18 +670,16 @@ function mostrarPagos(pagos) {
 
         const pagosFiltrados = todosLosPagos.filter(pago => {
             // Convertir fecha_creacion a Date para comparación
-            const fechaCreacionPago = pago.fecha_creacion ? new Date(pago.fecha_creacion) : null;
+            const fechaCreacionPago = pago.fecha_creacion ? normalizarFecha(pago.fecha_creacion) : null;
             
             // Filtro por rango de fecha de creación - CORREGIDO
             let cumpleFechaCreacion = true;
             if (filtroFechaCreacionDesde && fechaCreacionPago) {
-                const fechaDesde = new Date(filtroFechaCreacionDesde);
-                fechaDesde.setHours(0, 0, 0, 0); // Inicio del día
+                const fechaDesde = normalizarFecha(filtroFechaCreacionDesde + 'T00:00:00');
                 cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago >= fechaDesde;
             }
             if (filtroFechaCreacionHasta && fechaCreacionPago) {
-                const fechaHasta = new Date(filtroFechaCreacionHasta);
-                fechaHasta.setHours(23, 59, 59, 999); // Fin del día
+                const fechaHasta = normalizarFecha(filtroFechaCreacionHasta + 'T23:59:59.999');
                 cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
             }
 
@@ -981,6 +980,13 @@ function mostrarPagos(pagos) {
         } catch {
             return fecha;
         }
+    }
+
+    function normalizarFecha(fecha) {
+        if (!fecha) return null;
+        const date = new Date(fecha);
+        // Ajustar a la misma zona horaria (UTC)
+        return new Date(date.getTime() - (date.getTimezoneOffset() * 60000));
     }
 
     function obtenerBadgeEstado(estado) {
