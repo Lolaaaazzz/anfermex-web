@@ -1102,44 +1102,7 @@
             }
 
             // ====== FUNCIONES DE PAGOS INDIVIDUALES ======
-            async function cambiarEstadoPago(switchElement) {
-                const pagoId = switchElement.getAttribute('data-pago-id');
-                const estaPagado = switchElement.checked;
-                
-                try {
-                    const token = localStorage.getItem('token');
-                    
-                    if (estaPagado) {
-                        pagoSeleccionadoId = pagoId;
-                        document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
-                        document.getElementById('referenciaPagoReal').value = '';
-                        
-                        const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
-                        modal.show();
-                    } else {
-                        const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/revertir`, {
-                            method: 'PUT',
-                            headers: {
-                                'Authorization': 'Bearer ' + token,
-                                'Content-Type': 'application/json'
-                            }
-                        });
-
-                        if (!response.ok) {
-                            const errorData = await response.json();
-                            throw new Error(errorData.detail || 'Error al revertir pago');
-                        }
-
-                        mostrarMensaje('Pago marcado como pendiente', 'warning');
-                        cargarPagos();
-                    }
-                    
-                } catch (error) {
-                    console.error('Error cambiando estado:', error);
-                    switchElement.checked = !estaPagado;
-                    mostrarMensaje(error.message, 'danger');
-                }
-            }
+          
 
             async function confirmarPago() {
                 try {
@@ -1330,23 +1293,6 @@
                 const contador = document.getElementById('contador-registros');
                 contador.innerHTML = `<i class="fas fa-filter"></i> ${formatearNumero(pagosFiltrados.length)} de ${formatearNumero(todosLosPagos.length)} registros`;
             }
-        function actualizarFiltroEstados() {
-            const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
-            const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
-            
-            document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
-            
-            const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
-            if (estadosSeleccionados.length === 4) {
-                botonEstados.textContent = 'Todos los estados';
-            } else if (estadosSeleccionados.length === 0) {
-                botonEstados.textContent = 'Ningún estado';
-            } else {
-                botonEstados.textContent = `${estadosSeleccionados.length} estados`;
-            }
-            
-            // NOTA: Ya no se llama a filtrarTabla() automáticamente
-        }
 
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
