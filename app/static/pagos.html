@@ -671,15 +671,16 @@ function mostrarPagos(pagos) {
             // Convertir fecha_creacion a Date para comparación
             const fechaCreacionPago = pago.fecha_creacion ? new Date(pago.fecha_creacion) : null;
             
-            // Filtro por rango de fecha de creación
+            // Filtro por rango de fecha de creación - CORREGIDO
             let cumpleFechaCreacion = true;
             if (filtroFechaCreacionDesde && fechaCreacionPago) {
                 const fechaDesde = new Date(filtroFechaCreacionDesde);
+                fechaDesde.setHours(0, 0, 0, 0); // Inicio del día
                 cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago >= fechaDesde;
             }
             if (filtroFechaCreacionHasta && fechaCreacionPago) {
                 const fechaHasta = new Date(filtroFechaCreacionHasta);
-                fechaHasta.setHours(23, 59, 59, 999); // Incluir todo el día hasta
+                fechaHasta.setHours(23, 59, 59, 999); // Fin del día
                 cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
             }
 
@@ -689,7 +690,7 @@ function mostrarPagos(pagos) {
                 (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
                 (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
                 (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
-                cumpleFechaCreacion && // ✅ NUEVO FILTRO POR RANGO
+                cumpleFechaCreacion &&
                 (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
                 (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
                 (estadosSeleccionados.includes(pago.estado))
