@@ -167,6 +167,7 @@
                     <table class="table table-hover table-striped mb-0" id="tablaPagos">
                         <thead class="table-dark">
                             <tr>
+                                <th>#</th>
                                 <th>
                                     ID 
                                     <button class="sort-btn text-light" onclick="ordenarPor('id')">
@@ -191,6 +192,12 @@
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
+                                <th>
+                                    Destino <!-- ✅ NUEVA COLUMNA: Destino -->
+                                    <button class="sort-btn text-light" onclick="ordenarPor('destino')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>                                
                                 <th>
                                     m³ Descargados
                                     <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')">
@@ -232,10 +239,12 @@
                         <!-- Fila de filtros -->
                         <tbody class="filter-row no-print">
                             <tr>
+                                <td><!-- Columna # no necesita filtro --></td>
                                 <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." oninput="filtrarTabla()" id="filter-id"></td>
                                 <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar folio..." oninput="filtrarTabla()" id="filter-folio"></td>
                                 <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar operador..." oninput="filtrarTabla()" id="filter-operador"></td>
                                 <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar empresa..." oninput="filtrarTabla()" id="filter-empresa"></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." oninput="filtrarTabla()" id="filter-destino"></td>
                                 <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" oninput="filtrarTabla()" id="filter-m3-min" step="0.01"></td>
                                 <td>
                                     <div class="row g-1">
@@ -302,7 +311,7 @@
                         <!-- CORREGIDO: colspan actualizado -->
                         <tfoot id="tabla-total" style="display: none;">
                             <tr class="total-general">
-                                <td colspan="8" class="text-end fw-bold fs-6">
+                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
                                     TOTAL GENERAL:
                                 </td>
                                 <td class="fw-bold fs-6" id="total-general">
@@ -311,7 +320,7 @@
                                 <td class="no-print"></td>
                             </tr>
                             <tr class="total-pagado">
-                                <td colspan="8" class="text-end fw-bold fs-6">
+                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
                                     TOTAL PAGADO:
                                 </td>
                                 <td class="fw-bold fs-6" id="total-pagado">
@@ -320,7 +329,7 @@
                                 <td class="no-print"></td>
                             </tr>
                             <tr class="total-a-pagar">
-                                <td colspan="8" class="text-end fw-bold fs-6">
+                                <td colspan="10" class="text-end fw-bold fs-6"> <!-- ✅ Cambiado de 8 a 10 -->
                                     TOTAL POR PAGAR:
                                 </td>
                                 <td class="fw-bold fs-6" id="total-pendiente">
@@ -328,7 +337,7 @@
                                 </td>
                                 <td class="no-print"></td>
                             </tr>
-                        </tfoot> 
+                        </tfoot>
                     </table>
                 </div>
             </div>
@@ -576,7 +585,7 @@ function mostrarPagos(pagos) {
     }
     
     // Generar las filas de la tabla
-    tbody.innerHTML = pagos.map(pago => {
+    tbody.innerHTML = pagos.map((pago, index) => {
         const monto = parseFloat(pago.monto) || 0;
         const m3Descargados = parseFloat(pago.m3_descargados) || 0;
         const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
@@ -584,10 +593,12 @@ function mostrarPagos(pagos) {
         
         return `
             <tr>
+                <td class="fw-bold text-center">${index + 1}</td> <!-- ✅ NUEVA COLUMNA: Número auto-incremental -->
                 <td><strong>#${pago.id || 'N/A'}</strong></td>
                 <td>${escapeHtml(pago.folio || '')}</td>
                 <td>${escapeHtml(pago.operador || '')}</td>
                 <td>${escapeHtml(pago.empresa || '')}</td>
+                <td>${escapeHtml(pago.destino || 'N/A')}</td> <!-- ✅ NUEVA COLUMNA: Destino -->
                 <td class="m3-descargados">
                     <span class="fw-bold">
                         ${formatearNumero(m3Descargados)} m³
@@ -660,6 +671,7 @@ function mostrarPagos(pagos) {
         const filtroFolio = document.getElementById('filter-folio').value.toLowerCase();
         const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
         const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+        const filtroDestino = document.getElementById('filter-destino').value.toLowerCase(); // ✅ NUEVO FILTRO
         const filtroM3Min = document.getElementById('filter-m3-min').value;
         const filtroFechaCreacionDesde = document.getElementById('filter-fecha-creacion-desde').value;
         const filtroFechaCreacionHasta = document.getElementById('filter-fecha-creacion-hasta').value;
@@ -683,20 +695,21 @@ function mostrarPagos(pagos) {
                 cumpleFechaCreacion = cumpleFechaCreacion && fechaCreacionPago <= fechaHasta;
             }
 
-            return (
-                (filtroId === '' || pago.id.toString().includes(filtroId)) &&
-                (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
-                (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
-                (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
-                (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
-                cumpleFechaCreacion &&
-                (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
-                (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
-                (estadosSeleccionados.includes(pago.estado))
-            );
-        });
+        return (
+                    (filtroId === '' || pago.id.toString().includes(filtroId)) &&
+                    (filtroFolio === '' || pago.folio.toLowerCase().includes(filtroFolio)) &&
+                    (filtroOperador === '' || pago.operador.toLowerCase().includes(filtroOperador)) &&
+                    (filtroEmpresa === '' || pago.empresa.toLowerCase().includes(filtroEmpresa)) &&
+                    (filtroDestino === '' || (pago.destino && pago.destino.toLowerCase().includes(filtroDestino))) && // ✅ NUEVO FILTRO
+                    (filtroM3Min === '' || pago.m3_descargados >= parseFloat(filtroM3Min)) &&
+                    cumpleFechaCreacion &&
+                    (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
+                    (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
+                    (estadosSeleccionados.includes(pago.estado))
+                );
+            });
 
-        mostrarPagos(pagosFiltrados);
+            mostrarPagos(pagosFiltrados);
     }
     function formatearNumero(numero) {
         return new Intl.NumberFormat('es-MX', {
@@ -767,6 +780,7 @@ function mostrarPagos(pagos) {
         document.getElementById('filter-folio').value = '';
         document.getElementById('filter-operador').value = '';
         document.getElementById('filter-empresa').value = '';
+        document.getElementById('filter-destino').value = ''; // ✅ NUEVO: limpiar filtro destino
         document.getElementById('filter-m3-min').value = '';
         document.getElementById('filter-fecha-creacion-desde').value = '';
         document.getElementById('filter-fecha-creacion-hasta').value = ''; 
@@ -1092,10 +1106,12 @@ function mostrarPagos(pagos) {
     html += `
         <thead>
             <tr style="background-color: #f8f9fa;">
+                <th style="border: 1px solid #ddd; padding: 8px;">#</th> 
                 <th style="border: 1px solid #ddd; padding: 8px;">ID</th>
                 <th style="border: 1px solid #ddd; padding: 8px;">Folio</th>
                 <th style="border: 1px solid #ddd; padding: 8px;">Operador</th>
                 <th style="border: 1px solid #ddd; padding: 8px;">Empresa</th>
+                <th style="border: 1px solid #ddd; padding: 8px;">Destino</th> 
                 <th style="border: 1px solid #ddd; padding: 8px;">m³ Descargados</th>
                 <th style="border: 1px solid #ddd; padding: 8px;">Fecha Pago</th>
                 <th style="border: 1px solid #ddd; padding: 8px;">Monto</th>
@@ -1109,6 +1125,7 @@ function mostrarPagos(pagos) {
         const celdas = fila.querySelectorAll('td');
         html += `
             <tr>
+                 <td style="border: 1px solid #ddd; padding: 6px;">${index + 1}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[0].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
@@ -1117,6 +1134,7 @@ function mostrarPagos(pagos) {
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[6].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[7].innerHTML}</td>
                 <td style="border: 1px solid #ddd; padding: 6px;">${celdas[8].innerHTML}</td>
+                <td style="border: 1px solid #ddd; padding: 6px;">${celdas[9].innerHTML}</td>
             </tr>   
         `;
     });
