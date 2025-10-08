@@ -16,20 +16,20 @@ class CargaOut(BaseModel):
     id_carga: int
     folio: str
     fecha_carga: str
-    hora_carga: Optional[str]
+    hora_carga: Optional[str] = None
     id_operador: int
     nombre_operador: str
-    placas_tractocamion: Optional[str]
-    placas_gondola1: Optional[str]
-    placas_gondola2: Optional[str]
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
     id_empresa: int
     nombre_empresa: str
     destino: str
     total_m3_cargados: float
     estado_pago: str
-    fecha_limite_pago: Optional[str]
-    origen_id: int
-    destino_id: int
+    fecha_limite_pago: Optional[str] = None
+    origen_id: Optional[int] = None  # ✅ También opcional
+    destino_id: Optional[int] = None  # ✅ Opcional
     origen_nombre: str
     destino_nombre: str
 
