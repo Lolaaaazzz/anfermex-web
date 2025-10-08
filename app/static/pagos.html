@@ -67,16 +67,35 @@
                     color: #000000 !important;
                     font-weight: bold !important;
                 }
+                .dropdown-filter {
+                    position: relative;
+                }
                 .dropdown-menu {
                     max-height: 300px;
                     overflow-y: auto;
                 }
+                .dropdown-item-filter {
+                    cursor: pointer;
+                    font-size: 0.85rem;
+                    padding: 0.375rem 0.75rem;
+                }
+                .dropdown-menu-filter {
+                    max-height: 300px;
+                    overflow-y: auto;
+                    width: 100%;
+                }                      
 
                 .dropdown-item:hover {
                     background-color: #f8f9fa;
                 }
-
+                .dropdown-item-filter:hover {
+                    background-color: #f8f9fa;
+                }
                 .dropdown-item:active {
+                    background-color: #0d6efd;
+                    color: white;
+                }
+                .dropdown-item-filter:active {
                     background-color: #0d6efd;
                     color: white;
                 }
@@ -273,36 +292,39 @@
                                             <small class="text-muted">Rango de folios</small>
                                         </td>      
                                         <td>
-                                            <div class="dropdown">
+                                            <div class="dropdown-filter">
                                                 <input type="text" 
                                                     class="form-control form-control-sm filter-input" 
                                                     placeholder="Filtrar operador..." 
                                                     id="filter-operador"
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
-                                                    onfocus="cargarOperadores()">
-                                                <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" id="dropdown-operadores">
+                                                    onfocus="cargarOperadores()"
+                                                    oninput="mostrarListaOperadores()">
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores">
                                                     <div class="text-center text-muted">
-                                                        <small>Cargando operadores...</small>
+                                                        <small>Escriba para buscar operadores...</small>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </td>                                    
+                                        </td>                              
                                         <td>
-                                            <div class="dropdown">
+                                            <div class="dropdown-filter">
                                                 <input type="text" 
                                                     class="form-control form-control-sm filter-input" 
                                                     placeholder="Filtrar empresa..." 
                                                     id="filter-empresa"
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
-                                                    onfocus="cargarEmpresas()">
-                                                <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" id="dropdown-empresas">
+                                                    onfocus="cargarEmpresas()"
+                                                    oninput="mostrarListaEmpresas()">
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas">
                                                     <div class="text-center text-muted">
-                                                        <small>Cargando empresas...</small>
+                                                        <small>Escriba para buscar empresas...</small>
                                                     </div>
                                                 </div>
                                             </div>
+                                        </td>
                                         </td>                                        
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino"></td>
                                         <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01"></td>
@@ -526,6 +548,7 @@
                 // ====== CARGAR PAGOS ======
                 async function cargarEmpresas() {
                     try {
+                        // Solo cargar si no están ya cargadas
                         if (listaEmpresas.length === 0) {
                             const token = localStorage.getItem('token');
                             const response = await fetch(`${API_BASE}/api/pagos/empresas`, {
@@ -539,18 +562,28 @@
                             if (response.ok) {
                                 const data = await response.json();
                                 listaEmpresas = data.empresas || [];
-                                mostrarListaEmpresas();
+                                console.log('Empresas cargadas:', listaEmpresas);
+                            } else {
+                                console.error('Error al cargar empresas:', response.status);
                             }
-                        } else {
-                            mostrarListaEmpresas();
                         }
+                        mostrarListaEmpresas();
                     } catch (error) {
                         console.error('Error cargando empresas:', error);
+                        // Mostrar mensaje de error en el dropdown
+                        const dropdown = document.getElementById('dropdown-empresas');
+                        dropdown.innerHTML = '<div class="text-center text-danger"><small>Error al cargar empresas</small></div>';
                     }
                 }
                 function mostrarListaEmpresas() {
                     const dropdown = document.getElementById('dropdown-empresas');
                     const filtro = document.getElementById('filter-empresa').value.toLowerCase();
+                    
+                    // Si no hay empresas cargadas, mostrar mensaje
+                    if (listaEmpresas.length === 0) {
+                        dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay empresas disponibles</small></div>';
+                        return;
+                    }
                     
                     const empresasFiltradas = listaEmpresas.filter(empresa => 
                         empresa.nombre.toLowerCase().includes(filtro)
@@ -562,36 +595,41 @@
                     }
                     
                     dropdown.innerHTML = empresasFiltradas.map(empresa => `
-                        <div class="dropdown-item" style="cursor: pointer; font-size: 0.85rem;" 
-                            onclick="seleccionarEmpresa('${escapeHtml(empresa.nombre)}')">
+                        <div class="dropdown-item-filter" 
+                            onclick="seleccionarEmpresa('${empresa.nombre.replace(/'/g, "\\'")}')">
                             ${escapeHtml(empresa.nombre)}
                         </div>
                     `).join('');
                 }
-        async function cargarOperadores() {
-            try {
-                if (listaOperadores.length === 0) {
-                    const token = localStorage.getItem('token');
-                    const response = await fetch(`${API_BASE}/api/pagos/operadores`, {
-                        method: 'GET',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        }
-                    });
+                async function cargarOperadores() {
+                    try {
+                        // Solo cargar si no están ya cargados
+                        if (listaOperadores.length === 0) {
+                            const token = localStorage.getItem('token');
+                            const response = await fetch(`${API_BASE}/api/pagos/operadores`, {
+                                method: 'GET',
+                                headers: {
+                                    'Authorization': 'Bearer ' + token,
+                                    'Content-Type': 'application/json'
+                                }
+                            });
 
-                    if (response.ok) {
-                        const data = await response.json();
-                        listaOperadores = data.operadores || [];
+                            if (response.ok) {
+                                const data = await response.json();
+                                listaOperadores = data.operadores || [];
+                                console.log('Operadores cargados:', listaOperadores);
+                            } else {
+                                console.error('Error al cargar operadores:', response.status);
+                            }
+                        }
                         mostrarListaOperadores();
+                    } catch (error) {
+                        console.error('Error cargando operadores:', error);
+                        // Mostrar mensaje de error en el dropdown
+                        const dropdown = document.getElementById('dropdown-operadores');
+                        dropdown.innerHTML = '<div class="text-center text-danger"><small>Error al cargar operadores</small></div>';
                     }
-                } else {
-                    mostrarListaOperadores();
                 }
-            } catch (error) {
-                console.error('Error cargando operadores:', error);
-            }
-        }
 
         async function cargarRangoFolios() {
             try {
@@ -624,13 +662,23 @@
         }
         function seleccionarOperador(nombre) {
             document.getElementById('filter-operador').value = nombre;
-            // Cerrar el dropdown
-            const dropdown = new bootstrap.Dropdown(document.getElementById('filter-operador'));
-            dropdown.hide();
+            // Cerrar el dropdown automáticamente después de seleccionar
+            const dropdownElement = document.querySelector('#filter-operador').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.dropdown-toggle'));
+            if (dropdown) {
+                dropdown.hide();
+            }
         }
+
         function mostrarListaOperadores() {
             const dropdown = document.getElementById('dropdown-operadores');
             const filtro = document.getElementById('filter-operador').value.toLowerCase();
+            
+            // Si no hay operadores cargados, mostrar mensaje
+            if (listaOperadores.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay operadores disponibles</small></div>';
+                return;
+            }
             
             const operadoresFiltrados = listaOperadores.filter(operador => 
                 operador.nombre.toLowerCase().includes(filtro)
@@ -642,19 +690,23 @@
             }
             
             dropdown.innerHTML = operadoresFiltrados.map(operador => `
-                <div class="dropdown-item" style="cursor: pointer; font-size: 0.85rem;" 
-                    onclick="seleccionarOperador('${escapeHtml(operador.nombre)}')">
+                <div class="dropdown-item-filter" 
+                    onclick="seleccionarOperador('${operador.nombre.replace(/'/g, "\\'")}')">
                     ${escapeHtml(operador.nombre)}
                 </div>
             `).join('');
         }
 
-                function seleccionarEmpresa(nombre) {
-                    document.getElementById('filter-empresa').value = nombre;
-                    // Cerrar el dropdown
-                    const dropdown = new bootstrap.Dropdown(document.getElementById('filter-empresa'));
-                    dropdown.hide();
-                }
+        function seleccionarEmpresa(nombre) {
+            document.getElementById('filter-empresa').value = nombre;
+            // Cerrar el dropdown automáticamente después de seleccionar
+            const dropdownElement = document.querySelector('#filter-empresa').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.dropdown-toggle'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+        }
+
                 async function cargarPagos() {
                     try {
                         const token = localStorage.getItem('token');
@@ -1242,7 +1294,7 @@
                 const filtroMontoMin = document.getElementById('filter-monto-min').value;
                 
                 const estadosSeleccionados = document.getElementById('filter-estados-seleccionados').value.split(',');
-
+                
                 const pagosFiltrados = todosLosPagos.filter(pago => {
                     // Convertir fecha_creacion a Date para comparación
                     const fechaCreacionPago = pago.fecha_creacion ? normalizarFecha(pago.fecha_creacion) : null;
@@ -1272,7 +1324,12 @@
                             cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                         }
                     }
+                    const estadoPago = pago.estado || 'Pendiente';
+                    const cumpleEstado = estadosSeleccionados.includes(estadoPago);
 
+                    if (!cumpleEstado) {
+                        console.log(`Pago ${pago.id} filtrado por estado:`, estadoPago, 'no está en', estadosSeleccionados);
+                    }
                     return (
                         (filtroId === '' || pago.id.toString().includes(filtroId)) &&
                         cumpleRangoFolio && // ✅ NUEVO FILTRO
@@ -1283,7 +1340,8 @@
                         cumpleFechaCreacion &&
                         (filtroFechaPago === '' || (pago.fecha_pago !== 'Pendiente' && pago.fecha_pago.includes(filtroFechaPago))) &&
                         (filtroMontoMin === '' || pago.monto >= parseFloat(filtroMontoMin)) &&
-                        (estadosSeleccionados.includes(pago.estado))
+                        (estadosSeleccionados.includes(pago.estado)) &&
+                        cumpleEstado
                     );
                 });
 
