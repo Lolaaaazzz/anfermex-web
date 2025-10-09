@@ -967,9 +967,9 @@
             const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
             if (modal) modal.hide();
             
-            // Crear ventana de impresión
+            // VERSIÓN NUCLEAR: Crear una ventana nueva para imprimir
             const areaImpresion = document.getElementById('areaImpresion');
-            const ventanaImpresion = window.open('', '_blank', 'width=1000,height=700');
+            const ventanaImpresion = window.open('', '_blank');
             
             ventanaImpresion.document.write(`
                 <!DOCTYPE html>
@@ -980,16 +980,17 @@
                         body { 
                             font-family: Arial, sans-serif; 
                             margin: 0; 
-                            padding: 0; 
+                            padding: 15px; 
                             background: white;
                         }
                         table { 
                             width: 100%; 
                             border-collapse: collapse; 
+                            font-size: 11px; 
                         }
                         th, td { 
                             border: 1px solid #000; 
-                            padding: 8px; 
+                            padding: 4px; 
                         }
                         th { 
                             background-color: #003366; 
@@ -997,90 +998,42 @@
                             text-align: center; 
                             font-weight: bold;
                         }
-                        /* COLORES MÁS TENUES CON LETRA NEGRA */
-                        .estado-pendiente { 
-                            background-color: #fffff0 !important; /* Amarillo más tenue */
-                            color: #000000 !important;
-                        }
-                        .estado-proximo-a-pagar { 
-                            background-color: #f8fbff !important; /* Azul más tenue */
-                            color: #000000 !important;
-                        }
-                        .estado-expirado { 
-                            background-color: #fffafa !important; /* Rojo más tenue */
-                            color: #000000 !important;
-                        }
-                        .estado-pagado { 
-                            background-color: #f8fff8 !important; /* Verde más tenue */
-                            color: #000000 !important;
-                        }
-                        /* COLORES TENUES PARA TOTALES */
+                        /* COLORES CORRECTOS PARA TOTALES */
                         .total-general { 
-                            background-color: #f0fff0 !important; 
+                            background-color: #d4edda !important; 
                             font-weight: bold; 
                         }
                         .total-pagado { 
-                            background-color: #f0f8ff !important; 
+                            background-color: #cce7ff !important; 
                             font-weight: bold; 
                         }
                         .total-a-pagar { 
-                            background-color: #fffaf0 !important; 
+                            background-color: #f8f9fa !important; 
                             font-weight: bold; 
                         }
                         @media print {
                             @page {
                                 margin: 0.5cm;
-                                @top-center {
-                                    content: element(header);
-                                }
                             }
-                            
-                            .header-section {
-                                position: running(header);
-                                text-align: center;
-                                padding: 10px 0;
-                                background: white;
-                            }
-                            
-                            thead { 
-                                display: table-header-group; 
-                            }
-                            
-                            tfoot { 
-                                display: table-footer-group; 
-                            }
-                            
                             body {
                                 margin: 0;
-                                padding: 0;
-                            }
-                            
-                            .no-print { 
-                                display: none !important; 
+                                padding: 10px;
                             }
                         }
                     </style>
                 </head>
                 <body>
-                    <div class="header-section">
-                        ${incluirLogo ? `
-                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
-                                style="max-width: 100%; height: 70px; object-fit: contain;">
-                        ` : ''}
-                        <h2 style="color: #003366; margin: 2px 0; font-size: 18px;">ANFERMEX</h2>
-                        <h4 style="margin: 0; color: #666; font-size: 14px;">Reporte de Pagos</h4>
-                    </div>
                     ${areaImpresion.innerHTML}
-                    <script>
-                        setTimeout(() => {
-                            window.print();
-                        }, 500);
-                    </script>
                 </body>
                 </html>
             `);
             
             ventanaImpresion.document.close();
+            
+            setTimeout(() => {
+                ventanaImpresion.print();
+                // OPCIONAL: ventanaImpresion.close();
+            }, 1000);
         }
 
             // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
