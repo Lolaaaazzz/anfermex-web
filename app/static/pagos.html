@@ -1341,7 +1341,7 @@
             
             let filasAImprimir = [];
             if (cantidad === 'all') {
-                filasAImprimir = Array.from(todasLasFilas).slice(2); // Excluir filas de filtros
+                filasAImprimir = Array.from(todasLasFilas).slice(2);
             } else {
                 filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
             }
@@ -1368,15 +1368,38 @@
             html += `
                 <style>
                     @media print {
+                        body {
+                            margin: 0;
+                            padding: 0;
+                            font-family: Arial, sans-serif;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
                         .header-print {
                             page-break-after: avoid;
                             margin-bottom: 20px;
+                            width: 100%;
                         }
                         .header-image {
-                            width: 100%;
-                            height: 200px;
-                            object-fit: cover;
+                            width: 100% !important;
+                            height: 200px !important;
+                            object-fit: contain !important;
+                            display: block !important;
                             border-bottom: 3px solid #003366;
+                            margin-bottom: 15px;
+                        }
+                        .header-image-fallback {
+                            width: 100% !important;
+                            height: 200px !important;
+                            background: linear-gradient(135deg, #003366 0%, #0056b3 100%);
+                            display: flex !important;
+                            align-items: center;
+                            justify-content: center;
+                            color: white;
+                            font-size: 24px;
+                            font-weight: bold;
+                            border-bottom: 3px solid #003366;
+                            margin-bottom: 15px;
                         }
                         .company-info {
                             text-align: center;
@@ -1387,7 +1410,20 @@
                             border-radius: 5px;
                         }
                         .table-print {
+                            width: 100% !important;
+                            border-collapse: collapse !important;
                             page-break-inside: auto;
+                        }
+                        .table-print th,
+                        .table-print td {
+                            border: 1px solid #000 !important;
+                            padding: 8px !important;
+                        }
+                        .table-print th {
+                            background-color: #003366 !important;
+                            color: white !important;
+                            font-weight: bold;
+                            text-align: center;
                         }
                         tr {
                             page-break-inside: avoid;
@@ -1395,30 +1431,62 @@
                         }
                         .total-general {
                             background-color: #d4edda !important;
+                            font-weight: bold;
                         }
                         .total-pagado {
                             background-color: #cce7ff !important;
+                            font-weight: bold;
                         }
                         .total-a-pagar {
                             background-color: #fff3cd !important;
+                            font-weight: bold;
+                        }
+                        * {
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
                         }
                     }
                 </style>
             `;
             
             if (incluirLogo) {
+                // PROBAR DIFERENTES RUTAS PARA LA IMAGEN
+                const rutasImagen = [
+                    '/assets/img/anfermex_mineria.jpg',
+                    '/assets/images/anfermex_mineria.jpg',
+                    '/img/anfermex_mineria.jpg',
+                    '/images/anfermex_mineria.jpg',
+                    'assets/img/anfermex_mineria.jpg',
+                    'assets/images/anfermex_mineria.jpg',
+                    '../assets/anfermex_mineria.jpg',
+                    '../../assets/anfermex_mineria.jpg',
+                    '/app/static/assets/anfermex_mineria.jpg',
+                    '/static/assets/anfermex_mineria.jpg'
+                ];
+                
+                const rutasImagenHTML = rutasImagen.map(ruta => 
+                    `<img src="${ruta}" alt="ANFERMEX" class="header-image" onerror="this.style.display='none';">`
+                ).join('');
+                
                 html += `
                     <div class="header-print">
-                        <!-- IMAGEN DE CABECERA FORMAL -->
-                        <img src="/assets/anfermex_mineria.jpg" 
-                            alt="Cabecera Formal ANFERMEX" 
-                            class="header-image">
+                        <!-- MULTIPLES INTENTOS DE CARGA DE IMAGEN -->
+                        ${rutasImagenHTML}
+                        
+                        <!-- FALLBACK SI NINGUNA IMAGEN CARGA -->
+                        <div class="header-image-fallback">
+                            <div>
+                                <div style="font-size: 32px; margin-bottom: 10px;">ANFERMEX</div>
+                                <div style="font-size: 18px;">Sistema de Pagos y Comisiones</div>
+                                <div style="font-size: 14px; margin-top: 10px; opacity: 0.8;">Reporte Oficial</div>
+                            </div>
+                        </div>
                         
                         <!-- INFORMACIÓN DE LA EMPRESA Y REPORTE -->
                         <div class="company-info">
                             <h1 style="color: #003366; margin: 0 0 10px 0; font-size: 28px; font-weight: bold;">ANFERMEX</h1>
                             <h3 style="color: #495057; margin: 0 0 8px 0; font-size: 18px;">Reporte de Pagos y Comisiones</h3>
-                            <div style="display: flex; justify-content: center; gap: 30px; margin-top: 10px; font-size: 14px;">
+                            <div style="display: flex; justify-content: center; gap: 30px; margin-top: 10px; font-size: 14px; flex-wrap: wrap;">
                                 <span style="color: #6c757d;">
                                     <strong>Fecha:</strong> ${new Date().toLocaleDateString('es-MX', { 
                                         year: 'numeric', 
@@ -1441,17 +1509,17 @@
             html += `<table class="table table-bordered table-print" style="width: 100%; font-size: 12px; border-collapse: collapse;">`;
             html += `
                 <thead>
-                    <tr style="background-color: #003366; color: white;">
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">#</th> 
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">ID</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Folio</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Operador</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Empresa</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Destino</th> 
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">m³ Descargados</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Fecha Pago</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Monto</th>
-                        <th style="border: 1px solid #ddd; padding: 10px; text-align: center;">Estado</th>
+                    <tr>
+                        <th style="padding: 10px; text-align: center;">#</th> 
+                        <th style="padding: 10px; text-align: center;">ID</th>
+                        <th style="padding: 10px; text-align: center;">Folio</th>
+                        <th style="padding: 10px; text-align: center;">Operador</th>
+                        <th style="padding: 10px; text-align: center;">Empresa</th>
+                        <th style="padding: 10px; text-align: center;">Destino</th> 
+                        <th style="padding: 10px; text-align: center;">m³ Descargados</th>
+                        <th style="padding: 10px; text-align: center;">Fecha Pago</th>
+                        <th style="padding: 10px; text-align: center;">Monto</th>
+                        <th style="padding: 10px; text-align: center;">Estado</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1476,11 +1544,10 @@
                 `;
             });
             
-            // AGREGAR FILAS DE TOTALES AL FINAL DE LA TABLA
+            // AGREGAR FILAS DE TOTALES
             html += `
                 </tbody>
                 <tfoot>
-                    <!-- Fila Total General -->
                     <tr class="total-general">
                         <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
                             TOTAL GENERAL:
@@ -1490,7 +1557,6 @@
                         </td>
                         <td style="border: 1px solid #ddd; padding: 12px;"></td>
                     </tr>
-                    <!-- Fila Total Pagado -->
                     <tr class="total-pagado">
                         <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
                             TOTAL PAGADO:
@@ -1500,7 +1566,6 @@
                         </td>
                         <td style="border: 1px solid #ddd; padding: 12px;"></td>
                     </tr>
-                    <!-- Fila Total Por Pagar -->
                     <tr class="total-a-pagar">
                         <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
                             TOTAL POR PAGAR:
