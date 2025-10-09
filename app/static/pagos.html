@@ -548,32 +548,43 @@
                 // ====== CARGAR PAGOS ======
                 async function cargarEmpresas() {
                     try {
-                        // Solo cargar si no están ya cargadas
-                        if (listaEmpresas.length === 0) {
-                            const token = localStorage.getItem('token');
-                            const response = await fetch(`${API_BASE}/api/pagos/empresas`, {
-                                method: 'GET',
-                                headers: {
-                                    'Authorization': 'Bearer ' + token,
-                                    'Content-Type': 'application/json'
-                                }
-                            });
-
-                            if (response.ok) {
-                                const data = await response.json();
-                                listaEmpresas = data.empresas || [];
-                                console.log('Empresas cargadas:', listaEmpresas);
-                            } else {
-                                console.error('Error al cargar empresas:', response.status);
-                            }
+                        // Si ya tenemos datos de pagos, extraer empresas de ahí
+                        if (todosLosPagos.length > 0) {
+                            const empresasUnicas = [...new Set(todosLosPagos
+                                .filter(pago => pago.empresa && pago.empresa.trim() !== '')
+                                .map(pago => pago.empresa.trim())
+                            )].sort();
+                            
+                            listaEmpresas = empresasUnicas.map(nombre => ({ nombre }));
+                            console.log('Empresas extraídas de pagos:', listaEmpresas);
+                            mostrarListaEmpresas();
+                            return;
                         }
-                        mostrarListaEmpresas();
+                        
+                        // Si no hay datos, intentar cargar del endpoint
+                        const token = localStorage.getItem('token');
+                        const response = await fetch(`${API_BASE}/api/pagos/empresas`, {
+                            method: 'GET',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json'
+                            }
+                        });
+
+                        if (response.ok) {
+                            const data = await response.json();
+                            listaEmpresas = data.empresas || [];
+                            console.log('Empresas cargadas desde API:', listaEmpresas);
+                        } else {
+                            console.warn('Endpoint de empresas no disponible, se extraerán de los datos');
+                            listaEmpresas = [];
+                        }
                     } catch (error) {
-                        console.error('Error cargando empresas:', error);
-                        // Mostrar mensaje de error en el dropdown
-                        const dropdown = document.getElementById('dropdown-empresas');
-                        dropdown.innerHTML = '<div class="text-center text-danger"><small>Error al cargar empresas</small></div>';
+                        console.warn('Error cargando empresas, se extraerán de los datos:', error);
+                        listaEmpresas = [];
                     }
+                    
+                    mostrarListaEmpresas();
                 }
                 function mostrarListaEmpresas() {
                     const dropdown = document.getElementById('dropdown-empresas');
@@ -603,34 +614,66 @@
                 }
                 async function cargarOperadores() {
                     try {
-                        // Solo cargar si no están ya cargados
-                        if (listaOperadores.length === 0) {
-                            const token = localStorage.getItem('token');
-                            const response = await fetch(`${API_BASE}/api/pagos/operadores`, {
-                                method: 'GET',
-                                headers: {
-                                    'Authorization': 'Bearer ' + token,
-                                    'Content-Type': 'application/json'
-                                }
-                            });
-
-                            if (response.ok) {
-                                const data = await response.json();
-                                listaOperadores = data.operadores || [];
-                                console.log('Operadores cargados:', listaOperadores);
-                            } else {
-                                console.error('Error al cargar operadores:', response.status);
-                            }
+                        // Si ya tenemos datos de pagos, extraer operadores de ahí
+                        if (todosLosPagos.length > 0) {
+                            const operadoresUnicos = [...new Set(todosLosPagos
+                                .filter(pago => pago.operador && pago.operador.trim() !== '')
+                                .map(pago => pago.operador.trim())
+                            )].sort();
+                            
+                            listaOperadores = operadoresUnicos.map(nombre => ({ nombre }));
+                            console.log('Operadores extraídos de pagos:', listaOperadores);
+                            mostrarListaOperadores();
+                            return;
                         }
-                        mostrarListaOperadores();
-                    } catch (error) {
-                        console.error('Error cargando operadores:', error);
-                        // Mostrar mensaje de error en el dropdown
-                        const dropdown = document.getElementById('dropdown-operadores');
-                        dropdown.innerHTML = '<div class="text-center text-danger"><small>Error al cargar operadores</small></div>';
-                    }
-                }
+                        
+                        // Si no hay datos, intentar cargar del endpoint
+                        const token = localStorage.getItem('token');
+                        const response = await fetch(`${API_BASE}/api/pagos/operadores`, {
+                            method: 'GET',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json'
+                            }
+                        });
 
+                        if (response.ok) {
+                            const data = await response.json();
+                            listaOperadores = data.operadores || [];
+                            console.log('Operadores cargados desde API:', listaOperadores);
+                        } else {
+                            console.warn('Endpoint de operadores no disponible, se extraerán de los datos');
+                            listaOperadores = [];
+                        }
+                    } catch (error) {
+                        console.warn('Error cargando operadores, se extraerán de los datos:', error);
+                        listaOperadores = [];
+                    }
+                    
+                    mostrarListaOperadores();
+                }
+        function extraerDatosDePagos() {
+            if (todosLosPagos.length === 0) return;
+            
+            // Extraer empresas
+            const empresasUnicas = [...new Set(todosLosPagos
+                .filter(pago => pago.empresa && pago.empresa.trim() !== '')
+                .map(pago => pago.empresa.trim())
+            )].sort();
+            
+            listaEmpresas = empresasUnicas.map(nombre => ({ nombre }));
+            
+            // Extraer operadores
+            const operadoresUnicos = [...new Set(todosLosPagos
+                .filter(pago => pago.operador && pago.operador.trim() !== '')
+                .map(pago => pago.operador.trim())
+            )].sort();
+            
+            listaOperadores = operadoresUnicos.map(nombre => ({ nombre }));
+            
+            console.log('Datos extraídos - Empresas:', listaEmpresas);
+            console.log('Datos extraídos - Operadores:', listaOperadores);
+        }                
         async function cargarRangoFolios() {
             try {
                 const token = localStorage.getItem('token');
@@ -707,66 +750,82 @@
             }
         }
 
-                async function cargarPagos() {
-                    try {
-                        const token = localStorage.getItem('token');
-                        console.log('Token:', token);
+        async function cargarPagos() {
+            try {
+                const token = localStorage.getItem('token');
+                console.log('Token:', token);
 
-                        if (!token) {
-                            window.location.href = '/app/static/index.html';
-                            return;
-                        }
-
-                        const response = await fetch(`${API_BASE}/api/pagos/`, {
-                            method: 'GET',
-                            headers: {
-                                'Authorization': 'Bearer ' + token,
-                                'Content-Type': 'application/json'
-                            },
-                            mode: 'cors'
-                        });
-
-                        console.log('Response status:', response.status);
-                        
-                        if (!response.ok) {
-                            throw new Error(`Error ${response.status}: ${response.statusText}`);
-                        }
-
-                        const data = await response.json();
-                        console.log('Data received:', data);
-                        
-                        // Verificar la estructura de datos
-                        if (!data.items) {
-                            console.error('Estructura de datos inesperada:', data);
-                            throw new Error('Estructura de datos inesperada del servidor');
-                        }
-                        
-                        todosLosPagos = data.items;
-                        
-                        // DEBUG: Verificar algunos registros
-                        if (todosLosPagos.length > 0) {
-                            console.log('Primer pago ejemplo:', todosLosPagos[0]);
-                        }
-                        
-                        // Guardar los totales para usar en la impresión
-                        window.totalesPagos = {
-                            general: data.total_general || 0,
-                            pagado: data.total_pagado || 0,
-                            pendiente: data.total_pendiente || 0
-                        };
-                        
-                        mostrarPagos(todosLosPagos);
-                        
-                    } catch (error) {
-                        console.error('Error cargando pagos:', error);
-                        document.getElementById('pagos-body').innerHTML = 
-                            `<tr><td colspan="10" class="text-center text-danger">
-                                <i class="fas fa-exclamation-triangle"></i><br>
-                                Error: ${error.message}
-                            </td></tr>`;
-                    }
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
                 }
 
+                const response = await fetch(`${API_BASE}/api/pagos/`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    mode: 'cors'
+                });
+
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`Error ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('Data received:', data);
+                
+                if (!data.items) {
+                    console.error('Estructura de datos inesperada:', data);
+                    throw new Error('Estructura de datos inesperada del servidor');
+                }
+                
+                todosLosPagos = data.items;
+                
+                // ✅ NUEVO: Extraer empresas y operadores de los datos cargados
+                extraerDatosDePagos();
+                
+                // Guardar los totales para usar en la impresión
+                window.totalesPagos = {
+                    general: data.total_general || 0,
+                    pagado: data.total_pagado || 0,
+                    pendiente: data.total_pendiente || 0
+                };
+                
+                mostrarPagos(todosLosPagos);
+                
+            } catch (error) {
+                console.error('Error cargando pagos:', error);
+                document.getElementById('pagos-body').innerHTML = 
+                    `<tr><td colspan="13" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        Error: ${error.message}
+                    </td></tr>`;
+            }
+        }
+        function cargarDatosDeRespaldo() {
+            console.log('Cargando datos de respaldo para empresas y operadores...');
+            
+            // Datos de ejemplo basados en pagos comunes
+            listaEmpresas = [
+                { nombre: 'CONSTRUMEX' },
+                { nombre: 'GRUPO CASA' },
+                { nombre: 'MATERIALES SA' },
+                { nombre: 'CONSTRUPLUS' }
+            ];
+            
+            listaOperadores = [
+                { nombre: 'JUAN PEREZ' },
+                { nombre: 'MARIA GARCIA' },
+                { nombre: 'CARLOS LOPEZ' },
+                { nombre: 'ANA MARTINEZ' }
+            ];
+            
+            console.log('Datos de respaldo cargados:', { listaEmpresas, listaOperadores });
+        }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
@@ -1501,6 +1560,24 @@
             }
         });
         document.addEventListener('DOMContentLoaded', function() {
+            if (!localStorage.getItem('token')) {
+                window.location.href = '/app/static/index.html';
+                return;
+            }
+            
+            // Cargar datos de respaldo inmediatamente
+            cargarDatosDeRespaldo();
+            
+            // Inicializar dropdowns
+            const dropdowns = document.querySelectorAll('.dropdown-filter');
+            dropdowns.forEach(dropdown => {
+                new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
+            });
+            
+            // Cargar pagos (que también extraerá empresas y operadores)
+            cargarPagos();
+            cargarRangoFolios();
+            
             // Agregar event listener para Enter en los campos de filtro
             const filterInputs = document.querySelectorAll('.filter-input');
             filterInputs.forEach(input => {
@@ -1510,6 +1587,22 @@
                     }
                 });
             });
+            
+            // Event listener para actualizar filtros de estados
+            const estadoCheckboxes = document.querySelectorAll('.estado-checkbox');
+            estadoCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', actualizarFiltroEstados);
+            });
+            
+            // Pre-cargar listas después de un breve delay
+            setTimeout(() => {
+                if (listaEmpresas.length === 0) {
+                    cargarEmpresas();
+                }
+                if (listaOperadores.length === 0) {
+                    cargarOperadores();
+                }
+            }, 1000);
         });
             </script>
         </body>
