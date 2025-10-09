@@ -10,7 +10,7 @@ from ..auth import get_current_user
 
 router = APIRouter(prefix="/api/pagos", tags=["pagos"])
 
-# ====== Modelos =====
+# ====== Modelos ======
 class PagoOut(BaseModel):
     id: int
     folio: str
@@ -45,21 +45,91 @@ class PagosList(BaseModel):
     total_pendiente: float
 # ====== Endpoints ======
 
-# routes/pagos.py
-@router.get("/", response_model=List[PagoOut])
+@router.get("/", response_model=PagosList)
 def listar_pagos(
-    skip: int = 0,
-    limit: int = 100,
     db: Session = Depends(get_db),
-    # ... otros parámetros
+    user: dict = Depends(get_current_user)
 ):
-    """
-    Endpoint que automáticamente actualiza estados antes de devolver pagos
-    """
-    # Actualiza estados y obtiene pagos
-    pagos = pago_service.obtener_pagos_actualizados(db)
-    
-    return pagos[skip:skip + limit]
+    try:
+        print("🔍 DEBUG: Iniciando listar_pagos")
+        
+        # CONSULTA con destino añadido
+        query = text("""
+            SELECT 
+                ph.id,
+                COALESCE(c.folio, 'SIN-FOLIO') as folio,
+                COALESCE(o.nombre_operador, 'N/A') as operador, 
+                COALESCE(e.nombre_empresa, 'N/A') as empresa,
+                ph.fecha_creacion,
+                ph.fecha_pago,
+                ph.monto,
+                ph.estado,
+                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
+                COALESCE(d.m3_descargados, 0) as m3_descargados,
+                COALESCE(d.destino, 'N/A') as destino  -- ✅ NUEVO: Columna destino
+            FROM pagos_historial ph
+            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
+            LEFT JOIN empresas e ON v.proveedor_id = e.id_empresa
+            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
+            ORDER BY ph.fecha_creacion DESC
+        """)
+        
+        pagos = db.execute(query).fetchall()
+        print(f"🔍 DEBUG - Pagos encontrados: {len(pagos)}")
+        
+        items = []
+        total_general = 0
+        total_pagado = 0
+        total_pendiente = 0
+        
+        # ✅ Añadir número de fila auto-incremental
+        for index, pago in enumerate(pagos, 1):
+            monto = float(pago.monto) if pago.monto else 0.0
+            esta_pagado = bool(pago.esta_pagado)
+            
+            total_general += monto
+            if esta_pagado:
+                total_pagado += monto
+            else:
+                total_pendiente += monto
+            
+            items.append({
+                "id": pago.id,
+                "folio": pago.folio,
+                "operador": pago.operador, 
+                "empresa": pago.empresa,
+                "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
+                "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
+                "monto": monto,
+                "estado": pago.estado or "pendiente",
+                "esta_pagado": esta_pagado,
+                "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
+                "destino": pago.destino or "N/A",  # ✅ NUEVO: destino
+                "numero_fila": index  # ✅ NUEVO: número auto-incremental
+            })
+        
+        print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
+        return {
+            "items": items, 
+            "total": len(items),
+            "total_general": total_general,
+            "total_pagado": total_pagado,
+            "total_pendiente": total_pendiente
+        }
+        
+    except Exception as e:
+        print(f"❌ ERROR en pagos: {e}")
+        import traceback
+        print(f"❌ TRACEBACK: {traceback.format_exc()}")
+        return {
+            "items": [], 
+            "total": 0,
+            "total_general": 0,
+            "total_pagado": 0,
+            "total_pendiente": 0
+        }
 @router.put("/{pago_id}/pagar")
 def marcar_como_pagado(
     pago_id: int,
@@ -115,58 +185,7 @@ def listar_empresas(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-# services/pago_service.py
-def actualizar_estados_pagos_automaticamente(db: Session):
-    """
-    Actualiza estados de pagos basado en la antigüedad
-    Se ejecuta automáticamente al cargar la lista de pagos
-    """
-    try:
-        # Query para actualizar estados basado en días transcurridos
-        update_query = text("""
-            UPDATE pagos_historial 
-            SET estado = CASE 
-                WHEN DATEDIFF(CURDATE(), DATE(fecha_creacion)) >= 30 AND esta_pagado = 0 THEN 'Expirado'
-                WHEN DATEDIFF(CURDATE(), DATE(fecha_creacion)) >= 10 AND esta_pagado = 0 THEN 'Próximo a pagar'
-                ELSE estado
-            END,
-            esta_pagado = CASE 
-                WHEN DATEDIFF(CURDATE(), DATE(fecha_creacion)) >= 30 AND esta_pagado = 0 THEN 0
-                ELSE esta_pagado
-            END
-            WHERE esta_pagado = 0 
-            AND estado IN ('Pendiente', 'Próximo a pagar')
-            AND (
-                DATEDIFF(CURDATE(), DATE(fecha_creacion)) >= 10 
-                OR DATEDIFF(CURDATE(), DATE(fecha_creacion)) >= 30
-            )
-        """)
-        
-        result = db.execute(update_query)
-        db.commit()
-        
-        if result.rowcount > 0:
-            print(f"✅ Actualizados {result.rowcount} pagos automáticamente")
-            
-        return result.rowcount
-        
-    except Exception as e:
-        db.rollback()
-        print(f"❌ Error actualizando estados de pagos: {str(e)}")
-        return 0
 
-# Modifica tu función existente de cargar pagos
-def obtener_pagos_actualizados(db: Session, filtros: Dict = None):
-    """
-    Obtiene pagos y actualiza estados automáticamente
-    """
-    # 1. Primero actualizar estados basado en antigüedad
-    actualizar_estados_pagos_automaticamente(db)
-    
-    # 2. Luego obtener los pagos (ya con estados actualizados)
-    pagos = obtener_pagos_con_filtros(db, filtros)
-    
-    return pagos
 @router.get("/operadores")
 def listar_operadores(
     db: Session = Depends(get_db),
