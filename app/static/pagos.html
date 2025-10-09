@@ -1410,7 +1410,7 @@
                 html += `
                     <div class="header-print">
                         <!-- IMAGEN DE CABECERA FORMAL -->
-                        <img src="assets/img/anfermex_mineria.jpg" 
+                        <img src="assets/img/cabecera-reporte.jpg" 
                             alt="Cabecera Formal ANFERMEX" 
                             class="header-image">
                         
@@ -1516,125 +1516,6 @@
             html += `</table>`;
             areaImpresion.innerHTML = html;
         }
-        
-        // AGREGAR FILAS DE DATOS
-        filasAImprimir.forEach((fila, index) => {
-            const celdas = fila.querySelectorAll('td');
-            html += `
-                <tr>
-                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">${index + 1}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;">${celdas[1].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;">${celdas[2].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;">${celdas[3].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;">${celdas[4].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px;">${celdas[5].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">${celdas[6].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">${celdas[8].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; text-align: right; font-weight: bold;">${celdas[9].innerHTML}</td>
-                    <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">${celdas[10].innerHTML}</td>
-                </tr>   
-            `;
-        });
-        
-        // AGREGAR FILAS DE TOTALES AL FINAL DE LA TABLA
-        html += `
-            </tbody>
-            <tfoot>
-                <!-- Fila Total General -->
-                <tr class="total-general">
-                    <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
-                        TOTAL GENERAL:
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold; font-size: 14px; text-align: right;">
-                        $${formatearNumero(totales.general)}
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px;"></td>
-                </tr>
-                <!-- Fila Total Pagado -->
-                <tr class="total-pagado">
-                    <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
-                        TOTAL PAGADO:
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold; font-size: 14px; text-align: right;">
-                        $${formatearNumero(totales.pagado)}
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px;"></td>
-                </tr>
-                <!-- Fila Total Por Pagar -->
-                <tr class="total-a-pagar">
-                    <td colspan="8" style="border: 1px solid #ddd; padding: 12px; text-align: right; font-weight: bold; font-size: 14px;">
-                        TOTAL POR PAGAR:
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px; font-weight: bold; font-size: 14px; text-align: right;">
-                        $${formatearNumero(totales.pendiente)}
-                    </td>
-                    <td style="border: 1px solid #ddd; padding: 12px;"></td>
-                </tr>
-            </tfoot>
-        `;
-        
-        html += `</table>`;
-        areaImpresion.innerHTML = html;
-    
-            // AGREGAR FILAS DE DATOS
-            filasAImprimir.forEach((fila, index) => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 11) { // Verificar que tenga suficientes celdas
-                    html += `
-                        <tr>
-                            <td style="padding: 4px; text-align: center;">${index + 1}</td>
-                            <td style="padding: 4px;">${celdas[1].innerHTML}</td>
-                            <td style="padding: 4px;">${celdas[2].innerHTML}</td>
-                            <td style="padding: 4px;">${celdas[3].innerHTML}</td>
-                            <td style="padding: 4px;">${celdas[4].innerHTML}</td>
-                            <td style="padding: 4px;">${celdas[5].innerHTML}</td>
-                            <td style="padding: 4px; text-align: center;">${celdas[6].innerHTML}</td>
-                            <td style="padding: 4px; text-align: center;">${celdas[8].innerHTML}</td>
-                            <td style="padding: 4px; text-align: right; font-weight: bold;">${celdas[9].innerHTML}</td>
-                            <td style="padding: 4px; text-align: center;">${celdas[10].innerHTML}</td>
-                        </tr>   
-                    `;
-                }
-            });
-            
-            // AGREGAR FILAS DE TOTALES
-            html += `
-                </tbody>
-                <tfoot>
-                    <tr class="total-general">
-                        <td colspan="8" style="padding: 6px; text-align: right; font-weight: bold;">
-                            TOTAL GENERAL:
-                        </td>
-                        <td style="padding: 6px; font-weight: bold; text-align: right;">
-                            $${formatearNumero(totales.general)}
-                        </td>
-                        <td></td>
-                    </tr>
-                    <tr class="total-pagado">
-                        <td colspan="8" style="padding: 6px; text-align: right; font-weight: bold;">
-                            TOTAL PAGADO:
-                        </td>
-                        <td style="padding: 6px; font-weight: bold; text-align: right;">
-                            $${formatearNumero(totales.pagado)}
-                        </td>
-                        <td></td>
-                    </tr>
-                    <tr class="total-a-pagar">
-                        <td colspan="8" style="padding: 6px; text-align: right; font-weight: bold;">
-                            TOTAL POR PAGAR:
-                        </td>
-                        <td style="padding: 6px; font-weight: bold; text-align: right;">
-                            $${formatearNumero(totales.pendiente)}
-                        </td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            `;
-            
-            html += `</table>`;
-            areaImpresion.innerHTML = html;
-        
-            // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
                 window.location.href = '/app/static/index.html';
