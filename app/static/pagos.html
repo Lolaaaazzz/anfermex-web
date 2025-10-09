@@ -1030,133 +1030,133 @@
                 // OPCIONAL: ventanaImpresion.close();
             }, 1000);
         }
-      function prepararImpresion(cantidad, incluirLogo) {
-        const areaImpresion = document.getElementById('areaImpresion');
-        const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
-        
-        let filasAImprimir = [];
-        if (cantidad === 'all') {
-            filasAImprimir = Array.from(todasLasFilas).slice(2); // Saltar fila de filtros
-        } else {
-            filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
-        }
-
-        // Calcular totales
-        const totales = filasAImprimir.reduce((acc, fila) => {
-            const celdas = fila.querySelectorAll('td');
-            if (celdas.length < 12) return acc;
+        function prepararImpresion(cantidad, incluirLogo) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
             
-            const montoTexto = celdas[9].querySelector('span').textContent;
-            const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
-            const estaPagado = celdas[11].querySelector('.pago-switch')?.checked || false;
-
-            acc.general += monto;
-            if (estaPagado) acc.pagado += monto;
-            else acc.pendiente += monto;
-            return acc;
-        }, { general: 0, pagado: 0, pendiente: 0 });
-
-        let html = `
-            <!-- ENCABEZADO SEPARADO - SE REPETIRÁ EN CADA PÁGINA -->
-            <div class="print-header" style="text-align: center; padding: 10px 0; background: white;">
-                ${incluirLogo ? `
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
-                        style="width: 100% !important; height: 80px; object-fit: cover;">
-                ` : ''}
-            </div>
-            
-            <!-- CONTENIDO PRINCIPAL CON MARGEN SUPERIOR -->
-            <div class="print-content" style="font-family: Arial, sans-serif; margin-top: 100px;">
-                <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
-                    <thead>
-                        <tr style="background-color:#003366; color:white;">
-                            <th style="padding:8px; text-align:center;">#</th>
-                            <th style="padding:8px; text-align:center;">ID</th>
-                            <th style="padding:8px; text-align:center;">Folio</th>
-                            <th style="padding:8px; text-align:center;">Operador</th>
-                            <th style="padding:8px; text-align:center;">Empresa</th>
-                            <th style="padding:8px; text-align:center;">Destino</th>
-                            <th style="padding:8px; text-align:center;">m³</th>
-                            <th style="padding:8px; text-align:center;">Fecha Pago</th>
-                            <th style="padding:8px; text-align:center;">Monto</th>
-                            <th style="padding:8px; text-align:center;">Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
-        filasAImprimir.forEach((fila, index) => {
-            const celdas = fila.querySelectorAll('td');
-            if (celdas.length >= 12) {
-                const estadoCelda = celdas[10];
-                const estadoTexto = estadoCelda.textContent.trim();
-                
-                // Determinar clase de estado para colores tenues con letra negra
-                let claseEstado = '';
-                let colorFondo = '';
-                
-                if (estadoTexto.includes('Pagado')) {
-                    claseEstado = 'estado-pagado';
-                    colorFondo = '#f0fff0'; // Verde muy ligero
-                } else if (estadoTexto.includes('Expirado')) {
-                    claseEstado = 'estado-expirado';
-                    colorFondo = '#ffe6e6'; // Rojo tenue
-                } else if (estadoTexto.includes('Próximo')) {
-                    claseEstado = 'estado-proximo-a-pagar';
-                    colorFondo = '#fff0e6'; // Naranja salmón tenue
-                } else if (estadoTexto.includes('Pendiente')) {
-                    claseEstado = 'estado-pendiente';
-                    colorFondo = '#fffdf0'; // Amarillo tenue
-                }
-
-                html += `
-                    <tr>
-                        <td style="padding:6px; text-align:center;">${index + 1}</td>
-                        <td style="padding:6px;">${celdas[1].innerHTML}</td>
-                        <td style="padding:6px;">${celdas[2].innerHTML}</td>
-                        <td style="padding:6px;">${celdas[3].innerHTML}</td>
-                        <td style="padding:6px;">${celdas[4].innerHTML}</td>
-                        <td style="padding:6px;">${celdas[5].innerHTML}</td>
-                        <td style="padding:6px; text-align:center;">${celdas[6].innerHTML}</td>
-                        <td style="padding:6px; text-align:center;">${celdas[8].innerHTML}</td>
-                        <td style="padding:6px; text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
-                        <td style="padding:6px; text-align:center; color: #000000 !important; background-color: ${colorFondo} !important;" class="${claseEstado}">
-                            ${estadoTexto}
-                        </td>
-                    </tr>
-                `;
+            let filasAImprimir = [];
+            if (cantidad === 'all') {
+                filasAImprimir = Array.from(todasLasFilas).slice(2); // Saltar fila de filtros
+            } else {
+                filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
             }
-        });
 
-        html += `
-                    </tbody>
-                </table>
+            // Calcular totales
+            const totales = filasAImprimir.reduce((acc, fila) => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length < 12) return acc;
                 
-                <!-- Totales SOLO AL FINAL -->
-                <div style="margin-top: 20px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
-                        <tr class="total-general">
-                            <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.general)}</td>
-                            <td></td>
-                        </tr>
-                        <tr class="total-pagado">
-                            <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pagado)}</td>
-                            <td></td>
-                        </tr>
-                        <tr class="total-a-pagar">
-                            <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL POR PAGAR:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pendiente)}</td>
-                            <td></td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-        `;
+                const montoTexto = celdas[9].querySelector('span').textContent;
+                const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
+                const estaPagado = celdas[11].querySelector('.pago-switch')?.checked || false;
 
-        areaImpresion.innerHTML = html;
-    }
+                acc.general += monto;
+                if (estaPagado) acc.pagado += monto;
+                else acc.pendiente += monto;
+                return acc;
+            }, { general: 0, pagado: 0, pendiente: 0 });
+
+            let html = `
+                <!-- ENCABEZADO SEPARADO - SE REPETIRÁ EN CADA PÁGINA -->
+                <div class="print-header" style="text-align: center; padding: 10px 0; background: white;">
+                    ${incluirLogo ? `
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
+                            style="width: 100% !important; height: 80px; object-fit: cover;">
+                    ` : ''}
+                </div>
+                
+                <!-- CONTENIDO PRINCIPAL CON MARGEN SUPERIOR DIRECTO EN LA TABLA -->
+                <div style="font-family: Arial, sans-serif;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px; margin-top: 100px !important;">
+                        <thead>
+                            <tr style="background-color:#003366; color:white;">
+                                <th style="padding:8px; text-align:center;">#</th>
+                                <th style="padding:8px; text-align:center;">ID</th>
+                                <th style="padding:8px; text-align:center;">Folio</th>
+                                <th style="padding:8px; text-align:center;">Operador</th>
+                                <th style="padding:8px; text-align:center;">Empresa</th>
+                                <th style="padding:8px; text-align:center;">Destino</th>
+                                <th style="padding:8px; text-align:center;">m³</th>
+                                <th style="padding:8px; text-align:center;">Fecha Pago</th>
+                                <th style="padding:8px; text-align:center;">Monto</th>
+                                <th style="padding:8px; text-align:center;">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            filasAImprimir.forEach((fila, index) => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 12) {
+                    const estadoCelda = celdas[10];
+                    const estadoTexto = estadoCelda.textContent.trim();
+                    
+                    // Determinar clase de estado para colores tenues con letra negra
+                    let claseEstado = '';
+                    let colorFondo = '';
+                    
+                    if (estadoTexto.includes('Pagado')) {
+                        claseEstado = 'estado-pagado';
+                        colorFondo = '#f0fff0'; // Verde muy ligero
+                    } else if (estadoTexto.includes('Expirado')) {
+                        claseEstado = 'estado-expirado';
+                        colorFondo = '#ffe6e6'; // Rojo tenue
+                    } else if (estadoTexto.includes('Próximo')) {
+                        claseEstado = 'estado-proximo-a-pagar';
+                        colorFondo = '#fff0e6'; // Naranja salmón tenue
+                    } else if (estadoTexto.includes('Pendiente')) {
+                        claseEstado = 'estado-pendiente';
+                        colorFondo = '#fffdf0'; // Amarillo tenue
+                    }
+
+                    html += `
+                        <tr>
+                            <td style="padding:6px; text-align:center;">${index + 1}</td>
+                            <td style="padding:6px;">${celdas[1].innerHTML}</td>
+                            <td style="padding:6px;">${celdas[2].innerHTML}</td>
+                            <td style="padding:6px;">${celdas[3].innerHTML}</td>
+                            <td style="padding:6px;">${celdas[4].innerHTML}</td>
+                            <td style="padding:6px;">${celdas[5].innerHTML}</td>
+                            <td style="padding:6px; text-align:center;">${celdas[6].innerHTML}</td>
+                            <td style="padding:6px; text-align:center;">${celdas[8].innerHTML}</td>
+                            <td style="padding:6px; text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
+                            <td style="padding:6px; text-align:center; color: #000000 !important; background-color: ${colorFondo} !important;" class="${claseEstado}">
+                                ${estadoTexto}
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                    
+                    <!-- Totales SOLO AL FINAL -->
+                    <div style="margin-top: 20px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
+                            <tr class="total-general">
+                                <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                                <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.general)}</td>
+                                <td></td>
+                            </tr>
+                            <tr class="total-pagado">
+                                <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                                <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pagado)}</td>
+                                <td></td>
+                            </tr>
+                            <tr class="total-a-pagar">
+                                <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL POR PAGAR:</td>
+                                <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pendiente)}</td>
+                                <td></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            areaImpresion.innerHTML = html;
+        }
             // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
             function actualizarFiltroEstados() {
                 const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
