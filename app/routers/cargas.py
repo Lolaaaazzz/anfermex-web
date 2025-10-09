@@ -94,17 +94,17 @@ def _coalesce_id_empresa(db: Session, id_operador: int | None, id_empresa: int |
 class CargaIn(BaseModel):
     folio: str
     fecha: date
-    hora: str | int
-    id_operador: int = Field(..., ge=0)
-    operador: str | None = None
-    placas_tractocamion: str | None = None
-    placas_gondola1: str | None = None
-    placas_gondola2: str | None = None
-    destino: str | None = None
-    m3_cargados: float = 0
-    id_empresa: int | None = None  # opcional; se deduce si no llega
-
-
+    hora: str
+    id_operador: int
+    operador: Optional[str] = None
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    destino: Optional[str] = None  # ✅ Este es el nombre textual
+    m3_cargados: Optional[float] = 0
+    id_empresa: Optional[int] = None
+    origen: Optional[str] = None
+    
 # ----------------- Rutas (con RBAC) -----------------
 @router.get(
     "/cargas",
@@ -259,33 +259,62 @@ def create_carga(payload: CargaIn, db: Session = Depends(get_db)):
     dependencies=[Depends(role_required("admin"))],  # SOLO admin puede editar
 )
 def update_carga(id_carga: int, payload: CargaIn, db: Session = Depends(get_db)):
-    hora_norm = _to_time_hhmmss(payload.hora)
-    if not hora_norm:
-        raise HTTPException(status_code=422, detail="Hora inválida. Usa formato HH:MM (24h).")
+    try:
+        hora_norm = _to_time_hhmmss(payload.hora)
+        if not hora_norm:
+            raise HTTPException(status_code=422, detail="Hora inválida. Usa formato HH:MM (24h).")
 
-    id_emp = _coalesce_id_empresa(db, payload.id_operador, payload.id_empresa)
+        id_emp = _coalesce_id_empresa(db, payload.id_operador, payload.id_empresa)
+        
+        # DEBUG: Verificar datos recibidos
+        print(f"DEBUG - Datos recibidos para carga {id_carga}:")
+        print(f"  Destino (texto): {payload.destino}")
+        
+        # Buscar IDs de lugares
+        destino_id = None
+        origen_id = None
+        
+        if payload.destino:
+            destino_id = _buscar_id_lugar(db, payload.destino, 'Tiro')
+            print(f"  Destino ID encontrado: {destino_id}")
+            
+        # Si necesitas origen, puedes obtenerlo de diferentes formas:
+        # Opción 1: Si el frontend envía el origen
+        if hasattr(payload, 'origen') and payload.origen:
+            origen_id = _buscar_id_lugar(db, payload.origen, 'Mina')
+            print(f"  Origen ID encontrado: {origen_id}")
+        # Opción 2: Si no se envía, buscar en la carga existente
+        else:
+            # Obtener el origen_id actual de la base de datos
+            carga_actual = db.execute(
+                text("SELECT origen_id FROM cargasdescargas WHERE id_carga = :id"),
+                {"id": id_carga}
+            ).fetchone()
+            if carga_actual and carga_actual[0]:
+                origen_id = carga_actual[0]
+                print(f"  Origen ID de BD existente: {origen_id}")
 
-    sql = text(
-        """
-        UPDATE cargasdescargas
-           SET folio = :folio,
-               fecha_carga = :fecha,
-               hora_carga = :hora,
-               id_operador = :id_operador,
-               nombre_operador = :nombre_operador,
-               placas_tractocamion = :placas_tractocamion,
-               placas_gondola1 = :placas_gondola1,
-               placas_gondola2 = :placas_gondola2,
-               destino = :destino,
-               total_m3_cargados = :m3_cargados,
-               id_empresa = :id_empresa
-         WHERE id_carga = :id
-        """
-    )
+        sql = text(
+            """
+            UPDATE cargasdescargas
+               SET folio = :folio,
+                   fecha_carga = :fecha,
+                   hora_carga = :hora,
+                   id_operador = :id_operador,
+                   nombre_operador = :nombre_operador,
+                   placas_tractocamion = :placas_tractocamion,
+                   placas_gondola1 = :placas_gondola1,
+                   placas_gondola2 = :placas_gondola2,
+                   destino = :destino,
+                   total_m3_cargados = :m3_cargados,
+                   id_empresa = :id_empresa,
+                   destino_id = :destino_id,
+                   origen_id = :origen_id
+             WHERE id_carga = :id
+            """
+        )
 
-    res = db.execute(
-        sql,
-        {
+        params = {
             "id": id_carga,
             "folio": payload.folio,
             "fecha": str(payload.fecha),
@@ -298,13 +327,42 @@ def update_carga(id_carga: int, payload: CargaIn, db: Session = Depends(get_db))
             "destino": payload.destino or None,
             "m3_cargados": float(payload.m3_cargados or 0),
             "id_empresa": id_emp,
-        },
-    )
-    db.commit()
-    if res.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Carga no encontrada")
-    return {"ok": True, "id": id_carga}
+            "destino_id": destino_id,
+            "origen_id": origen_id,
+        }
 
+        print(f"DEBUG - Ejecutando UPDATE con parámetros: {params}")
+
+        res = db.execute(sql, params)
+        db.commit()
+        
+        if res.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+            
+        print(f"DEBUG - Carga {id_carga} actualizada exitosamente")
+        return {"ok": True, "id": id_carga}
+        
+    except Exception as e:
+        print(f"ERROR en update_carga: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
+
+def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
+    """
+    Busca el ID de un lugar por nombre en la tabla lugares
+    """
+    if not nombre_lugar:
+        return None
+    
+    query = "SELECT lugares_id FROM lugares WHERE lugares_nombre = :nombre"
+    params = {"nombre": nombre_lugar.strip()}
+    
+    if tipo_lugar:
+        query += " AND lugares_tipoLugar = :tipo"
+        params["tipo"] = tipo_lugar
+    
+    result = db.execute(text(query), params).fetchone()
+    return result[0] if result else None
 
 @router.delete(
     "/cargas/{id_carga}",
