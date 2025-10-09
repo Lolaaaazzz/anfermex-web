@@ -1575,7 +1575,7 @@
         
         html += `</table>`;
         areaImpresion.innerHTML = html;
-    }
+    
             // AGREGAR FILAS DE DATOS
             filasAImprimir.forEach((fila, index) => {
                 const celdas = fila.querySelectorAll('td');
@@ -1633,7 +1633,7 @@
             
             html += `</table>`;
             areaImpresion.innerHTML = html;
-        }
+        
             // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
