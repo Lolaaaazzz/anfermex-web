@@ -977,57 +977,55 @@
                 <head>
                     <title>ANFERMEX - Reporte de Pagos</title>
                     <style>
-                        body { 
-                            font-family: Arial, sans-serif; 
-                            margin: 0; 
-                            padding: 15px; 
-                            background: white;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 11px; 
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 4px; 
-                        }
-                        th { 
-                            background-color: #003366; 
-                            color: white; 
-                            text-align: center; 
-                            font-weight: bold;
-                        }
-                        /* COLORES CORRECTOS PARA TOTALES */
-                        .total-general { 
-                            background-color: #d4edda !important; 
-                            font-weight: bold; 
-                        }
-                        .total-pagado { 
-                            background-color: #cce7ff !important; 
-                            font-weight: bold; 
-                        }
-                        .total-a-pagar { 
-                            background-color: #f8f9fa !important; 
-                            font-weight: bold; 
-                        }
                         @media print {
                             @page {
-                                margin: 0.5cm;
+                                margin-top: 150px;
                             }
+                            
+                            .print-header {
+                                position: fixed;
+                                top: 0;
+                                left: 0;
+                                width: 100%;
+                                background: white;
+                                z-index: 1000;
+                                page-break-after: avoid;
+                            }
+                            
                             body {
-                                margin: 0;
-                                padding: 10px;
+                                margin-top: 120px;
+                            }
+                            
+                            /* COLORES TENUES PARA IMPRESIÓN */
+                            .estado-pendiente { 
+                                background-color: #fffdf0 !important; 
+                                color: #000000 !important;
+                            }
+                            .estado-proximo-a-pagar { 
+                                background-color: #fff0e6 !important; 
+                                color: #000000 !important;
+                            }
+                            .estado-expirado { 
+                                background-color: #ffe6e6 !important; 
+                                color: #000000 !important;
+                            }
+                            .estado-pagado { 
+                                background-color: #f0fff0 !important; 
+                                color: #000000 !important;
                             }
                         }
                     </style>
                 </head>
                 <body>
                     ${areaImpresion.innerHTML}
+                    <script>
+                        setTimeout(() => {
+                            window.print();
+                        }, 500);
+                    </script>
                 </body>
                 </html>
             `);
-            
             ventanaImpresion.document.close();
             
             setTimeout(() => {
@@ -1370,7 +1368,7 @@
 
             // ====== FUNCIONES DE IMPRESIÓN ======
 
-       function prepararImpresion(cantidad, incluirLogo) {
+      function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
             const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
             
@@ -1398,20 +1396,18 @@
 
             let html = `
                 <div style="font-family: Arial, sans-serif;">
+                    <!-- Encabezado que se repetirá en cada página -->
+                    <div class="print-header" style="text-align: center; padding: 10px 0; background: white; page-break-after: avoid;">
+                        ${incluirLogo ? `
+                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
+                                style="width: 100% !important; height: 100px; object-fit: cover;">
+                        ` : ''}
+                        <h2 style="color: #003366; margin: 5px 0;">ANFERMEX</h2>
+                        <h4 style="margin: 0; color: #666;">Reporte de Pagos</h4>
+                    </div>
+                    
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
                         <thead>
-                            <tr>
-                                <td colspan="10" style="border:none; padding:0;">
-                                    <div class="header-section" style="text-align: center; padding: 10px 0; background: white;">
-                                        ${incluirLogo ? `
-                                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
-                                                style="width: 100% !important; height: 100px; object-fit: cover;">
-                                        ` : ''}
-                                        <h2 style="color: #003366; margin: 5px 0;">ANFERMEX</h2>
-                                        <h4 style="margin: 0; color: #666;">Reporte de Pagos</h4>
-                                    </div>
-                                </td>
-                            </tr>
                             <tr style="background-color:#003366; color:white;">
                                 <th style="padding:8px; text-align:center;">#</th>
                                 <th style="padding:8px; text-align:center;">ID</th>
@@ -1500,7 +1496,6 @@
 
             areaImpresion.innerHTML = html;
         }
-
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
