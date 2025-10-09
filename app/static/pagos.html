@@ -1450,31 +1450,20 @@
             `;
             
             if (incluirLogo) {
-                // PROBAR DIFERENTES RUTAS PARA LA IMAGEN
-                const rutasImagen = [
-                    '/assets/img/anfermex_mineria.jpg',
-                    '/assets/images/anfermex_mineria.jpg',
-                    '/img/anfermex_mineria.jpg',
-                    '/images/anfermex_mineria.jpg',
-                    'assets/img/anfermex_mineria.jpg',
-                    'assets/images/anfermex_mineria.jpg',
-                    '../assets/anfermex_mineria.jpg',
-                    '../../assets/anfermex_mineria.jpg',
-                    '/app/static/assets/anfermex_mineria.jpg',
-                    '/static/assets/anfermex_mineria.jpg'
-                ];
-                
-                const rutasImagenHTML = rutasImagen.map(ruta => 
-                    `<img src="${ruta}" alt="ANFERMEX" class="header-image" onerror="this.style.display='none';">`
-                ).join('');
+                // ✅ RUTA CORRECTA para tu estructura de archivos
+                // Desde pagos.html -> assets/anfermex_mineria.jpg
+                const rutaImagen = 'assets/anfermex_mineria.jpg';
                 
                 html += `
                     <div class="header-print">
-                        <!-- MULTIPLES INTENTOS DE CARGA DE IMAGEN -->
-                        ${rutasImagenHTML}
+                        <!-- IMAGEN CON RUTA CORRECTA Y FALLBACK -->
+                        <img src="${rutaImagen}" 
+                            alt="Cabecera Formal ANFERMEX" 
+                            class="header-image"
+                            onerror="this.style.display='none'; document.getElementById('fallback-header').style.display='flex';">
                         
-                        <!-- FALLBACK SI NINGUNA IMAGEN CARGA -->
-                        <div class="header-image-fallback">
+                        <!-- FALLBACK SI LA IMAGEN NO CARGA -->
+                        <div id="fallback-header" class="header-image-fallback" style="display: none;">
                             <div>
                                 <div style="font-size: 32px; margin-bottom: 10px;">ANFERMEX</div>
                                 <div style="font-size: 18px;">Sistema de Pagos y Comisiones</div>
@@ -1580,6 +1569,22 @@
             
             html += `</table>`;
             areaImpresion.innerHTML = html;
+            
+            // DEBUG: Verificar si la imagen se carga
+            setTimeout(() => {
+                const img = areaImpresion.querySelector('img');
+                console.log('🖼️ Debug imagen:');
+                console.log('Ruta:', img?.src);
+                console.log('Completada:', img?.complete);
+                console.log('Ancho natural:', img?.naturalWidth);
+                
+                if (img && img.naturalWidth === 0) {
+                    console.log('⚠️ Forzando fallback...');
+                    img.style.display = 'none';
+                    const fallback = document.getElementById('fallback-header');
+                    if (fallback) fallback.style.display = 'flex';
+                }
+            }, 100);
         }
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
