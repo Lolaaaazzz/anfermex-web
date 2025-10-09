@@ -1370,7 +1370,7 @@
 
             // ====== FUNCIONES DE IMPRESIÓN ======
 
-        function prepararImpresion(cantidad, incluirLogo) {
+       function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
             const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
             
@@ -1402,7 +1402,7 @@
                         <thead>
                             <tr>
                                 <td colspan="10" style="border:none; padding:0;">
-                                    <div style="text-align: center; padding: 10px 0; background: white;">
+                                    <div class="header-section" style="text-align: center; padding: 10px 0; background: white;">
                                         ${incluirLogo ? `
                                             <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
                                                 style="width: 100% !important; height: 100px; object-fit: cover;">
@@ -1473,7 +1473,11 @@
 
             html += `
                         </tbody>
-                        <tfoot>
+                    </table>
+                    
+                    <!-- Totales SOLO AL FINAL -->
+                    <div style="margin-top: 20px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
                             <tr class="total-general">
                                 <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
                                 <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.general)}</td>
@@ -1489,13 +1493,14 @@
                                 <td style="padding:8px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pendiente)}</td>
                                 <td></td>
                             </tr>
-                        </tfoot>
-                    </table>
+                        </table>
+                    </div>
                 </div>
             `;
 
             areaImpresion.innerHTML = html;
         }
+
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
