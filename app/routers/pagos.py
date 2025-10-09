@@ -10,7 +10,7 @@ from ..auth import get_current_user
 
 router = APIRouter(prefix="/api/pagos", tags=["pagos"])
 
-# ====== Modelos ======
+# ====== Modelos =====
 class PagoOut(BaseModel):
     id: int
     folio: str
