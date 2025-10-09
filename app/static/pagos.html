@@ -1364,6 +1364,12 @@
             
             let html = '';
             
+            // ✅ OBTENER LA RUTA ABSOLUTA DE LA IMAGEN
+            const rutaBase = window.location.origin;
+            const rutaImagen = `${rutaBase}/assets/anfermex_mineria.jpg`;
+            
+            console.log('🖼️ Ruta de imagen para impresión:', rutaImagen);
+            
             // ESTILOS CSS PARA IMPRESIÓN
             html += `
                 <style>
@@ -1450,17 +1456,13 @@
             `;
             
             if (incluirLogo) {
-                // ✅ RUTA CORRECTA para tu estructura de archivos
-                // Desde pagos.html -> assets/anfermex_mineria.jpg
-                const rutaImagen = window.location.origin + '/assets/anfermex_mineria.jpg';
-                
                 html += `
                     <div class="header-print">
-                        <!-- IMAGEN CON RUTA CORRECTA Y FALLBACK -->
+                        <!-- ✅ IMAGEN CON RUTA ABSOLUTA -->
                         <img src="${rutaImagen}" 
                             alt="Cabecera Formal ANFERMEX" 
                             class="header-image"
-                            onerror="this.style.display='none'; document.getElementById('fallback-header').style.display='flex';">
+                            onerror="this.style.display='none'; document.getElementById('fallback-header').style.display='flex'; console.log('❌ Error cargando imagen de impresión');">
                         
                         <!-- FALLBACK SI LA IMAGEN NO CARGA -->
                         <div id="fallback-header" class="header-image-fallback" style="display: none;">
@@ -1570,20 +1572,27 @@
             html += `</table>`;
             areaImpresion.innerHTML = html;
             
-            // DEBUG: Verificar si la imagen se carga
+            // DEBUG: Verificar la imagen en el área de impresión
             setTimeout(() => {
                 const img = areaImpresion.querySelector('img');
-                console.log('🖼️ Debug imagen:');
-                console.log('Ruta:', img?.src);
+                console.log('🔍 Debug impresión:');
+                console.log('Ruta absoluta:', rutaImagen);
+                console.log('Imagen en área:', img?.src);
                 console.log('Completada:', img?.complete);
-                console.log('Ancho natural:', img?.naturalWidth);
                 
-                if (img && img.naturalWidth === 0) {
-                    console.log('⚠️ Forzando fallback...');
-                    img.style.display = 'none';
+                // Probar la carga de la imagen
+                const testImg = new Image();
+                testImg.onload = function() {
+                    console.log('✅ Imagen disponible para impresión');
+                };
+                testImg.onerror = function() {
+                    console.log('❌ Imagen NO disponible para impresión');
+                    // Forzar fallback inmediatamente
+                    if (img) img.style.display = 'none';
                     const fallback = document.getElementById('fallback-header');
                     if (fallback) fallback.style.display = 'flex';
-                }
+                };
+                testImg.src = rutaImagen;
             }, 100);
         }
         document.addEventListener('DOMContentLoaded', function() {
