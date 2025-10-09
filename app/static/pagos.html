@@ -950,29 +950,62 @@
         }
 
         function confirmarImpresion() {
-            console.log('🎯 CONFIRMAR IMPRESIÓN LLAMADO');
-            
             const cantidad = document.getElementById('cantidadImprimir').value;
             const incluirLogo = document.getElementById('incluirLogo').checked;
-            
-            console.log('Opciones:', { cantidad, incluirLogo });
-            
+                
             prepararImpresion(cantidad, incluirLogo);
             
             // Cerrar modal
             const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            if (modal) {
-                console.log('🔒 Cerrando modal...');
-                modal.hide();
-            }
+            if (modal) modal.hide();
             
-            // Esperar e imprimir
+            // VERSIÓN NUCLEAR: Crear una ventana nueva para imprimir
+            const areaImpresion = document.getElementById('areaImpresion');
+            const ventanaImpresion = window.open('', '_blank');
+            
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - Reporte de Pagos</title>
+                    <style>
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            margin: 0; 
+                            padding: 20px; 
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px; 
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                            text-align: center; 
+                        }
+                        .total-general { background-color: #d4edda; font-weight: bold; }
+                        .total-pagado { background-color: #cce7ff; font-weight: bold; }
+                        .total-a-pagar { background-color: #fff3cd; font-weight: bold; }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            
+            ventanaImpresion.document.close();
+            
             setTimeout(() => {
-                console.log('🖨️ Ejecutando window.print()...');
-                window.print();
+                ventanaImpresion.print();
+                // OPCIONAL: ventanaImpresion.close(); // Descomenta si quieres que se cierre automáticamente
             }, 1000);
         }
-
             async function cambiarEstadoPago(switchElement) {
                 const pagoId = switchElement.getAttribute('data-pago-id');
                 const estaPagado = switchElement.checked;
@@ -1349,130 +1382,129 @@
             // ====== FUNCIONES DE IMPRESIÓN ======
 
     function prepararImpresion(cantidad, incluirLogo) {
-    console.log('🔍 INICIANDO PREPARAR IMPRESIÓN');
-    console.log('Cantidad:', cantidad, 'Incluir logo:', incluirLogo);
-    
-    const areaImpresion = document.getElementById('areaImpresion');
-    console.log('Área de impresión encontrada:', !!areaImpresion);
-    
-    const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
-    console.log('Filas totales encontradas:', todasLasFilas.length);
-    
-    let filasAImprimir = [];
-    if (cantidad === 'all') {
-        filasAImprimir = Array.from(todasLasFilas).slice(2);
-    } else {
-        filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
-    }
-    console.log('Filas a imprimir:', filasAImprimir.length);
-    
-    // Calcular totales
-    const totales = filasAImprimir.reduce((acc, fila, index) => {
-        const celdas = fila.querySelectorAll('td');
-        const montoTexto = celdas[9].querySelector('span').textContent;
-        const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
-        const estaPagado = celdas[11].querySelector('.pago-switch').checked;
+        const areaImpresion = document.getElementById('areaImpresion');
+        const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
         
-        acc.general += monto;
-        if (estaPagado) {
-            acc.pagado += monto;
+        let filasAImprimir = [];
+        if (cantidad === 'all') {
+            filasAImprimir = Array.from(todasLasFilas).slice(2);
         } else {
-            acc.pendiente += monto;
+            filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
         }
-        return acc;
-    }, { general: 0, pagado: 0, pendiente: 0 });
-    
-    console.log('Totales calculados:', totales);
-    
-    let html = '';
-    
-    // SOLO LA IMAGEN ARRIBA - VERSIÓN SUPER SIMPLE
-    if (incluirLogo) {
-        console.log('🖼️ Agregando imagen...');
-        html += `
-            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #003366; padding-bottom: 10px;">
-                <h1 style="color: #003366; margin: 0 0 10px 0;">ANFERMEX</h1>
-                <h3 style="color: #495057; margin: 0 0 5px 0;">Reporte de Pagos y Comisiones</h3>
-                <p style="color: #666; margin: 0;">
-                    Fecha: ${new Date().toLocaleDateString('es-MX')} | 
-                    Registros: ${formatearNumero(filasAImprimir.length)} |
-                    Total: $${formatearNumero(totales.general)}
-                </p>
-            </div>
-        `;
-    }
-    
-    // Tabla normal
-    html += `<table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">`;
-    html += `
-        <thead>
-            <tr style="background-color:#003366; color:white;">
-                <th style="padding:8px;">#</th>
-                <th style="padding:8px;">ID</th>
-                <th style="padding:8px;">Folio</th>
-                <th style="padding:8px;">Operador</th>
-                <th style="padding:8px;">Empresa</th>
-                <th style="padding:8px;">Destino</th>
-                <th style="padding:8px;">m³</th>
-                <th style="padding:8px;">Fecha Pago</th>
-                <th style="padding:8px;">Monto</th>
-                <th style="padding:8px;">Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-    `;
-    
-    // Filas de datos
-    filasAImprimir.forEach((fila, index) => {
-        const celdas = fila.querySelectorAll('td');
-        if (celdas.length >= 11) {
+        
+        // Calcular totales
+        const totales = filasAImprimir.reduce((acc, fila, index) => {
+            const celdas = fila.querySelectorAll('td');
+            const montoTexto = celdas[9].querySelector('span').textContent;
+            const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
+            const estaPagado = celdas[11].querySelector('.pago-switch').checked;
+            
+            acc.general += monto;
+            if (estaPagado) {
+                acc.pagado += monto;
+            } else {
+                acc.pendiente += monto;
+            }
+            return acc;
+        }, { general: 0, pagado: 0, pendiente: 0 });
+        
+        let html = '';
+        
+        // SOLO AGREGAR LA IMAGEN HASTA ARRIBA
+        if (incluirLogo) {
             html += `
-                <tr>
-                    <td style="padding:6px; text-align:center;">${index + 1}</td>
-                    <td style="padding:6px;">${celdas[1].innerHTML}</td>
-                    <td style="padding:6px;">${celdas[2].innerHTML}</td>
-                    <td style="padding:6px;">${celdas[3].innerHTML}</td>
-                    <td style="padding:6px;">${celdas[4].innerHTML}</td>
-                    <td style="padding:6px;">${celdas[5].innerHTML}</td>
-                    <td style="padding:6px; text-align:center;">${celdas[6].innerHTML}</td>
-                    <td style="padding:6px; text-align:center;">${celdas[8].innerHTML}</td>
-                    <td style="padding:6px; text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
-                    <td style="padding:6px; text-align:center;">${celdas[10].innerHTML}</td>
-                </tr>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img src="assets/anfermex_mineria.jpg" 
+                        alt="ANFERMEX" 
+                        style="width: 100%; height: 150px; object-fit: contain; display: block;">
+                    <div style="margin-top: 10px;">
+                        <h2 style="color: #003366; margin: 0;">ANFERMEX</h2>
+                        <h4 style="color: #495057; margin: 5px 0;">Reporte de Pagos</h4>
+                        <p style="color: #666; margin: 0;">
+                            ${new Date().toLocaleDateString('es-MX')} | 
+                            ${formatearNumero(filasAImprimir.length)} registros
+                        </p>
+                    </div>
+                </div>
             `;
         }
-    });
-    
-    // Totales
-    html += `
-        </tbody>
-        <tfoot>
-            <tr style="background-color:#d4edda;">
-                <td colspan="8" style="padding:10px; text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
-                <td style="padding:10px; font-weight:bold; text-align:right;">$${formatearNumero(totales.general)}</td>
-                <td style="padding:10px;"></td>
-            </tr>
-            <tr style="background-color:#cce7ff;">
-                <td colspan="8" style="padding:10px; text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                <td style="padding:10px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pagado)}</td>
-                <td style="padding:10px;"></td>
-            </tr>
-            <tr style="background-color:#fff3cd;">
-                <td colspan="8" style="padding:10px; text-align:right; font-weight:bold;">TOTAL POR PAGAR:</td>
-                <td style="padding:10px; font-weight:bold; text-align:right;">$${formatearNumero(totales.pendiente)}</td>
-                <td style="padding:10px;"></td>
-            </tr>
-        </tfoot>
-    `;
-    
-    html += `</table>`;
-    
-    console.log('📝 HTML generado, insertando en área de impresión...');
-    areaImpresion.innerHTML = html;
-    console.log('✅ HTML insertado correctamente');
-    console.log('Contenido del área:', areaImpresion.innerHTML.length, 'caracteres');
-}
-
+        
+        // Mantener la tabla original
+        html += `<table class="table table-bordered" style="width: 100%; font-size: 12px; border-collapse: collapse;">`;
+        html += `
+            <thead>
+                <tr style="background-color: #003366; color: white;">
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">#</th> 
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">ID</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Folio</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Operador</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Empresa</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Destino</th> 
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">m³ Descargados</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Fecha Pago</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Monto</th>
+                    <th style="border: 1px solid #ddd; padding: 8px; text-align: center;">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+        `;
+        
+        // Filas de datos
+        filasAImprimir.forEach((fila, index) => {
+            const celdas = fila.querySelectorAll('td');
+            html += `
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 6px; text-align: center;">${index + 1}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[1].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[2].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[3].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[4].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px;">${celdas[5].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px; text-align: center;">${celdas[6].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px; text-align: center;">${celdas[8].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px; text-align: right; font-weight: bold;">${celdas[9].innerHTML}</td>
+                    <td style="border: 1px solid #ddd; padding: 6px; text-align: center;">${celdas[10].innerHTML}</td>
+                </tr>   
+            `;
+        });
+        
+        // Totales
+        html += `
+            </tbody>
+            <tfoot>
+                <tr class="total-general">
+                    <td colspan="8" style="border: 1px solid #ddd; padding: 10px; text-align: right; font-weight: bold;">
+                        TOTAL GENERAL:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold; text-align: right;">
+                        $${formatearNumero(totales.general)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px;"></td>
+                </tr>
+                <tr class="total-pagado">
+                    <td colspan="8" style="border: 1px solid #ddd; padding: 10px; text-align: right; font-weight: bold;">
+                        TOTAL PAGADO:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold; text-align: right;">
+                        $${formatearNumero(totales.pagado)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px;"></td>
+                </tr>
+                <tr class="total-a-pagar">
+                    <td colspan="8" style="border: 1px solid #ddd; padding: 10px; text-align: right; font-weight: bold;">
+                        TOTAL POR PAGAR:
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px; font-weight: bold; text-align: right;">
+                        $${formatearNumero(totales.pendiente)}
+                    </td>
+                    <td style="border: 1px solid #ddd; padding: 10px;"></td>
+                </tr>
+            </tfoot>
+        `;
+        
+        html += `</table>`;
+        areaImpresion.innerHTML = html;
+    }
 
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
