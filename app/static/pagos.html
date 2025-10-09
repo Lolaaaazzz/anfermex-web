@@ -976,56 +976,53 @@
                 <html>
                 <head>
                     <title>ANFERMEX - Reporte de Pagos</title>
-                    <style>
-                        @media print {
-                            @page {
-                                margin-top: 150px;
-                            }
-                            
-                            .print-header {
-                                position: fixed;
-                                top: 0;
-                                left: 0;
-                                width: 100%;
-                                background: white;
-                                z-index: 1000;
-                                page-break-after: avoid;
-                            }
-                            
-                            body {
-                                margin-top: 120px;
-                            }
-                            
-                            /* COLORES TENUES PARA IMPRESIÓN */
-                            .estado-pendiente { 
-                                background-color: #fffdf0 !important; 
-                                color: #000000 !important;
-                            }
-                            .estado-proximo-a-pagar { 
-                                background-color: #fff0e6 !important; 
-                                color: #000000 !important;
-                            }
-                            .estado-expirado { 
-                                background-color: #ffe6e6 !important; 
-                                color: #000000 !important;
-                            }
-                            .estado-pagado { 
-                                background-color: #f0fff0 !important; 
-                                color: #000000 !important;
-                            }
-                        }
-                    </style>
+                        <style>
+                                    @media print {
+                                        @page {
+                                            margin-top: 150px;
+                                        }
+                                        
+                                        .print-header {
+                                            position: fixed;
+                                            top: 0;
+                                            left: 0;
+                                            width: 100%;
+                                            background: white;
+                                            z-index: 1000;
+                                            page-break-after: avoid;
+                                        }
+                                        
+                                        body {
+                                            margin-top: 120px;
+                                        }
+                                        
+                                        /* COLORES TENUES PARA IMPRESIÓN */
+                                        .estado-pendiente { 
+                                            background-color: #fffdf0 !important; 
+                                            color: #000000 !important;
+                                        }
+                                        .estado-proximo-a-pagar { 
+                                            background-color: #fff0e6 !important; 
+                                            color: #000000 !important;
+                                        }
+                                        .estado-expirado { 
+                                            background-color: #ffe6e6 !important; 
+                                            color: #000000 !important;
+                                        }
+                                        .estado-pagado { 
+                                            background-color: #f0fff0 !important; 
+                                            color: #000000 !important;
+                                        }
+                                    }
+                                </style>
                 </head>
                 <body>
                     ${areaImpresion.innerHTML}
-                    <script>
-                        setTimeout(() => {
-                            window.print();
-                        }, 500);
-                    </script>
+                    
                 </body>
                 </html>
             `);
+            
             ventanaImpresion.document.close();
             
             setTimeout(() => {
