@@ -1365,174 +1365,173 @@
 
             // ====== FUNCIONES DE IMPRESIÓN ======
 
-     function prepararImpresion(cantidad, incluirLogo) {
-        const areaImpresion = document.getElementById('areaImpresion');
-        const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
+      function prepararImpresion(cantidad, incluirLogo) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
 
-        let filasAImprimir = [];
-        if (cantidad === 'all') {
-            filasAImprimir = Array.from(todasLasFilas).slice(2); // Saltar fila de filtros
-        } else {
-            filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
-        }
-
-        // Calcular totales
-        const totales = filasAImprimir.reduce((acc, fila) => {
-            const celdas = fila.querySelectorAll('td');
-            if (celdas.length < 12) return acc;
-
-            const montoTexto = celdas[9].querySelector('span')?.textContent || celdas[9].textContent || '';
-            const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
-            const estaPagado = celdas[11].querySelector('.pago-switch')?.checked || false;
-
-            acc.general += monto;
-            if (estaPagado) acc.pagado += monto;
-            else acc.pendiente += monto;
-            return acc;
-        }, { general: 0, pagado: 0, pendiente: 0 });
-
-        // HTML con <thead> que contiene la imagen (se repetirá en cada página)
-        let html = `
-            <style>
-                @media print {
-                    @page { size: landscape; margin: 1cm; }
-                    body, html { margin: 0; padding: 0; font-family: Arial, sans-serif; }
-
-                    /* Mostrar solo el área de impresión */
-                    body * { visibility: hidden; }
-                    #areaImpresion, #areaImpresion * { visibility: visible; }
-                    /* Mantener en flujo normal (no absolute) para evitar solapamientos */
-                    #areaImpresion { position: relative; width: 100%; }
-
-                    table.print-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                    thead { display: table-header-group; }   /* se repetirá en cada página */
-                    tfoot { display: table-footer-group; }   /* totales solo al final */
-
-                    /* Header (imagen) reservado dentro de thead */
-                    thead tr.header-row th.header-cell {
-                        border: none !important;
-                        padding: 0 !important;
-                        height: 90px;                 /* espacio reservado para imagen + texto */
-                        vertical-align: bottom;       /* el texto queda abajo, imagen arriba */
-                    }
-                    .header-img {
-                        display: block;
-                        width: 100% !important;
-                        height: 70px !important;      /* menos alto: ajusta aquí (ej. 70px) */
-                        object-fit: cover !important;
-                    }
-                    .company-info { padding-top: 6px; font-size: 12px; color: #6c757d; }
-
-                    /* Estilos de tabla */
-                    .print-table th, .print-table td {
-                        border: 1px solid #000 !important;
-                        padding: 6px !important;
-                    }
-                    .print-table th {
-                        background-color: #003366 !important;
-                        color: white !important;
-                        font-weight: bold;
-                        text-align: center;
-                        font-size: 12px;
-                    }
-
-                    /* Evitar que una fila se rompa en dos páginas */
-                    tr { page-break-inside: avoid; page-break-after: auto; }
-                    tbody { page-break-inside: auto; }
-
-                    /* Totales (colores) */
-                    .total-general td { background-color: #cce5ff !important; font-weight: bold; }
-                    .total-pagado td  { background-color: #d4edda !important; font-weight: bold; }
-                    .total-a-pagar td { background-color: #fff3cd !important; font-weight: bold; }
-                }
-            </style>
-
-            <table class="print-table" role="table" aria-label="Reporte de pagos">
-                <thead>
-                    <!-- fila que contiene la imagen + info: se repetirá en cada página -->
-                    <tr class="header-row">
-                        <th class="header-cell" colspan="10">
-                            ${incluirLogo ? `<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" class="header-img">` : ''}
-                            <div class="company-info">
-                                <div style="font-weight:700; color:#003366;">ANFERMEX — Reporte de Pagos y Comisiones</div>
-                                <div>Fecha: ${new Date().toLocaleDateString('es-MX')} &nbsp; | &nbsp; Registros: ${filasAImprimir.length} &nbsp; | &nbsp; Total: $${formatearNumero(totales.general)}</div>
-                            </div>
-                        </th>
-                    </tr>
-
-                    <!-- fila normal de encabezados de columnas -->
-                    <tr>
-                        <th>#</th>
-                        <th>ID</th>
-                        <th>Folio</th>
-                        <th>Operador</th>
-                        <th>Empresa</th>
-                        <th>Destino</th>
-                        <th>m³</th>
-                        <th>Fecha Pago</th>
-                        <th>Monto</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-        `;
-
-        filasAImprimir.forEach((fila, index) => {
-            const celdas = fila.querySelectorAll('td');
-            if (celdas.length >= 12) {
-                const estadoCelda = celdas[10];
-                const estadoTexto = estadoCelda.textContent.trim();
-
-                let colorFondo = '';
-                if (estadoTexto.includes('Pagado')) colorFondo = '#f0fff0';
-                else if (estadoTexto.includes('Expirado')) colorFondo = '#ffe6e6';
-                else if (estadoTexto.includes('Próximo')) colorFondo = '#fff0e6';
-                else if (estadoTexto.includes('Pendiente')) colorFondo = '#fffdf0';
-
-                html += `
-                    <tr>
-                        <td style="text-align:center;">${index + 1}</td>
-                        <td>${celdas[1].innerHTML}</td>
-                        <td>${celdas[2].innerHTML}</td>
-                        <td>${celdas[3].innerHTML}</td>
-                        <td>${celdas[4].innerHTML}</td>
-                        <td>${celdas[5].innerHTML}</td>
-                        <td style="text-align:center;">${celdas[6].innerHTML}</td>
-                        <td style="text-align:center;">${celdas[8].innerHTML}</td>
-                        <td style="text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
-                        <td style="text-align:center; color:#000; background-color: ${colorFondo};">${estadoTexto}</td>
-                    </tr>
-                `;
+            let filasAImprimir = [];
+            if (cantidad === 'all') {
+                filasAImprimir = Array.from(todasLasFilas).slice(2); // Saltar fila de filtros
+            } else {
+                filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
             }
-        });
 
-        html += `
-                </tbody>
-                <tfoot>
-                    <tr class="total-general">
-                        <td colspan="8" style="text-align:right;">TOTAL GENERAL:</td>
-                        <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
-                        <td></td>
-                    </tr>
-                    <tr class="total-pagado">
-                        <td colspan="8" style="text-align:right;">TOTAL PAGADO:</td>
-                        <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
-                        <td></td>
-                    </tr>
-                    <tr class="total-a-pagar">
-                        <td colspan="8" style="text-align:right;">TOTAL POR PAGAR:</td>
-                        <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
-        `;
+            // Calcular totales
+            const totales = filasAImprimir.reduce((acc, fila) => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length < 12) return acc;
 
-        areaImpresion.innerHTML = html;
-        // Nota: no llamo automáticamente window.print() para que puedas revisar antes.
-    }
+                const montoTexto = celdas[9].querySelector('span')?.textContent || celdas[9].textContent || '';
+                const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
+                const estaPagado = celdas[11].querySelector('.pago-switch')?.checked || false;
 
+                acc.general += monto;
+                if (estaPagado) acc.pagado += monto;
+                else acc.pendiente += monto;
+                return acc;
+            }, { general: 0, pagado: 0, pendiente: 0 });
+
+            // HTML con <thead> que contiene la imagen (se repetirá en cada página)
+            let html = `
+                <style>
+                    @media print {
+                        @page { size: landscape; margin: 1cm; }
+                        body, html { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+
+                        /* Mostrar solo el área de impresión */
+                        body * { visibility: hidden; }
+                        #areaImpresion, #areaImpresion * { visibility: visible; }
+                        /* Mantener en flujo normal (no absolute) para evitar solapamientos */
+                        #areaImpresion { position: relative; width: 100%; }
+
+                        table.print-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                        thead { display: table-header-group; }   /* se repetirá en cada página */
+                        tfoot { display: table-footer-group; }   /* totales solo al final */
+
+                        /* Header (imagen) reservado dentro de thead */
+                        thead tr.header-row th.header-cell {
+                            border: none !important;
+                            padding: 0 !important;
+                            height: 90px;                 /* espacio reservado para imagen + texto */
+                            vertical-align: bottom;       /* el texto queda abajo, imagen arriba */
+                        }
+                        .header-img {
+                            display: block;
+                            width: 100% !important;
+                            height: 70px !important;      /* menos alto: ajusta aquí (ej. 70px) */
+                            object-fit: cover !important;
+                        }
+                        .company-info { padding-top: 6px; font-size: 12px; color: #6c757d; }
+
+                        /* Estilos de tabla */
+                        .print-table th, .print-table td {
+                            border: 1px solid #000 !important;
+                            padding: 6px !important;
+                        }
+                        .print-table th {
+                            background-color: #003366 !important;
+                            color: white !important;
+                            font-weight: bold;
+                            text-align: center;
+                            font-size: 12px;
+                        }
+
+                        /* Evitar que una fila se rompa en dos páginas */
+                        tr { page-break-inside: avoid; page-break-after: auto; }
+                        tbody { page-break-inside: auto; }
+
+                        /* Totales (colores) */
+                        .total-general td { background-color: #cce5ff !important; font-weight: bold; }
+                        .total-pagado td  { background-color: #d4edda !important; font-weight: bold; }
+                        .total-a-pagar td { background-color: #fff3cd !important; font-weight: bold; }
+                    }
+                </style>
+
+                <table class="print-table" role="table" aria-label="Reporte de pagos">
+                    <thead>
+                        <!-- fila que contiene la imagen + info: se repetirá en cada página -->
+                        <tr class="header-row">
+                            <th class="header-cell" colspan="10">
+                                ${incluirLogo ? `<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" class="header-img">` : ''}
+                                <div class="company-info">
+                                    <div style="font-weight:700; color:#003366;">ANFERMEX — Reporte de Pagos y Comisiones</div>
+                                    <div>Fecha: ${new Date().toLocaleDateString('es-MX')} &nbsp; | &nbsp; Registros: ${filasAImprimir.length} &nbsp; | &nbsp; Total: $${formatearNumero(totales.general)}</div>
+                                </div>
+                            </th>
+                        </tr>
+
+                        <!-- fila normal de encabezados de columnas -->
+                        <tr>
+                            <th>#</th>
+                            <th>ID</th>
+                            <th>Folio</th>
+                            <th>Operador</th>
+                            <th>Empresa</th>
+                            <th>Destino</th>
+                            <th>m³</th>
+                            <th>Fecha Pago</th>
+                            <th>Monto</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+            `;
+
+            filasAImprimir.forEach((fila, index) => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 12) {
+                    const estadoCelda = celdas[10];
+                    const estadoTexto = estadoCelda.textContent.trim();
+
+                    let colorFondo = '';
+                    if (estadoTexto.includes('Pagado')) colorFondo = '#f0fff0';
+                    else if (estadoTexto.includes('Expirado')) colorFondo = '#ffe6e6';
+                    else if (estadoTexto.includes('Próximo')) colorFondo = '#fff0e6';
+                    else if (estadoTexto.includes('Pendiente')) colorFondo = '#fffdf0';
+
+                    html += `
+                        <tr>
+                            <td style="text-align:center;">${index + 1}</td>
+                            <td>${celdas[1].innerHTML}</td>
+                            <td>${celdas[2].innerHTML}</td>
+                            <td>${celdas[3].innerHTML}</td>
+                            <td>${celdas[4].innerHTML}</td>
+                            <td>${celdas[5].innerHTML}</td>
+                            <td style="text-align:center;">${celdas[6].innerHTML}</td>
+                            <td style="text-align:center;">${celdas[8].innerHTML}</td>
+                            <td style="text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
+                            <td style="text-align:center; color:#000; background-color: ${colorFondo};">${estadoTexto}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            html += `
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-general">
+                            <td colspan="8" style="text-align:right;">TOTAL GENERAL:</td>
+                            <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
+                            <td></td>
+                        </tr>
+                        <tr class="total-pagado">
+                            <td colspan="8" style="text-align:right;">TOTAL PAGADO:</td>
+                            <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
+                            <td></td>
+                        </tr>
+                        <tr class="total-a-pagar">
+                            <td colspan="8" style="text-align:right;">TOTAL POR PAGAR:</td>
+                            <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+
+            areaImpresion.innerHTML = html;
+            // Nota: no llamo automáticamente window.print() para que puedas revisar antes.
+        }
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
