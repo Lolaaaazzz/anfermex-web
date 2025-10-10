@@ -539,7 +539,57 @@
                     </div>
                 </div>
             </div>
-
+            <div class="modal fade no-print" id="modalEditarM3" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="fas fa-cube"></i> Editar m³ Descargados</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div id="alertaErrorM3" class="alert alert-danger d-none"></div>
+                            <form id="formEditarM3">
+                                <div class="mb-3">
+                                    <label class="form-label">Folio del Viaje</label>
+                                    <input type="text" class="form-control" id="folioEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador</label>
+                                    <input type="text" class="form-control" id="operadorEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destino</label>
+                                    <input type="text" class="form-control" id="destinoEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Descargados Actuales</label>
+                                    <input type="number" class="form-control" id="m3ActualEditarM3" readonly step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevos m³ Descargados *</label>
+                                    <input type="number" class="form-control" id="nuevosM3" required step="0.01" min="0">
+                                    <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Monto Actual</label>
+                                    <input type="text" class="form-control" id="montoActualEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevo Monto Estimado</label>
+                                    <input type="text" class="form-control" id="nuevoMontoEstimado" readonly>
+                                    <div class="form-text">El monto se recalculará automáticamente basado en los nuevos m³</div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" class="btn btn-primary" onclick="confirmarActualizacionM3()">
+                                <i class="fas fa-save"></i> Actualizar m³ y Monto
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- Área oculta para impresión -->
             <div id="areaImpresion" style="display: none;"></div>
 
@@ -986,7 +1036,7 @@
             if (pagos.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="13" class="text-center text-muted py-4"> <!-- Cambiado de 10 a 13 -->
+                        <td colspan="13" class="text-center text-muted py-4">
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de pagos
                         </td>
@@ -1034,16 +1084,24 @@
                 
                 return `
                     <tr>
-                        <td class="fw-bold text-center">${index + 1}</td> <!-- ✅ NUEVA COLUMNA: Número auto-incremental -->
+                        <td class="fw-bold text-center">${index + 1}</td>
                         <td><strong>#${pago.id || 'N/A'}</strong></td>
                         <td>${escapeHtml(pago.folio || '')}</td>
                         <td>${escapeHtml(pago.operador || '')}</td>
                         <td>${escapeHtml(pago.empresa || '')}</td>
-                        <td>${escapeHtml(pago.destino || 'N/A')}</td> <!-- ✅ NUEVA COLUMNA: Destino -->
+                        <td>${escapeHtml(pago.destino || 'N/A')}</td>
                         <td class="m3-descargados">
-                            <span class="fw-bold">
-                                ${formatearNumero(m3Descargados)} m³
-                            </span>
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="fw-bold">
+                                    ${formatearNumero(m3Descargados)} m³
+                                </span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 no-print" 
+                                        onclick="abrirModalEditarM3(${pago.id})"
+                                        title="Editar m³ descargados"
+                                        ${estaPagado ? 'disabled' : ''}>
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
                         </td>
                         <td>${formatearFecha(pago.fecha_creacion)}</td>
                         <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
@@ -1305,6 +1363,153 @@
 
             areaImpresion.innerHTML = html;
         }
+        function abrirModalEditarM3(pagoId) {
+            const pago = todosLosPagos.find(p => p.id === pagoId);
+            if (!pago) {
+                mostrarMensaje('Pago no encontrado', 'danger');
+                return;
+            }
+
+            // Llenar el modal con los datos actuales
+            document.getElementById('folioEditarM3').value = pago.folio || 'N/A';
+            document.getElementById('operadorEditarM3').value = pago.operador || 'N/A';
+            document.getElementById('destinoEditarM3').value = pago.destino || 'N/A';
+            document.getElementById('m3ActualEditarM3').value = parseFloat(pago.m3_descargados) || 0;
+            document.getElementById('montoActualEditarM3').value = `$${formatearNumero(parseFloat(pago.monto) || 0)}`;
+            
+            // Establecer el valor actual como valor por defecto
+            document.getElementById('nuevosM3').value = parseFloat(pago.m3_descargados) || 0;
+            
+            // Calcular monto estimado inicial
+            calcularNuevoMontoEstimado(pago);
+            
+            // Guardar el ID del pago que estamos editando
+            window.pagoEditandoM3 = pagoId;
+            
+            // Limpiar alertas
+            document.getElementById('alertaErrorM3').classList.add('d-none');
+            
+            // Mostrar modal
+            const modal = new bootstrap.Modal(document.getElementById('modalEditarM3'));
+            modal.show();
+        }
+
+        function calcularNuevoMontoEstimado(pago) {
+            const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
+            const montoActual = parseFloat(pago.monto) || 0;
+            const m3Actuales = parseFloat(pago.m3_descargados) || 1; // Evitar división por cero
+            
+            // Calcular tarifa por m³
+            const tarifaPorM3 = montoActual / m3Actuales;
+            
+            // Calcular nuevo monto
+            const nuevoMonto = tarifaPorM3 * nuevosM3;
+            
+            // Mostrar el nuevo monto estimado
+            document.getElementById('nuevoMontoEstimado').value = `$${formatearNumero(nuevoMonto)}`;
+            
+            // Resaltar si hay cambios
+            const montoActualElement = document.getElementById('montoActualEditarM3');
+            const nuevoMontoElement = document.getElementById('nuevoMontoEstimado');
+            
+            if (nuevosM3 !== m3Actuales) {
+                nuevoMontoElement.style.fontWeight = 'bold';
+                nuevoMontoElement.style.color = '#198754';
+            } else {
+                nuevoMontoElement.style.fontWeight = 'normal';
+                nuevoMontoElement.style.color = '';
+            }
+        }
+
+        async function confirmarActualizacionM3() {
+            try {
+                const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value);
+                const pagoId = window.pagoEditandoM3;
+                
+                if (!pagoId) {
+                    mostrarErrorM3('No se encontró el pago a editar');
+                    return;
+                }
+                
+                if (isNaN(nuevosM3) || nuevosM3 < 0) {
+                    mostrarErrorM3('Por favor ingrese un valor válido para los m³');
+                    return;
+                }
+                
+                const pago = todosLosPagos.find(p => p.id === pagoId);
+                if (!pago) {
+                    mostrarErrorM3('Pago no encontrado');
+                    return;
+                }
+                
+                // Verificar si realmente hay cambios
+                const m3Actuales = parseFloat(pago.m3_descargados) || 0;
+                if (nuevosM3 === m3Actuales) {
+                    mostrarMensaje('No hay cambios en los m³ descargados', 'info');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
+                    modal.hide();
+                    return;
+                }
+                
+                const token = localStorage.getItem('token');
+                
+                // Mostrar loading
+                const boton = document.querySelector('#modalEditarM3 .btn-primary');
+                const textoOriginal = boton.innerHTML;
+                boton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Actualizando...';
+                boton.disabled = true;
+                
+                const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/actualizar-m3`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        m3_descargados: nuevosM3,
+                        m3_descargados_g1: nuevosM3, // Puedes ajustar esto según tu lógica
+                        m3_descargados_g2: 0 // Puedes ajustar esto según tu lógica
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al actualizar m³');
+                }
+                
+                const result = await response.json();
+                
+                // Restaurar botón
+                boton.innerHTML = textoOriginal;
+                boton.disabled = false;
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                
+                // Recargar datos para ver los cambios
+                await cargarPagos();
+                aplicarFiltros();
+                
+            } catch (error) {
+                console.error('Error actualizando m³:', error);
+                
+                // Restaurar botón
+                const boton = document.querySelector('#modalEditarM3 .btn-primary');
+                boton.innerHTML = '<i class="fas fa-save"></i> Actualizar m³ y Monto';
+                boton.disabled = false;
+                
+                mostrarErrorM3(error.message);
+            }
+        }
+
+        function mostrarErrorM3(mensaje) {
+            const alerta = document.getElementById('alertaErrorM3');
+            alerta.textContent = mensaje;
+            alerta.classList.remove('d-none');
+        }
+
             // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
             function actualizarFiltroEstados() {
                 const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
@@ -1684,7 +1889,15 @@
             estadoCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', actualizarFiltroEstados);
             });
-            
+            document.getElementById('nuevosM3')?.addEventListener('input', function() {
+                const pagoId = window.pagoEditandoM3;
+                if (pagoId) {
+                    const pago = todosLosPagos.find(p => p.id === pagoId);
+                    if (pago) {
+                        calcularNuevoMontoEstimado(pago);
+                    }
+                }
+            });
             // Pre-cargar listas después de un breve delay
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
