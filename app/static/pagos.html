@@ -662,6 +662,39 @@
                     
                     mostrarListaOperadores();
                 }
+        function cambiarEstadoPago(checkbox) {
+            const pagoId = checkbox.getAttribute('data-pago-id');
+            const estaPagado = checkbox.checked;
+
+            if (estaPagado) {
+                pagoSeleccionadoId = pagoId;
+                const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
+                
+                // Limpiar formulario
+                document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+                document.getElementById('referenciaPagoReal').value = '';
+                document.getElementById('alertaErrorPago').classList.add('d-none');
+                
+                modal.show();
+            } else {
+                // Si se desmarca, podrías implementar la funcionalidad para revertir el pago
+                console.log(`Pago ${pagoId} desmarcado - implementar lógica de reversión si es necesario`);
+            }
+        }       
+        function marcarTodosComoPagados() {
+            const pagosPendientes = todosLosPagos.filter(pago => 
+                !pago.esta_pagado && pago.estado !== 'Pagado'
+            );
+
+            if (pagosPendientes.length === 0) {
+                mostrarMensaje('No hay pagos pendientes para marcar como pagados', 'warning');
+                return;
+            }
+
+            // Aquí puedes implementar la lógica para marcar todos como pagados
+            // Por ahora solo mostramos un mensaje
+            mostrarMensaje(`Hay ${pagosPendientes.length} pagos pendientes. Implementar lógica de pagos múltiples.`, 'info');
+        }         
         function extraerDatosDePagos() {
             if (todosLosPagos.length === 0) return;
             
@@ -758,6 +791,96 @@
             if (dropdown) {
                 dropdown.hide();
             }
+        }
+        function aplicarFiltros() {
+            const filtros = {
+                id: document.getElementById('filter-id').value,
+                folioDesde: document.getElementById('filter-folio-desde').value,
+                folioHasta: document.getElementById('filter-folio-hasta').value,
+                operador: document.getElementById('filter-operador').value,
+                empresa: document.getElementById('filter-empresa').value,
+                destino: document.getElementById('filter-destino').value,
+                m3Min: document.getElementById('filter-m3-min').value,
+                fechaCreacionDesde: document.getElementById('filter-fecha-creacion-desde').value,
+                fechaCreacionHasta: document.getElementById('filter-fecha-creacion-hasta').value,
+                fechaPago: document.getElementById('filter-fecha-pago').value,
+                montoMin: document.getElementById('filter-monto-min').value,
+                estados: document.getElementById('filter-estados-seleccionados').value.split(',')
+            };
+
+            const pagosFiltrados = todosLosPagos.filter(pago => {
+                // Filtro por ID
+                if (filtros.id && !pago.id.toString().includes(filtros.id)) {
+                    return false;
+                }
+
+                // Filtro por rango de folio
+                if (filtros.folioDesde && parseInt(pago.folio) < parseInt(filtros.folioDesde)) {
+                    return false;
+                }
+                if (filtros.folioHasta && parseInt(pago.folio) > parseInt(filtros.folioHasta)) {
+                    return false;
+                }
+
+                // Filtro por operador
+                if (filtros.operador && !pago.operador?.toLowerCase().includes(filtros.operador.toLowerCase())) {
+                    return false;
+                }
+
+                // Filtro por empresa
+                if (filtros.empresa && !pago.empresa?.toLowerCase().includes(filtros.empresa.toLowerCase())) {
+                    return false;
+                }
+
+                // Filtro por destino
+                if (filtros.destino && !pago.destino?.toLowerCase().includes(filtros.destino.toLowerCase())) {
+                    return false;
+                }
+
+                // Filtro por m³ mínimo
+                if (filtros.m3Min && parseFloat(pago.m3_descargados) < parseFloat(filtros.m3Min)) {
+                    return false;
+                }
+
+                // Filtro por fecha de creación (rango)
+                if (filtros.fechaCreacionDesde) {
+                    const fechaCreacion = new Date(pago.fecha_creacion);
+                    const fechaDesde = new Date(filtros.fechaCreacionDesde);
+                    if (fechaCreacion < fechaDesde) return false;
+                }
+                if (filtros.fechaCreacionHasta) {
+                    const fechaCreacion = new Date(pago.fecha_creacion);
+                    const fechaHasta = new Date(filtros.fechaCreacionHasta);
+                    fechaHasta.setHours(23, 59, 59, 999); // Incluir todo el día
+                    if (fechaCreacion > fechaHasta) return false;
+                }
+
+                // Filtro por fecha de pago
+                if (filtros.fechaPago) {
+                    if (pago.fecha_pago === 'Pendiente' || !pago.fecha_pago) {
+                        return false;
+                    }
+                    const fechaPagoPago = new Date(pago.fecha_pago);
+                    const fechaFiltro = new Date(filtros.fechaPago);
+                    if (fechaPagoPago.toDateString() !== fechaFiltro.toDateString()) {
+                        return false;
+                    }
+                }
+
+                // Filtro por monto mínimo
+                if (filtros.montoMin && parseFloat(pago.monto) < parseFloat(filtros.montoMin)) {
+                    return false;
+                }
+
+                // Filtro por estados
+                if (filtros.estados.length > 0 && !filtros.estados.includes(pago.estado)) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            mostrarPagos(pagosFiltrados);
         }
 
         async function cargarPagos() {
@@ -956,7 +1079,25 @@
             
             actualizarBotonMultiples();
         }
+        function cambiarEstadoPago(checkbox) {
+            const pagoId = checkbox.getAttribute('data-pago-id');
+            const estaPagado = checkbox.checked;
 
+            if (estaPagado) {
+                pagoSeleccionadoId = pagoId;
+                const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
+                
+                // Limpiar formulario
+                document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
+                document.getElementById('referenciaPagoReal').value = '';
+                document.getElementById('alertaErrorPago').classList.add('d-none');
+                
+                modal.show();
+            } else {
+                // Si se desmarca, podrías implementar la funcionalidad para revertir el pago
+                console.log(`Pago ${pagoId} desmarcado - implementar lógica de reversión si es necesario`);
+            }
+        }
         function confirmarImpresion() {
             const cantidad = document.getElementById('cantidadImprimir').value;
             const incluirLogo = document.getElementById('incluirLogo').checked;
