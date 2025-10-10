@@ -1160,27 +1160,27 @@
         }
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
-            const todasLasFilas = document.querySelectorAll('#tablaPagos tbody tr');
             
-            let filasAImprimir = [];
+            // Usar los datos filtrados actuales en lugar de leer el DOM
+            let pagosAImprimir = [];
+            
             if (cantidad === 'all') {
-                filasAImprimir = Array.from(todasLasFilas).slice(2); // Saltar fila de filtros
+                pagosAImprimir = [...todosLosPagos];
             } else {
-                filasAImprimir = Array.from(todasLasFilas).slice(2, parseInt(cantidad) + 2);
+                pagosAImprimir = todosLosPagos.slice(0, parseInt(cantidad));
             }
 
             // Calcular totales
-            const totales = filasAImprimir.reduce((acc, fila) => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length < 12) return acc;
+            const totales = pagosAImprimir.reduce((acc, pago) => {
+                const monto = parseFloat(pago.monto) || 0;
+                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
                 
-                const montoTexto = celdas[9].querySelector('span').textContent;
-                const monto = parseFloat(montoTexto.replace('$', '').replace(/,/g, '')) || 0;
-                const estaPagado = celdas[11].querySelector('.pago-switch')?.checked || false;
-
                 acc.general += monto;
-                if (estaPagado) acc.pagado += monto;
-                else acc.pendiente += monto;
+                if (estaPagado) {
+                    acc.pagado += monto;
+                } else {
+                    acc.pendiente += monto;
+                }
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
 
@@ -1215,42 +1215,45 @@
                         <tbody>
             `;
 
-            filasAImprimir.forEach((fila, index) => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 12) {
-                    const estadoCelda = celdas[10];
-                    const estadoTexto = estadoCelda.textContent.trim();
-                    
-                    // Determinar color de fondo según el estado
-                    let colorFondo = '';
-                    
-                    if (estadoTexto.includes('Pagado')) {
-                        colorFondo = '#f0fff0'; // Verde muy ligero
-                    } else if (estadoTexto.includes('Expirado')) {
-                        colorFondo = '#ffe6e6'; // Rojo tenue
-                    } else if (estadoTexto.includes('Próximo')) {
-                        colorFondo = '#fff0e6'; // Naranja salmón tenue
-                    } else if (estadoTexto.includes('Pendiente')) {
-                        colorFondo = '#fffdf0'; // Amarillo tenue
-                    }
-
-                    html += `
-                        <tr>
-                            <td style="padding:6px; text-align:center;">${index + 1}</td>
-                            <td style="padding:6px;">${celdas[1].innerHTML}</td>
-                            <td style="padding:6px;">${celdas[2].innerHTML}</td>
-                            <td style="padding:6px;">${celdas[3].innerHTML}</td>
-                            <td style="padding:6px;">${celdas[4].innerHTML}</td>
-                            <td style="padding:6px;">${celdas[5].innerHTML}</td>
-                            <td style="padding:6px; text-align:center;">${celdas[6].innerHTML}</td>
-                            <td style="padding:6px; text-align:center;">${celdas[8].innerHTML}</td>
-                            <td style="padding:6px; text-align:right; font-weight:bold;">${celdas[9].innerHTML}</td>
-                            <td style="padding:6px; text-align:center; color: #000000; background-color: ${colorFondo};">
-                                ${estadoTexto}
-                            </td>
-                        </tr>
-                    `;
+            pagosAImprimir.forEach((pago, index) => {
+                const monto = parseFloat(pago.monto) || 0;
+                const m3Descargados = parseFloat(pago.m3_descargados) || 0;
+                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
+                const estado = pago.estado || 'Pendiente';
+                
+                // Determinar color de fondo según el estado
+                let colorFondo = '';
+                
+                if (estado.includes('Pagado')) {
+                    colorFondo = '#f0fff0'; // Verde muy ligero
+                } else if (estado.includes('Expirado')) {
+                    colorFondo = '#ffe6e6'; // Rojo tenue
+                } else if (estado.includes('Próximo')) {
+                    colorFondo = '#fff0e6'; // Naranja salmón tenue
+                } else if (estado.includes('Pendiente')) {
+                    colorFondo = '#fffdf0'; // Amarillo tenue
                 }
+
+                html += `
+                    <tr>
+                        <td style="padding:6px; text-align:center;">${index + 1}</td>
+                        <td style="padding:6px;"><strong>#${pago.id || 'N/A'}</strong></td>
+                        <td style="padding:6px;">${escapeHtml(pago.folio || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(pago.operador || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(pago.empresa || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(pago.destino || 'N/A')}</td>
+                        <td style="padding:6px; text-align:center;">${formatearNumero(m3Descargados)} m³</td>
+                        <td style="padding:6px; text-align:center;">
+                            ${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
+                            '<span style="color: #6c757d;">Pendiente</span>' : 
+                            formatearFecha(pago.fecha_pago)}
+                        </td>
+                        <td style="padding:6px; text-align:right; font-weight:bold;">$${formatearNumero(monto)}</td>
+                        <td style="padding:6px; text-align:center; color: #000000; background-color: ${colorFondo};">
+                            ${estado}
+                        </td>
+                    </tr>
+                `;
             });
 
             html += `
