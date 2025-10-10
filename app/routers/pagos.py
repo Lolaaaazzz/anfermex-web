@@ -258,7 +258,120 @@ def revertir_pago(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+class ActualizarM3Request(BaseModel):
+    m3_descargados: float
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
 
+@router.put("/{pago_id}/actualizar-m3")
+def actualizar_m3_descargados(
+    pago_id: int,
+    payload: ActualizarM3Request,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Actualizar los m³ descargados y recalcular el monto del pago
+    """
+    try:
+        # 1. Obtener información del pago, viaje y tarifa
+        query_info = text("""
+            SELECT 
+                ph.viaje_id,
+                ph.tarifa_id,
+                d.id_descarga,
+                d.m3_descargados as m3_actual,
+                v.descarga_id,
+                v.carga_id,
+                t.distancia_km,
+                t.multiplicador,
+                c.origen_id,
+                d.destino_id
+            FROM pagos_historial ph
+            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
+            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
+            LEFT JOIN tarifas t ON ph.tarifa_id = t.tarifas_id
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            WHERE ph.id = :pago_id
+        """)
+        
+        info_pago = db.execute(query_info, {"pago_id": pago_id}).fetchone()
+        
+        if not info_pago:
+            raise HTTPException(status_code=404, detail="Pago no encontrado")
+        
+        # 2. Actualizar los m³ en la tabla descargas
+        query_update_descargas = text("""
+            UPDATE descargas 
+            SET m3_descargados = :m3_descargados,
+                m3_descargados_g1 = :m3_descargados_g1,
+                m3_descargados_g2 = :m3_descargados_g2
+            WHERE id_descarga = :id_descarga
+        """)
+        
+        db.execute(query_update_descargas, {
+            "m3_descargados": payload.m3_descargados,
+            "m3_descargados_g1": payload.m3_descargados_g1 or payload.m3_descargados,
+            "m3_descargados_g2": payload.m3_descargados_g2 or 0.0,
+            "id_descarga": info_pago.id_descarga
+        })
+        
+        # 3. Recalcular el monto basado en la tarifa y nuevos m³
+        if info_pago.tarifa_id and info_pago.distancia_km and info_pago.multiplicador:
+            nuevo_monto = info_pago.distancia_km * info_pago.multiplicador * payload.m3_descargados
+        else:
+            # Si no hay tarifa, buscar la tarifa vigente actual
+            query_tarifa = text("""
+                SELECT 
+                    t.distancia_km,
+                    t.multiplicador
+                FROM tarifas t
+                WHERE t.origen_id = :origen_id
+                  AND t.destino_id = :destino_id
+                  AND CURDATE() >= t.fecha_inicio
+                  AND (t.fecha_fin IS NULL OR CURDATE() <= t.fecha_fin)
+                ORDER BY t.fecha_inicio DESC
+                LIMIT 1
+            """)
+            
+            tarifa_actual = db.execute(query_tarifa, {
+                "origen_id": info_pago.origen_id,
+                "destino_id": info_pago.destino_id
+            }).fetchone()
+            
+            if tarifa_actual:
+                nuevo_monto = tarifa_actual.distancia_km * tarifa_actual.multiplicador * payload.m3_descargados
+            else:
+                nuevo_monto = 0.0
+        
+        # 4. Actualizar el monto en pagos_historial
+        query_update_pago = text("""
+            UPDATE pagos_historial 
+            SET monto = :nuevo_monto
+            WHERE id = :pago_id
+        """)
+        
+        db.execute(query_update_pago, {
+            "nuevo_monto": nuevo_monto,
+            "pago_id": pago_id
+        })
+        
+        db.commit()
+        
+        return {
+            "ok": True, 
+            "message": "m³ y monto actualizados correctamente",
+            "nuevo_monto": nuevo_monto,
+            "m3_anteriores": float(info_pago.m3_actual),
+            "m3_nuevos": payload.m3_descargados
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al actualizar m³: {str(e)}")
+    
 @router.put("/pagos-multiples")
 def pagar_multiple(
     payload: PagosMultiplesCreate,
