@@ -1161,19 +1161,40 @@
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
             
-            // Usar los datos filtrados actuales en lugar de leer el DOM
+            // Obtener los datos filtrados actuales de la tabla visible
+            const filasVisibles = document.querySelectorAll('#pagos-body tr');
             let pagosAImprimir = [];
-            
-            if (cantidad === 'all') {
-                pagosAImprimir = [...todosLosPagos];
-            } else {
-                pagosAImprimir = todosLosPagos.slice(0, parseInt(cantidad));
+
+            // Extraer datos de las filas visibles (ya filtradas)
+            filasVisibles.forEach(fila => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 12) {
+                    const pagoData = {
+                        id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
+                        folio: celdas[2].textContent,
+                        operador: celdas[3].textContent,
+                        empresa: celdas[4].textContent,
+                        destino: celdas[5].textContent,
+                        m3_descargados: celdas[6].querySelector('span')?.textContent.replace(' m³', '') || '0',
+                        fecha_creacion: '', // No visible en la tabla
+                        fecha_pago: celdas[8].textContent === 'Pendiente' ? 'Pendiente' : celdas[8].textContent,
+                        monto: celdas[9].querySelector('span')?.textContent.replace('$', '') || '0',
+                        estado: celdas[10].textContent,
+                        esta_pagado: celdas[11].querySelector('.pago-switch')?.checked || false
+                    };
+                    pagosAImprimir.push(pagoData);
+                }
+            });
+
+            // Aplicar límite de cantidad si no es "all"
+            if (cantidad !== 'all') {
+                pagosAImprimir = pagosAImprimir.slice(0, parseInt(cantidad));
             }
 
             // Calcular totales
             const totales = pagosAImprimir.reduce((acc, pago) => {
-                const monto = parseFloat(pago.monto) || 0;
-                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
+                const monto = parseFloat(pago.monto.replace(/,/g, '')) || 0;
+                const estaPagado = pago.esta_pagado;
                 
                 acc.general += monto;
                 if (estaPagado) {
@@ -1216,9 +1237,8 @@
             `;
 
             pagosAImprimir.forEach((pago, index) => {
-                const monto = parseFloat(pago.monto) || 0;
+                const monto = parseFloat(pago.monto.replace(/,/g, '')) || 0;
                 const m3Descargados = parseFloat(pago.m3_descargados) || 0;
-                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
                 const estado = pago.estado || 'Pendiente';
                 
                 // Determinar color de fondo según el estado
@@ -1244,7 +1264,7 @@
                         <td style="padding:6px;">${escapeHtml(pago.destino || 'N/A')}</td>
                         <td style="padding:6px; text-align:center;">${formatearNumero(m3Descargados)} m³</td>
                         <td style="padding:6px; text-align:center;">
-                            ${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
+                            ${pago.fecha_pago === 'Pendiente' ? 
                             '<span style="color: #6c757d;">Pendiente</span>' : 
                             formatearFecha(pago.fecha_pago)}
                         </td>
