@@ -581,7 +581,6 @@
             const modal = new bootstrap.Modal(document.getElementById('modalNuevaCarga'));
             modal.show();
         }
-
         async function cargarDatosParaNuevaCarga() {
             try {
                 const token = localStorage.getItem('token');
@@ -757,58 +756,43 @@
                 mostrarMensaje(error.message, 'danger');
             }
         }
-        export const useCargaUpdate = () => {
-            const [loading, setLoading] = useState(false);
-            const [error, setError] = useState(null);
-
-            const updateCarga = async (cargaId, formData) => {
-                setLoading(true);
-                setError(null);
+        async function actualizarCarga(cargaId, formData) {
+            try {
+                const token = localStorage.getItem('token');
                 
-                try {
-                    // 1. Validación frontend
-                    const validationErrors = validateCargaForm(formData);
-                    if (validationErrors) {
-                        throw new Error(validationErrors);
-                    }
-
-                    // 2. Optimistic UI update
-                    const previousData = queryClient.getQueryData(['carga', cargaId]);
-                    queryClient.setQueryData(['carga', cargaId], {
-                        ...previousData,
-                        ...formData,
-                        updating: true
-                    });
-
-                    // 3. Llamada API
-                    const response = await api.patch(`/cargas/${cargaId}`, {
-                        ...formData,
-                        // Envía solo nombres, el backend convierte a IDs
-                        destino: formData.destinoNombre,
-                        origen: formData.origenNombre
-                    });
-
-                    // 4. Actualización exitosa
-                    queryClient.setQueryData(['carga', cargaId], {
-                        ...response.data,
-                        updating: false
-                    });
-                    
-                    queryClient.invalidateQueries(['pagos']); // Forzar recarga de pagos
-                    return response.data;
-
-                } catch (err) {
-                    // 5. Revertir optimistic update
-                    queryClient.setQueryData(['carga', cargaId], previousData);
-                    setError(err.message);
-                    throw err;
-                } finally {
-                    setLoading(false);
+                // Validación básica
+                if (!cargaId) {
+                    throw new Error('ID de carga requerido');
                 }
-            };
 
-            return { updateCarga, loading, error };
-        };
+                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al actualizar carga');
+                }
+
+                const result = await response.json();
+                mostrarMensaje(result.message, 'success');
+                
+                // Recargar la tabla
+                cargarCargas();
+                
+                return result;
+                
+            } catch (error) {
+                console.error('Error actualizando carga:', error);
+                mostrarMensaje(error.message, 'danger');
+                throw error;
+            }
+        }
         // ====== FUNCIONES DE ORDENAMIENTO ======
         function ordenarPor(campo) {
             if (ordenActual.campo === campo) {
