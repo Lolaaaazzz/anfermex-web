@@ -755,26 +755,6 @@
                 mostrarMensaje(error.message, 'danger');
             }
         }
-        function cambiarEstadoPago(checkbox) {
-            const pagoId = checkbox.getAttribute('data-pago-id');
-            const estaPagado = checkbox.checked;
-
-            if (estaPagado) {
-                // Marcar como pagado
-                pagoSeleccionadoId = pagoId;
-                const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
-                
-                // Limpiar formulario
-                document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
-                document.getElementById('referenciaPagoReal').value = '';
-                document.getElementById('alertaErrorPago').classList.add('d-none');
-                
-                modal.show();
-            } else {
-                // DESMARCAR como pagado - Volver a pendiente
-                revertirPago(pagoId);
-            }
-        }
         function marcarTodosComoPagados() {
             const pagosPendientes = todosLosPagos.filter(pago => 
                 !pago.esta_pagado && pago.estado !== 'Pagado'
@@ -783,7 +763,7 @@
             if (pagosPendientes.length === 0) {
                 mostrarMensaje('No hay pagos pendientes para marcar como pagados', 'warning');
                 return;
-            }
+            } 
 
             // Aquí puedes implementar la lógica para marcar todos como pagados
             // Por ahora solo mostramos un mensaje
@@ -1195,6 +1175,7 @@
             const estaPagado = checkbox.checked;
 
             if (estaPagado) {
+                // Marcar como pagado
                 pagoSeleccionadoId = pagoId;
                 const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
                 
@@ -1205,8 +1186,7 @@
                 
                 modal.show();
             } else {
-                // Si se desmarca, podrías implementar la funcionalidad para revertir el pago
-                console.log(`Pago ${pagoId} desmarcado - implementar lógica de reversión si es necesario`);
+                revertirPago(pagoId);
             }
         }
         function confirmarImpresion() {
