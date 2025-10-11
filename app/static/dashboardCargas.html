@@ -320,15 +320,23 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <select class="form-control" id="nuevo-operador" required>
-                                        <option value="">Seleccionar operador...</option>
-                                    </select>
+                                    <input type="text" class="form-control" id="nuevo-operador" required 
+                                        placeholder="Buscar operador..." autocomplete="off"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <div class="dropdown-menu p-2" style="min-width: 400px; max-height: 300px; overflow-y: auto;" 
+                                        id="dropdown-operadores">
+                                        <div class="text-center text-muted">
+                                            <small>Escriba para buscar operadores...</small>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Busque por nombre, número o placas</small>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
                                     <select class="form-control" id="nueva-empresa" required>
                                         <option value="">Seleccionar empresa...</option>
                                     </select>
+                                    <small class="text-muted">Se llenará automáticamente al seleccionar operador</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -340,9 +348,10 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Destino *</label>
-                                    <select class="form-control" id="nuevo-destino" required>
-                                        <option value="">Seleccionar destino...</option>
-                                    </select>
+                                    <input type="text" class="form-control" id="nuevo-destino" required 
+                                        placeholder="Buscar destino..." autocomplete="off"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <small class="text-muted">Seleccione de la lista de destinos disponibles</small>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">m³ Cargados *</label>
@@ -419,10 +428,10 @@
     <script>
         // ====== CONFIGURACIÓN ======
         const API_BASE = '';
-        let todasLasCargas = [];
         let listaOperadores = [];
         let listaEmpresas = [];
         let listaLugares = [];
+        let todasLasCargas = [];
         let rangoFolios = { min: 0, max: 0, next: 1 };
         let ordenActual = { campo: null, ascendente: true };
 
@@ -585,41 +594,19 @@
             try {
                 const token = localStorage.getItem('token');
                 
-                // Cargar operadores
+                // Cargar operadores (ahora con información de empresa)
                 const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 if (responseOps.ok) {
                     const data = await responseOps.json();
                     listaOperadores = data.operadores;
-                    const selectOps = document.getElementById('nuevo-operador');
-                    selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
-                        listaOperadores.map(op => `
-                            <option value="${op.numero_operador}">
-                                ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
-                            </option>
-                        `).join('');
                     
-                    // === AGREGAR ESTO: Event listener para llenar placas automáticamente ===
-                    selectOps.addEventListener('change', function() {
-                        const operadorId = this.value;
-                        const operador = listaOperadores.find(op => op.numero_operador == operadorId);
-                        
-                        if (operador) {
-                            document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
-                            document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
-                            document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
-                        } else {
-                            // Limpiar campos si no hay operador seleccionado
-                            document.getElementById('nuevas-placas-tracto').value = '';
-                            document.getElementById('nuevas-placas-gondola1').value = '';
-                            document.getElementById('nuevas-placas-gondola2').value = '';
-                        }
-                    });
+                    // Inicializar búsqueda en tiempo real
+                    inicializarBusquedaOperadores();
                 }
 
-
-                // Cargar empresas
+                // Cargar empresas (para el select por si acaso)
                 const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
@@ -641,20 +628,8 @@
                     const data = await responseLug.json();
                     listaLugares = data.lugares;
                     
-                    const selectOrigen = document.getElementById('nuevo-origen');
-                    const selectDestino = document.getElementById('nuevo-destino');
-                    
-                    selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
-                    selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-                    
-                    listaLugares.forEach(lugar => {
-                        const option = `<option value="${lugar.lugares_id}">${escapeHtml(lugar.lugares_nombre)}</option>`;
-                        if (lugar.lugares_tipoLugar === 'Mina') {
-                            selectOrigen.innerHTML += option;
-                        } else if (lugar.lugares_tipoLugar === 'Tiro') {
-                            selectDestino.innerHTML += option;
-                        }
-                    });
+                    // Inicializar búsqueda de destinos
+                    inicializarBusquedaDestinos();
                 }
 
                 // Cargar siguiente folio
@@ -947,7 +922,164 @@
             const numeros = folio.match(/\d+/g);
             return numeros && numeros.length > 0 ? parseInt(numeros.join('')) : 0;
         }
+        function manejarBusquedaOperadores(e) {
+            const termino = e.target.value.toLowerCase();
+            const resultados = listaOperadores.filter(operador => 
+                operador.nombre_operador.toLowerCase().includes(termino) ||
+                operador.numero_operador.toString().includes(termino) ||
+                (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(termino))
+            );
+            
+            mostrarResultadosOperadores(resultados);
+        } 
+        function inicializarBusquedaDestinos() {
+            const inputDestino = document.getElementById('nuevo-destino');
+            
+            inputDestino.removeEventListener('input', manejarBusquedaDestinos);
+            inputDestino.addEventListener('input', manejarBusquedaDestinos);
+            
+            inputDestino.addEventListener('focus', function() {
+                if (this.value === '') {
+                    mostrarTodosDestinos();
+                }
+            });
+        }
+        function manejarBusquedaDestinos(e) {
+            const termino = e.target.value.toLowerCase();
+            const destinos = listaLugares.filter(lugar => 
+                lugar.lugares_tipoLugar === 'Tiro' && 
+                lugar.lugares_nombre.toLowerCase().includes(termino)
+            );
+            
+            mostrarResultadosDestinos(destinos);
+        }
+        function mostrarTodosDestinos() {
+            const destinos = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Tiro');
+            mostrarResultadosDestinos(destinos);
+        }
+        function mostrarResultadosDestinos(destinos) {
+            const dropdown = document.getElementById('dropdown-destinos');
+            
+            if (!dropdown) {
+                // Crear dropdown si no existe
+                const inputDestino = document.getElementById('nuevo-destino');
+                const nuevoDropdown = document.createElement('div');
+                nuevoDropdown.className = 'dropdown-menu p-2';
+                nuevoDropdown.style.minWidth = '300px';
+                nuevoDropdown.style.maxHeight = '300px';
+                nuevoDropdown.style.overflowY = 'auto';
+                nuevoDropdown.id = 'dropdown-destinos';
+                inputDestino.parentNode.appendChild(nuevoDropdown);
+            }
+            
+            const dropdownActual = document.getElementById('dropdown-destinos');
+            
+            if (destinos.length === 0) {
+                dropdownActual.innerHTML = '<div class="text-center text-muted p-2">No se encontraron destinos</div>';
+                return;
+            }
+            
+            dropdownActual.innerHTML = destinos.map(destino => `
+                <button type="button" class="dropdown-item" onclick="seleccionarDestino(${destino.lugares_id})">
+                    <div class="d-flex justify-content-between">
+                        <span>${escapeHtml(destino.lugares_nombre)}</span>
+                        <small class="text-muted">${destino.lugares_tipoLugar}</small>
+                    </div>
+                </button>
+            `).join('');
+        }
 
+        function seleccionarDestino(destinoId) {
+            const destino = listaLugares.find(lugar => lugar.lugares_id === destinoId);
+            if (destino) {
+                const inputDestino = document.getElementById('nuevo-destino');
+                inputDestino.value = destino.lugares_nombre;
+                
+                // Cerrar dropdown
+                const dropdown = bootstrap.Dropdown.getInstance(inputDestino);
+                if (dropdown) {
+                    dropdown.hide();
+                }
+            }
+        }
+        function seleccionarOperador(operadorId) {
+            const operador = listaOperadores.find(op => op.numero_operador === operadorId);
+            if (operador) {
+                const inputOperador = document.getElementById('nuevo-operador');
+                inputOperador.value = operador.nombre_operador;
+                
+                // Llenar campos automáticamente
+                document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
+                document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
+                
+                // Vincular empresa automáticamente
+                if (operador.id_empresa) {
+                    const selectEmpresa = document.getElementById('nueva-empresa');
+                    selectEmpresa.value = operador.id_empresa;
+                    
+                    // Si la empresa no está en la lista, agregarla
+                    let empresaExiste = false;
+                    for (let i = 0; i < selectEmpresa.options.length; i++) {
+                        if (selectEmpresa.options[i].value == operador.id_empresa) {
+                            empresaExiste = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!empresaExiste && operador.nombre_empresa) {
+                        const nuevaOption = new Option(operador.nombre_empresa, operador.id_empresa);
+                        selectEmpresa.add(nuevaOption);
+                    }
+                }
+                
+                // Cerrar dropdown
+                const dropdown = bootstrap.Dropdown.getInstance(inputOperador);
+                if (dropdown) {
+                    dropdown.hide();
+                }
+            }
+        }     
+        function mostrarResultadosOperadores(operadores) {
+            const dropdown = document.getElementById('dropdown-operadores');
+            
+            if (operadores.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted p-2">No se encontraron operadores</div>';
+                return;
+            }
+            
+            dropdown.innerHTML = operadores.map(operador => `
+                <button type="button" class="dropdown-item" onclick="seleccionarOperador(${operador.numero_operador})">
+                    <div class="d-flex justify-content-between">
+                        <strong>${escapeHtml(operador.nombre_operador)}</strong>
+                        <small class="text-muted">#${operador.numero_operador}</small>
+                    </div>
+                    <div class="small text-muted">
+                        ${operador.placas_tractocamion ? `Tracto: ${operador.placas_tractocamion}` : 'Sin placas'} | 
+                        Empresa: ${escapeHtml(operador.nombre_empresa || 'No asignada')}
+                    </div>
+                </button>
+            `).join('');
+        }
+  
+        function mostrarTodosOperadores() {
+            mostrarResultadosOperadores(listaOperadores);
+        }
+        function inicializarBusquedaOperadores() {
+            const inputOperador = document.getElementById('nuevo-operador');
+            const dropdownOperadores = document.getElementById('dropdown-operadores');
+            
+            // Limpiar event listener previo
+            inputOperador.removeEventListener('input', manejarBusquedaOperadores);
+            inputOperador.addEventListener('input', manejarBusquedaOperadores);
+            
+            // Event listener para cuando se hace clic en el input
+            inputOperador.addEventListener('focus', function() {
+                if (this.value === '') {
+                    mostrarTodosOperadores();
+                }
+            });
+        }
         function mostrarMensaje(mensaje, tipo) {
             const toast = document.createElement('div');
             toast.className = `toast align-items-center text-bg-${tipo} border-0`;
