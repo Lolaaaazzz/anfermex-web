@@ -31,6 +31,11 @@ class PagosList(BaseModel):
 
 class PagoUpdate(BaseModel):
     fecha_pago: str
+    
+class ActualizarM3Request(BaseModel):
+    m3_descargados: float
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
 
 class PagosMultiplesCreate(BaseModel):
     pago_ids: List[int]
@@ -310,15 +315,20 @@ def actualizar_m3_descargados(
         """)
         
         db.execute(query_update_descargas, {
-            "m3_descargados": payload.m3_descargados,
-            "m3_descargados_g1": payload.m3_descargados_g1 or payload.m3_descargados,
-            "m3_descargados_g2": payload.m3_descargados_g2 or 0.0,
+            "m3_descargados": float(payload.m3_descargados),
+            "m3_descargados_g1": float(payload.m3_descargados_g1 or payload.m3_descargados),
+            "m3_descargados_g2": float(payload.m3_descargados_g2 or 0.0),
             "id_descarga": info_pago.id_descarga
         })
         
         # 3. Recalcular el monto basado en la tarifa y nuevos m³
-        if info_pago.tarifa_id and info_pago.distancia_km and info_pago.multiplicador:
-            nuevo_monto = info_pago.distancia_km * info_pago.multiplicador * payload.m3_descargados
+        nuevo_monto = 0.0
+        
+        if info_pago.tarifa_id and info_pago.distancia_km is not None and info_pago.multiplicador is not None:
+            # Convertir a float para evitar problemas de tipo
+            distancia_km = float(info_pago.distancia_km)
+            multiplicador = float(info_pago.multiplicador)
+            nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
         else:
             # Si no hay tarifa, buscar la tarifa vigente actual
             query_tarifa = text("""
@@ -339,10 +349,10 @@ def actualizar_m3_descargados(
                 "destino_id": info_pago.destino_id
             }).fetchone()
             
-            if tarifa_actual:
-                nuevo_monto = tarifa_actual.distancia_km * tarifa_actual.multiplicador * payload.m3_descargados
-            else:
-                nuevo_monto = 0.0
+            if tarifa_actual and tarifa_actual.distancia_km is not None and tarifa_actual.multiplicador is not None:
+                distancia_km = float(tarifa_actual.distancia_km)
+                multiplicador = float(tarifa_actual.multiplicador)
+                nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
         
         # 4. Actualizar el monto en pagos_historial
         query_update_pago = text("""
@@ -352,7 +362,7 @@ def actualizar_m3_descargados(
         """)
         
         db.execute(query_update_pago, {
-            "nuevo_monto": nuevo_monto,
+            "nuevo_monto": float(nuevo_monto),
             "pago_id": pago_id
         })
         
@@ -363,13 +373,16 @@ def actualizar_m3_descargados(
             "message": "m³ y monto actualizados correctamente",
             "nuevo_monto": nuevo_monto,
             "m3_anteriores": float(info_pago.m3_actual),
-            "m3_nuevos": payload.m3_descargados
+            "m3_nuevos": float(payload.m3_descargados)
         }
         
     except HTTPException:
         raise
     except Exception as e:
         db.rollback()
+        print(f"❌ ERROR en actualizar_m3_descargados: {str(e)}")
+        import traceback
+        print(f"❌ TRACEBACK: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=f"Error al actualizar m³: {str(e)}")
     
 @router.put("/pagos-multiples")
