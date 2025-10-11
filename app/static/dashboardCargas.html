@@ -646,7 +646,7 @@
             selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
                 listaOperadores.map(op => `
                     <option value="${op.numero_operador}">
-                        ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
+                        ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
                     </option>
                 `).join('');
 
