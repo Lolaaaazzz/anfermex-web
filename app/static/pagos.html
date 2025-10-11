@@ -714,11 +714,53 @@
                     
                     mostrarListaOperadores();
                 }
+        async function revertirPago(pagoId) {
+            try {
+                const token = localStorage.getItem('token');
+                const confirmar = confirm('¿Estás seguro de que quieres revertir este pago a pendiente?');
+                
+                if (!confirmar) {
+                    // Si cancela, volver a marcar el checkbox
+                    const checkbox = document.querySelector(`.pago-switch[data-pago-id="${pagoId}"]`);
+                    if (checkbox) checkbox.checked = true;
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/pagos/${pagoId}/revertir`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al revertir pago');
+                }
+
+                mostrarMensaje('Pago revertido a pendiente correctamente', 'success');
+                
+                // Recargar datos pero mantener filtros
+                await cargarPagos();
+                aplicarFiltros();
+                
+            } catch (error) {
+                console.error('❌ Error revirtiendo pago:', error);
+                
+                // Revertir visualmente el checkbox
+                const checkbox = document.querySelector(`.pago-switch[data-pago-id="${pagoId}"]`);
+                if (checkbox) checkbox.checked = true;
+                
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
         function cambiarEstadoPago(checkbox) {
             const pagoId = checkbox.getAttribute('data-pago-id');
             const estaPagado = checkbox.checked;
 
             if (estaPagado) {
+                // Marcar como pagado
                 pagoSeleccionadoId = pagoId;
                 const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
                 
@@ -729,10 +771,10 @@
                 
                 modal.show();
             } else {
-                // Si se desmarca, podrías implementar la funcionalidad para revertir el pago
-                console.log(`Pago ${pagoId} desmarcado - implementar lógica de reversión si es necesario`);
+                // DESMARCAR como pagado - Volver a pendiente
+                revertirPago(pagoId);
             }
-        }       
+        }
         function marcarTodosComoPagados() {
             const pagosPendientes = todosLosPagos.filter(pago => 
                 !pago.esta_pagado && pago.estado !== 'Pagado'
