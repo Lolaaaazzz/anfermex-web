@@ -47,6 +47,13 @@
         }
 
         @media print {
+            body * {
+                visibility: hidden;
+            }
+            @page {
+                margin: 0.5cm;
+                size: landscape;
+            }            
             .no-print { display: none !important; }
             .table { font-size: 12px; }
             .header-print { 
@@ -66,6 +73,15 @@
             th, td {
                 border: 1px solid #000 !important;
                 padding: 8px !important;
+            }
+            #areaImpresion {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }            
+            #areaImpresion, #areaImpresion * {
+                visibility: visible;
             }
         }
     </style>
@@ -120,7 +136,12 @@
                     <table class="table table-hover table-striped mb-0" id="tablaCargas">
                         <thead class="table-dark">
                             <tr>
-                                <th>#</th>
+                                <th>
+                                    ID
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
                                 <th>
                                     Folio
                                     <button class="sort-btn text-light" onclick="ordenarPor('folio')">
@@ -128,8 +149,14 @@
                                     </button>
                                 </th>
                                 <th>
-                                    Fecha Carga
+                                    Fecha
                                     <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Hora
+                                    <button class="sort-btn text-light" onclick="ordenarPor('hora_carga')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
@@ -140,20 +167,20 @@
                                     </button>
                                 </th>
                                 <th>
-                                    Empresa
-                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_empresa')">
+                                    Placas Tracto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
                                 <th>
-                                    Origen
-                                    <button class="sort-btn text-light" onclick="ordenarPor('origen_nombre')">
+                                    Placas G1
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
                                 <th>
-                                    Destino
-                                    <button class="sort-btn text-light" onclick="ordenarPor('destino_nombre')">
+                                    Placas G2
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
@@ -164,8 +191,8 @@
                                     </button>
                                 </th>
                                 <th>
-                                    Estado Pago
-                                    <button class="sort-btn text-light" onclick="ordenarPor('estado_pago')">
+                                    Destino
+                                    <button class="sort-btn text-light" onclick="ordenarPor('destino_nombre')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
@@ -175,16 +202,16 @@
                         <!-- Fila de filtros -->
                         <tbody class="filter-row no-print">
                             <tr>
-                                <td><!-- Columna # --></td>
+                                <td><!-- ID --></td>
                                 <td>
                                     <div class="row g-1">
                                         <div class="col-6">
                                             <input type="number" class="form-control form-control-sm filter-input" 
-                                                   placeholder="Desde" id="filter-folio-desde" min="0">
+                                                placeholder="Desde" id="filter-folio-desde" min="0">
                                         </div>
                                         <div class="col-6">
                                             <input type="number" class="form-control form-control-sm filter-input" 
-                                                   placeholder="Hasta" id="filter-folio-hasta" min="0">
+                                                placeholder="Hasta" id="filter-folio-hasta" min="0">
                                         </div>
                                     </div>
                                     <small class="text-muted">Rango folios</small>
@@ -193,23 +220,24 @@
                                     <div class="row g-1">
                                         <div class="col-6">
                                             <input type="date" class="form-control form-control-sm filter-input" 
-                                                   placeholder="Desde" id="filter-fecha-desde">
+                                                placeholder="Desde" id="filter-fecha-desde">
                                         </div>
                                         <div class="col-6">
                                             <input type="date" class="form-control form-control-sm filter-input" 
-                                                   placeholder="Hasta" id="filter-fecha-hasta">
+                                                placeholder="Hasta" id="filter-fecha-hasta">
                                         </div>
                                     </div>
                                     <small class="text-muted">Fecha carga</small>
                                 </td>
+                                <td><!-- Hora --></td>
                                 <td>
                                     <div class="dropdown">
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                               placeholder="Filtrar operador..." id="filter-operador"
-                                               data-bs-toggle="dropdown" aria-expanded="false"
-                                               onfocus="cargarOperadores()">
+                                            placeholder="Filtrar operador..." id="filter-operador"
+                                            data-bs-toggle="dropdown" aria-expanded="false"
+                                            onfocus="cargarOperadores()">
                                         <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" 
-                                             id="dropdown-operadores">
+                                            id="dropdown-operadores">
                                             <div class="text-center text-muted">
                                                 <small>Cargando operadores...</small>
                                             </div>
@@ -217,59 +245,34 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="dropdown">
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                               placeholder="Filtrar empresa..." id="filter-empresa"
-                                               data-bs-toggle="dropdown" aria-expanded="false"
-                                               onfocus="cargarEmpresas()">
-                                        <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" 
-                                             id="dropdown-empresas">
-                                            <div class="text-center text-muted">
-                                                <small>Cargando empresas...</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas tracto..." id="filter-placas-tracto">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G1..." id="filter-placas-g1">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G2..." id="filter-placas-g2">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="m³ min" id="filter-m3-min" step="0.01" min="0">
                                 </td>
                                 <td>
                                     <div class="dropdown">
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                               placeholder="Filtrar origen..." id="filter-origen"
-                                               data-bs-toggle="dropdown" aria-expanded="false"
-                                               onfocus="cargarLugares('origen')">
+                                            placeholder="Filtrar destino..." id="filter-destino"
+                                            data-bs-toggle="dropdown" aria-expanded="false"
+                                            onfocus="cargarLugares('destino')">
                                         <div class="dropdown-menu p-2" style="min-width: 250px; max-height: 300px; overflow-y: auto;" 
-                                             id="dropdown-origen">
-                                            <div class="text-center text-muted">
-                                                <small>Cargando orígenes...</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="dropdown">
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                               placeholder="Filtrar destino..." id="filter-destino"
-                                               data-bs-toggle="dropdown" aria-expanded="false"
-                                               onfocus="cargarLugares('destino')">
-                                        <div class="dropdown-menu p-2" style="min-width: 250px; max-height: 300px; overflow-y: auto;" 
-                                             id="dropdown-destino">
+                                            id="dropdown-destino">
                                             <div class="text-center text-muted">
                                                 <small>Cargando destinos...</small>
                                             </div>
                                         </div>
                                     </div>
-                                </td>
-                                <td>
-                                    <input type="number" class="form-control form-control-sm filter-input" 
-                                           placeholder="m³ min" id="filter-m3-min" step="0.01" min="0">
-                                </td>
-                                <td>
-                                    <select class="form-control form-control-sm filter-input" id="filter-estado-pago">
-                                        <option value="">Todos</option>
-                                        <option value="Pendiente">Pendiente</option>
-                                        <option value="Pagado">Pagado</option>
-                                        <option value="Próximo a pagar">Próximo a pagar</option>
-                                        <option value="Expirado">Expirado</option>
-                                    </select>
                                 </td>
                                 <td class="no-print">
                                     <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
@@ -457,7 +460,7 @@
             }
         }
 
- function mostrarCargas(cargas) {
+        function mostrarCargas(cargas) {
             const tbody = document.getElementById('cargas-body');
             const contador = document.getElementById('contador-registros');
             
@@ -466,7 +469,7 @@
             if (cargas.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center text-muted py-4">
+                        <td colspan="11" class="text-center text-muted py-4">
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de cargas
                         </td>
@@ -476,40 +479,18 @@
             }
             
             tbody.innerHTML = cargas.map((carga, index) => {
-                const obtenerClaseEstado = (estado) => {
-                    const clases = {
-                        'Pendiente': 'estado-pendiente',
-                        'Pagado': 'estado-pagado',
-                        'Próximo a pagar': 'estado-proximo',
-                        'Expirado': 'estado-expirado'
-                    };
-                    return clases[estado] || 'estado-pendiente';
-                };
-                
-                const obtenerBadgeEstado = (estado) => {
-                    const estados = {
-                        'Pagado': 'bg-success',
-                        'Pendiente': 'bg-warning', 
-                        'Próximo a pagar': 'bg-info',
-                        'Expirado': 'bg-danger'
-                    };
-                    const clase = estados[estado] || 'bg-secondary';
-                    return `<span class="badge ${clase} badge-estado">${estado}</span>`;
-                };
-                
                 return `
                     <tr>
-                        <td class="fw-bold text-center">${index + 1}</td>
+                        <td class="fw-bold text-center">${carga.id_carga}</td>
                         <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
                         <td>${formatearFecha(carga.fecha_carga)}</td>
+                        <td>${carga.hora_carga ? carga.hora_carga.substring(0, 5) : ''}</td>
                         <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                        <td>${escapeHtml(carga.nombre_empresa || '')}</td>
-                        <td>${escapeHtml(carga.origen_nombre || '')}</td>
-                        <td>${escapeHtml(carga.destino_nombre || '')}</td>
+                        <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
                         <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                        <td class="${obtenerClaseEstado(carga.estado_pago)}">
-                            ${obtenerBadgeEstado(carga.estado_pago)}
-                        </td>
+                        <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
                         <td class="no-print">
                             <button class="btn btn-sm btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
                                     title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
@@ -528,11 +509,11 @@
             const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
             const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
             const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-            const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
-            const filtroOrigen = document.getElementById('filter-origen').value.toLowerCase();
-            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
+            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
+            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
+            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
             const filtroM3Min = document.getElementById('filter-m3-min').value;
-            const filtroEstadoPago = document.getElementById('filter-estado-pago').value;
+            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
 
             const cargasFiltradas = todasLasCargas.filter(carga => {
                 // Filtro por rango de folio
@@ -559,11 +540,13 @@
                     cumpleRangoFolio &&
                     cumpleRangoFecha &&
                     (filtroOperador === '' || (carga.nombre_operador && carga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
-                    (filtroEmpresa === '' || (carga.nombre_empresa && carga.nombre_empresa.toLowerCase().includes(filtroEmpresa))) &&
-                    (filtroOrigen === '' || (carga.origen_nombre && carga.origen_nombre.toLowerCase().includes(filtroOrigen))) &&
-                    (filtroDestino === '' || (carga.destino_nombre && carga.destino_nombre.toLowerCase().includes(filtroDestino))) &&
+                    (filtroPlacasTracto === '' || (carga.placas_tractocamion && carga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
+                    (filtroPlacasG1 === '' || (carga.placas_gondola1 && carga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
+                    (filtroPlacasG2 === '' || (carga.placas_gondola2 && carga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
                     (filtroM3Min === '' || carga.total_m3_cargados >= parseFloat(filtroM3Min)) &&
-                    (filtroEstadoPago === '' || carga.estado_pago === filtroEstadoPago)
+                    (filtroDestino === '' || 
+                    (carga.destino_nombre && carga.destino_nombre.toLowerCase().includes(filtroDestino)) ||
+                    (carga.destino && carga.destino.toLowerCase().includes(filtroDestino)))
                 );
             });
 
@@ -576,15 +559,14 @@
             document.getElementById('filter-fecha-desde').value = '';
             document.getElementById('filter-fecha-hasta').value = '';
             document.getElementById('filter-operador').value = '';
-            document.getElementById('filter-empresa').value = '';
-            document.getElementById('filter-origen').value = '';
-            document.getElementById('filter-destino').value = '';
+            document.getElementById('filter-placas-tracto').value = '';
+            document.getElementById('filter-placas-g1').value = '';
+            document.getElementById('filter-placas-g2').value = '';
             document.getElementById('filter-m3-min').value = '';
-            document.getElementById('filter-estado-pago').value = '';
+            document.getElementById('filter-destino').value = '';
             
             mostrarCargas(todasLasCargas);
         }
-
         // ====== FUNCIONES PARA NUEVA CARGA ======
         async function mostrarModalNuevaCarga() {
             await cargarDatosParaNuevaCarga();
@@ -618,7 +600,25 @@
                                 ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
                             </option>
                         `).join('');
+                    
+                    // === AGREGAR ESTO: Event listener para llenar placas automáticamente ===
+                    selectOps.addEventListener('change', function() {
+                        const operadorId = this.value;
+                        const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+                        
+                        if (operador) {
+                            document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
+                            document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
+                            document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
+                        } else {
+                            // Limpiar campos si no hay operador seleccionado
+                            document.getElementById('nuevas-placas-tracto').value = '';
+                            document.getElementById('nuevas-placas-gondola1').value = '';
+                            document.getElementById('nuevas-placas-gondola2').value = '';
+                        }
+                    });
                 }
+
 
                 // Cargar empresas
                 const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
@@ -757,7 +757,58 @@
                 mostrarMensaje(error.message, 'danger');
             }
         }
+        export const useCargaUpdate = () => {
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState(null);
 
+            const updateCarga = async (cargaId, formData) => {
+                setLoading(true);
+                setError(null);
+                
+                try {
+                    // 1. Validación frontend
+                    const validationErrors = validateCargaForm(formData);
+                    if (validationErrors) {
+                        throw new Error(validationErrors);
+                    }
+
+                    // 2. Optimistic UI update
+                    const previousData = queryClient.getQueryData(['carga', cargaId]);
+                    queryClient.setQueryData(['carga', cargaId], {
+                        ...previousData,
+                        ...formData,
+                        updating: true
+                    });
+
+                    // 3. Llamada API
+                    const response = await api.patch(`/cargas/${cargaId}`, {
+                        ...formData,
+                        // Envía solo nombres, el backend convierte a IDs
+                        destino: formData.destinoNombre,
+                        origen: formData.origenNombre
+                    });
+
+                    // 4. Actualización exitosa
+                    queryClient.setQueryData(['carga', cargaId], {
+                        ...response.data,
+                        updating: false
+                    });
+                    
+                    queryClient.invalidateQueries(['pagos']); // Forzar recarga de pagos
+                    return response.data;
+
+                } catch (err) {
+                    // 5. Revertir optimistic update
+                    queryClient.setQueryData(['carga', cargaId], previousData);
+                    setError(err.message);
+                    throw err;
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return { updateCarga, loading, error };
+        };
         // ====== FUNCIONES DE ORDENAMIENTO ======
         function ordenarPor(campo) {
             if (ordenActual.campo === campo) {
@@ -796,7 +847,82 @@
             const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
             modal.show();
         }
+        function prepararImpresion(cargas, cantidad, incluirLogo) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            // Determinar qué cargas imprimir
+            let cargasAImprimir = cargas;
+            if (cantidad !== 'all') {
+                cargasAImprimir = cargas.slice(0, parseInt(cantidad));
+            }
+            
+            // Crear tabla de impresión con las nuevas columnas
+            let tablaHTML = `
+                <div class="container-fluid">
+                    ${incluirLogo ? `
+                        <div class="header-print">
+                            <h2>ANFERMEX - Reporte de Cargas</h2>
+                            <p>Generado el: ${new Date().toLocaleDateString('es-MX')}</p>
+                        </div>
+                    ` : ''}
+                    
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Folio</th>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Operador</th>
+                                <th>Placas Tracto</th>
+                                <th>Placas Góndola 1</th>
+                                <th>Placas Góndola 2</th>
+                                <th>m³ Descargados</th>
+                                <th>Destino</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            cargasAImprimir.forEach((carga, index) => {
+                tablaHTML += `
+                    <tr>
+                        <td>${carga.id_carga}</td>
+                        <td>${escapeHtml(carga.folio || '')}</td>
+                        <td>${formatearFecha(carga.fecha_carga)}</td>
+                        <td>${carga.hora_carga ? carga.hora_carga.substring(0, 5) : ''}</td>
+                        <td>${escapeHtml(carga.nombre_operador || '')}</td>
+                        <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
+                        <td>${formatearNumero(carga.total_m3_cargados)}</td>
+                        <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                    </tr>
+                `;
+            });
+            
+            tablaHTML += `
+                        </tbody>
+                    </table>
+                    <div class="mt-3 text-muted">
+                        Total de registros: ${cargasAImprimir.length}
+                    </div>
+                </div>
+            `;
+            
+            areaImpresion.innerHTML = tablaHTML;
+            areaImpresion.style.display = 'block';
+        }
 
+        // Función auxiliar para mostrar área de impresión después de imprimir
+        function restaurarVistaNormal() {
+            const areaImpresion = document.getElementById('areaImpresion');
+            areaImpresion.style.display = 'none';
+            areaImpresion.innerHTML = '';
+        }
+
+        // Agregar evento para restaurar vista después de imprimir
+        window.addEventListener('afterprint', restaurarVistaNormal);
         function confirmarImpresion() {
             const cantidad = document.getElementById('cantidadImprimir').value;
             const incluirLogo = document.getElementById('incluirLogo').checked;
