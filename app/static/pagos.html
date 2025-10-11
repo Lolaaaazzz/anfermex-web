@@ -211,61 +211,61 @@
                                         <th>#</th>
                                         <th>
                                             ID 
-                                            <button class="sort-btn text-light" onclick="ordenarPor('id')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Folio Viaje
-                                            <button class="sort-btn text-light" onclick="ordenarPor('folio')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Operador
-                                            <button class="sort-btn text-light" onclick="ordenarPor('operador')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('operador')" title="Ordenar por Operador">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Empresa
-                                            <button class="sort-btn text-light" onclick="ordenarPor('empresa')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
-                                            Destino <!-- ✅ NUEVA COLUMNA: Destino -->
-                                            <button class="sort-btn text-light" onclick="ordenarPor('destino')">
+                                            Destino
+                                            <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>                                
                                         <th>
                                             m³ Descargados
-                                            <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')" title="Ordenar por m³">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Fecha Registro
-                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Fecha Pago
-                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Monto
-                                            <button class="sort-btn text-light" onclick="ordenarPor('monto')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('monto')" title="Ordenar por Monto">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th>
                                             Estado
-                                            <button class="sort-btn text-light" onclick="ordenarPor('estado')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('estado')" title="Ordenar por Estado">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
@@ -605,6 +605,8 @@
                 let listaEmpresas = [];
                 let listaOperadores = [];
                 let rangoFolios = { min: 0, max: 0 };
+                let pagosFiltradosActuales = [];
+
                 // ====== CARGAR PAGOS ======
                 async function cargarEmpresas() {
                     try {
@@ -858,7 +860,7 @@
                 estados: document.getElementById('filter-estados-seleccionados').value.split(',')
             };
 
-            const pagosFiltrados = todosLosPagos.filter(pago => {
+            pagosFiltradosActuales = todosLosPagos.filter(pago => {
                 // Filtro por ID
                 if (filtros.id && !pago.id.toString().includes(filtros.id)) {
                     return false;
@@ -930,7 +932,11 @@
                 return true;
             });
 
-            mostrarPagos(pagosFiltrados);
+            // Resetear ordenamiento cuando se aplican nuevos filtros
+            ordenActual = { campo: null, ascendente: true };
+            actualizarIconosOrdenamiento(null);
+            
+            mostrarPagos(pagosFiltradosActuales);
         }
 
         async function cargarPagos() {
@@ -970,24 +976,29 @@
                 
                 // ✅ NUEVO: Extraer empresas y operadores de los datos cargados
                 extraerDatosDePagos();
-                
-                // Guardar los totales para usar en la impresión
-                window.totalesPagos = {
-                    general: data.total_general || 0,
-                    pagado: data.total_pagado || 0,
-                    pendiente: data.total_pendiente || 0
-                };
-                
-                mostrarPagos(todosLosPagos);
-                
-            } catch (error) {
-                console.error('Error cargando pagos:', error);
-                document.getElementById('pagos-body').innerHTML = 
-                    `<tr><td colspan="13" class="text-center text-danger">
-                        <i class="fas fa-exclamation-triangle"></i><br>
-                        Error: ${error.message}
-                    </td></tr>`;
-            }
+                        
+                        // Guardar los totales para usar en la impresión
+                        window.totalesPagos = {
+                            general: data.total_general || 0,
+                            pagado: data.total_pagado || 0,
+                            pendiente: data.total_pendiente || 0
+                        };
+                        
+                        // Resetear filtros y ordenamiento cuando se cargan nuevos datos
+                        pagosFiltradosActuales = [];
+                        ordenActual = { campo: null, ascendente: true };
+                        actualizarIconosOrdenamiento(null);
+                        
+                        mostrarPagos(todosLosPagos);
+                        
+                    } catch (error) {
+                        console.error('Error cargando pagos:', error);
+                        document.getElementById('pagos-body').innerHTML = 
+                            `<tr><td colspan="13" class="text-center text-danger">
+                                <i class="fas fa-exclamation-triangle"></i><br>
+                                Error: ${error.message}
+                            </td></tr>`;
+                    }
         }
         function cargarDatosDeRespaldo() {
             console.log('Cargando datos de respaldo para empresas y operadores...');
@@ -1608,19 +1619,33 @@
                     ordenActual.ascendente = true;
                 }
 
-                const pagosOrdenados = [...todosLosPagos].sort((a, b) => {
+                // Ordenar los pagos filtrados actuales, no todosLosPagos
+                const pagosAOrdenar = pagosFiltradosActuales.length > 0 ? pagosFiltradosActuales : todosLosPagos;
+                
+                const pagosOrdenados = [...pagosAOrdenar].sort((a, b) => {
                     let valorA = a[campo];
                     let valorB = b[campo];
 
+                    // Manejar campos especiales
                     if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
                         valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
                         valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
-                    } else if (campo === 'monto') {
+                    } else if (campo === 'monto' || campo === 'm3_descargados') {
                         valorA = parseFloat(valorA) || 0;
                         valorB = parseFloat(valorB) || 0;
                     } else if (campo === 'id') {
-                        valorA = parseInt(valorA);
-                        valorB = parseInt(valorB);
+                        valorA = parseInt(valorA) || 0;
+                        valorB = parseInt(valorB) || 0;
+                    } else if (campo === 'folio') {
+                        // Para folio, tratar como número si es posible
+                        valorA = isNaN(parseInt(valorA)) ? valorA : parseInt(valorA);
+                        valorB = isNaN(parseInt(valorB)) ? valorB : parseInt(valorB);
+                    }
+
+                    // Manejar comparación de diferentes tipos
+                    if (typeof valorA !== typeof valorB) {
+                        valorA = String(valorA);
+                        valorB = String(valorB);
                     }
 
                     if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
@@ -1629,31 +1654,24 @@
                 });
 
                 mostrarPagos(pagosOrdenados);
+                
+                // Actualizar los iconos de ordenamiento
+                actualizarIconosOrdenamiento(campo);
             }
-
-            function limpiarFiltros() {
-                document.getElementById('filter-id').value = '';
-                document.getElementById('filter-folio-desde').value = '';
-                document.getElementById('filter-folio-hasta').value = '';
-                document.getElementById('filter-operador').value = '';
-                document.getElementById('filter-empresa').value = '';
-                document.getElementById('filter-destino').value = '';
-                document.getElementById('filter-m3-min').value = '';
-                document.getElementById('filter-fecha-creacion-desde').value = '';
-                document.getElementById('filter-fecha-creacion-hasta').value = ''; 
-                document.getElementById('filter-fecha-pago').value = '';
-                document.getElementById('filter-monto-min').value = '';
+            function actualizarIconosOrdenamiento(campoActual) {
+                // Resetear todos los iconos
+                const sortButtons = document.querySelectorAll('.sort-btn');
+                sortButtons.forEach(btn => {
+                    btn.innerHTML = '<i class="fas fa-sort"></i>';
+                });
                 
-                seleccionarTodosEstados(true);
-                
-                // Mostrar todos los pagos sin filtrar
-                mostrarPagos(todosLosPagos);
-                
-                // Actualizar contador
-                const contador = document.getElementById('contador-registros');
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
+                // Establecer icono para el campo actual
+                const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${campoActual}')"]`);
+                if (currentButton) {
+                    const iconClass = ordenActual.ascendente ? 'fa-sort-up' : 'fa-sort-down';
+                    currentButton.innerHTML = `<i class="fas ${iconClass}"></i>`;
+                }
             }
-
             // ====== FUNCIONES PARA PAGOS MÚLTIPLES ======
             function actualizarBotonMultiples() {
                 const checkboxes = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
@@ -1818,6 +1836,34 @@
                 div.textContent = text;
                 return div.innerHTML;
             }
+
+            function limpiarFiltros() {
+            document.getElementById('filter-id').value = '';
+            document.getElementById('filter-folio-desde').value = '';
+            document.getElementById('filter-folio-hasta').value = '';
+            document.getElementById('filter-operador').value = '';
+            document.getElementById('filter-empresa').value = '';
+            document.getElementById('filter-destino').value = '';
+            document.getElementById('filter-m3-min').value = '';
+            document.getElementById('filter-fecha-creacion-desde').value = '';
+            document.getElementById('filter-fecha-creacion-hasta').value = ''; 
+            document.getElementById('filter-fecha-pago').value = '';
+            document.getElementById('filter-monto-min').value = '';
+            
+            seleccionarTodosEstados(true);
+            
+            // Resetear pagos filtrados y ordenamiento
+            pagosFiltradosActuales = [];
+            ordenActual = { campo: null, ascendente: true };
+            actualizarIconosOrdenamiento(null);
+            
+            // Mostrar todos los pagos sin filtrar
+            mostrarPagos(todosLosPagos);
+            
+            // Actualizar contador
+            const contador = document.getElementById('contador-registros');
+            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
+        }
 
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
