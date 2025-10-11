@@ -1397,33 +1397,47 @@
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
             const montoActual = parseFloat(pago.monto) || 0;
-            const m3Actuales = parseFloat(pago.m3_descargados) || 1; // Evitar división por cero
+            const m3Actuales = parseFloat(pago.m3_descargados) || 0;
             
-            // Calcular tarifa por m³
-            const tarifaPorM3 = montoActual / m3Actuales;
+            let nuevoMonto = 0;
             
-            // Calcular nuevo monto
-            const nuevoMonto = tarifaPorM3 * nuevosM3;
+            // Si hay m³ actuales, calcular proporcionalmente
+            if (m3Actuales > 0) {
+                // Calcular tarifa por m³ y aplicar a los nuevos m³
+                const tarifaPorM3 = montoActual / m3Actuales;
+                nuevoMonto = tarifaPorM3 * nuevosM3;
+            } else {
+                // Si no hay m³ actuales, mantener el mismo monto
+                nuevoMonto = montoActual;
+            }
             
             // Mostrar el nuevo monto estimado
             document.getElementById('nuevoMontoEstimado').value = `$${formatearNumero(nuevoMonto)}`;
             
             // Resaltar si hay cambios
-            const montoActualElement = document.getElementById('montoActualEditarM3');
             const nuevoMontoElement = document.getElementById('nuevoMontoEstimado');
             
             if (nuevosM3 !== m3Actuales) {
                 nuevoMontoElement.style.fontWeight = 'bold';
                 nuevoMontoElement.style.color = '#198754';
+                
+                // Mostrar diferencia
+                const diferencia = nuevoMonto - montoActual;
+                const diferenciaTexto = diferencia >= 0 ? 
+                    `(+$${formatearNumero(Math.abs(diferencia))})` : 
+                    `(-$${formatearNumero(Math.abs(diferencia))})`;
+                
+                nuevoMontoElement.value += ` ${diferenciaTexto}`;
             } else {
                 nuevoMontoElement.style.fontWeight = 'normal';
                 nuevoMontoElement.style.color = '';
             }
         }
-
+        // En la función confirmarActualizacionM3, añade esta validación adicional:
         async function confirmarActualizacionM3() {
             try {
-                const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value);
+                const nuevosM3Input = document.getElementById('nuevosM3').value;
+                const nuevosM3 = parseFloat(nuevosM3Input);
                 const pagoId = window.pagoEditandoM3;
                 
                 if (!pagoId) {
@@ -1431,8 +1445,19 @@
                     return;
                 }
                 
-                if (isNaN(nuevosM3) || nuevosM3 < 0) {
-                    mostrarErrorM3('Por favor ingrese un valor válido para los m³');
+                // Validaciones más estrictas
+                if (nuevosM3Input === '' || isNaN(nuevosM3)) {
+                    mostrarErrorM3('Por favor ingrese un valor numérico válido para los m³');
+                    return;
+                }
+                
+                if (nuevosM3 < 0) {
+                    mostrarErrorM3('Los m³ no pueden ser negativos');
+                    return;
+                }
+                
+                if (nuevosM3 > 1000) { // Límite razonable para m³
+                    mostrarErrorM3('Los m³ exceden el límite permitido (1000 m³)');
                     return;
                 }
                 
@@ -1451,6 +1476,7 @@
                     return;
                 }
                 
+                // Resto del código permanece igual...
                 const token = localStorage.getItem('token');
                 
                 // Mostrar loading
@@ -1467,8 +1493,8 @@
                     },
                     body: JSON.stringify({
                         m3_descargados: nuevosM3,
-                        m3_descargados_g1: nuevosM3, // Puedes ajustar esto según tu lógica
-                        m3_descargados_g2: 0 // Puedes ajustar esto según tu lógica
+                        m3_descargados_g1: nuevosM3,
+                        m3_descargados_g2: 0
                     })
                 });
                 
@@ -1486,7 +1512,15 @@
                 const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
                 modal.hide();
                 
-                mostrarMensaje(result.message, 'success');
+                // Mostrar mensaje con los cambios realizados
+                const mensaje = `
+                    m³ actualizados correctamente:<br>
+                    - Anterior: ${formatearNumero(m3Actuales)} m³<br>
+                    - Nuevo: ${formatearNumero(nuevosM3)} m³<br>
+                    - Monto actualizado: $${formatearNumero(result.nuevo_monto)}
+                `;
+                
+                mostrarMensaje(mensaje, 'success');
                 
                 // Recargar datos para ver los cambios
                 await cargarPagos();
