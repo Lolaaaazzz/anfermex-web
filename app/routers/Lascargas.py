@@ -420,6 +420,24 @@ def actualizar_carga_completa(
             if operador_info:
                 update_fields.append("nombre_operador = :nombre_operador")
                 params["nombre_operador"] = operador_info[0]
+                
+                # ✅ ACTUALIZAR PLACAS SI NO SE PROPORCIONARON EXPLÍCITAMENTE
+                if carga.placas_tractocamion is None:
+                    update_fields.append("placas_tractocamion = :placas_tractocamion")
+                    params["placas_tractocamion"] = operador_info[1]
+                    
+                if carga.placas_gondola1 is None:
+                    update_fields.append("placas_gondola1 = :placas_gondola1")
+                    params["placas_gondola1"] = operador_info[2]
+                    
+                if carga.placas_gondola2 is None:
+                    update_fields.append("placas_gondola2 = :placas_gondola2")
+                    params["placas_gondola2"] = operador_info[3]
+                
+                # ✅ ACTUALIZAR EMPRESA SI NO SE PROPORCIONÓ EXPLÍCITAMENTE
+                if carga.id_empresa is None:
+                    update_fields.append("id_empresa = :id_empresa")
+                    params["id_empresa"] = operador_info[4]
             
         if carga.placas_tractocamion is not None:
             update_fields.append("placas_tractocamion = :placas_tractocamion")
