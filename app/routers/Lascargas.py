@@ -373,6 +373,7 @@ def crear_carga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
     carga_id: int,
@@ -435,7 +436,7 @@ def actualizar_carga_completa(
             
         if carga.total_m3_cargados is not None:
             update_fields.append("total_m3_cargados = :total_m3_cargados")
-            params["total_m3_cargados"] = float(carga.total_m3_cargados)  # Convertir a float
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)
             
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
@@ -452,6 +453,7 @@ def actualizar_carga_completa(
                 WHERE id_carga = :carga_id
             """)
             db.execute(query_update, params)
+            db.commit()  # ✅ COMMIT después de actualizar carga
 
         # 2. Actualizar destino en descargas si existe
         if carga.destino_id is not None:
@@ -464,6 +466,7 @@ def actualizar_carga_completa(
                 "nuevo_destino_id": carga.destino_id,
                 "carga_id": carga_id
             })
+            db.commit()  # ✅ COMMIT después de actualizar descargas
 
         # 3. Recalcular montos en pagos_historial si cambió origen, destino o m³
         cambios_recalculo = (
@@ -486,8 +489,8 @@ def actualizar_carga_completa(
             if datos_actualizados:
                 origen_id = datos_actualizados[0]
                 destino_id = datos_actualizados[1]
-                m3_cargados = float(datos_actualizados[2] or 0)  # Convertir a float
-                m3_descargados = float(datos_actualizados[3] or m3_cargados)  # Convertir a float
+                m3_cargados = float(datos_actualizados[2] or 0)
+                m3_descargados = float(datos_actualizados[3] or m3_cargados)
 
                 # Buscar tarifa vigente para el origen y destino
                 query_tarifa = text("""
@@ -507,10 +510,8 @@ def actualizar_carga_completa(
                 
                 if tarifa:
                     tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])  # Convertir a float
-                    multiplicador = float(tarifa[2])  # Convertir a float
-                    
-                    # ✅ CORREGIDO: Todos son float ahora
+                    distancia_km = float(tarifa[1])
+                    multiplicador = float(tarifa[2])
                     nuevo_monto = distancia_km * multiplicador * m3_descargados
                     
                     # Obtener o crear el viaje relacionado
@@ -537,6 +538,7 @@ def actualizar_carga_completa(
                             "tarifa_id": tarifa_id,
                             "viaje_id": viaje_id
                         })
+                        db.commit()  # ✅ COMMIT después de actualizar pagos
                     else:
                         # Crear nuevo registro en pagos_historial
                         query_insert_pago = text("""
@@ -553,6 +555,7 @@ def actualizar_carga_completa(
                             "tarifa_id": tarifa_id,
                             "monto": nuevo_monto
                         })
+                        db.commit()  # ✅ COMMIT después de insertar pagos
                 else:
                     # Si no hay tarifa, obtener viaje y establecer monto en 0
                     viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
@@ -565,12 +568,15 @@ def actualizar_carga_completa(
                         AND esta_pagado = 0
                     """)
                     db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
+                    db.commit()  # ✅ COMMIT después de actualizar pagos sin tarifa
 
         return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
         
     except HTTPException:
+        db.rollback()  # ✅ ROLLBACK en caso de error
         raise
     except Exception as e:
+        db.rollback()  # ✅ ROLLBACK en caso de error
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
@@ -591,6 +597,7 @@ def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
         "operador_id": operador_id,
         "carga_id": carga_id
     })
+    db.commit()  # ✅ COMMIT después de crear viaje
     
     # Obtener el ID del viaje creado
     return result.lastrowid
