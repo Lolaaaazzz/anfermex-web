@@ -435,7 +435,7 @@ def actualizar_carga_completa(
             
         if carga.total_m3_cargados is not None:
             update_fields.append("total_m3_cargados = :total_m3_cargados")
-            params["total_m3_cargados"] = carga.total_m3_cargados
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)  # Convertir a float
             
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
@@ -486,8 +486,8 @@ def actualizar_carga_completa(
             if datos_actualizados:
                 origen_id = datos_actualizados[0]
                 destino_id = datos_actualizados[1]
-                m3_cargados = datos_actualizados[2] or 0
-                m3_descargados = datos_actualizados[3] or m3_cargados
+                m3_cargados = float(datos_actualizados[2] or 0)  # Convertir a float
+                m3_descargados = float(datos_actualizados[3] or m3_cargados)  # Convertir a float
 
                 # Buscar tarifa vigente para el origen y destino
                 query_tarifa = text("""
@@ -507,8 +507,10 @@ def actualizar_carga_completa(
                 
                 if tarifa:
                     tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])
-                    multiplicador = float(tarifa[2])
+                    distancia_km = float(tarifa[1])  # Convertir a float
+                    multiplicador = float(tarifa[2])  # Convertir a float
+                    
+                    # ✅ CORREGIDO: Todos son float ahora
                     nuevo_monto = distancia_km * multiplicador * m3_descargados
                     
                     # Obtener o crear el viaje relacionado
@@ -564,14 +566,11 @@ def actualizar_carga_completa(
                     """)
                     db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
 
-        # ✅ SQLAlchemy hace COMMIT automáticamente aquí
         return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
         
     except HTTPException:
-        # ✅ SQLAlchemy hace ROLLBACK automáticamente aquí
         raise
     except Exception as e:
-        # ✅ SQLAlchemy hace ROLLBACK automáticamente aquí
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
@@ -595,6 +594,7 @@ def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
     
     # Obtener el ID del viaje creado
     return result.lastrowid
+
 class DestinoUpdate(BaseModel):
     origen_id: int
     destino_id: int
