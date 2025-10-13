@@ -58,26 +58,25 @@ def listar_pagos(
     try:
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # CONSULTA con destino añadido
+        # ✅ QUERY CORREGIDO - Empresa viene del operador
         query = text("""
             SELECT 
                 ph.id,
                 COALESCE(c.folio, 'SIN-FOLIO') as folio,
                 COALESCE(o.nombre_operador, 'N/A') as operador, 
-                COALESCE(e.nombre_empresa, 'N/A') as empresa,
+                COALESCE(emp.nombre_empresa, 'N/A') as empresa,  -- ✅ Empresa DEL OPERADOR
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
-                COALESCE(d.destino, 'N/A') as destino  -- ✅ NUEVO: Columna destino
+                COALESCE(d.destino, 'N/A') as destino
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
-            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
-            LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador  -- ✅ ÚNICO JOIN a operadores
+            LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa      -- ✅ Empresa DEL OPERADOR
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             ORDER BY ph.fecha_creacion DESC
         """)
@@ -90,7 +89,6 @@ def listar_pagos(
         total_pagado = 0
         total_pendiente = 0
         
-        # ✅ Añadir número de fila auto-incremental
         for index, pago in enumerate(pagos, 1):
             monto = float(pago.monto) if pago.monto else 0.0
             esta_pagado = bool(pago.esta_pagado)
@@ -105,15 +103,15 @@ def listar_pagos(
                 "id": pago.id,
                 "folio": pago.folio,
                 "operador": pago.operador, 
-                "empresa": pago.empresa,
+                "empresa": pago.empresa,  # ✅ Ahora viene del operador
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": monto,
                 "estado": pago.estado or "pendiente",
                 "esta_pagado": esta_pagado,
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
-                "destino": pago.destino or "N/A",  # ✅ NUEVO: destino
-                "numero_fila": index  # ✅ NUEVO: número auto-incremental
+                "destino": pago.destino or "N/A",
+                "numero_fila": index
             })
         
         print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
@@ -123,6 +121,18 @@ def listar_pagos(
             "total_general": total_general,
             "total_pagado": total_pagado,
             "total_pendiente": total_pendiente
+        }
+        
+    except Exception as e:
+        print(f"❌ ERROR en pagos: {e}")
+        import traceback
+        print(f"❌ TRACEBACK: {traceback.format_exc()}")
+        return {
+            "items": [], 
+            "total": 0,
+            "total_general": 0,
+            "total_pagado": 0,
+            "total_pendiente": 0
         }
         
     except Exception as e:
