@@ -1022,26 +1022,6 @@
                             </td></tr>`;
                     }
         }
-        function cargarDatosDeRespaldo() {
-            console.log('Cargando datos de respaldo para empresas y operadores...');
-            
-            // Datos de ejemplo basados en pagos comunes
-            listaEmpresas = [
-                { nombre: 'CONSTRUMEX' },
-                { nombre: 'GRUPO CASA' },
-                { nombre: 'MATERIALES SA' },
-                { nombre: 'CONSTRUPLUS' }
-            ];
-            
-            listaOperadores = [
-                { nombre: 'JUAN PEREZ' },
-                { nombre: 'MARIA GARCIA' },
-                { nombre: 'CARLOS LOPEZ' },
-                { nombre: 'ANA MARTINEZ' }
-            ];
-            
-            console.log('Datos de respaldo cargados:', { listaEmpresas, listaOperadores });
-        }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
             const tbody = document.getElementById('pagos-body');
@@ -1964,7 +1944,6 @@
             }
             
             // Cargar datos de respaldo inmediatamente
-            cargarDatosDeRespaldo();
             
             // Inicializar dropdowns
             const dropdowns = document.querySelectorAll('.dropdown-filter');
