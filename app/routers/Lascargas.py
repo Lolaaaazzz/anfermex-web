@@ -63,20 +63,21 @@ def listar_pagos(
             SELECT 
                 ph.id,
                 COALESCE(c.folio, 'SIN-FOLIO') as folio,
-                COALESCE(c.nombre_operador, 'N/A') as operador,
-                COALESCE(emp.nombre_empresa, 'N/A') as empresa,  -- ✅ Empresa DEL OPERADOR
+                COALESCE(o.nombre_operador, 'N/A') as operador, 
+                COALESCE(e.nombre_empresa, 'N/A') as empresa,
                 ph.fecha_creacion,
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
-                COALESCE(d.destino, 'N/A') as destino
+                COALESCE(d.destino, 'N/A') as destino  -- ✅ NUEVO: Columna destino
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador  -- ✅ JOIN con operadores
-            LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa      -- ✅ Empresa DEL OPERADOR
+            LEFT JOIN operadores o ON v.operador_id = o.numero_operador
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             ORDER BY ph.fecha_creacion DESC
         """)
