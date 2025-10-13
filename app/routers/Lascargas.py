@@ -1,242 +1,175 @@
-# app/routers/cargas.py
+# app/routers/pagos.py
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List, Optional, Dict
+from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
-from datetime import datetime
 
 from ..db import get_db
 from ..auth import get_current_user
 
-router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
+router = APIRouter(prefix="/api/pagos", tags=["pagos"])
 
 # ====== Modelos ======
-class CargaOut(BaseModel):
-    id_carga: int
+class PagoOut(BaseModel):
+    id: int
     folio: str
-    fecha_carga: str
-    hora_carga: Optional[str] = None
-    id_operador: int
-    nombre_operador: str
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: int
-    nombre_empresa: str
-    destino: str
-    total_m3_cargados: float
-    estado_pago: str
-    fecha_limite_pago: Optional[str] = None
-    origen_id: Optional[int] = None
-    destino_id: Optional[int] = None
-    origen_nombre: str
-    destino_nombre: str
-
-class CargaCreate(BaseModel):
-    folio: str
-    fecha_carga: str
-    hora_carga: Optional[str] = None
-    id_operador: int
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: int
-    destino: str
-    total_m3_cargados: float
-    origen_id: int
-    destino_id: int
-
-class CargaUpdate(BaseModel):
-    folio: Optional[str] = None
-    fecha_carga: Optional[str] = None
-    hora_carga: Optional[str] = None
-    id_operador: Optional[int] = None
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: Optional[int] = None
-    destino: Optional[str] = None
-    total_m3_cargados: Optional[float] = None
-    origen_id: Optional[int] = None
-    destino_id: Optional[int] = None
-
-class CargasList(BaseModel):
-    items: List[CargaOut]
+    operador: str
+    empresa: str
+    fecha_creacion: str
+    fecha_pago: Optional[str] = None
+    monto: float
+    estado: str
+    esta_pagado: bool 
+    m3_descargados: float
+    destino: str 
+    numero_fila: int  
+    
+class PagosList(BaseModel):
+    items: List[PagoOut]
     total: int
 
-class OperadorSelect(BaseModel):
-    numero_operador: int
-    nombre_operador: str
-    placas_tractocamion: Optional[str]
-    placas_gondola1: Optional[str]
-    placas_gondola2: Optional[str]
+class PagoUpdate(BaseModel):
+    fecha_pago: str
+    
+class ActualizarM3Request(BaseModel):
+    m3_descargados: float
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
 
-class EmpresaSelect(BaseModel):
-    id_empresa: int
-    nombre_empresa: str
-
-class LugarSelect(BaseModel):
-    lugares_id: int
-    lugares_nombre: str
-    lugares_tipoLugar: str
-
-# ====== Servicios Auxiliares ======
-def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
-    """Buscar ID de lugar por nombre"""
-    if not nombre_lugar:
-        return None
+class PagosMultiplesCreate(BaseModel):
+    pago_ids: List[int]
+    fecha_pago: str
+    referencia: Optional[str] = None
     
-    query = "SELECT lugares_id FROM lugares WHERE lugares_nombre = :nombre"
-    params = {"nombre": nombre_lugar.strip()}
-    
-    if tipo_lugar:
-        query += " AND lugares_tipoLugar = :tipo"
-        params["tipo"] = tipo_lugar
-    
-    result = db.execute(text(query), params).fetchone()
-    return result[0] if result else None
-
-def _coalesce_id_empresa(db: Session, id_operador: int, id_empresa: Optional[int]) -> int:
-    """Obtener ID de empresa del operador si no se proporciona"""
-    if id_empresa:
-        return id_empresa
-    
-    # Buscar empresa del operador
-    query = text("SELECT id_empresa FROM operadores WHERE numero_operador = :id_operador")
-    result = db.execute(query, {"id_operador": id_operador}).fetchone()
-    
-    if result and result[0]:
-        return result[0]
-    
-    raise HTTPException(status_code=400, detail="No se pudo determinar la empresa")
-
-def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
-    """Convertir hora a formato HH:MM:SS"""
-    if not hora:
-        return None
-    
-    try:
-        # Intentar parsear diferentes formatos de hora
-        if ':' in hora:
-            parts = hora.split(':')
-            if len(parts) >= 2:
-                hours = parts[0].zfill(2)
-                minutes = parts[1].zfill(2)
-                seconds = parts[2].zfill(2) if len(parts) > 2 else '00'
-                return f"{hours}:{minutes}:{seconds}"
-        return None
-    except:
-        return None
-
+class PagosList(BaseModel):
+    items: List[PagoOut]
+    total: int
+    total_general: float
+    total_pagado: float
+    total_pendiente: float
 # ====== Endpoints ======
 
-@router.get("/", response_model=CargasList)
-def listar_cargas(
+@router.get("/", response_model=PagosList)
+def listar_pagos(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener todas las cargas"""
     try:
+        print("🔍 DEBUG: Iniciando listar_pagos")
+        
+        # CONSULTA con destino añadido
         query = text("""
             SELECT 
-                c.id_carga,
-                c.folio,
-                c.fecha_carga,
-                c.hora_carga,
-                c.id_operador,
-                o.nombre_operador,
-                c.placas_tractocamion,
-                c.placas_gondola1,
-                c.placas_gondola2,
-                c.id_empresa,
-                e.nombre_empresa,
-                c.destino,
-                c.total_m3_cargados,
-                c.estado_pago,
-                c.fecha_limite_pago,
-                c.origen_id,
-                c.destino_id,
-                lo.lugares_nombre as origen_nombre,
-                ld.lugares_nombre as destino_nombre
-            FROM cargasdescargas c
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
-            LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
-            LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
-            LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
-            ORDER BY c.fecha_carga DESC, c.id_carga DESC
+                ph.id,
+                COALESCE(c.folio, 'SIN-FOLIO') as folio,
+                COALESCE(c.nombre_operador, 'N/A') as operador,
+                COALESCE(emp.nombre_empresa, 'N/A') as empresa,  -- ✅ Empresa DEL OPERADOR
+                ph.fecha_creacion,
+                ph.fecha_pago,
+                ph.monto,
+                ph.estado,
+                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
+                COALESCE(d.m3_descargados, 0) as m3_descargados,
+                COALESCE(d.destino, 'N/A') as destino
+            FROM pagos_historial ph
+            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador  -- ✅ JOIN con operadores
+            LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa      -- ✅ Empresa DEL OPERADOR
+            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
+            ORDER BY ph.fecha_creacion DESC
         """)
         
-        cargas = db.execute(query).fetchall()
+        pagos = db.execute(query).fetchall()
+        print(f"🔍 DEBUG - Pagos encontrados: {len(pagos)}")
         
         items = []
-        for carga in cargas:
+        total_general = 0
+        total_pagado = 0
+        total_pendiente = 0
+        
+        # ✅ Añadir número de fila auto-incremental
+        for index, pago in enumerate(pagos, 1):
+            monto = float(pago.monto) if pago.monto else 0.0
+            esta_pagado = bool(pago.esta_pagado)
+            
+            total_general += monto
+            if esta_pagado:
+                total_pagado += monto
+            else:
+                total_pendiente += monto
+            
             items.append({
-                "id_carga": carga.id_carga,
-                "folio": carga.folio,
-                "fecha_carga": str(carga.fecha_carga),
-                "hora_carga": str(carga.hora_carga) if carga.hora_carga else None,
-                "id_operador": carga.id_operador,
-                "nombre_operador": carga.nombre_operador or "N/A",
-                "placas_tractocamion": carga.placas_tractocamion,
-                "placas_gondola1": carga.placas_gondola1,
-                "placas_gondola2": carga.placas_gondola2,
-                "id_empresa": carga.id_empresa,
-                "nombre_empresa": carga.nombre_empresa or "N/A",
-                "destino": carga.destino,
-                "total_m3_cargados": float(carga.total_m3_cargados),
-                "estado_pago": carga.estado_pago or "Pendiente",
-                "fecha_limite_pago": str(carga.fecha_limite_pago) if carga.fecha_limite_pago else None,
-                "origen_id": carga.origen_id,
-                "destino_id": carga.destino_id,
-                "origen_nombre": carga.origen_nombre or "N/A",
-                "destino_nombre": carga.destino_nombre or "N/A"
+                "id": pago.id,
+                "folio": pago.folio,
+                "operador": pago.operador, 
+                "empresa": pago.empresa,
+                "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
+                "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
+                "monto": monto,
+                "estado": pago.estado or "pendiente",
+                "esta_pagado": esta_pagado,
+                "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
+                "destino": pago.destino or "N/A",  # ✅ NUEVO: destino
+                "numero_fila": index  # ✅ NUEVO: número auto-incremental
             })
         
-        return {"items": items, "total": len(items)}
+        print(f"🔍 DEBUG - Enviando {len(items)} items al frontend")
+        return {
+            "items": items, 
+            "total": len(items),
+            "total_general": total_general,
+            "total_pagado": total_pagado,
+            "total_pendiente": total_pendiente
+        }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-# En app/routers/cargas.py, modifica el endpoint de operadores:
-@router.get("/operadores")
-def listar_operadores(
+        print(f"❌ ERROR en pagos: {e}")
+        import traceback
+        print(f"❌ TRACEBACK: {traceback.format_exc()}")
+        return {
+            "items": [], 
+            "total": 0,
+            "total_general": 0,
+            "total_pagado": 0,
+            "total_pendiente": 0
+        }
+@router.put("/{pago_id}/pagar")
+def marcar_como_pagado(
+    pago_id: int,
+    payload: PagoUpdate,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de operadores con información de empresa"""
+    """
+    Marcar un pago como pagado
+    """
     try:
         query = text("""
-            SELECT 
-                o.numero_operador,
-                o.nombre_operador,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
-                o.id_empresa,
-                e.nombre_empresa
-            FROM operadores o
-            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            ORDER BY o.nombre_operador
+            UPDATE pagos_historial 
+            SET estado = 'Pagado', 
+                fecha_pago = :fecha_pago,
+                esta_pagado = TRUE
+            WHERE id = :pago_id
         """)
         
-        operadores = db.execute(query).fetchall()
+        result = db.execute(query, {
+            "pago_id": pago_id,
+            "fecha_pago": payload.fecha_pago
+        })
         
-        return {
-            "operadores": [
-                {
-                    "numero_operador": op.numero_operador,
-                    "nombre_operador": op.nombre_operador,
-                    "placas_tractocamion": op.placas_tractocamion,
-                    "placas_gondola1": op.placas_gondola1,
-                    "placas_gondola2": op.placas_gondola2,
-                    "id_empresa": op.id_empresa,
-                    "nombre_empresa": op.nombre_empresa
-                }
-                for op in operadores
-            ]
-        }
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Pago no encontrado")
+            
+        return {"ok": True, "message": "Pago marcado como pagado"}
+        
+    except HTTPException:
+        raise
     except Exception as e:
+        db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/empresas")
@@ -244,53 +177,45 @@ def listar_empresas(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de empresas"""
+    """Obtener lista de todas las empresas"""
     try:
         query = text("SELECT id_empresa, nombre_empresa FROM empresas ORDER BY nombre_empresa")
         empresas = db.execute(query).fetchall()
         
         return {
             "empresas": [
-                {"id_empresa": emp.id_empresa, "nombre_empresa": emp.nombre_empresa}
+                {"id": emp.id_empresa, "nombre": emp.nombre_empresa}
                 for emp in empresas
             ]
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-@router.get("/lugares")
-def listar_lugares(
+@router.get("/operadores")
+def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de lugares (orígenes y destinos)"""
+    """Obtener lista de todos los operadores"""
     try:
-        query = text("""
-            SELECT lugares_id, lugares_nombre, lugares_tipoLugar 
-            FROM lugares 
-            ORDER BY lugares_tipoLugar, lugares_nombre
-        """)
-        lugares = db.execute(query).fetchall()
+        query = text("SELECT numero_operador, nombre_operador FROM operadores ORDER BY nombre_operador")
+        operadores = db.execute(query).fetchall()
         
         return {
-            "lugares": [
-                {
-                    "lugares_id": lug.lugares_id,
-                    "lugares_nombre": lug.lugares_nombre,
-                    "lugares_tipoLugar": lug.lugares_tipoLugar
-                }
-                for lug in lugares
+            "operadores": [
+                {"id": op.numero_operador, "nombre": op.nombre_operador}
+                for op in operadores
             ]
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/folios")
-def obtener_rango_folios(
+def listar_folios(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener rango de folios existentes"""
+    """Obtener rango de folios disponibles"""
     try:
         query = text("""
             SELECT MIN(CAST(folio AS UNSIGNED)) as min_folio, 
@@ -300,524 +225,215 @@ def obtener_rango_folios(
         """)
         result = db.execute(query).fetchone()
         
-        # Obtener el siguiente folio disponible
-        query_next = text("""
-            SELECT MAX(CAST(folio AS UNSIGNED)) + 1 as next_folio
-            FROM cargasdescargas 
-            WHERE folio REGEXP '^[0-9]+$'
-        """)
-        next_folio = db.execute(query_next).fetchone()
-        
         return {
-            "min_folio": result.min_folio or 1,
-            "max_folio": result.max_folio or 1,
-            "next_folio": next_folio.next_folio or 1
+            "min_folio": result.min_folio or 0,
+            "max_folio": result.max_folio or 0
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.post("/")
-def crear_carga(
-    carga: CargaCreate,
+    
+@router.put("/{pago_id}/revertir")
+def revertir_pago(
+    pago_id: int,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Crear nueva carga"""
+    """
+    Revertir un pago a estado Pendiente
+    """
     try:
-        # Verificar si el folio ya existe
-        query_check = text("SELECT id_carga FROM cargasdescargas WHERE folio = :folio")
-        existing = db.execute(query_check, {"folio": carga.folio}).fetchone()
-        
-        if existing:
-            raise HTTPException(status_code=400, detail="El folio ya existe")
-        
-        # Obtener nombre del operador
-        query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
-        operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
-        
-        # Insertar nueva carga
-        query_insert = text("""
-            INSERT INTO cargasdescargas (
-                folio, fecha_carga, hora_carga, id_operador, nombre_operador,
-                placas_tractocamion, placas_gondola1, placas_gondola2, 
-                id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago
-            ) VALUES (
-                :folio, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
-                :placas_tractocamion, :placas_gondola1, :placas_gondola2, 
-                :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente'
-            )
+        query = text("""
+            UPDATE pagos_historial 
+            SET estado = 'Pendiente', 
+                fecha_pago = NULL,
+                esta_pagado = FALSE
+            WHERE id = :pago_id
         """)
         
-        db.execute(query_insert, {
-            "folio": carga.folio,
-            "fecha_carga": carga.fecha_carga,
-            "hora_carga": carga.hora_carga,
-            "id_operador": carga.id_operador,
-            "nombre_operador": operador[0] if operador else "N/A",
-            "placas_tractocamion": carga.placas_tractocamion,
-            "placas_gondola1": carga.placas_gondola1,
-            "placas_gondola2": carga.placas_gondola2,
-            "id_empresa": carga.id_empresa,
-            "destino": carga.destino,
-            "total_m3_cargados": carga.total_m3_cargados,
-            "origen_id": carga.origen_id,
-            "destino_id": carga.destino_id
+        result = db.execute(query, {"pago_id": pago_id})
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Pago no encontrado")
+            
+        return {"ok": True, "message": "Pago revertido a pendiente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+class ActualizarM3Request(BaseModel):
+    m3_descargados: float
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
+
+@router.put("/{pago_id}/actualizar-m3")
+def actualizar_m3_descargados(
+    pago_id: int,
+    payload: ActualizarM3Request,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Actualizar los m³ descargados y recalcular el monto del pago
+    """
+    try:
+        # 1. Obtener información del pago, viaje y tarifa
+        query_info = text("""
+            SELECT 
+                ph.viaje_id,
+                ph.tarifa_id,
+                d.id_descarga,
+                d.m3_descargados as m3_actual,
+                v.descarga_id,
+                v.carga_id,
+                t.distancia_km,
+                t.multiplicador,
+                c.origen_id,
+                d.destino_id
+            FROM pagos_historial ph
+            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
+            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
+            LEFT JOIN tarifas t ON ph.tarifa_id = t.tarifas_id
+            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
+            WHERE ph.id = :pago_id
+        """)
+        
+        info_pago = db.execute(query_info, {"pago_id": pago_id}).fetchone()
+        
+        if not info_pago:
+            raise HTTPException(status_code=404, detail="Pago no encontrado")
+        
+        # 2. Actualizar los m³ en la tabla descargas
+        query_update_descargas = text("""
+            UPDATE descargas 
+            SET m3_descargados = :m3_descargados,
+                m3_descargados_g1 = :m3_descargados_g1,
+                m3_descargados_g2 = :m3_descargados_g2
+            WHERE id_descarga = :id_descarga
+        """)
+        
+        db.execute(query_update_descargas, {
+            "m3_descargados": float(payload.m3_descargados),
+            "m3_descargados_g1": float(payload.m3_descargados_g1 or payload.m3_descargados),
+            "m3_descargados_g2": float(payload.m3_descargados_g2 or 0.0),
+            "id_descarga": info_pago.id_descarga
+        })
+        
+        # 3. Recalcular el monto basado en la tarifa y nuevos m³
+        nuevo_monto = 0.0
+        
+        if info_pago.tarifa_id and info_pago.distancia_km is not None and info_pago.multiplicador is not None:
+            # Convertir a float para evitar problemas de tipo
+            distancia_km = float(info_pago.distancia_km)
+            multiplicador = float(info_pago.multiplicador)
+            nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
+        else:
+            # Si no hay tarifa, buscar la tarifa vigente actual
+            query_tarifa = text("""
+                SELECT 
+                    t.distancia_km,
+                    t.multiplicador
+                FROM tarifas t
+                WHERE t.origen_id = :origen_id
+                  AND t.destino_id = :destino_id
+                  AND CURDATE() >= t.fecha_inicio
+                  AND (t.fecha_fin IS NULL OR CURDATE() <= t.fecha_fin)
+                ORDER BY t.fecha_inicio DESC
+                LIMIT 1
+            """)
+            
+            tarifa_actual = db.execute(query_tarifa, {
+                "origen_id": info_pago.origen_id,
+                "destino_id": info_pago.destino_id
+            }).fetchone()
+            
+            if tarifa_actual and tarifa_actual.distancia_km is not None and tarifa_actual.multiplicador is not None:
+                distancia_km = float(tarifa_actual.distancia_km)
+                multiplicador = float(tarifa_actual.multiplicador)
+                nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
+        
+        # 4. Actualizar el monto en pagos_historial
+        query_update_pago = text("""
+            UPDATE pagos_historial 
+            SET monto = :nuevo_monto
+            WHERE id = :pago_id
+        """)
+        
+        db.execute(query_update_pago, {
+            "nuevo_monto": float(nuevo_monto),
+            "pago_id": pago_id
         })
         
         db.commit()
         
-        return {"ok": True, "message": "Carga creada exitosamente"}
+        return {
+            "ok": True, 
+            "message": "m³ y monto actualizados correctamente",
+            "nuevo_monto": nuevo_monto,
+            "m3_anteriores": float(info_pago.m3_actual),
+            "m3_nuevos": float(payload.m3_descargados)
+        }
         
     except HTTPException:
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        print(f"❌ ERROR en actualizar_m3_descargados: {str(e)}")
+        import traceback
+        print(f"❌ TRACEBACK: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=f"Error al actualizar m³: {str(e)}")
     
-@router.put("/{carga_id}/completo")
-def actualizar_carga_completa(
-    carga_id: int,
-    carga: CargaUpdate,
+@router.put("/pagos-multiples")
+def pagar_multiple(
+    payload: PagosMultiplesCreate,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Actualizar una carga y recalcular montos relacionados"""
+    """
+    Marcar múltiples pagos como pagados
+    """
     try:
-        # Verificar si la carga existe
-        query_check = text("""
-            SELECT id_carga, id_operador, origen_id, destino_id, total_m3_cargados 
-            FROM cargasdescargas 
-            WHERE id_carga = :carga_id
+        if not payload.pago_ids:
+            raise HTTPException(status_code=400, detail="No se seleccionaron pagos")
+        
+        # Convertir lista a tupla para SQL IN clause
+        pago_ids_tuple = tuple(payload.pago_ids)
+        
+        query = text("""
+            UPDATE pagos_historial 
+            SET estado = 'Pagado', 
+                fecha_pago = :fecha_pago,
+                esta_pagado = TRUE
+            WHERE id IN :pago_ids
         """)
-        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
         
-        if not carga_actual:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
-
-        # 1. Actualizar la carga principal
-        update_fields = []
-        params = {"carga_id": carga_id}
+        result = db.execute(query, {
+            "pago_ids": pago_ids_tuple,
+            "fecha_pago": payload.fecha_pago
+        })
         
-        if carga.folio is not None:
-            update_fields.append("folio = :folio")
-            params["folio"] = carga.folio
-            
-        if carga.fecha_carga is not None:
-            update_fields.append("fecha_carga = :fecha_carga")
-            params["fecha_carga"] = carga.fecha_carga
-            
-        if carga.hora_carga is not None:
-            update_fields.append("hora_carga = :hora_carga")
-            params["hora_carga"] = carga.hora_carga
-            
-        if carga.id_operador is not None:
-            update_fields.append("id_operador = :id_operador")
-            params["id_operador"] = carga.id_operador
-            
-            # ✅ OBTENER Y ACTUALIZAR EL NOMBRE DEL OPERADOR
-            query_nombre_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
-            operador_info = db.execute(query_nombre_operador, {"id_operador": carga.id_operador}).fetchone()
-            if operador_info:
-                update_fields.append("nombre_operador = :nombre_operador")
-                params["nombre_operador"] = operador_info[0]
-                
-                # ✅ ACTUALIZAR PLACAS SI NO SE PROPORCIONARON EXPLÍCITAMENTE
-                if carga.placas_tractocamion is None:
-                    update_fields.append("placas_tractocamion = :placas_tractocamion")
-                    params["placas_tractocamion"] = operador_info[1]
-                    
-                if carga.placas_gondola1 is None:
-                    update_fields.append("placas_gondola1 = :placas_gondola1")
-                    params["placas_gondola1"] = operador_info[2]
-                    
-                if carga.placas_gondola2 is None:
-                    update_fields.append("placas_gondola2 = :placas_gondola2")
-                    params["placas_gondola2"] = operador_info[3]
-                
-                # ✅ ACTUALIZAR EMPRESA SI NO SE PROPORCIONÓ EXPLÍCITAMENTE
-                if carga.id_empresa is None:
-                    update_fields.append("id_empresa = :id_empresa")
-                    params["id_empresa"] = operador_info[4]
-            
-        if carga.placas_tractocamion is not None:
-            update_fields.append("placas_tractocamion = :placas_tractocamion")
-            params["placas_tractocamion"] = carga.placas_tractocamion
-            
-        if carga.placas_gondola1 is not None:
-            update_fields.append("placas_gondola1 = :placas_gondola1")
-            params["placas_gondola1"] = carga.placas_gondola1
-            
-        if carga.placas_gondola2 is not None:
-            update_fields.append("placas_gondola2 = :placas_gondola2")
-            params["placas_gondola2"] = carga.placas_gondola2
-            
-        if carga.id_empresa is not None:
-            update_fields.append("id_empresa = :id_empresa")
-            params["id_empresa"] = carga.id_empresa
-            
-        if carga.destino is not None:
-            update_fields.append("destino = :destino")
-            params["destino"] = carga.destino
-            
-        if carga.total_m3_cargados is not None:
-            update_fields.append("total_m3_cargados = :total_m3_cargados")
-            params["total_m3_cargados"] = float(carga.total_m3_cargados)
-            
-        if carga.origen_id is not None:
-            update_fields.append("origen_id = :origen_id")
-            params["origen_id"] = carga.origen_id
-            
-        if carga.destino_id is not None:
-            update_fields.append("destino_id = :destino_id")
-            params["destino_id"] = carga.destino_id
-
-        if update_fields:
-            query_update = text(f"""
-                UPDATE cargasdescargas 
-                SET {', '.join(update_fields)}
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update, params)
-            db.commit()
-
-        # 2. Actualizar destino en descargas si existe
-        if carga.destino_id is not None:
-            query_update_descargas = text("""
-                UPDATE descargas 
-                SET destino_id = :nuevo_destino_id
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_descargas, {
-                "nuevo_destino_id": carga.destino_id,
-                "carga_id": carga_id
-            })
-            db.commit()
-
-        # 3. Si cambió el operador, actualizar también en viajes
-        if carga.id_operador is not None:
-            query_update_viajes = text("""
-                UPDATE viajes 
-                SET operador_id = :nuevo_operador_id
-                WHERE carga_id = :carga_id
-            """)
-            db.execute(query_update_viajes, {
-                "nuevo_operador_id": carga.id_operador,
-                "carga_id": carga_id
-            })
-            db.commit()
-
-        # 4. Recalcular montos en pagos_historial si cambió origen, destino o m³
-        cambios_recalculo = (
-            carga.origen_id is not None or 
-            carga.destino_id is not None or 
-            carga.total_m3_cargados is not None
-        )
+        db.commit()
         
-        if cambios_recalculo:
-            # Obtener datos actualizados para el recálculo
-            query_carga_actualizada = text("""
-                SELECT cd.origen_id, cd.destino_id, cd.total_m3_cargados,
-                       d.m3_descargados
-                FROM cargasdescargas cd
-                LEFT JOIN descargas d ON cd.id_carga = d.id_carga
-                WHERE cd.id_carga = :carga_id
-            """)
-            datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
-            
-            if datos_actualizados:
-                origen_id = datos_actualizados[0]
-                destino_id = datos_actualizados[1]
-                m3_cargados = float(datos_actualizados[2] or 0)
-                m3_descargados = float(datos_actualizados[3] or m3_cargados)
-
-                # Buscar tarifa vigente para el origen y destino
-                query_tarifa = text("""
-                    SELECT tarifas_id, distancia_km, multiplicador 
-                    FROM tarifas 
-                    WHERE origen_id = :origen_id 
-                    AND destino_id = :destino_id 
-                    AND fecha_inicio <= CURDATE() 
-                    AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
-                    ORDER BY fecha_inicio DESC 
-                    LIMIT 1
-                """)
-                tarifa = db.execute(query_tarifa, {
-                    "origen_id": origen_id,
-                    "destino_id": destino_id
-                }).fetchone()
-                
-                if tarifa:
-                    tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])
-                    multiplicador = float(tarifa[2])
-                    nuevo_monto = distancia_km * multiplicador * m3_descargados
-                    
-                    # Obtener o crear el viaje relacionado
-                    viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
-                    
-                    # Verificar si ya existe un pago_historial para este viaje
-                    query_check_pago = text("""
-                        SELECT id FROM pagos_historial 
-                        WHERE viaje_id = :viaje_id
-                    """)
-                    pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
-                    
-                    if pago_existente:
-                        # Actualizar pago existente solo si no está pagado
-                        query_update_pagos = text("""
-                            UPDATE pagos_historial 
-                            SET monto = :nuevo_monto,
-                                tarifa_id = :tarifa_id
-                            WHERE viaje_id = :viaje_id
-                            AND esta_pagado = 0
-                        """)
-                        db.execute(query_update_pagos, {
-                            "nuevo_monto": nuevo_monto,
-                            "tarifa_id": tarifa_id,
-                            "viaje_id": viaje_id
-                        })
-                        db.commit()
-                    else:
-                        # Crear nuevo registro en pagos_historial
-                        query_insert_pago = text("""
-                            INSERT INTO pagos_historial (
-                                viaje_id, tarifa_id, monto, fecha_pago, estado, 
-                                fecha_creacion, esta_pagado
-                            ) VALUES (
-                                :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
-                                NOW(), 0
-                            )
-                        """)
-                        db.execute(query_insert_pago, {
-                            "viaje_id": viaje_id,
-                            "tarifa_id": tarifa_id,
-                            "monto": nuevo_monto
-                        })
-                        db.commit()
-                else:
-                    # Si no hay tarifa, obtener viaje y establecer monto en 0
-                    viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
-                    
-                    query_update_pagos_sin_tarifa = text("""
-                        UPDATE pagos_historial 
-                        SET monto = 0,
-                            tarifa_id = NULL
-                        WHERE viaje_id = :viaje_id
-                        AND esta_pagado = 0
-                    """)
-                    db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
-                    db.commit()
-
-        return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
-        
-    except HTTPException:
-        db.rollback()
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
-    """Crear o obtener el viaje relacionado con una carga"""
-    # Verificar si ya existe un viaje
-    query_viaje = text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id")
-    viaje_existente = db.execute(query_viaje, {"carga_id": carga_id}).fetchone()
-    
-    if viaje_existente:
-        return viaje_existente[0]
-    
-    # Si no existe, crear uno nuevo
-    query_insert_viaje = text("""
-        INSERT INTO viajes (operador_id, proveedor_id, carga_id, inicio_viaje)
-        VALUES (:operador_id, 1, :carga_id, NOW())
-    """)
-    result = db.execute(query_insert_viaje, {
-        "operador_id": operador_id,
-        "carga_id": carga_id
-    })
-    db.commit()
-    
-    # Obtener el ID del viaje creado
-    return result.lastrowid
-class DestinoUpdate(BaseModel):
-    origen_id: int
-    destino_id: int
-    nuevo_destino_id: int
-
-@router.put("/{carga_id}/destino")
-def actualizar_destino_carga(
-    carga_id: int,
-    destino_update: DestinoUpdate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Actualizar destino de una carga y recalcular toda la cadena"""
-    try:
-        # Verificar si la carga existe
-        query_check = text("""
-            SELECT id_carga, destino_id, origen_id 
-            FROM cargasdescargas 
-            WHERE id_carga = :carga_id
-        """)
-        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
-        if not carga_actual:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
-
-        with db.begin():
-            # 1. Actualizar destino en cargasdescargas
-            query_update_carga = text("""
-                UPDATE cargasdescargas 
-                SET destino_id = :nuevo_destino_id,
-                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_carga, {
-                "nuevo_destino_id": destino_update.nuevo_destino_id,
-                "carga_id": carga_id
-            })
-
-            # 2. Actualizar destino en descargas si existe
-            query_update_descargas = text("""
-                UPDATE descargas 
-                SET destino_id = :nuevo_destino_id,
-                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_descargas, {
-                "nuevo_destino_id": destino_update.nuevo_destino_id,
-                "carga_id": carga_id
-            })
-
-            # 3. Obtener datos para recalcular montos
-            query_datos_recalculo = text("""
-                SELECT 
-                    cd.total_m3_cargados,
-                    COALESCE(d.m3_descargados, cd.total_m3_cargados) as m3_descargados,
-                    v.viajes_id
-                FROM cargasdescargas cd
-                LEFT JOIN descargas d ON cd.id_carga = d.id_carga
-                LEFT JOIN viajes v ON cd.id_carga = v.carga_id
-                WHERE cd.id_carga = :carga_id
-            """)
-            datos_recalculo = db.execute(query_datos_recalculo, {"carga_id": carga_id}).fetchone()
-            
-            if datos_recalculo and datos_recalculo.viajes_id:
-                m3_cargados = datos_recalculo.total_m3_cargados or 0
-                m3_descargados = datos_recalculo.m3_descargados or m3_cargados
-                viaje_id = datos_recalculo.viajes_id
-
-                # 4. Buscar nueva tarifa con el nuevo destino
-                query_tarifa = text("""
-                    SELECT tarifas_id, distancia_km, multiplicador 
-                    FROM tarifas 
-                    WHERE origen_id = :origen_id 
-                    AND destino_id = :destino_id 
-                    AND fecha_inicio <= CURDATE() 
-                    AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
-                    ORDER BY fecha_inicio DESC 
-                    LIMIT 1
-                """)
-                tarifa = db.execute(query_tarifa, {
-                    "origen_id": destino_update.origen_id,
-                    "destino_id": destino_update.nuevo_destino_id
-                }).fetchone()
-                
-                nuevo_monto = 0.00
-                tarifa_id = None
-                
-                if tarifa:
-                    tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])
-                    multiplicador = float(tarifa[2])
-                    nuevo_monto = distancia_km * multiplicador * m3_descargados
-
-                # 5. Actualizar pagos_historial
-                query_update_pagos = text("""
-                    UPDATE pagos_historial 
-                    SET monto = :monto,
-                        tarifa_id = :tarifa_id
-                    WHERE viaje_id = :viaje_id
-                    AND esta_pagado = 0
-                """)
-                db.execute(query_update_pagos, {
-                    "monto": nuevo_monto,
-                    "tarifa_id": tarifa_id,
-                    "viaje_id": viaje_id
-                })
-
-        return {"ok": True, "message": "Destino actualizado y montos recalculados exitosamente"}
+        pagos_actualizados = result.rowcount
+        return {
+            "ok": True, 
+            "message": f"{pagos_actualizados} pagos marcados como pagados",
+            "pagos_actualizados": pagos_actualizados
+        }
         
     except HTTPException:
         raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
-@router.delete("/{carga_id}")
-def eliminar_carga(
-    carga_id: int,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Eliminar una carga con verificación completa de integridad"""
+
+# Endpoint para verificar salud
+@router.get("/health")
+def health_check(db: Session = Depends(get_db)):
     try:
-        # Verificar si existe
-        query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
-        existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
-        if not existing:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        # ✅ VERIFICACIÓN COMPLETA DE RELACIONES
-        relaciones = []
-        
-        # 1. Verificar descargas
-        query_descargas = text("SELECT COUNT(*) FROM descargas WHERE id_carga = :carga_id")
-        count_descargas = db.execute(query_descargas, {"carga_id": carga_id}).scalar()
-        if count_descargas > 0:
-            relaciones.append(f"{count_descargas} descarga(s)")
-        
-        # 2. Verificar viajes
-        query_viajes = text("SELECT COUNT(*) FROM viajes WHERE carga_id = :carga_id")
-        count_viajes = db.execute(query_viajes, {"carga_id": carga_id}).scalar()
-        if count_viajes > 0:
-            relaciones.append(f"{count_viajes} viaje(s)")
-        
-        # 3. Verificar pagos_historial (a través de viajes)
-        query_pagos = text("""
-            SELECT COUNT(*) FROM pagos_historial ph
-            JOIN viajes v ON ph.viaje_id = v.viajes_id
-            WHERE v.carga_id = :carga_id
-        """)
-        count_pagos = db.execute(query_pagos, {"carga_id": carga_id}).scalar()
-        if count_pagos > 0:
-            relaciones.append(f"{count_pagos} pago(s) historial")
-        
-        # Si hay relaciones, no permitir eliminación
-        if relaciones:
-            raise HTTPException(
-                status_code=400, 
-                detail=f"No se puede eliminar la carga porque tiene: {', '.join(relaciones)}"
-            )
-        
-        # ✅ ELIMINACIÓN EN CASCADA SEGURA
-        # Iniciar transacción para eliminar en orden correcto
-        with db.begin():
-            # 1. Primero eliminar registros en otras tablas que referencien esta carga
-            # (Si tuvieras alguna tabla adicional)
-            
-            # 2. Finalmente eliminar la carga
-            query_delete = text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id")
-            result = db.execute(query_delete, {"carga_id": carga_id})
-            
-            if result.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        return {"ok": True, "message": "Carga eliminada exitosamente"}
-        
-    except HTTPException:
-        raise
+        db.execute(text("SELECT 1 FROM pagos_historial LIMIT 1"))
+        return {"status": "ok", "message": "Conexión a pagos_historial exitosa"}
     except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        return {"status": "error", "message": f"Tabla pagos_historial no disponible: {str(e)}"}
