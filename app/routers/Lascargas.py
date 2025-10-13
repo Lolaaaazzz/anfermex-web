@@ -1,735 +1,1384 @@
-# app/routers/cargas.py
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from typing import List, Optional, Dict
-from pydantic import BaseModel
-from sqlalchemy import text
-from datetime import datetime
-
-from ..db import get_db
-from ..auth import get_current_user
-
-router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
-
-# ====== Modelos ======
-class CargaOut(BaseModel):
-    id_carga: int
-    folio: str
-    fecha_carga: str
-    hora_carga: Optional[str] = None
-    id_operador: int
-    nombre_operador: str
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: int
-    nombre_empresa: str
-    destino: str
-    total_m3_cargados: float
-    estado_pago: str
-    fecha_limite_pago: Optional[str] = None
-    origen_id: Optional[int] = None
-    destino_id: Optional[int] = None
-    origen_nombre: str
-    destino_nombre: str
-
-class CargaCreate(BaseModel):
-    folio: str
-    fecha_carga: str
-    hora_carga: Optional[str] = None
-    id_operador: int
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: int
-    destino: str
-    total_m3_cargados: float
-    origen_id: int
-    destino_id: int
-
-class CargaUpdate(BaseModel):
-    folio: Optional[str] = None
-    fecha_carga: Optional[str] = None
-    hora_carga: Optional[str] = None
-    id_operador: Optional[int] = None
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: Optional[int] = None
-    destino: Optional[str] = None
-    total_m3_cargados: Optional[float] = None
-    origen_id: Optional[int] = None
-    destino_id: Optional[int] = None
-
-class CargasList(BaseModel):
-    items: List[CargaOut]
-    total: int
-
-class OperadorSelect(BaseModel):
-    numero_operador: int
-    nombre_operador: str
-    placas_tractocamion: Optional[str]
-    placas_gondola1: Optional[str]
-    placas_gondola2: Optional[str]
-
-class EmpresaSelect(BaseModel):
-    id_empresa: int
-    nombre_empresa: str
-
-class LugarSelect(BaseModel):
-    lugares_id: int
-    lugares_nombre: str
-    lugares_tipoLugar: str
-
-# ====== Servicios Auxiliares ======
-def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
-    """Buscar ID de lugar por nombre"""
-    if not nombre_lugar:
-        return None
-    
-    query = "SELECT lugares_id FROM lugares WHERE lugares_nombre = :nombre"
-    params = {"nombre": nombre_lugar.strip()}
-    
-    if tipo_lugar:
-        query += " AND lugares_tipoLugar = :tipo"
-        params["tipo"] = tipo_lugar
-    
-    result = db.execute(text(query), params).fetchone()
-    return result[0] if result else None
-
-def _coalesce_id_empresa(db: Session, id_operador: int, id_empresa: Optional[int]) -> int:
-    """Obtener ID de empresa del operador si no se proporciona"""
-    if id_empresa:
-        return id_empresa
-    
-    # Buscar empresa del operador
-    query = text("SELECT id_empresa FROM operadores WHERE numero_operador = :id_operador")
-    result = db.execute(query, {"id_operador": id_operador}).fetchone()
-    
-    if result and result[0]:
-        return result[0]
-    
-    raise HTTPException(status_code=400, detail="No se pudo determinar la empresa")
-
-def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
-    """Convertir hora a formato HH:MM:SS"""
-    if not hora:
-        return None
-    
-    try:
-        # Intentar parsear diferentes formatos de hora
-        if ':' in hora:
-            parts = hora.split(':')
-            if len(parts) >= 2:
-                hours = parts[0].zfill(2)
-                minutes = parts[1].zfill(2)
-                seconds = parts[2].zfill(2) if len(parts) > 2 else '00'
-                return f"{hours}:{minutes}:{seconds}"
-        return None
-    except:
-        return None
-
-# ====== Endpoints ======
-
-@router.get("/", response_model=CargasList)
-def listar_cargas(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener todas las cargas"""
-    try:
-        query = text("""
-            SELECT 
-                c.id_carga,
-                c.folio,
-                c.fecha_carga,
-                c.hora_carga,
-                c.id_operador,
-                o.nombre_operador,
-                c.placas_tractocamion,
-                c.placas_gondola1,
-                c.placas_gondola2,
-                c.id_empresa,
-                e.nombre_empresa,
-                c.destino,
-                c.total_m3_cargados,
-                c.estado_pago,
-                c.fecha_limite_pago,
-                c.origen_id,
-                c.destino_id,
-                lo.lugares_nombre as origen_nombre,
-                ld.lugares_nombre as destino_nombre
-            FROM cargasdescargas c
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
-            LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
-            LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
-            LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
-            ORDER BY c.fecha_carga DESC, c.id_carga DESC
-        """)
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cargas - ANFERMEX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .navbar-brand { font-weight: 800; }
+        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+        .badge-estado { font-size: 0.8em; }
+        .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+        .filter-input { font-size: 0.85rem; }
+        .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
+        .sort-btn:hover { background-color: #e9ecef; }
         
-        cargas = db.execute(query).fetchall()
-        
-        items = []
-        for carga in cargas:
-            items.append({
-                "id_carga": carga.id_carga,
-                "folio": carga.folio,
-                "fecha_carga": str(carga.fecha_carga),
-                "hora_carga": str(carga.hora_carga) if carga.hora_carga else None,
-                "id_operador": carga.id_operador,
-                "nombre_operador": carga.nombre_operador or "N/A",
-                "placas_tractocamion": carga.placas_tractocamion,
-                "placas_gondola1": carga.placas_gondola1,
-                "placas_gondola2": carga.placas_gondola2,
-                "id_empresa": carga.id_empresa,
-                "nombre_empresa": carga.nombre_empresa or "N/A",
-                "destino": carga.destino,
-                "total_m3_cargados": float(carga.total_m3_cargados),
-                "estado_pago": carga.estado_pago or "Pendiente",
-                "fecha_limite_pago": str(carga.fecha_limite_pago) if carga.fecha_limite_pago else None,
-                "origen_id": carga.origen_id,
-                "destino_id": carga.destino_id,
-                "origen_nombre": carga.origen_nombre or "N/A",
-                "destino_nombre": carga.destino_nombre or "N/A"
-            })
-        
-        return {"items": items, "total": len(items)}
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-# En app/routers/cargas.py, modifica el endpoint de operadores:
-@router.get("/operadores")
-def listar_operadores(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener lista de operadores con información de empresa"""
-    try:
-        query = text("""
-            SELECT 
-                o.numero_operador,
-                o.nombre_operador,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
-                o.id_empresa,
-                e.nombre_empresa
-            FROM operadores o
-            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            ORDER BY o.nombre_operador
-        """)
-        
-        operadores = db.execute(query).fetchall()
-        
-        return {
-            "operadores": [
-                {
-                    "numero_operador": op.numero_operador,
-                    "nombre_operador": op.nombre_operador,
-                    "placas_tractocamion": op.placas_tractocamion,
-                    "placas_gondola1": op.placas_gondola1,
-                    "placas_gondola2": op.placas_gondola2,
-                    "id_empresa": op.id_empresa,
-                    "nombre_empresa": op.nombre_empresa
-                }
-                for op in operadores
-            ]
+        /* Estados de pago */
+        .estado-pendiente {
+            background-color: #fff3cd !important;
+            color: #856404 !important;
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.get("/empresas")
-def listar_empresas(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener lista de empresas"""
-    try:
-        query = text("SELECT id_empresa, nombre_empresa FROM empresas ORDER BY nombre_empresa")
-        empresas = db.execute(query).fetchall()
-        
-        return {
-            "empresas": [
-                {"id_empresa": emp.id_empresa, "nombre_empresa": emp.nombre_empresa}
-                for emp in empresas
-            ]
+        .estado-pagado {
+            background-color: #d4edda !important;
+            color: #155724 !important;
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.get("/lugares")
-def listar_lugares(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener lista de lugares (orígenes y destinos)"""
-    try:
-        query = text("""
-            SELECT lugares_id, lugares_nombre, lugares_tipoLugar 
-            FROM lugares 
-            ORDER BY lugares_tipoLugar, lugares_nombre
-        """)
-        lugares = db.execute(query).fetchall()
-        
-        return {
-            "lugares": [
-                {
-                    "lugares_id": lug.lugares_id,
-                    "lugares_nombre": lug.lugares_nombre,
-                    "lugares_tipoLugar": lug.lugares_tipoLugar
-                }
-                for lug in lugares
-            ]
+        .estado-proximo {
+            background-color: #ffeaa7 !important;
+            color: #856404 !important;
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.get("/folios")
-def obtener_rango_folios(
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener rango de folios existentes"""
-    try:
-        query = text("""
-            SELECT MIN(CAST(folio AS UNSIGNED)) as min_folio, 
-                   MAX(CAST(folio AS UNSIGNED)) as max_folio 
-            FROM cargasdescargas 
-            WHERE folio REGEXP '^[0-9]+$'
-        """)
-        result = db.execute(query).fetchone()
-        
-        # Obtener el siguiente folio disponible
-        query_next = text("""
-            SELECT MAX(CAST(folio AS UNSIGNED)) + 1 as next_folio
-            FROM cargasdescargas 
-            WHERE folio REGEXP '^[0-9]+$'
-        """)
-        next_folio = db.execute(query_next).fetchone()
-        
-        return {
-            "min_folio": result.min_folio or 1,
-            "max_folio": result.max_folio or 1,
-            "next_folio": next_folio.next_folio or 1
+        .estado-expirado {
+            background-color: #f8d7da !important;
+            color: #721c24 !important;
         }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-@router.post("/")
-def crear_carga(
-    carga: CargaCreate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Crear nueva carga"""
-    try:
-        # Verificar si el folio ya existe
-        query_check = text("SELECT id_carga FROM cargasdescargas WHERE folio = :folio")
-        existing = db.execute(query_check, {"folio": carga.folio}).fetchone()
-        
-        if existing:
-            raise HTTPException(status_code=400, detail="El folio ya existe")
-        
-        # Obtener nombre del operador
-        query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
-        operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
-        
-        # Insertar nueva carga
-        query_insert = text("""
-            INSERT INTO cargasdescargas (
-                folio, fecha_carga, hora_carga, id_operador, nombre_operador,
-                placas_tractocamion, placas_gondola1, placas_gondola2, 
-                id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago
-            ) VALUES (
-                :folio, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
-                :placas_tractocamion, :placas_gondola1, :placas_gondola2, 
-                :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente'
-            )
-        """)
-        
-        db.execute(query_insert, {
-            "folio": carga.folio,
-            "fecha_carga": carga.fecha_carga,
-            "hora_carga": carga.hora_carga,
-            "id_operador": carga.id_operador,
-            "nombre_operador": operador[0] if operador else "N/A",
-            "placas_tractocamion": carga.placas_tractocamion,
-            "placas_gondola1": carga.placas_gondola1,
-            "placas_gondola2": carga.placas_gondola2,
-            "id_empresa": carga.id_empresa,
-            "destino": carga.destino,
-            "total_m3_cargados": carga.total_m3_cargados,
-            "origen_id": carga.origen_id,
-            "destino_id": carga.destino_id
-        })
-        
-        db.commit()
-        
-        return {"ok": True, "message": "Carga creada exitosamente"}
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-@router.put("/{carga_id}/completo")
-def actualizar_carga_completa(
-    carga_id: int,
-    carga: CargaUpdate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Actualizar una carga y recalcular montos relacionados"""
-    try:
-        # Verificar si la carga existe
-        query_check = text("""
-            SELECT id_carga, id_operador, origen_id, destino_id, total_m3_cargados 
-            FROM cargasdescargas 
-            WHERE id_carga = :carga_id
-        """)
-        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
-        if not carga_actual:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        /* Dropdown styles */
+        .dropdown-menu {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        .dropdown-item:active {
+            background-color: #0d6efd;
+            color: white;
+        }
 
-        with db.begin():
-            # 1. Actualizar la carga principal
-            update_fields = []
-            params = {"carga_id": carga_id}
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            @page {
+                margin: 0.5cm;
+                size: landscape;
+            }            
+            .no-print { display: none !important; }
+            .table { font-size: 12px; }
+            .header-print { 
+                text-align: center; 
+                margin-bottom: 20px; 
+                border-bottom: 2px solid #000; 
+                padding-bottom: 10px; 
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+            th, td {
+                border: 1px solid #000 !important;
+                padding: 8px !important;
+            }
+            #areaImpresion {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }            
+            #areaImpresion, #areaImpresion * {
+                visibility: visible;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/app/static/dashboard.html">
+                <i class="fas fa-truck-loading"></i> ANFERMEX - Cargas
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="btn btn-outline-light btn-sm me-2" href="/app/static/dashboard.html">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+                <button class="btn btn-success btn-sm" onclick="mostrarModalNuevaCarga()">
+                    <i class="fas fa-plus"></i> Nueva Carga
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Controles -->
+        <div class="row mb-3 no-print">
+            <div class="col-md-6">
+                <button class="btn btn-success" onclick="imprimirTabla()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <span class="ms-3 text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-outline-primary" onclick="cargarCargas()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+                <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar Filtros
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabla de cargas -->
+        <div class="card">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Historial de Cargas
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0" id="tablaCargas">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>
+                                    ID
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Folio
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Fecha
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Hora
+                                    <button class="sort-btn text-light" onclick="ordenarPor('hora_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Operador
+                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Placas Tracto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Placas G1
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Placas G2
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    m³ Cargados
+                                    <button class="sort-btn text-light" onclick="ordenarPor('total_m3_cargados')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
+                                    Destino
+                                    <button class="sort-btn text-light" onclick="ordenarPor('destino_nombre')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th class="no-print">Acciones</th>
+                            </tr>
+                        </thead>
+                        <!-- Fila de filtros -->
+                        <tbody class="filter-row no-print">
+                            <tr>
+                                <td><!-- ID --></td>
+                                <td>
+                                    <div class="row g-1">
+                                        <div class="col-6">
+                                            <input type="number" class="form-control form-control-sm filter-input" 
+                                                placeholder="Desde" id="filter-folio-desde" min="0">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-folio-hasta" min="0">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Rango folios</small>
+                                </td>
+                                <td>
+                                    <div class="row g-1">
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Desde" id="filter-fecha-desde">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-fecha-hasta">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Fecha carga</small>
+                                </td>
+                                <td><!-- Hora --></td>
+                                <td>
+                                    <div class="dropdown">
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar operador..." id="filter-operador"
+                                            data-bs-toggle="dropdown" aria-expanded="false"
+                                            onfocus="cargarOperadores()">
+                                        <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" 
+                                            id="dropdown-operadores">
+                                            <div class="text-center text-muted">
+                                                <small>Cargando operadores...</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas tracto..." id="filter-placas-tracto">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G1..." id="filter-placas-g1">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G2..." id="filter-placas-g2">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="m³ min" id="filter-m3-min" step="0.01" min="0">
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar destino..." id="filter-destino"
+                                            data-bs-toggle="dropdown" aria-expanded="false"
+                                            onfocus="cargarLugares('destino')">
+                                        <div class="dropdown-menu p-2" style="min-width: 250px; max-height: 300px; overflow-y: auto;" 
+                                            id="dropdown-destino">
+                                            <div class="text-center text-muted">
+                                                <small>Cargando destinos...</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="no-print">
+                                    <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                        <i class="fas fa-search"></i> Buscar
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody id="cargas-body">
+                            <tr>
+                                <td colspan="11" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nueva Carga -->
+    <div class="modal fade no-print" id="modalNuevaCarga" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Carga</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorCarga" class="alert alert-danger d-none"></div>
+                    <form id="formNuevaCarga">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Folio *</label>
+                                    <input type="text" class="form-control" id="nuevo-folio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Fecha de Carga *</label>
+                                    <input type="date" class="form-control" id="nueva-fecha-carga" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Hora de Carga</label>
+                                    <input type="time" class="form-control" id="nueva-hora-carga">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador *</label>
+                                    <select class="form-control" id="nuevo-operador" required>
+                                        <option value="">Seleccionar operador...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Empresa *</label>
+                                    <select class="form-control" id="nueva-empresa" required>
+                                        <option value="">Seleccionar empresa...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Origen *</label>
+                                    <select class="form-control" id="nuevo-origen" required>
+                                        <option value="">Seleccionar origen...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destino *</label>
+                                    <select class="form-control" id="nuevo-destino" required>
+                                        <option value="">Seleccionar destino...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Cargados *</label>
+                                    <input type="number" class="form-control" id="nuevo-m3-cargados" 
+                                        step="0.01" min="0" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Tractocamión</label>
+                                    <input type="text" class="form-control" id="nuevas-placas-tracto">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 1</label>
+                                    <input type="text" class="form-control" id="nuevas-placas-gondola1">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 2</label>
+                                    <input type="text" class="form-control" id="nuevas-placas-gondola2">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="crearCarga()">
+                        <i class="fas fa-save"></i> Crear Carga
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Carga -->
+    <div class="modal fade no-print" id="modalEditarCarga" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Carga</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+                    <form id="formEditarCarga">
+                        <input type="hidden" id="editar-id-carga">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Folio *</label>
+                                    <input type="text" class="form-control" id="editar-folio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Fecha de Carga *</label>
+                                    <input type="date" class="form-control" id="editar-fecha-carga" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Hora de Carga</label>
+                                    <input type="time" class="form-control" id="editar-hora-carga">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador *</label>
+                                    <select class="form-control" id="editar-operador" required>
+                                        <option value="">Seleccionar operador...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Empresa *</label>
+                                    <select class="form-control" id="editar-empresa" required>
+                                        <option value="">Seleccionar empresa...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Origen *</label>
+                                    <select class="form-control" id="editar-origen" required>
+                                        <option value="">Seleccionar origen...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destino *</label>
+                                    <select class="form-control" id="editar-destino" required>
+                                        <option value="">Seleccionar destino...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Cargados *</label>
+                                    <input type="number" class="form-control" id="editar-m3-cargados" 
+                                        step="0.01" min="0" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Tractocamión</label>
+                                    <input type="text" class="form-control" id="editar-placas-tracto">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 1</label>
+                                    <input type="text" class="form-control" id="editar-placas-gondola1">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 2</label>
+                                    <input type="text" class="form-control" id="editar-placas-gondola2">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
+                        <i class="fas fa-save"></i> Actualizar Carga
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Imprimir -->
+    <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Registros a imprimir:</label>
+                        <select class="form-select" id="cantidadImprimir">
+                            <option value="10">10 registros</option>
+                            <option value="20">20 registros</option>
+                            <option value="50">50 registros</option>
+                            <option value="all" selected>Todos los registros</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
+                        <label class="form-check-label" for="incluirLogo">
+                            Incluir encabezado
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
+                        <i class="fas fa-print"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Área oculta para impresión -->
+    <div id="areaImpresion" style="display: none;"></div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ====== CONFIGURACIÓN ======
+        const API_BASE = '';
+        let listaOperadores = [];
+        let listaEmpresas = [];
+        let listaLugares = [];
+        let todasLasCargas = [];
+        let rangoFolios = { min: 0, max: 0, next: 1 };
+        let ordenActual = { campo: null, ascendente: true };
+        let datosPrecargados = false;
+        let precargandoDatos = false;
+
+        // ====== PRECARGAR DATOS AL INICIAR ======
+        async function precargarDatosModal() {
+            if (datosPrecargados || precargandoDatos) return;
             
-            # ... (todo el código de actualización de campos permanece igual)
-            
-            if update_fields:
-                query_update = text(f"""
-                    UPDATE cargasdescargas 
-                    SET {', '.join(update_fields)}
-                    WHERE id_carga = :carga_id
-                """)
-                db.execute(query_update, params)
-
-            # 2. Actualizar destino en descargas si existe
-            if carga.destino_id is not None:
-                query_update_descargas = text("""
-                    UPDATE descargas 
-                    SET destino_id = :nuevo_destino_id
-                    WHERE id_carga = :carga_id
-                """)
-                db.execute(query_update_descargas, {
-                    "nuevo_destino_id": carga.destino_id,
-                    "carga_id": carga_id
-                })
-
-            # 3. Recalcular montos en pagos_historial si cambió origen, destino o m³
-            cambios_recalculo = (
-                carga.origen_id is not None or 
-                carga.destino_id is not None or 
-                carga.total_m3_cargados is not None
-            )
-            
-            if cambios_recalculo:
-                # Obtener datos actualizados para el recálculo
-                query_carga_actualizada = text("""
-                    SELECT cd.origen_id, cd.destino_id, cd.total_m3_cargados,
-                           d.m3_descargados
-                    FROM cargasdescargas cd
-                    LEFT JOIN descargas d ON cd.id_carga = d.id_carga
-                    WHERE cd.id_carga = :carga_id
-                """)
-                datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
+            precargandoDatos = true;
+            try {
+                const token = localStorage.getItem('token');
                 
-                if datos_actualizados:
-                    origen_id = datos_actualizados[0]
-                    destino_id = datos_actualizados[1]
-                    m3_cargados = datos_actualizados[2] or 0
-                    m3_descargados = datos_actualizados[3] or m3_cargados
+                // Cargar operadores
+                const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (responseOps.ok) {
+                    const data = await responseOps.json();
+                    listaOperadores = data.operadores;
+                }
 
-                    # Buscar tarifa vigente para el origen y destino
-                    query_tarifa = text("""
-                        SELECT tarifas_id, distancia_km, multiplicador 
-                        FROM tarifas 
-                        WHERE origen_id = :origen_id 
-                        AND destino_id = :destino_id 
-                        AND fecha_inicio <= CURDATE() 
-                        AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
-                        ORDER BY fecha_inicio DESC 
-                        LIMIT 1
-                    """)
-                    tarifa = db.execute(query_tarifa, {
-                        "origen_id": origen_id,
-                        "destino_id": destino_id
-                    }).fetchone()
+                // Cargar empresas
+                const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (responseEmps.ok) {
+                    const data = await responseEmps.json();
+                    listaEmpresas = data.empresas;
+                }
+
+                // Cargar lugares
+                const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (responseLug.ok) {
+                    const data = await responseLug.json();
+                    listaLugares = data.lugares;
+                }
+
+                datosPrecargados = true;
+                console.log('Datos precargados correctamente');
+                
+            } catch (error) {
+                console.error('Error precargando datos:', error);
+            } finally {
+                precargandoDatos = false;
+            }
+        }
+
+        // ====== CARGAR DATOS ======
+        async function cargarCargas() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/lascargas/`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    mode: 'cors'
+                });
+
+                if (!response.ok) throw new Error(`Error ${response.status}`);
+
+                const data = await response.json();
+                todasLasCargas = data.items;
+                mostrarCargas(todasLasCargas);
+                
+            } catch (error) {
+                console.error('Error cargando cargas:', error);
+                document.getElementById('cargas-body').innerHTML = 
+                    `<tr><td colspan="11" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        Error: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        function mostrarCargas(cargas) {
+            const tbody = document.getElementById('cargas-body');
+            const contador = document.getElementById('contador-registros');
+            
+            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(cargas.length)} registros`;
+            
+            if (cargas.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                            No hay registros de cargas
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = cargas.map((carga, index) => {
+                return `
+                    <tr>
+                        <td class="fw-bold text-center">${carga.id_carga}</td>
+                        <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
+                        <td>${formatearFecha(carga.fecha_carga)}</td>
+                        <td>${carga.hora_carga ? carga.hora_carga.substring(0, 5) : ''}</td>
+                        <td>${escapeHtml(carga.nombre_operador || '')}</td>
+                        <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                        <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
+                        <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
+                        <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                        <td class="no-print">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
+                                        title="Editar carga completa">
+                                    <i class="fas fa-edit"></i> Editar
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
+                                        title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ====== FUNCIONES DE FILTROS ======
+        function aplicarFiltros() {
+            const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
+            const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
+            const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
+            const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
+            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
+            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
+            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
+            const filtroM3Min = document.getElementById('filter-m3-min').value;
+            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
+
+            const cargasFiltradas = todasLasCargas.filter(carga => {
+                // Filtro por rango de folio
+                let cumpleRangoFolio = true;
+                if (filtroFolioDesde && carga.folio) {
+                    const folioNum = extraerNumeroFolio(carga.folio);
+                    cumpleRangoFolio = cumpleRangoFolio && folioNum >= parseInt(filtroFolioDesde);
+                }
+                if (filtroFolioHasta && carga.folio) {
+                    const folioNum = extraerNumeroFolio(carga.folio);
+                    cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
+                }
+
+                // Filtro por rango de fecha
+                let cumpleRangoFecha = true;
+                if (filtroFechaDesde && carga.fecha_carga) {
+                    cumpleRangoFecha = cumpleRangoFecha && carga.fecha_carga >= filtroFechaDesde;
+                }
+                if (filtroFechaHasta && carga.fecha_carga) {
+                    cumpleRangoFecha = cumpleRangoFecha && carga.fecha_carga <= filtroFechaHasta;
+                }
+
+                return (
+                    cumpleRangoFolio &&
+                    cumpleRangoFecha &&
+                    (filtroOperador === '' || (carga.nombre_operador && carga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
+                    (filtroPlacasTracto === '' || (carga.placas_tractocamion && carga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
+                    (filtroPlacasG1 === '' || (carga.placas_gondola1 && carga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
+                    (filtroPlacasG2 === '' || (carga.placas_gondola2 && carga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
+                    (filtroM3Min === '' || carga.total_m3_cargados >= parseFloat(filtroM3Min)) &&
+                    (filtroDestino === '' || 
+                    (carga.destino_nombre && carga.destino_nombre.toLowerCase().includes(filtroDestino)) ||
+                    (carga.destino && carga.destino.toLowerCase().includes(filtroDestino)))
+                );
+            });
+
+            mostrarCargas(cargasFiltradas);
+        }
+
+        function limpiarFiltros() {
+            document.getElementById('filter-folio-desde').value = '';
+            document.getElementById('filter-folio-hasta').value = '';
+            document.getElementById('filter-fecha-desde').value = '';
+            document.getElementById('filter-fecha-hasta').value = '';
+            document.getElementById('filter-operador').value = '';
+            document.getElementById('filter-placas-tracto').value = '';
+            document.getElementById('filter-placas-g1').value = '';
+            document.getElementById('filter-placas-g2').value = '';
+            document.getElementById('filter-m3-min').value = '';
+            document.getElementById('filter-destino').value = '';
+            
+            mostrarCargas(todasLasCargas);
+        }
+
+        // ====== FUNCIONES PARA NUEVA CARGA ======
+        async function mostrarModalNuevaCarga() {
+            // Mostrar el modal inmediatamente
+            const modal = new bootstrap.Modal(document.getElementById('modalNuevaCarga'));
+            modal.show();
+            
+            // Limpiar formulario
+            document.getElementById('formNuevaCarga').reset();
+            document.getElementById('alertaErrorCarga').classList.add('d-none');
+            
+            // Establecer valores por defecto inmediatamente
+            const hoy = new Date();
+            document.getElementById('nueva-fecha-carga').value = hoy.toISOString().split('T')[0];
+            document.getElementById('nueva-hora-carga').value = hoy.toTimeString().substring(0, 5);
+            
+            // Cargar datos en segundo plano (si no están precargados)
+            if (!datosPrecargados) {
+                await cargarDatosParaNuevaCarga();
+            } else {
+                // Si ya están precargados, solo llenar los selects
+                llenarSelectsConDatosPrecargados();
+            }
+        }
+
+        function llenarSelectsConDatosPrecargados() {
+            // Llenar operadores
+            const selectOps = document.getElementById('nuevo-operador');
+            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
+                listaOperadores.map(op => `
+                    <option value="${op.numero_operador}">
+                        ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
+                    </option>
+                `).join('');
+
+            // Llenar empresas
+            const selectEmps = document.getElementById('nueva-empresa');
+            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>' +
+                listaEmpresas.map(emp => `
+                    <option value="${emp.id_empresa}">${escapeHtml(emp.nombre_empresa)}</option>
+                `).join('');
+
+            // Llenar orígenes y destinos
+            const selectOrigen = document.getElementById('nuevo-origen');
+            const selectDestino = document.getElementById('nuevo-destino');
+            
+            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
+            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
+            
+            listaLugares.forEach(lugar => {
+                const option = `<option value="${lugar.lugares_id}">${escapeHtml(lugar.lugares_nombre)}</option>`;
+                if (lugar.lugares_tipoLugar === 'Mina') {
+                    selectOrigen.innerHTML += option;
+                } else if (lugar.lugares_tipoLugar === 'Tiro') {
+                    selectDestino.innerHTML += option;
+                }
+            });
+
+            // Configurar event listener para operadores
+            configurarEventListeners();
+        }
+
+        async function cargarDatosParaNuevaCarga() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Cargar operadores si no están cargados
+                if (listaOperadores.length === 0) {
+                    const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (responseOps.ok) {
+                        const data = await responseOps.json();
+                        listaOperadores = data.operadores;
+                    }
+                }
+
+                // Cargar empresas si no están cargadas
+                if (listaEmpresas.length === 0) {
+                    const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (responseEmps.ok) {
+                        const data = await responseEmps.json();
+                        listaEmpresas = data.empresas;
+                    }
+                }
+
+                // Cargar lugares si no están cargados
+                if (listaLugares.length === 0) {
+                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (responseLug.ok) {
+                        const data = await responseLug.json();
+                        listaLugares = data.lugares;
+                    }
+                }
+
+                // Llenar los selects
+                llenarSelectsConDatosPrecargados();
+                
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+            }
+        }
+
+        function configurarEventListeners() {
+            // Event listener para llenar datos automáticamente al seleccionar operador
+            const selectOps = document.getElementById('nuevo-operador');
+            
+            // Remover event listener previo si existe
+            selectOps.removeEventListener('change', manejarCambioOperador);
+            
+            // Agregar nuevo event listener
+            selectOps.addEventListener('change', manejarCambioOperador);
+        }
+
+        function manejarCambioOperador() {
+            const operadorId = this.value;
+            const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+            
+            if (operador) {
+                document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
+                document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
+                
+                // Vincular empresa automáticamente
+                if (operador.id_empresa) {
+                    document.getElementById('nueva-empresa').value = operador.id_empresa;
+                }
+            } else {
+                // Limpiar campos si no hay operador seleccionado
+                document.getElementById('nuevas-placas-tracto').value = '';
+                document.getElementById('nuevas-placas-gondola1').value = '';
+                document.getElementById('nuevas-placas-gondola2').value = '';
+            }
+        }
+
+        async function crearCarga() {
+            try {
+                const token = localStorage.getItem('token');
+                const formData = {
+                    folio: document.getElementById('nuevo-folio').value,
+                    fecha_carga: document.getElementById('nueva-fecha-carga').value,
+                    hora_carga: document.getElementById('nueva-hora-carga').value,
+                    id_operador: parseInt(document.getElementById('nuevo-operador').value),
+                    placas_tractocamion: document.getElementById('nuevas-placas-tracto').value,
+                    placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
+                    placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
+                    id_empresa: parseInt(document.getElementById('nueva-empresa').value),
+                    destino: document.getElementById('nuevo-destino').selectedOptions[0]?.text || '',
+                    total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
+                    origen_id: parseInt(document.getElementById('nuevo-origen').value),
+                    destino_id: parseInt(document.getElementById('nuevo-destino').value)
+                };
+
+                // Validaciones
+                if (!formData.folio || !formData.fecha_carga || !formData.id_operador || 
+                    !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
+                    throw new Error('Todos los campos marcados con * son obligatorios');
+                }
+
+                const response = await fetch(`${API_BASE}/api/lascargas/`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al crear carga');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaCarga'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                cargarCargas();
+                
+            } catch (error) {
+                console.error('Error creando carga:', error);
+                const alerta = document.getElementById('alertaErrorCarga');
+                alerta.textContent = error.message;
+                alerta.classList.remove('d-none');
+            }
+        }
+
+        async function eliminarCarga(cargaId) {
+            if (!confirm('¿Estás seguro de que deseas eliminar esta carga?')) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al eliminar carga');
+                }
+
+                const result = await response.json();
+                mostrarMensaje(result.message, 'success');
+                cargarCargas();
+                
+            } catch (error) {
+                console.error('Error eliminando carga:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        // ====== FUNCIONES DE ORDENAMIENTO ======
+        function ordenarPor(campo) {
+            if (ordenActual.campo === campo) {
+                ordenActual.ascendente = !ordenActual.ascendente;
+            } else {
+                ordenActual.campo = campo;
+                ordenActual.ascendente = true;
+            }
+
+            const cargasOrdenadas = [...todasLasCargas].sort((a, b) => {
+                let valorA = a[campo];
+                let valorB = b[campo];
+
+                if (campo === 'fecha_carga') {
+                    valorA = new Date(valorA);
+                    valorB = new Date(valorB);
+                } else if (campo === 'folio') {
+                    valorA = extraerNumeroFolio(valorA);
+                    valorB = extraerNumeroFolio(valorB);
+                } else if (campo === 'total_m3_cargados') {
+                    valorA = parseFloat(valorA) || 0;
+                    valorB = parseFloat(valorB) || 0;
+                }
+
+                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
+                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
+                return 0;
+            });
+
+            mostrarCargas(cargasOrdenadas);
+            actualizarIndicadorOrdenamiento(campo);
+        }
+
+        function actualizarIndicadorOrdenamiento(campo) {
+            // Puedes implementar esto para mostrar visualmente el ordenamiento
+            console.log(`Ordenando por: ${campo}`);
+        }
+
+        // ====== FUNCIONES DE IMPRESIÓN ======
+        function imprimirTabla() {
+            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
+            modal.show();
+        }
+
+        function confirmarImpresion() {
+            const cantidad = document.getElementById('cantidadImprimir').value;
+            const incluirLogo = document.getElementById('incluirLogo').checked;
+
+            prepararImpresion(cantidad, incluirLogo);
+            
+            // Cerrar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+            if (modal) modal.hide();
+            
+            // VERSIÓN NUCLEAR: Crear una ventana nueva para imprimir
+            const areaImpresion = document.getElementById('areaImpresion');
+            const ventanaImpresion = window.open('', '_blank');
+                        
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - Reporte de Cargas</title>
+                    <style>
+                        * {
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                            color-adjust: exact !important;
+                        }
+                        
+                        @media print {
+                            @page {
+                                margin: 1cm;
+                            }
+                            
+                            thead {
+                                display: table-header-group;
+                            }
+                            
+                            tfoot {
+                                display: table-footer-group;
+                            }
+                            
+                            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
+                            [style*="background-color"] {
+                                -webkit-print-color-adjust: exact !important;
+                                print-color-adjust: exact !important;
+                                color-adjust: exact !important;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => {
+                ventanaImpresion.print();
+                // OPCIONAL: ventanaImpresion.close();
+            }, 1000);
+        }
+
+        // ====== FUNCIONES PARA EDITAR CARGA ======
+        async function llenarSelectsEdicion() {
+            // Llenar operadores
+            const selectOps = document.getElementById('editar-operador');
+            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
+                listaOperadores.map(op => `
+                    <option value="${op.numero_operador}">
+                        ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
+                    </option>
+                `).join('');
+
+            // Llenar empresas
+            const selectEmps = document.getElementById('editar-empresa');
+            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>' +
+                listaEmpresas.map(emp => `
+                    <option value="${emp.id_empresa}">${escapeHtml(emp.nombre_empresa)}</option>
+                `).join('');
+
+            // Llenar orígenes y destinos
+            const selectOrigen = document.getElementById('editar-origen');
+            const selectDestino = document.getElementById('editar-destino');
+            
+            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
+            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
+            
+            listaLugares.forEach(lugar => {
+                const option = `<option value="${lugar.lugares_id}">${escapeHtml(lugar.lugares_nombre)}</option>`;
+                if (lugar.lugares_tipoLugar === 'Mina') {
+                    selectOrigen.innerHTML += option;
+                } else if (lugar.lugares_tipoLugar === 'Tiro') {
+                    selectDestino.innerHTML += option;
+                }
+            });
+        }
+
+        async function actualizarCarga() {
+            try {
+                const token = localStorage.getItem('token');
+                const cargaId = document.getElementById('editar-id-carga').value;
+
+                const formData = {
+                    folio: document.getElementById('editar-folio').value,
+                    fecha_carga: document.getElementById('editar-fecha-carga').value,
+                    hora_carga: document.getElementById('editar-hora-carga').value,
+                    id_operador: parseInt(document.getElementById('editar-operador').value),
+                    placas_tractocamion: document.getElementById('editar-placas-tracto').value,
+                    placas_gondola1: document.getElementById('editar-placas-gondola1').value,
+                    placas_gondola2: document.getElementById('editar-placas-gondola2').value,
+                    id_empresa: parseInt(document.getElementById('editar-empresa').value),
+                    destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
+                    total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
+                    origen_id: parseInt(document.getElementById('editar-origen').value),
+                    destino_id: parseInt(document.getElementById('editar-destino').value)
+                };
+
+                // Validaciones
+                if (!formData.folio || !formData.fecha_carga || !formData.id_operador || 
+                    !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
+                    throw new Error('Todos los campos marcados con * son obligatorios');
+                }
+
+                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}/completo`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al actualizar carga');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                cargarCargas();
+                
+            } catch (error) {
+                console.error('Error actualizando carga:', error);
+                const alerta = document.getElementById('alertaErrorEdicion');
+                alerta.textContent = error.message;
+                alerta.classList.remove('d-none');
+            }
+        }
+
+        async function editarCargaCompleta(cargaId) {
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Buscar la carga específica
+                const carga = todasLasCargas.find(c => c.id_carga === cargaId);
+                if (!carga) {
+                    throw new Error('Carga no encontrada');
+                }
+
+                // Cargar datos si no están precargados
+                if (!datosPrecargados) {
+                    await precargarDatosModal();
+                }
+
+                // Llenar el formulario con los datos actuales
+                document.getElementById('editar-id-carga').value = carga.id_carga;
+                document.getElementById('editar-folio').value = carga.folio;
+                document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
+                document.getElementById('editar-hora-carga').value = carga.hora_carga ? carga.hora_carga.substring(0, 5) : '';
+                document.getElementById('editar-m3-cargados').value = carga.total_m3_cargados;
+                document.getElementById('editar-placas-tracto').value = carga.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
+
+                // Llenar selects
+                await llenarSelectsEdicion();
+
+                // Establecer valores actuales en los selects
+                document.getElementById('editar-operador').value = carga.id_operador || '';
+                document.getElementById('editar-empresa').value = carga.id_empresa || '';
+                document.getElementById('editar-origen').value = carga.origen_id || '';
+                document.getElementById('editar-destino').value = carga.destino_id || '';
+
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
+                modal.show();
+                
+                // Limpiar alertas
+                document.getElementById('alertaErrorEdicion').classList.add('d-none');
+
+            } catch (error) {
+                console.error('Error preparando edición:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        function prepararImpresion(cantidad, incluirLogo) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            // Obtener los datos filtrados actuales de la tabla visible
+            const filasVisibles = document.querySelectorAll('#cargas-body tr');
+            let cargasAImprimir = [];
+
+            // Extraer datos de las filas visibles (ya filtradas)
+            filasVisibles.forEach(fila => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 10) { // Ajustado para 10 columnas + acciones
+                    const cargaData = {
+                        id_carga: celdas[0].textContent,
+                        folio: celdas[1].querySelector('strong')?.textContent || celdas[1].textContent,
+                        fecha_carga: celdas[2].textContent,
+                        hora_carga: celdas[3].textContent,
+                        nombre_operador: celdas[4].textContent,
+                        placas_tractocamion: celdas[5].textContent,
+                        placas_gondola1: celdas[6].textContent,
+                        placas_gondola2: celdas[7].textContent,
+                        total_m3_cargados: celdas[8].querySelector('strong')?.textContent.replace(' m³', '') || celdas[8].textContent.replace(' m³', ''),
+                        destino_nombre: celdas[9].textContent
+                    };
+                    cargasAImprimir.push(cargaData);
+                }
+            });
+
+            // Aplicar límite de cantidad si no es "all"
+            if (cantidad !== 'all') {
+                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
+            }
+
+            // Calcular total de m³
+            const totalM3 = cargasAImprimir.reduce((acc, carga) => {
+                const m3 = parseFloat(carga.total_m3_cargados.replace(/,/g, '')) || 0;
+                return acc + m3;
+            }, 0);
+
+            let html = `
+                <div style="font-family: Arial, sans-serif;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
+                        <thead>
+                            <!-- ENCABEZADO QUE SE REPETIRÁ EN CADA PÁGINA -->
+                            <tr>
+                                <td colspan="11" style="border:none; padding:0; background:white;">
+                                    <div style="text-align: center; padding: 10px 0; background: white; height: 100px;">
+                                        ${incluirLogo ? `
+                                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
+                                                style="width: 100% !important; height: 80px; object-fit: cover;">
+                                        ` : ''}
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr style="background-color:#003366; color:white;">
+                                <th style="padding:8px; text-align:center;">#</th>
+                                <th style="padding:8px; text-align:center;">ID</th>
+                                <th style="padding:8px; text-align:center;">Folio</th>
+                                <th style="padding:8px; text-align:center;">Fecha</th>
+                                <th style="padding:8px; text-align:center;">Hora</th>
+                                <th style="padding:8px; text-align:center;">Operador</th>
+                                <th style="padding:8px; text-align:center;">Placas Tracto</th>
+                                <th style="padding:8px; text-align:center;">Placas G1</th>
+                                <th style="padding:8px; text-align:center;">Placas G2</th>
+                                <th style="padding:8px; text-align:center;">m³ Cargados</th>
+                                <th style="padding:8px; text-align:center;">Destino</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            cargasAImprimir.forEach((carga, index) => {
+                const m3Cargados = parseFloat(carga.total_m3_cargados.replace(/,/g, '')) || 0;
+                
+                html += `
+                    <tr>
+                        <td style="padding:6px; text-align:center;">${index + 1}</td>
+                        <td style="padding:6px;"><strong>${carga.id_carga || 'N/A'}</strong></td>
+                        <td style="padding:6px;"><strong>${escapeHtml(carga.folio || '')}</strong></td>
+                        <td style="padding:6px;">${escapeHtml(carga.fecha_carga || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.hora_carga || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.nombre_operador || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.placas_tractocamion || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.placas_gondola1 || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.placas_gondola2 || '')}</td>
+                        <td style="padding:6px; text-align:center; font-weight:bold;">${formatearNumero(m3Cargados)} m³</td>
+                        <td style="padding:6px;">${escapeHtml(carga.destino_nombre || 'N/A')}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
                     
-                    if tarifa:
-                        tarifa_id = tarifa[0]
-                        distancia_km = float(tarifa[1])
-                        multiplicador = float(tarifa[2])
-                        
-                        # CÁLCULO CORREGIDO: distancia_km * multiplicador * m³_descargados
-                        nuevo_monto = distancia_km * multiplicador * m3_descargados
-                        
-                        # === AQUÍ ES DONDE SE USA LA FUNCIÓN ===
-                        # Obtener o crear el viaje relacionado
-                        viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
-                        
-                        # Verificar si ya existe un pago_historial para este viaje
-                        query_check_pago = text("""
-                            SELECT id FROM pagos_historial 
-                            WHERE viaje_id = :viaje_id
-                        """)
-                        pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
-                        
-                        if pago_existente:
-                            # Actualizar pago existente solo si no está pagado
-                            query_update_pagos = text("""
-                                UPDATE pagos_historial 
-                                SET monto = :nuevo_monto,
-                                    tarifa_id = :tarifa_id
-                                WHERE viaje_id = :viaje_id
-                                AND esta_pagado = 0
-                            """)
-                            db.execute(query_update_pagos, {
-                                "nuevo_monto": nuevo_monto,
-                                "tarifa_id": tarifa_id,
-                                "viaje_id": viaje_id
-                            })
-                        else:
-                            # Crear nuevo registro en pagos_historial
-                            query_insert_pago = text("""
-                                INSERT INTO pagos_historial (
-                                    viaje_id, tarifa_id, monto, fecha_pago, estado, 
-                                    fecha_creacion, esta_pagado
-                                ) VALUES (
-                                    :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
-                                    NOW(), 0
-                                )
-                            """)
-                            db.execute(query_insert_pago, {
-                                "viaje_id": viaje_id,
-                                "tarifa_id": tarifa_id,
-                                "monto": nuevo_monto
-                            })
-                    else:
-                        # Si no hay tarifa, obtener viaje y establecer monto en 0
-                        viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
-                        
-                        query_update_pagos_sin_tarifa = text("""
-                            UPDATE pagos_historial 
-                            SET monto = 0,
-                                tarifa_id = NULL
-                            WHERE viaje_id = :viaje_id
-                            AND esta_pagado = 0
-                        """)
-                        db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
+                    <!-- Totales SOLO AL FINAL -->
+                    <div style="margin-top: 20px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
+                            <tr style="background-color: #f8f9fa;">
+                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
+                                <td style="padding:8px; font-weight:bold; text-align:center;">${cargasAImprimir.length}</td>
+                                <td></td>
+                            </tr>
+                            <tr style="background-color: #e9ecef;">
+                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
+                                <td style="padding:8px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)} m³</td>
+                                <td></td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <!-- Información del reporte -->
+                    <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
+                        <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
+                    </div>
+                </div>
+            `;
 
-        return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+            areaImpresion.innerHTML = html;
+        }
 
-def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
-    """Crear o obtener el viaje relacionado con una carga"""
-    # Verificar si ya existe un viaje
-    query_viaje = text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id")
-    viaje_existente = db.execute(query_viaje, {"carga_id": carga_id}).fetchone()
-    
-    if viaje_existente:
-        return viaje_existente[0]
-    
-    # Si no existe, crear uno nuevo
-    query_insert_viaje = text("""
-        INSERT INTO viajes (operador_id, proveedor_id, carga_id, inicio_viaje)
-        VALUES (:operador_id, 1, :carga_id, NOW())
-    """)
-    result = db.execute(query_insert_viaje, {
-        "operador_id": operador_id,
-        "carga_id": carga_id
-    })
-    
-    # Obtener el ID del viaje creado
-    return result.lastrowid
-class DestinoUpdate(BaseModel):
-    origen_id: int
-    destino_id: int
-    nuevo_destino_id: int
+        // Función auxiliar para mostrar área de impresión después de imprimir
+        function restaurarVistaNormal() {
+            const areaImpresion = document.getElementById('areaImpresion');
+            areaImpresion.style.display = 'none';
+            areaImpresion.innerHTML = '';
+        }
 
-@router.put("/{carga_id}/destino")
-def actualizar_destino_carga(
-    carga_id: int,
-    destino_update: DestinoUpdate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Actualizar destino de una carga y recalcular toda la cadena"""
-    try:
-        # Verificar si la carga existe
-        query_check = text("""
-            SELECT id_carga, destino_id, origen_id 
-            FROM cargasdescargas 
-            WHERE id_carga = :carga_id
-        """)
-        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
-        if not carga_actual:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        // Agregar evento para restaurar vista después de imprimir
+        window.addEventListener('afterprint', restaurarVistaNormal);
 
-        with db.begin():
-            # 1. Actualizar destino en cargasdescargas
-            query_update_carga = text("""
-                UPDATE cargasdescargas 
-                SET destino_id = :nuevo_destino_id,
-                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_carga, {
-                "nuevo_destino_id": destino_update.nuevo_destino_id,
-                "carga_id": carga_id
-            })
+        // ====== FUNCIONES HELPER ======
+        function formatearNumero(numero) {
+            return new Intl.NumberFormat('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(numero);
+        }
 
-            # 2. Actualizar destino en descargas si existe
-            query_update_descargas = text("""
-                UPDATE descargas 
-                SET destino_id = :nuevo_destino_id,
-                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_descargas, {
-                "nuevo_destino_id": destino_update.nuevo_destino_id,
-                "carga_id": carga_id
-            })
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
 
-            # 3. Obtener datos para recalcular montos
-            query_datos_recalculo = text("""
-                SELECT 
-                    cd.total_m3_cargados,
-                    COALESCE(d.m3_descargados, cd.total_m3_cargados) as m3_descargados,
-                    v.viajes_id
-                FROM cargasdescargas cd
-                LEFT JOIN descargas d ON cd.id_carga = d.id_carga
-                LEFT JOIN viajes v ON cd.id_carga = v.carga_id
-                WHERE cd.id_carga = :carga_id
-            """)
-            datos_recalculo = db.execute(query_datos_recalculo, {"carga_id": carga_id}).fetchone()
+        function formatearFecha(fecha) {
+            if (!fecha) return '';
+            try {
+                return new Date(fecha).toLocaleDateString('es-MX');
+            } catch {
+                return fecha;
+            }
+        }
+
+        function extraerNumeroFolio(folio) {
+            if (!folio) return 0;
+            const numeros = folio.match(/\d+/g);
+            return numeros && numeros.length > 0 ? parseInt(numeros.join('')) : 0;
+        }
+
+        function mostrarMensaje(mensaje, tipo) {
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${mensaje}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
             
-            if datos_recalculo and datos_recalculo.viajes_id:
-                m3_cargados = datos_recalculo.total_m3_cargados or 0
-                m3_descargados = datos_recalculo.m3_descargados or m3_cargados
-                viaje_id = datos_recalculo.viajes_id
-
-                # 4. Buscar nueva tarifa con el nuevo destino
-                query_tarifa = text("""
-                    SELECT tarifas_id, distancia_km, multiplicador 
-                    FROM tarifas 
-                    WHERE origen_id = :origen_id 
-                    AND destino_id = :destino_id 
-                    AND fecha_inicio <= CURDATE() 
-                    AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
-                    ORDER BY fecha_inicio DESC 
-                    LIMIT 1
-                """)
-                tarifa = db.execute(query_tarifa, {
-                    "origen_id": destino_update.origen_id,
-                    "destino_id": destino_update.nuevo_destino_id
-                }).fetchone()
-                
-                nuevo_monto = 0.00
-                tarifa_id = None
-                
-                if tarifa:
-                    tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])
-                    multiplicador = float(tarifa[2])
-                    nuevo_monto = distancia_km * multiplicador * m3_descargados
-
-                # 5. Actualizar pagos_historial
-                query_update_pagos = text("""
-                    UPDATE pagos_historial 
-                    SET monto = :monto,
-                        tarifa_id = :tarifa_id
-                    WHERE viaje_id = :viaje_id
-                    AND esta_pagado = 0
-                """)
-                db.execute(query_update_pagos, {
-                    "monto": nuevo_monto,
-                    "tarifa_id": tarifa_id,
-                    "viaje_id": viaje_id
-                })
-
-        return {"ok": True, "message": "Destino actualizado y montos recalculados exitosamente"}
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
-@router.delete("/{carga_id}")
-def eliminar_carga(
-    carga_id: int,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Eliminar una carga con verificación completa de integridad"""
-    try:
-        # Verificar si existe
-        query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
-        existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
-        if not existing:
-            raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        # ✅ VERIFICACIÓN COMPLETA DE RELACIONES
-        relaciones = []
-        
-        # 1. Verificar descargas
-        query_descargas = text("SELECT COUNT(*) FROM descargas WHERE id_carga = :carga_id")
-        count_descargas = db.execute(query_descargas, {"carga_id": carga_id}).scalar()
-        if count_descargas > 0:
-            relaciones.append(f"{count_descargas} descarga(s)")
-        
-        # 2. Verificar viajes
-        query_viajes = text("SELECT COUNT(*) FROM viajes WHERE carga_id = :carga_id")
-        count_viajes = db.execute(query_viajes, {"carga_id": carga_id}).scalar()
-        if count_viajes > 0:
-            relaciones.append(f"{count_viajes} viaje(s)")
-        
-        # 3. Verificar pagos_historial (a través de viajes)
-        query_pagos = text("""
-            SELECT COUNT(*) FROM pagos_historial ph
-            JOIN viajes v ON ph.viaje_id = v.viajes_id
-            WHERE v.carga_id = :carga_id
-        """)
-        count_pagos = db.execute(query_pagos, {"carga_id": carga_id}).scalar()
-        if count_pagos > 0:
-            relaciones.append(f"{count_pagos} pago(s) historial")
-        
-        # Si hay relaciones, no permitir eliminación
-        if relaciones:
-            raise HTTPException(
-                status_code=400, 
-                detail=f"No se puede eliminar la carga porque tiene: {', '.join(relaciones)}"
-            )
-        
-        # ✅ ELIMINACIÓN EN CASCADA SEGURA
-        # Iniciar transacción para eliminar en orden correcto
-        with db.begin():
-            # 1. Primero eliminar registros en otras tablas que referencien esta carga
-            # (Si tuvieras alguna tabla adicional)
+            const container = document.createElement('div');
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            container.appendChild(toast);
+            document.body.appendChild(container);
             
-            # 2. Finalmente eliminar la carga
-            query_delete = text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id")
-            result = db.execute(query_delete, {"carga_id": carga_id})
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
             
-            if result.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        return {"ok": True, "message": "Carga eliminada exitosamente"}
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+            toast.addEventListener('hidden.bs.toast', () => container.remove());
+        }
+
+        // ====== INICIALIZACIÓN ======
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!localStorage.getItem('token')) {
+                window.location.href = '/app/static/index.html';
+                return;
+            }
+            
+            // Cargar datos principales inmediatamente
+            cargarCargas();
+            
+            // Precargar datos del modal en segundo plano
+            setTimeout(() => {
+                precargarDatosModal();
+            }, 1000);
+            
+            // Event listeners para filtros
+            const filterInputs = document.querySelectorAll('.filter-input');
+            filterInputs.forEach(input => {
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') aplicarFiltros();
+                });
+            });
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'p') {
+                e.preventDefault();
+                imprimirTabla();
+            }
+        });
+    </script>
+</body>
+</html>
