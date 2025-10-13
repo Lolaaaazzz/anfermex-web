@@ -414,6 +414,13 @@ def actualizar_carga_completa(
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
             
+            # ✅ OBTENER Y ACTUALIZAR EL NOMBRE DEL OPERADOR
+            query_nombre_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
+            operador_info = db.execute(query_nombre_operador, {"id_operador": carga.id_operador}).fetchone()
+            if operador_info:
+                update_fields.append("nombre_operador = :nombre_operador")
+                params["nombre_operador"] = operador_info[0]
+            
         if carga.placas_tractocamion is not None:
             update_fields.append("placas_tractocamion = :placas_tractocamion")
             params["placas_tractocamion"] = carga.placas_tractocamion
@@ -453,7 +460,7 @@ def actualizar_carga_completa(
                 WHERE id_carga = :carga_id
             """)
             db.execute(query_update, params)
-            db.commit()  # ✅ COMMIT después de actualizar carga
+            db.commit()
 
         # 2. Actualizar destino en descargas si existe
         if carga.destino_id is not None:
@@ -466,9 +473,22 @@ def actualizar_carga_completa(
                 "nuevo_destino_id": carga.destino_id,
                 "carga_id": carga_id
             })
-            db.commit()  # ✅ COMMIT después de actualizar descargas
+            db.commit()
 
-        # 3. Recalcular montos en pagos_historial si cambió origen, destino o m³
+        # 3. Si cambió el operador, actualizar también en viajes
+        if carga.id_operador is not None:
+            query_update_viajes = text("""
+                UPDATE viajes 
+                SET operador_id = :nuevo_operador_id
+                WHERE carga_id = :carga_id
+            """)
+            db.execute(query_update_viajes, {
+                "nuevo_operador_id": carga.id_operador,
+                "carga_id": carga_id
+            })
+            db.commit()
+
+        # 4. Recalcular montos en pagos_historial si cambió origen, destino o m³
         cambios_recalculo = (
             carga.origen_id is not None or 
             carga.destino_id is not None or 
@@ -538,7 +558,7 @@ def actualizar_carga_completa(
                             "tarifa_id": tarifa_id,
                             "viaje_id": viaje_id
                         })
-                        db.commit()  # ✅ COMMIT después de actualizar pagos
+                        db.commit()
                     else:
                         # Crear nuevo registro en pagos_historial
                         query_insert_pago = text("""
@@ -555,7 +575,7 @@ def actualizar_carga_completa(
                             "tarifa_id": tarifa_id,
                             "monto": nuevo_monto
                         })
-                        db.commit()  # ✅ COMMIT después de insertar pagos
+                        db.commit()
                 else:
                     # Si no hay tarifa, obtener viaje y establecer monto en 0
                     viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
@@ -568,15 +588,15 @@ def actualizar_carga_completa(
                         AND esta_pagado = 0
                     """)
                     db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
-                    db.commit()  # ✅ COMMIT después de actualizar pagos sin tarifa
+                    db.commit()
 
         return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
         
     except HTTPException:
-        db.rollback()  # ✅ ROLLBACK en caso de error
+        db.rollback()
         raise
     except Exception as e:
-        db.rollback()  # ✅ ROLLBACK en caso de error
+        db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
@@ -597,11 +617,10 @@ def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
         "operador_id": operador_id,
         "carga_id": carga_id
     })
-    db.commit()  # ✅ COMMIT después de crear viaje
+    db.commit()
     
     # Obtener el ID del viaje creado
     return result.lastrowid
-
 class DestinoUpdate(BaseModel):
     origen_id: int
     destino_id: int
