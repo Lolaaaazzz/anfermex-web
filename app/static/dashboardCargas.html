@@ -1155,6 +1155,9 @@
                 document.getElementById('editar-origen').value = carga.origen_id || '';
                 document.getElementById('editar-destino').value = carga.destino_id || '';
 
+                // ✅ CONFIGURAR EL EVENT LISTENER PARA CAMBIOS DE OPERADOR
+                configurarCambioOperador();
+
                 // Mostrar modal
                 const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
                 modal.show();
@@ -1287,7 +1290,36 @@
 
             areaImpresion.innerHTML = html;
         }
+        function configurarCambioOperador() {
+            const selectOperador = document.getElementById('editar-operador');
+            
+            // Remover event listener previo si existe
+            selectOperador.removeEventListener('change', manejarCambioOperadorEdicion);
+            
+            // Agregar nuevo event listener
+            selectOperador.addEventListener('change', manejarCambioOperadorEdicion);
+        }
 
+        function manejarCambioOperadorEdicion() {
+            const operadorId = this.value;
+            const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+            
+            if (operador) {
+                // Actualizar empresa automáticamente
+                document.getElementById('editar-empresa').value = operador.id_empresa || '';
+                
+                // Actualizar placas automáticamente
+                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+            } else {
+                // Limpiar campos si no hay operador seleccionado
+                document.getElementById('editar-empresa').value = '';
+                document.getElementById('editar-placas-tracto').value = '';
+                document.getElementById('editar-placas-gondola1').value = '';
+                document.getElementById('editar-placas-gondola2').value = '';
+            }
+        }
         // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
