@@ -291,76 +291,149 @@
             </div>
         </div>
     </div>
-
-    <!-- Modal Nueva Carga -->
-    <div class="modal fade no-print" id="modalNuevaCarga" tabindex="-1">
+    <div class="modal fade no-print" id="modalEditarDestino" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Carga</h5>
+                    <h5 class="modal-title"><i class="fas fa-map-marker-alt"></i> Editar Destino</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <div id="alertaErrorCarga" class="alert alert-danger d-none"></div>
-                    <form id="formNuevaCarga">
+                    <div id="alertaErrorDestino" class="alert alert-danger d-none"></div>
+                    <form id="formEditarDestino">
+                        <input type="hidden" id="editar-destino-id-carga">
+                        <input type="hidden" id="editar-destino-origen-actual">
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Folio</label>
+                                    <input type="text" class="form-control" id="editar-destino-folio" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Fecha Carga</label>
+                                    <input type="text" class="form-control" id="editar-destino-fecha" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador</label>
+                                    <input type="text" class="form-control" id="editar-destino-operador" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Cargados</label>
+                                    <input type="text" class="form-control" id="editar-destino-m3" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Origen Actual *</label>
+                                    <select class="form-control" id="editar-destino-origen" required>
+                                        <option value="">Seleccionar origen...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destino Actual *</label>
+                                    <select class="form-control" id="editar-destino-destino" required>
+                                        <option value="">Seleccionar destino...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevo Destino *</label>
+                                    <select class="form-control" id="editar-destino-nuevo-destino" required>
+                                        <option value="">Seleccionar nuevo destino...</option>
+                                    </select>
+                                    <small class="text-muted">Al cambiar el destino se recalcularán automáticamente los montos</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> 
+                            <strong>Nota:</strong> Al actualizar el destino, se modificarán automáticamente:
+                            <ul class="mb-0 mt-1">
+                                <li>Registro en descargas</li>
+                                <li>Información en viajes</li>
+                                <li>Monto en pagos_historial (recalculado)</li>
+                            </ul>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-warning" onclick="actualizarDestino()">
+                        <i class="fas fa-sync-alt"></i> Actualizar Destino y Recalcular
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modal Nueva Carga -->
+    <div class="modal fade no-print" id="modalEditarCarga" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Carga</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+                    <form id="formEditarCarga">
+                        <input type="hidden" id="editar-id-carga">
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">Folio *</label>
-                                    <input type="text" class="form-control" id="nuevo-folio" required>
-                                    <small class="text-muted" id="siguiente-folio"></small>
+                                    <input type="text" class="form-control" id="editar-folio" required>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Fecha de Carga *</label>
-                                    <input type="date" class="form-control" id="nueva-fecha-carga" required>
+                                    <input type="date" class="form-control" id="editar-fecha-carga" required>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Hora de Carga</label>
-                                    <input type="time" class="form-control" id="nueva-hora-carga">
+                                    <input type="time" class="form-control" id="editar-hora-carga">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <select class="form-control" id="nuevo-operador" required>
+                                    <select class="form-control" id="editar-operador" required>
                                         <option value="">Seleccionar operador...</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
-                                    <select class="form-control" id="nueva-empresa" required>
+                                    <select class="form-control" id="editar-empresa" required>
                                         <option value="">Seleccionar empresa...</option>
                                     </select>
-                                    <small class="text-muted">Se llenará automáticamente al seleccionar operador</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label class="form-label">Origen *</label>
-                                    <select class="form-control" id="nuevo-origen" required>
+                                    <select class="form-control" id="editar-origen" required>
                                         <option value="">Seleccionar origen...</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Destino *</label>
-                                    <select class="form-control" id="nuevo-destino" required>
+                                    <select class="form-control" id="editar-destino" required>
                                         <option value="">Seleccionar destino...</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">m³ Cargados *</label>
-                                    <input type="number" class="form-control" id="nuevo-m3-cargados" 
-                                           step="0.01" min="0" required>
+                                    <input type="number" class="form-control" id="editar-m3-cargados" 
+                                        step="0.01" min="0" required>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Placas Tractocamión</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-tracto">
+                                    <input type="text" class="form-control" id="editar-placas-tracto">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Placas Góndola 1</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-gondola1">
+                                    <input type="text" class="form-control" id="editar-placas-gondola1">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Placas Góndola 2</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-gondola2">
+                                    <input type="text" class="form-control" id="editar-placas-gondola2">
                                 </div>
                             </div>
                         </div>
@@ -368,8 +441,8 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-success" onclick="crearCarga()">
-                        <i class="fas fa-save"></i> Guardar Carga
+                    <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
+                        <i class="fas fa-save"></i> Actualizar Carga
                     </button>
                 </div>
             </div>
@@ -540,16 +613,21 @@
                         <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
                         <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
                         <td class="no-print">
-                            <button class="btn btn-sm btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
-                                    title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
-                                <i class="fas fa-trash"></i>
-                            </button>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
+                                        title="Editar carga completa">
+                                    <i class="fas fa-edit"></i> Editar
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
+                                        title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('');
         }
-
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
             const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
@@ -942,6 +1020,141 @@
                 // OPCIONAL: ventanaImpresion.close();
             }, 1000);
         }
+        async function llenarSelectsEdicion() {
+            // Llenar operadores
+            const selectOps = document.getElementById('editar-operador');
+            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
+                listaOperadores.map(op => `
+                    <option value="${op.numero_operador}">
+                        ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
+                    </option>
+                `).join('');
+
+            // Llenar empresas
+            const selectEmps = document.getElementById('editar-empresa');
+            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>' +
+                listaEmpresas.map(emp => `
+                    <option value="${emp.id_empresa}">${escapeHtml(emp.nombre_empresa)}</option>
+                `).join('');
+
+            // Llenar orígenes y destinos
+            const selectOrigen = document.getElementById('editar-origen');
+            const selectDestino = document.getElementById('editar-destino');
+            
+            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
+            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
+            
+            listaLugares.forEach(lugar => {
+                const option = `<option value="${lugar.lugares_id}">${escapeHtml(lugar.lugares_nombre)}</option>`;
+                if (lugar.lugares_tipoLugar === 'Mina') {
+                    selectOrigen.innerHTML += option;
+                } else if (lugar.lugares_tipoLugar === 'Tiro') {
+                    selectDestino.innerHTML += option;
+                }
+            });
+        }
+        async function actualizarCarga() {
+            try {
+                const token = localStorage.getItem('token');
+                const cargaId = document.getElementById('editar-id-carga').value;
+
+                const formData = {
+                    folio: document.getElementById('editar-folio').value,
+                    fecha_carga: document.getElementById('editar-fecha-carga').value,
+                    hora_carga: document.getElementById('editar-hora-carga').value,
+                    id_operador: parseInt(document.getElementById('editar-operador').value),
+                    placas_tractocamion: document.getElementById('editar-placas-tracto').value,
+                    placas_gondola1: document.getElementById('editar-placas-gondola1').value,
+                    placas_gondola2: document.getElementById('editar-placas-gondola2').value,
+                    id_empresa: parseInt(document.getElementById('editar-empresa').value),
+                    destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
+                    total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
+                    origen_id: parseInt(document.getElementById('editar-origen').value),
+                    destino_id: parseInt(document.getElementById('editar-destino').value)
+                };
+
+                // Validaciones
+                if (!formData.folio || !formData.fecha_carga || !formData.id_operador || 
+                    !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
+                    throw new Error('Todos los campos marcados con * son obligatorios');
+                }
+
+                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}/completo`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al actualizar carga');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                cargarCargas();
+                
+            } catch (error) {
+                console.error('Error actualizando carga:', error);
+                const alerta = document.getElementById('alertaErrorEdicion');
+                alerta.textContent = error.message;
+                alerta.classList.remove('d-none');
+            }
+        }
+        async function editarCargaCompleta(cargaId) {
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Buscar la carga específica
+                const carga = todasLasCargas.find(c => c.id_carga === cargaId);
+                if (!carga) {
+                    throw new Error('Carga no encontrada');
+                }
+
+                // Cargar datos si no están precargados
+                if (!datosPrecargados) {
+                    await precargarDatosModal();
+                }
+
+                // Llenar el formulario con los datos actuales
+                document.getElementById('editar-id-carga').value = carga.id_carga;
+                document.getElementById('editar-folio').value = carga.folio;
+                document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
+                document.getElementById('editar-hora-carga').value = carga.hora_carga ? carga.hora_carga.substring(0, 5) : '';
+                document.getElementById('editar-m3-cargados').value = carga.total_m3_cargados;
+                document.getElementById('editar-placas-tracto').value = carga.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
+
+                // Llenar selects
+                await llenarSelectsEdicion();
+
+                // Establecer valores actuales en los selects
+                document.getElementById('editar-operador').value = carga.id_operador || '';
+                document.getElementById('editar-empresa').value = carga.id_empresa || '';
+                document.getElementById('editar-origen').value = carga.origen_id || '';
+                document.getElementById('editar-destino').value = carga.destino_id || '';
+
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
+                modal.show();
+                
+                // Limpiar alertas
+                document.getElementById('alertaErrorEdicion').classList.add('d-none');
+
+            } catch (error) {
+                console.error('Error preparando edición:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
 
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
