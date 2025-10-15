@@ -45,7 +45,26 @@
             background-color: #0d6efd;
             color: white;
         }
-
+        .dropdown-filter {
+            position: relative;
+        }
+        .dropdown-menu-filter {
+            max-height: 300px;
+            overflow-y: auto;
+            width: 100%;
+        }
+        .dropdown-item-filter {
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 0.375rem 0.75rem;
+        }
+        .dropdown-item-filter:hover {
+            background-color: #f8f9fa;
+        }
+        .dropdown-item-filter:active {
+            background-color: #0d6efd;
+            color: white;
+        }
         @media print {
             body * {
                 visibility: hidden;
@@ -218,15 +237,18 @@
                                     <small class="text-muted">Fecha y hora carga</small>
                                 </td>
                                 <td>
-                                    <div class="dropdown">
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar operador..." id="filter-operador"
-                                            data-bs-toggle="dropdown" aria-expanded="false"
-                                            onfocus="cargarOperadores()">
-                                        <div class="dropdown-menu p-2" style="min-width: 300px; max-height: 300px; overflow-y: auto;" 
-                                            id="dropdown-operadores">
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar operador..." 
+                                            id="filter-operador"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarOperadoresFiltro()"
+                                            oninput="mostrarListaOperadoresFiltro()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
                                             <div class="text-center text-muted">
-                                                <small>Cargando operadores...</small>
+                                                <small>Escriba para buscar operadores...</small>
                                             </div>
                                         </div>
                                     </div>
@@ -248,15 +270,18 @@
                                         placeholder="m³ min" id="filter-m3-min" step="0.01" min="0">
                                 </td>
                                 <td>
-                                    <div class="dropdown">
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar destino..." id="filter-destino"
-                                            data-bs-toggle="dropdown" aria-expanded="false"
-                                            onfocus="cargarLugares('destino')">
-                                        <div class="dropdown-menu p-2" style="min-width: 250px; max-height: 300px; overflow-y: auto;" 
-                                            id="dropdown-destino">
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar destino..." 
+                                            id="filter-destino"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarDestinosFiltro()"
+                                            oninput="mostrarListaDestinosFiltro()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-destinos-filtro">
                                             <div class="text-center text-muted">
-                                                <small>Cargando destinos...</small>
+                                                <small>Escriba para buscar destinos...</small>
                                             </div>
                                         </div>
                                     </div>
@@ -577,6 +602,7 @@
         }
 
         function mostrarCargas(cargas) {
+            extraerDatosDeCargasParaFiltros();
             const tbody = document.getElementById('cargas-body');
             const contador = document.getElementById('contador-registros');
             
@@ -1018,6 +1044,170 @@
                 // OPCIONAL: ventanaImpresion.close();
             }, 1000);
         }
+        async function cargarOperadoresFiltro() {
+            try {
+                // Si ya tenemos datos de cargas, extraer operadores de ahí
+                if (todasLasCargas.length > 0) {
+                    const operadoresUnicos = [...new Set(todasLasCargas
+                        .filter(carga => carga.nombre_operador && carga.nombre_operador.trim() !== '')
+                        .map(carga => carga.nombre_operador.trim())
+                    )].sort();
+                    
+                    listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
+                    console.log('Operadores extraídos de cargas:', listaOperadoresFiltro);
+                    mostrarListaOperadoresFiltro();
+                    return;
+                }
+                
+                // Si no hay datos, usar la lista de operadores precargada
+                if (listaOperadores.length > 0) {
+                    listaOperadoresFiltro = listaOperadores.map(op => ({
+                        nombre: `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`
+                    }));
+                    console.log('Operadores cargados desde datos precargados:', listaOperadoresFiltro);
+                    mostrarListaOperadoresFiltro();
+                    return;
+                }
+                
+                // Si no hay datos disponibles
+                listaOperadoresFiltro = [];
+                mostrarListaOperadoresFiltro();
+                
+            } catch (error) {
+                console.warn('Error cargando operadores para filtro:', error);
+                listaOperadoresFiltro = [];
+                mostrarListaOperadoresFiltro();
+            }
+        }
+        function seleccionarOperadorFiltro(nombre) {
+            document.getElementById('filter-operador').value = nombre;
+            // Cerrar el dropdown automáticamente después de seleccionar
+            const dropdownElement = document.querySelector('#filter-operador').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+        }
+        function mostrarListaDestinosFiltro() {
+            const dropdown = document.getElementById('dropdown-destinos-filtro');
+            const filtro = document.getElementById('filter-destino').value.toLowerCase();
+            
+            if (listaDestinosFiltro.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay destinos disponibles</small></div>';
+                return;
+            }
+            
+            const destinosFiltrados = listaDestinosFiltro.filter(destino => 
+                destino.nombre.toLowerCase().includes(filtro)
+            );
+            
+            if (destinosFiltrados.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron destinos</small></div>';
+                return;
+            }
+            
+            dropdown.innerHTML = destinosFiltrados.map(destino => `
+                <div class="dropdown-item-filter" 
+                    onclick="seleccionarDestinoFiltro('${destino.nombre.replace(/'/g, "\\'")}')">
+                    ${escapeHtml(destino.nombre)}
+                </div>
+            `).join('');
+        }
+        async function cargarDestinosFiltro() {
+            try {
+                // Si ya tenemos datos de cargas, extraer destinos de ahí
+                if (todasLasCargas.length > 0) {
+                    const destinosUnicos = [...new Set(todasLasCargas
+                        .filter(carga => carga.destino_nombre && carga.destino_nombre.trim() !== '')
+                        .map(carga => carga.destino_nombre.trim())
+                    )].sort();
+                    
+                    listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
+                    console.log('Destinos extraídos de cargas:', listaDestinosFiltro);
+                    mostrarListaDestinosFiltro();
+                    return;
+                }
+                
+                // Si no hay datos, usar la lista de lugares precargada
+                if (listaLugares.length > 0) {
+                    // Filtrar solo destinos (Tiro)
+                    const destinos = listaLugares.filter(lugar => 
+                        lugar.lugares_tipoLugar === 'Tiro'
+                    );
+                    listaDestinosFiltro = destinos.map(destino => ({
+                        nombre: destino.lugares_nombre
+                    }));
+                    console.log('Destinos cargados desde datos precargados:', listaDestinosFiltro);
+                    mostrarListaDestinosFiltro();
+                    return;
+                }
+                
+                // Si no hay datos disponibles
+                listaDestinosFiltro = [];
+                mostrarListaDestinosFiltro();
+                
+            } catch (error) {
+                console.warn('Error cargando destinos para filtro:', error);
+                listaDestinosFiltro = [];
+                mostrarListaDestinosFiltro();
+            }
+        }
+        function extraerDatosDeCargasParaFiltros() {
+            if (todasLasCargas.length === 0) return;
+            
+            // Extraer operadores
+            const operadoresUnicos = [...new Set(todasLasCargas
+                .filter(carga => carga.nombre_operador && carga.nombre_operador.trim() !== '')
+                .map(carga => carga.nombre_operador.trim())
+            )].sort();
+            
+            listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
+            
+            // Extraer destinos
+            const destinosUnicos = [...new Set(todasLasCargas
+                .filter(carga => carga.destino_nombre && carga.destino_nombre.trim() !== '')
+                .map(carga => carga.destino_nombre.trim())
+            )].sort();
+            
+            listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
+            
+            console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
+            console.log('Datos extraídos para filtros - Destinos:', listaDestinosFiltro);
+        }
+        function seleccionarDestinoFiltro(nombre) {
+            document.getElementById('filter-destino').value = nombre;
+            // Cerrar el dropdown automáticamente después de seleccionar
+            const dropdownElement = document.querySelector('#filter-destino').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+        }
+        function mostrarListaOperadoresFiltro() {
+            const dropdown = document.getElementById('dropdown-operadores-filtro');
+            const filtro = document.getElementById('filter-operador').value.toLowerCase();
+            
+            if (listaOperadoresFiltro.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay operadores disponibles</small></div>';
+                return;
+            }
+            
+            const operadoresFiltrados = listaOperadoresFiltro.filter(operador => 
+                operador.nombre.toLowerCase().includes(filtro)
+            );
+            
+            if (operadoresFiltrados.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
+                return;
+            }
+            
+            dropdown.innerHTML = operadoresFiltrados.map(operador => `
+                <div class="dropdown-item-filter" 
+                    onclick="seleccionarOperadorFiltro('${operador.nombre.replace(/'/g, "\\'")}')">
+                    ${escapeHtml(operador.nombre)}
+                </div>
+            `).join('');
+        }
 
         // ====== FUNCIONES PARA EDITAR CARGA ======
         async function llenarSelectsEdicion() {
@@ -1381,7 +1571,10 @@
             setTimeout(() => {
                 precargarDatosModal();
             }, 1000);
-            
+            const dropdowns = document.querySelectorAll('.dropdown-filter');
+            dropdowns.forEach(dropdown => {
+                new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
+            });            
             // Event listeners para filtros
             const filterInputs = document.querySelectorAll('.filter-input');
             filterInputs.forEach(input => {
