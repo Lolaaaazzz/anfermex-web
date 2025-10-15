@@ -766,40 +766,41 @@ def eliminar_carga(
 ):
     """Eliminar una carga junto con viajes, descargas y pagos_historial relacionados."""
     try:
-        # Verificar si existe
+        # 1️⃣ Verificar si la carga existe
         query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
         existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
         if not existing:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        # ✅ ELIMINACIÓN EN CASCADA SEGURA
-        with db.begin():
-            # 1. Obtener viajes relacionados
-            viajes = db.execute(
-                text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id"),
-                {"carga_id": carga_id}
-            ).fetchall()
 
-            # 2. Eliminar pagos_historial asociados a esos viajes
-            for v in viajes:
-                db.execute(
-                    text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
-                    {"viaje_id": v.viajes_id}
-                )
+        # 2️⃣ Obtener los viajes relacionados
+        viajes = db.execute(
+            text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id"),
+            {"carga_id": carga_id}
+        ).fetchall()
 
-            # 3. Eliminar viajes relacionados
-            db.execute(text("DELETE FROM viajes WHERE carga_id = :carga_id"), {"carga_id": carga_id})
+        # 3️⃣ Eliminar pagos_historial asociados a esos viajes
+        for v in viajes:
+            db.execute(
+                text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
+                {"viaje_id": v.viajes_id}
+            )
 
-            # 4. Eliminar descargas relacionadas
-            db.execute(text("DELETE FROM descargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+        # 4️⃣ Eliminar viajes relacionados
+        db.execute(text("DELETE FROM viajes WHERE carga_id = :carga_id"), {"carga_id": carga_id})
 
-            # 5. Finalmente eliminar la carga
-            db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+        # 5️⃣ Eliminar descargas relacionadas
+        db.execute(text("DELETE FROM descargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+        # 6️⃣ Finalmente eliminar la carga
+        db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+        # 7️⃣ Confirmar todos los cambios
+        db.commit()
 
         return {"ok": True, "message": "Carga y registros relacionados eliminados correctamente"}
-        
+
     except HTTPException:
+        db.rollback()
         raise
     except Exception as e:
         db.rollback()
