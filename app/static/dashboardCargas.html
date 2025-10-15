@@ -1348,7 +1348,7 @@
         function formatearFecha(fecha) {
             if (!fecha) return '';
             try {
-                return new Date(fecha).toLocaleDateString('es-MX');
+                return new Date(fecha).toISOString().split('T')[0];
             } catch {
                 return fecha;
             }
