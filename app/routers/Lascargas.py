@@ -764,7 +764,7 @@ def eliminar_carga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar una carga con verificación completa de integridad"""
+    """Eliminar una carga junto con viajes, descargas y pagos_historial relacionados."""
     try:
         # Verificar si existe
         query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
@@ -773,55 +773,34 @@ def eliminar_carga(
         if not existing:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
         
-        # ✅ VERIFICACIÓN COMPLETA DE RELACIONES
-        relaciones = []
-        
-        # 1. Verificar descargas
-        query_descargas = text("SELECT COUNT(*) FROM descargas WHERE id_carga = :carga_id")
-        count_descargas = db.execute(query_descargas, {"carga_id": carga_id}).scalar()
-        if count_descargas > 0:
-            relaciones.append(f"{count_descargas} descarga(s)")
-        
-        # 2. Verificar viajes
-        query_viajes = text("SELECT COUNT(*) FROM viajes WHERE carga_id = :carga_id")
-        count_viajes = db.execute(query_viajes, {"carga_id": carga_id}).scalar()
-        if count_viajes > 0:
-            relaciones.append(f"{count_viajes} viaje(s)")
-        
-        # 3. Verificar pagos_historial (a través de viajes)
-        query_pagos = text("""
-            SELECT COUNT(*) FROM pagos_historial ph
-            JOIN viajes v ON ph.viaje_id = v.viajes_id
-            WHERE v.carga_id = :carga_id
-        """)
-        count_pagos = db.execute(query_pagos, {"carga_id": carga_id}).scalar()
-        if count_pagos > 0:
-            relaciones.append(f"{count_pagos} pago(s) historial")
-        
-        # Si hay relaciones, no permitir eliminación
-        if relaciones:
-            raise HTTPException(
-                status_code=400, 
-                detail=f"No se puede eliminar la carga porque tiene: {', '.join(relaciones)}"
-            )
-        
         # ✅ ELIMINACIÓN EN CASCADA SEGURA
-        # Iniciar transacción para eliminar en orden correcto
         with db.begin():
-            # 1. Primero eliminar registros en otras tablas que referencien esta carga
-            # (Si tuvieras alguna tabla adicional)
-            
-            # 2. Finalmente eliminar la carga
-            query_delete = text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id")
-            result = db.execute(query_delete, {"carga_id": carga_id})
-            
-            if result.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Carga no encontrada")
-        
-        return {"ok": True, "message": "Carga eliminada exitosamente"}
+            # 1. Obtener viajes relacionados
+            viajes = db.execute(
+                text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id"),
+                {"carga_id": carga_id}
+            ).fetchall()
+
+            # 2. Eliminar pagos_historial asociados a esos viajes
+            for v in viajes:
+                db.execute(
+                    text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
+                    {"viaje_id": v.viajes_id}
+                )
+
+            # 3. Eliminar viajes relacionados
+            db.execute(text("DELETE FROM viajes WHERE carga_id = :carga_id"), {"carga_id": carga_id})
+
+            # 4. Eliminar descargas relacionadas
+            db.execute(text("DELETE FROM descargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+            # 5. Finalmente eliminar la carga
+            db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+        return {"ok": True, "message": "Carga y registros relacionados eliminados correctamente"}
         
     except HTTPException:
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al eliminar la carga: {str(e)}")
