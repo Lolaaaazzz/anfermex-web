@@ -149,14 +149,8 @@
                                     </button>
                                 </th>
                                 <th>
-                                    Fecha
+                                    Fecha y Hora
                                     <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Hora
-                                    <button class="sort-btn text-light" onclick="ordenarPor('hora_carga')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
@@ -204,32 +198,25 @@
                             <tr>
                                 <td><!-- ID --></td>
                                 <td>
-                                    <div class="row g-1">
-                                        <div class="col-6">
-                                            <input type="number" class="form-control form-control-sm filter-input" 
-                                                placeholder="Desde" id="filter-folio-desde" min="0">
-                                        </div>
-                                        <div class="col-6">
-                                            <input type="number" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-folio-hasta" min="0">
-                                        </div>
+                                    <!-- Folio: inputs apilados (primero arriba, segundo abajo) -->
+                                    <div class="d-flex flex-column">
+                                        <input type="number" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-folio-desde" min="0">
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-folio-hasta" min="0">
                                     </div>
                                     <small class="text-muted">Rango folios</small>
                                 </td>
                                 <td>
-                                    <div class="row g-1">
-                                        <div class="col-6">
-                                            <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Desde" id="filter-fecha-desde">
-                                        </div>
-                                        <div class="col-6">
-                                            <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-hasta">
-                                        </div>
+                                    <!-- Fecha y hora: inputs apilados datetime-local -->
+                                    <div class="d-flex flex-column">
+                                        <input type="datetime-local" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-fecha-desde">
+                                        <input type="datetime-local" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-fecha-hasta">
                                     </div>
-                                    <small class="text-muted">Fecha carga</small>
+                                    <small class="text-muted">Fecha y hora carga</small>
                                 </td>
-                                <td><!-- Hora --></td>
                                 <td>
                                     <div class="dropdown">
                                         <input type="text" class="form-control form-control-sm filter-input" 
@@ -283,7 +270,7 @@
                         </tbody>
                         <tbody id="cargas-body">
                             <tr>
-                                <td colspan="11" class="text-center">Cargando...</td>
+                                <td colspan="10" class="text-center">Cargando...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -582,7 +569,7 @@
             } catch (error) {
                 console.error('Error cargando cargas:', error);
                 document.getElementById('cargas-body').innerHTML = 
-                    `<tr><td colspan="11" class="text-center text-danger">
+                    `<tr><td colspan="10" class="text-center text-danger">
                         <i class="fas fa-exclamation-triangle"></i><br>
                         Error: ${error.message}
                     </td></tr>`;
@@ -598,7 +585,7 @@
             if (cargas.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="11" class="text-center text-muted py-4">
+                        <td colspan="10" class="text-center text-muted py-4">
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de cargas
                         </td>
@@ -608,12 +595,12 @@
             }
             
             tbody.innerHTML = cargas.map((carga, index) => {
+                const fechaHora = `${formatearFecha(carga.fecha_carga)}${carga.hora_carga ? ' ' + carga.hora_carga.substring(0,5) : ''}`;
                 return `
                     <tr>
                         <td class="fw-bold text-center">${carga.id_carga}</td>
                         <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                        <td>${formatearFecha(carga.fecha_carga)}</td>
-                        <td>${carga.hora_carga ? carga.hora_carga.substring(0, 5) : ''}</td>
+                        <td>${escapeHtml(fechaHora)}</td>
                         <td>${escapeHtml(carga.nombre_operador || '')}</td>
                         <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
                         <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
@@ -662,16 +649,17 @@
                     cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                 }
 
-                // Filtro por rango de fecha
+                // Filtro por rango de fecha (considera fecha + hora)
                 let cumpleRangoFecha = true;
-                if (filtroFechaDesde && carga.fecha_carga) {
-                    const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
+                const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
+                if (filtroFechaDesde) {
+                    // filtroFechaDesde es datetime-local string o empty
                     cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta >= new Date(filtroFechaDesde);
                 }
-                if (filtroFechaHasta && carga.fecha_carga) {
-                    const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
+                if (filtroFechaHasta) {
                     cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta <= new Date(filtroFechaHasta);
                 }
+
                 return (
                     cumpleRangoFolio &&
                     cumpleRangoFecha &&
@@ -940,8 +928,8 @@
                 let valorB = b[campo];
 
                 if (campo === 'fecha_carga') {
-                    valorA = new Date(valorA);
-                    valorB = new Date(valorB);
+                    valorA = new Date(`${a.fecha_carga}T${a.hora_carga || '00:00'}`);
+                    valorB = new Date(`${b.fecha_carga}T${b.hora_carga || '00:00'}`);
                 } else if (campo === 'folio') {
                     valorA = extraerNumeroFolio(valorA);
                     valorB = extraerNumeroFolio(valorB);
@@ -1182,18 +1170,17 @@
             // Extraer datos de las filas visibles (ya filtradas)
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 10) { // Ajustado para 10 columnas + acciones
+                if (celdas.length >= 9) { // Ajustado para 9 columnas visibles + acciones
                     const cargaData = {
                         id_carga: celdas[0].textContent,
                         folio: celdas[1].querySelector('strong')?.textContent || celdas[1].textContent,
-                        fecha_carga: celdas[2].textContent,
-                        hora_carga: celdas[3].textContent,
-                        nombre_operador: celdas[4].textContent,
-                        placas_tractocamion: celdas[5].textContent,
-                        placas_gondola1: celdas[6].textContent,
-                        placas_gondola2: celdas[7].textContent,
-                        total_m3_cargados: celdas[8].querySelector('strong')?.textContent.replace(' m³', '') || celdas[8].textContent.replace(' m³', ''),
-                        destino_nombre: celdas[9].textContent
+                        fecha_hora: celdas[2].textContent,
+                        nombre_operador: celdas[3].textContent,
+                        placas_tractocamion: celdas[4].textContent,
+                        placas_gondola1: celdas[5].textContent,
+                        placas_gondola2: celdas[6].textContent,
+                        total_m3_cargados: celdas[7].querySelector('strong')?.textContent.replace(' m³', '') || celdas[7].textContent.replace(' m³', ''),
+                        destino_nombre: celdas[8].textContent
                     };
                     cargasAImprimir.push(cargaData);
                 }
@@ -1229,8 +1216,7 @@
                                 <th style="padding:8px; text-align:center;">#</th>
                                 <th style="padding:8px; text-align:center;">ID</th>
                                 <th style="padding:8px; text-align:center;">Folio</th>
-                                <th style="padding:8px; text-align:center;">Fecha</th>
-                                <th style="padding:8px; text-align:center;">Hora</th>
+                                <th style="padding:8px; text-align:center;">Fecha y Hora</th>
                                 <th style="padding:8px; text-align:center;">Operador</th>
                                 <th style="padding:8px; text-align:center;">Placas Tracto</th>
                                 <th style="padding:8px; text-align:center;">Placas G1</th>
@@ -1250,8 +1236,7 @@
                         <td style="padding:6px; text-align:center;">${index + 1}</td>
                         <td style="padding:6px;"><strong>${carga.id_carga || 'N/A'}</strong></td>
                         <td style="padding:6px;"><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                        <td style="padding:6px;">${escapeHtml(carga.fecha_carga || '')}</td>
-                        <td style="padding:6px;">${escapeHtml(carga.hora_carga || '')}</td>
+                        <td style="padding:6px;">${escapeHtml(carga.fecha_hora || '')}</td>
                         <td style="padding:6px;">${escapeHtml(carga.nombre_operador || '')}</td>
                         <td style="padding:6px;">${escapeHtml(carga.placas_tractocamion || '')}</td>
                         <td style="padding:6px;">${escapeHtml(carga.placas_gondola1 || '')}</td>
@@ -1270,12 +1255,12 @@
                     <div style="margin-top: 20px;">
                         <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
                             <tr style="background-color: #f8f9fa;">
-                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
+                                <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
                                 <td style="padding:8px; font-weight:bold; text-align:center;">${cargasAImprimir.length}</td>
                                 <td></td>
                             </tr>
                             <tr style="background-color: #e9ecef;">
-                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
+                                <td colspan="8" style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
                                 <td style="padding:8px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)} m³</td>
                                 <td></td>
                             </tr>
