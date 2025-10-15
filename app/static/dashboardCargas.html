@@ -665,12 +665,13 @@
                 // Filtro por rango de fecha
                 let cumpleRangoFecha = true;
                 if (filtroFechaDesde && carga.fecha_carga) {
-                    cumpleRangoFecha = cumpleRangoFecha && carga.fecha_carga >= filtroFechaDesde;
+                    const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta >= new Date(filtroFechaDesde);
                 }
                 if (filtroFechaHasta && carga.fecha_carga) {
-                    cumpleRangoFecha = cumpleRangoFecha && carga.fecha_carga <= filtroFechaHasta;
+                    const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta <= new Date(filtroFechaHasta);
                 }
-
                 return (
                     cumpleRangoFolio &&
                     cumpleRangoFecha &&
