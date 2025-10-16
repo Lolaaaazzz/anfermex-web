@@ -1,1 +1,641 @@
 
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List, Optional, Dict
+from pydantic import BaseModel
+from sqlalchemy import text
+from datetime import datetime
+
+from ..db import get_db
+from ..auth import get_current_user
+
+router = APIRouter(prefix="/api/lasdescargas", tags=["lasdescargas"])
+
+# ====== Modelos ======
+class DescargaOut(BaseModel):
+    id_descarga: int
+    id_carga: int
+    folio: str
+    fecha_descarga: str
+    hora_descarga: Optional[str] = None
+    nombre_operador: str
+    m3_mina: float
+    m3_gondola1: float
+    m3_gondola2: float
+    total_m3: float
+    diferencia: float
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+    destino: str
+
+class DescargaCreate(BaseModel):
+    id_carga: int
+    fecha_descarga: str
+    hora_descarga: Optional[str] = None
+    m3_mina: float
+    m3_gondola1: float
+    m3_gondola2: Optional[float] = 0
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+
+class DescargaUpdate(BaseModel):
+    fecha_descarga: Optional[str] = None
+    hora_descarga: Optional[str] = None
+    m3_mina: Optional[float] = None
+    m3_gondola1: Optional[float] = None
+    m3_gondola2: Optional[float] = None
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+
+class DescargasList(BaseModel):
+    items: List[DescargaOut]
+    total: int
+
+class CargaDisponible(BaseModel):
+    id_carga: int
+    folio: str
+    nombre_operador: str
+    total_m3_cargados: float
+    fecha_carga: str
+    destino: str
+
+class OperadorSelect(BaseModel):
+    numero_operador: int
+    nombre_operador: str
+
+# ====== Servicios Auxiliares ======
+def _calcular_totales_y_diferencia(m3_mina: float, m3_gondola1: float, m3_gondola2: float, m3_cargados: float) -> tuple:
+    """Calcular totales y diferencia"""
+    total_m3 = m3_mina + m3_gondola1 + (m3_gondola2 or 0)
+    diferencia = m3_cargados - total_m3
+    return total_m3, diferencia
+
+def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
+    """Actualizar pagos_historial cuando cambian los m³ descargados"""
+    try:
+        # Obtener datos de la carga para recalcular montos
+        query_carga = text("""
+            SELECT c.origen_id, c.destino_id, c.estado_pago, c.fecha_limite_pago,
+                   v.viajes_id
+            FROM cargasdescargas c
+            LEFT JOIN viajes v ON c.id_carga = v.carga_id
+            WHERE c.id_carga = :id_carga
+        """)
+        carga_data = db.execute(query_carga, {"id_carga": id_carga}).fetchone()
+        
+        if not carga_data or not carga_data.viajes_id:
+            return
+        
+        viaje_id = carga_data.viajes_id
+        origen_id = carga_data.origen_id
+        destino_id = carga_data.destino_id
+        
+        # Buscar tarifa vigente
+        query_tarifa = text("""
+            SELECT tarifas_id, multiplicador 
+            FROM tarifas 
+            WHERE origen_id = :origen_id 
+            AND destino_id = :destino_id 
+            AND fecha_inicio <= CURDATE() 
+            AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+            ORDER BY fecha_inicio DESC 
+            LIMIT 1
+        """)
+        tarifa = db.execute(query_tarifa, {
+            "origen_id": origen_id,
+            "destino_id": destino_id
+        }).fetchone()
+        
+        # Calcular nuevo monto
+        nuevo_monto = 0.00
+        tarifa_id = None
+        
+        if tarifa:
+            tarifa_id = tarifa[0]
+            multiplicador = float(tarifa[1])
+            nuevo_monto = m3_descargados * multiplicador
+        
+        # Determinar estado del pago
+        estado_pago = 'Pendiente'
+        esta_pagado = 0
+        
+        if carga_data.estado_pago == 'Pagado':
+            estado_pago = 'Pagado'
+            esta_pagado = 1
+        elif carga_data.fecha_limite_pago:
+            if carga_data.fecha_limite_pago < datetime.now().date():
+                estado_pago = 'Expirado'
+            elif (carga_data.fecha_limite_pago - datetime.now().date()).days <= 3:
+                estado_pago = 'Próximo a pagar'
+        
+        # Actualizar o crear pago_historial
+        query_check_pago = text("SELECT id FROM pagos_historial WHERE viaje_id = :viaje_id")
+        pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
+        
+        if pago_existente:
+            # Actualizar pago existente
+            query_update_pago = text("""
+                UPDATE pagos_historial 
+                SET monto = :monto,
+                    tarifa_id = :tarifa_id,
+                    estado = :estado,
+                    esta_pagado = :esta_pagado
+                WHERE viaje_id = :viaje_id
+            """)
+            db.execute(query_update_pago, {
+                "monto": nuevo_monto,
+                "tarifa_id": tarifa_id,
+                "estado": estado_pago,
+                "esta_pagado": esta_pagado,
+                "viaje_id": viaje_id
+            })
+        else:
+            # Crear nuevo pago
+            query_insert_pago = text("""
+                INSERT INTO pagos_historial (
+                    viaje_id, tarifa_id, monto, fecha_pago, estado, 
+                    fecha_creacion, esta_pagado
+                ) VALUES (
+                    :viaje_id, :tarifa_id, :monto, NULL, :estado,
+                    NOW(), :esta_pagado
+                )
+            """)
+            db.execute(query_insert_pago, {
+                "viaje_id": viaje_id,
+                "tarifa_id": tarifa_id,
+                "monto": nuevo_monto,
+                "estado": estado_pago,
+                "esta_pagado": esta_pagado
+            })
+        
+        db.commit()
+        
+    except Exception as e:
+        db.rollback()
+        print(f"Error actualizando pagos_historial: {str(e)}")
+
+# ====== Endpoints ======
+
+@router.get("/", response_model=DescargasList)
+def listar_descargas(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener todas las descargas con información de cargas relacionadas"""
+    try:
+        query = text("""
+            SELECT 
+                d.id_descarga,
+                d.id_carga,
+                c.folio,
+                d.fecha_descarga,
+                d.hora_descarga,
+                COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
+                d.m3_descargados_g1 as m3_mina,
+                d.m3_descargados as m3_gondola1,
+                COALESCE(d.m3_descargados_g2, 0) as m3_gondola2,
+                (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0)) as total_m3,
+                (c.total_m3_cargados - (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0))) as diferencia,
+                d.codigo_barras_ticket_descarga as ticket_g1,
+                d.codigo_barras_ticket_descarga_1 as ticket_g2,
+                COALESCE(d.destino, c.destino) as destino
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
+        """)
+        
+        descargas = db.execute(query).fetchall()
+        
+        items = []
+        for descarga in descargas:
+            items.append({
+                "id_descarga": descarga.id_descarga,
+                "id_carga": descarga.id_carga,
+                "folio": descarga.folio,
+                "fecha_descarga": str(descarga.fecha_descarga),
+                "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
+                "nombre_operador": descarga.nombre_operador or "N/A",
+                "m3_mina": float(descarga.m3_mina),
+                "m3_gondola1": float(descarga.m3_gondola1),
+                "m3_gondola2": float(descarga.m3_gondola2),
+                "total_m3": float(descarga.total_m3),
+                "diferencia": float(descarga.diferencia),
+                "ticket_g1": descarga.ticket_g1,
+                "ticket_g2": descarga.ticket_g2,
+                "destino": descarga.destino or "N/A"
+            })
+        
+        return {"items": items, "total": len(items)}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/cargas-disponibles")
+def listar_cargas_sin_descarga(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener cargas que no tienen descargas relacionadas"""
+    try:
+        query = text("""
+            SELECT 
+                c.id_carga,
+                c.folio,
+                c.nombre_operador,
+                c.total_m3_cargados,
+                c.fecha_carga,
+                c.destino
+            FROM cargasdescargas c
+            LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            WHERE d.id_descarga IS NULL
+            ORDER BY c.fecha_carga DESC, c.id_carga DESC
+        """)
+        
+        cargas = db.execute(query).fetchall()
+        
+        return {
+            "cargas": [
+                {
+                    "id_carga": carga.id_carga,
+                    "folio": carga.folio,
+                    "nombre_operador": carga.nombre_operador,
+                    "total_m3_cargados": float(carga.total_m3_cargados),
+                    "fecha_carga": str(carga.fecha_carga),
+                    "destino": carga.destino
+                }
+                for carga in cargas
+            ]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/operadores")
+def listar_operadores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de operadores"""
+    try:
+        query = text("""
+            SELECT numero_operador, nombre_operador 
+            FROM operadores 
+            ORDER BY nombre_operador
+        """)
+        
+        operadores = db.execute(query).fetchall()
+        
+        return {
+            "operadores": [
+                {
+                    "numero_operador": op.numero_operador,
+                    "nombre_operador": op.nombre_operador
+                }
+                for op in operadores
+            ]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.post("/")
+def crear_descarga(
+    descarga: DescargaCreate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Crear nueva descarga"""
+    try:
+        # Verificar si la carga existe y obtener sus datos
+        query_carga = text("""
+            SELECT 
+                c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
+                c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
+                c.id_empresa
+            FROM cargasdescargas c
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            WHERE c.id_carga = :id_carga
+        """)
+        carga_data = db.execute(query_carga, {"id_carga": descarga.id_carga}).fetchone()
+        
+        if not carga_data:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        
+        # Verificar si ya existe una descarga para esta carga
+        query_check = text("SELECT id_descarga FROM descargas WHERE id_carga = :id_carga")
+        existing = db.execute(query_check, {"id_carga": descarga.id_carga}).fetchone()
+        
+        if existing:
+            raise HTTPException(status_code=400, detail="Ya existe una descarga para esta carga")
+        
+        # Calcular totales
+        total_m3 = descarga.m3_mina + descarga.m3_gondola1 + (descarga.m3_gondola2 or 0)
+        diferencia = float(carga_data.total_m3_cargados) - total_m3
+        
+        # Insertar nueva descarga
+        query_insert = text("""
+            INSERT INTO descargas (
+                id_carga, fecha_descarga, hora_descarga, destino,
+                m3_cargados, m3_descargados, m3_descargados_g1, m3_descargados_g2,
+                id_empresa, nombre_operador_descarga, 
+                placas_gondola1_descarga, placas_gondola2_descarga,
+                codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
+                destino_id
+            ) VALUES (
+                :id_carga, :fecha_descarga, :hora_descarga, :destino,
+                :m3_cargados, :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
+                :id_empresa, :nombre_operador,
+                :placas_gondola1, :placas_gondola2,
+                :ticket_g1, :ticket_g2,
+                :destino_id
+            )
+        """)
+        
+        db.execute(query_insert, {
+            "id_carga": descarga.id_carga,
+            "fecha_descarga": descarga.fecha_descarga,
+            "hora_descarga": descarga.hora_descarga,
+            "destino": carga_data.destino,
+            "m3_cargados": carga_data.total_m3_cargados,
+            "m3_descargados": descarga.m3_gondola1,  # Esto va en m3_descargados
+            "m3_descargados_g1": descarga.m3_mina,   # Esto va en m3_descargados_g1
+            "m3_descargados_g2": descarga.m3_gondola2 or 0,
+            "id_empresa": carga_data.id_empresa,
+            "nombre_operador": carga_data.nombre_operador,
+            "placas_gondola1": carga_data.placas_gondola1,
+            "placas_gondola2": carga_data.placas_gondola2,
+            "ticket_g1": descarga.ticket_g1,
+            "ticket_g2": descarga.ticket_g2,
+            "destino_id": carga_data.destino_id
+        })
+        
+        db.commit()
+        
+        # Los triggers se encargarán de crear el viaje y el pago_historial
+        
+        return {"ok": True, "message": "Descarga creada exitosamente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.put("/{descarga_id}")
+def actualizar_descarga(
+    descarga_id: int,
+    descarga: DescargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar una descarga"""
+    try:
+        # Verificar si la descarga existe y obtener datos relacionados
+        query_check = text("""
+            SELECT d.id_carga, d.m3_descargados, d.m3_descargados_g1, d.m3_descargados_g2,
+                   c.total_m3_cargados
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            WHERE d.id_descarga = :descarga_id
+        """)
+        descarga_actual = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
+        
+        if not descarga_actual:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Construir query de actualización dinámicamente
+        update_fields = []
+        params = {"descarga_id": descarga_id}
+        
+        if descarga.fecha_descarga is not None:
+            update_fields.append("fecha_descarga = :fecha_descarga")
+            params["fecha_descarga"] = descarga.fecha_descarga
+            
+        if descarga.hora_descarga is not None:
+            update_fields.append("hora_descarga = :hora_descarga")
+            params["hora_descarga"] = descarga.hora_descarga
+            
+        if descarga.m3_mina is not None:
+            update_fields.append("m3_descargados_g1 = :m3_mina")
+            params["m3_mina"] = descarga.m3_mina
+            
+        if descarga.m3_gondola1 is not None:
+            update_fields.append("m3_descargados = :m3_gondola1")
+            params["m3_gondola1"] = descarga.m3_gondola1
+            
+        if descarga.m3_gondola2 is not None:
+            update_fields.append("m3_descargados_g2 = :m3_gondola2")
+            params["m3_gondola2"] = descarga.m3_gondola2
+            
+        if descarga.ticket_g1 is not None:
+            update_fields.append("codigo_barras_ticket_descarga = :ticket_g1")
+            params["ticket_g1"] = descarga.ticket_g1
+            
+        if descarga.ticket_g2 is not None:
+            update_fields.append("codigo_barras_ticket_descarga_1 = :ticket_g2")
+            params["ticket_g2"] = descarga.ticket_g2
+
+        if update_fields:
+            query_update = text(f"""
+                UPDATE descargas 
+                SET {', '.join(update_fields)}
+                WHERE id_descarga = :descarga_id
+            """)
+            db.execute(query_update, params)
+            db.commit()
+            
+            # Si se modificaron los m³, actualizar pagos_historial
+            if any(field in ['m3_descargados_g1', 'm3_descargados', 'm3_descargados_g2'] for field in update_fields):
+                # Obtener los nuevos m³ descargados totales
+                m3_mina_final = descarga.m3_mina if descarga.m3_mina is not None else descarga_actual.m3_descargados_g1
+                m3_g1_final = descarga.m3_gondola1 if descarga.m3_gondola1 is not None else descarga_actual.m3_descargados
+                m3_g2_final = descarga.m3_gondola2 if descarga.m3_gondola2 is not None else descarga_actual.m3_descargados_g2
+                
+                total_m3_descargados = m3_mina_final + m3_g1_final + m3_g2_final
+                
+                # Actualizar pagos_historial
+                _actualizar_pagos_historial(db, descarga_actual.id_carga, total_m3_descargados)
+        
+        return {"ok": True, "message": "Descarga actualizada exitosamente"}
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.put("/{descarga_id}/actualizar-m3")
+def actualizar_m3_descargados(
+    descarga_id: int,
+    m3_data: dict,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar específicamente los m³ descargados y recalcular todo"""
+    try:
+        # Verificar si la descarga existe
+        query_check = text("""
+            SELECT id_carga, m3_descargados_g1, m3_descargados, m3_descargados_g2
+            FROM descargas 
+            WHERE id_descarga = :descarga_id
+        """)
+        descarga_actual = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
+        
+        if not descarga_actual:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Actualizar los m³
+        update_fields = []
+        params = {"descarga_id": descarga_id}
+        
+        if 'm3_descargados' in m3_data:
+            update_fields.append("m3_descargados = :m3_descargados")
+            params["m3_descargados"] = m3_data['m3_descargados']
+            
+        if 'm3_descargados_g1' in m3_data:
+            update_fields.append("m3_descargados_g1 = :m3_descargados_g1")
+            params["m3_descargados_g1"] = m3_data['m3_descargados_g1']
+            
+        if 'm3_descargados_g2' in m3_data:
+            update_fields.append("m3_descargados_g2 = :m3_descargados_g2")
+            params["m3_descargados_g2"] = m3_data['m3_descargados_g2']
+        
+        if update_fields:
+            query_update = text(f"""
+                UPDATE descargas 
+                SET {', '.join(update_fields)}
+                WHERE id_descarga = :descarga_id
+            """)
+            db.execute(query_update, params)
+            db.commit()
+            
+            # Recalcular total m³ descargados para actualizar pagos
+            m3_descargados_final = (
+                (m3_data.get('m3_descargados_g1') or descarga_actual.m3_descargados_g1) +
+                (m3_data.get('m3_descargados') or descarga_actual.m3_descargados) +
+                (m3_data.get('m3_descargados_g2') or descarga_actual.m3_descargados_g2 or 0)
+            )
+            
+            # Actualizar pagos_historial
+            _actualizar_pagos_historial(db, descarga_actual.id_carga, m3_descargados_final)
+            
+            return {
+                "ok": True, 
+                "message": "m³ actualizados correctamente",
+                "nuevo_monto": "Recalculado automáticamente"
+            }
+        else:
+            raise HTTPException(status_code=400, detail="No se proporcionaron datos para actualizar")
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.delete("/{descarga_id}")
+def eliminar_descarga(
+    descarga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Eliminar una descarga y sus relaciones"""
+    try:
+        # Verificar si existe
+        query_check = text("SELECT id_descarga, id_carga FROM descargas WHERE id_descarga = :descarga_id")
+        existing = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
+        
+        if not existing:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Obtener viaje relacionado
+        query_viaje = text("SELECT viajes_id FROM viajes WHERE descarga_id = :descarga_id")
+        viaje = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchone()
+        
+        with db.begin():
+            # Si existe viaje, eliminar pago_historial primero
+            if viaje:
+                query_delete_pagos = text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id")
+                db.execute(query_delete_pagos, {"viaje_id": viaje[0]})
+                
+                # Eliminar viaje
+                query_delete_viaje = text("DELETE FROM viajes WHERE descarga_id = :descarga_id")
+                db.execute(query_delete_viaje, {"descarga_id": descarga_id})
+            
+            # Finalmente eliminar la descarga
+            query_delete = text("DELETE FROM descargas WHERE id_descarga = :descarga_id")
+            result = db.execute(query_delete, {"descarga_id": descarga_id})
+            
+            if result.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        return {"ok": True, "message": "Descarga eliminada exitosamente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/{descarga_id}/detalles")
+def obtener_detalles_descarga(
+    descarga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener detalles completos de una descarga"""
+    try:
+        query = text("""
+            SELECT 
+                d.id_descarga,
+                d.id_carga,
+                c.folio,
+                d.fecha_descarga,
+                d.hora_descarga,
+                COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
+                d.m3_descargados_g1 as m3_mina,
+                d.m3_descargados as m3_gondola1,
+                COALESCE(d.m3_descargados_g2, 0) as m3_gondola2,
+                c.total_m3_cargados,
+                (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0)) as total_m3,
+                (c.total_m3_cargados - (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0))) as diferencia,
+                d.codigo_barras_ticket_descarga as ticket_g1,
+                d.codigo_barras_ticket_descarga_1 as ticket_g2,
+                COALESCE(d.destino, c.destino) as destino,
+                c.id_operador,
+                o.nombre_operador as nombre_operador_carga
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            WHERE d.id_descarga = :descarga_id
+        """)
+        
+        descarga = db.execute(query, {"descarga_id": descarga_id}).fetchone()
+        
+        if not descarga:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        return {
+            "id_descarga": descarga.id_descarga,
+            "id_carga": descarga.id_carga,
+            "folio": descarga.folio,
+            "fecha_descarga": str(descarga.fecha_descarga),
+            "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
+            "nombre_operador": descarga.nombre_operador,
+            "m3_mina": float(descarga.m3_mina),
+            "m3_gondola1": float(descarga.m3_gondola1),
+            "m3_gondola2": float(descarga.m3_gondola2),
+            "m3_cargados": float(descarga.total_m3_cargados),
+            "total_m3": float(descarga.total_m3),
+            "diferencia": float(descarga.diferencia),
+            "ticket_g1": descarga.ticket_g1,
+            "ticket_g2": descarga.ticket_g2,
+            "destino": descarga.destino,
+            "id_operador": descarga.id_operador,
+            "nombre_operador_carga": descarga.nombre_operador_carga
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
