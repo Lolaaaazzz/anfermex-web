@@ -801,56 +801,56 @@
                 await cargarDatosParaNuevaDescarga();
             }
 
-            async function cargarDatosParaNuevaDescarga() {
-                try {
-                    const token = localStorage.getItem('token');
+        async function cargarDatosParaNuevaDescarga() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Cargar cargas disponibles
+                const responseCargas = await fetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (responseCargas.ok) {
+                    const data = await responseCargas.json();
+                    listaCargasDisponibles = data.cargas || [];
                     
-                    // Cargar cargas disponibles
-                    const responseCargas = await fetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseCargas.ok) {
-                        const data = await responseCargas.json();
-                        listaCargasDisponibles = data.cargas || [];
-                        
-                        // Llenar select de folios de carga
-                        const selectFolios = document.getElementById('nuevo-folio-carga');
-                        selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
-                            listaCargasDisponibles.map(carga => `
-                                <option value="${carga.id_carga}" 
-                                        data-operador="${carga.id_operador}" 
-                                        data-m3="${carga.total_m3_cargados}"
-                                        data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
-                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
-                                </option>
-                            `).join('');
-                    }
-
-                    // Cargar operadores
-                    const responseOps = await fetch(`${API_BASE}/api/lasdescargas/operadores`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseOps.ok) {
-                        const data = await responseOps.json();
-                        const operadores = data.operadores || [];
-                        
-                        // Llenar select de operadores
-                        const selectOps = document.getElementById('nuevo-operador');
-                        selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
-                            operadores.map(op => `
-                                <option value="${op.numero_operador}">
-                                    ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
-                                </option>
-                            `).join('');
-                    }
-
-                    // Configurar event listener para cuando se seleccione un folio de carga
-                    configurarEventListenersNuevaDescarga();
-                    
-                } catch (error) {
-                    console.error('Error cargando datos para nueva descarga:', error);
+                    // Llenar select de folios de carga
+                    const selectFolios = document.getElementById('nuevo-folio-carga');
+                    selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
+                        listaCargasDisponibles.map(carga => `
+                            <option value="${carga.id_carga}" 
+                                    data-operador="${carga.id_operador}" 
+                                    data-m3="${carga.total_m3_cargados}"
+                                    data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
+                                ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
+                            </option>
+                        `).join('');
                 }
+
+                // Cargar operadores - CORREGIDO: usar endpoint correcto
+                const responseOps = await fetch(`${API_BASE}/api/operadores/`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (responseOps.ok) {
+                    const data = await responseOps.json();
+                    const operadores = data.operadores || [];
+                    
+                    // Llenar select de operadores
+                    const selectOps = document.getElementById('nuevo-operador');
+                    selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
+                        operadores.map(op => `
+                            <option value="${op.numero_operador}">
+                                ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
+                            </option>
+                        `).join('');
+                }
+
+                // Configurar event listener para cuando se seleccione un folio de carga
+                configurarEventListenersNuevaDescarga();
+                
+            } catch (error) {
+                console.error('Error cargando datos para nueva descarga:', error);
             }
+        }
 
             function configurarEventListenersNuevaDescarga() {
                 const selectFolioCarga = document.getElementById('nuevo-folio-carga');
@@ -977,32 +977,33 @@
                         const data = await responseCargas.json();
                         
                         // Llenar select de folios de carga
-                    const selectFolios = document.getElementById('editar-folio-carga');
-                    selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
-                        data.cargas.map(carga => `
-                            <option value="${carga.id_carga}" 
-                                    ${carga.id_carga == descarga.id_carga ? 'selected' : ''}
-                                    data-operador="${carga.id_operador}" 
-                                    data-m3="${carga.total_m3_cargados}"
-                                    data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
-                                ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
-                            </option>
-                        `).join('');
+                        const selectFolios = document.getElementById('editar-folio-carga');
+                        selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
+                            data.cargas.map(carga => `
+                                <option value="${carga.id_carga}" 
+                                        ${carga.id_carga == descarga.id_carga ? 'selected' : ''}
+                                        data-operador="${carga.id_operador}" 
+                                        data-m3="${carga.total_m3_cargados}"
+                                        data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
+                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
+                                </option>
+                            `).join('');
                     }
 
-                    // Cargar operadores
-                    const responseOps = await fetch(`${API_BASE}/api/lasdescargas/operadores`, {
+                    // Cargar operadores - CORREGIDO: usar endpoint correcto
+                    const responseOps = await fetch(`${API_BASE}/api/operadores/`, {
                         headers: { 'Authorization': 'Bearer ' + token }
                     });
                     if (responseOps.ok) {
                         const data = await responseOps.json();
                         const operadores = data.operadores || [];
                         
-                        // Llenar select de operadores
-                        const selectOps = document.getElementById('nuevo-operador');
+                        // Llenar select de operadores - CORREGIDO: usar editar-operador
+                        const selectOps = document.getElementById('editar-operador');
                         selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
                             operadores.map(op => `
-                                <option value="${op.numero_operador}">
+                                <option value="${op.numero_operador}" 
+                                        ${op.numero_operador == descarga.id_operador ? 'selected' : ''}>
                                     ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
                                 </option>
                             `).join('');
