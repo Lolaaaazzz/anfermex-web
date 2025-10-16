@@ -18,6 +18,7 @@ class DescargaOut(BaseModel):
     fecha_descarga: str
     hora_descarga: Optional[str] = None
     nombre_operador: str
+    placas_tractocamion: Optional[str] = None  # NUEVO CAMPO
     m3_cargados: float
     m3_descargados_g1: float
     m3_descargados_g2: float
@@ -47,6 +48,7 @@ class DescargaUpdate(BaseModel):
 class DescargasList(BaseModel):
     items: List[DescargaOut]
     total: int
+    total_m3_cargados: float
     total_m3_descargados: float
     total_diferencia: float
 
@@ -64,9 +66,9 @@ class OperadorSelect(BaseModel):
 
 # ====== Servicios Auxiliares ======
 def _calcular_totales_y_diferencia(m3_cargados: float, m3_descargados_g1: float, m3_descargados_g2: float) -> tuple:
-    """Calcular totales y diferencia"""
+    """Calcular totales y diferencia (descargados - cargados)"""
     total_m3_descargados = m3_descargados_g1 + (m3_descargados_g2 or 0)
-    diferencia = m3_cargados - total_m3_descargados
+    diferencia = total_m3_descargados - m3_cargados  # INVERTIDO: descargados - cargados
     return total_m3_descargados, diferencia
 
 def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
@@ -190,23 +192,25 @@ def listar_descargas(
                 d.fecha_descarga,
                 d.hora_descarga,
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
+                o.placas_tractocamion,  -- PLACAS DEL TRACTO DEL OPERADOR
                 d.m3_cargados,
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) as total_m3_descargados,
-                (d.m3_cargados - (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0))) as diferencia,
+                ((d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) - d.m3_cargados) as diferencia,  -- DIFERENCIA: descargados - cargados
                 d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador  -- JOIN CON OPERADORES PARA OBTENER PLACAS
             ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
         
         descargas = db.execute(query).fetchall()
         
         items = []
+        total_m3_cargados = 0.0
         total_m3_descargados = 0.0
         total_diferencia = 0.0
         
@@ -215,7 +219,7 @@ def listar_descargas(
             m3_descargados_g1 = float(descarga.m3_descargados_g1)
             m3_descargados_g2 = float(descarga.m3_descargados_g2)
             total_m3 = float(descarga.total_m3_descargados)
-            diferencia = float(descarga.diferencia)
+            diferencia = float(descarga.diferencia)  # descargados - cargados
             
             items.append({
                 "id_descarga": descarga.id_descarga,
@@ -224,6 +228,7 @@ def listar_descargas(
                 "fecha_descarga": str(descarga.fecha_descarga),
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
                 "nombre_operador": descarga.nombre_operador or "N/A",
+                "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS DEL TRACTO
                 "m3_cargados": m3_cargados,
                 "m3_descargados_g1": m3_descargados_g1,
                 "m3_descargados_g2": m3_descargados_g2,
@@ -235,19 +240,21 @@ def listar_descargas(
             })
             
             # Acumular totales
+            total_m3_cargados += m3_cargados
             total_m3_descargados += total_m3
             total_diferencia += diferencia
         
         return {
             "items": items, 
             "total": len(items),
+            "total_m3_cargados": total_m3_cargados,
             "total_m3_descargados": total_m3_descargados,
             "total_diferencia": total_diferencia
         }
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
@@ -292,10 +299,13 @@ def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de operadores"""
+    """Obtener lista de operadores con placas del tracto"""
     try:
         query = text("""
-            SELECT numero_operador, nombre_operador 
+            SELECT 
+                numero_operador, 
+                nombre_operador,
+                placas_tractocamion
             FROM operadores 
             ORDER BY nombre_operador
         """)
@@ -306,7 +316,8 @@ def listar_operadores(
             "operadores": [
                 {
                     "numero_operador": op.numero_operador,
-                    "nombre_operador": op.nombre_operador
+                    "nombre_operador": op.nombre_operador,
+                    "placas_tractocamion": op.placas_tractocamion  # NUEVO CAMPO
                 }
                 for op in operadores
             ]
