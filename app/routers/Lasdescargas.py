@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict
@@ -19,10 +18,10 @@ class DescargaOut(BaseModel):
     fecha_descarga: str
     hora_descarga: Optional[str] = None
     nombre_operador: str
-    m3_mina: float
-    m3_gondola1: float
-    m3_gondola2: float
-    total_m3: float
+    m3_cargados: float
+    m3_descargados_g1: float
+    m3_descargados_g2: float
+    total_m3_descargados: float
     diferencia: float
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
@@ -32,24 +31,24 @@ class DescargaCreate(BaseModel):
     id_carga: int
     fecha_descarga: str
     hora_descarga: Optional[str] = None
-    m3_mina: float
-    m3_gondola1: float
-    m3_gondola2: Optional[float] = 0
+    m3_descargados_g1: float
+    m3_descargados_g2: Optional[float] = 0
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
 
 class DescargaUpdate(BaseModel):
     fecha_descarga: Optional[str] = None
     hora_descarga: Optional[str] = None
-    m3_mina: Optional[float] = None
-    m3_gondola1: Optional[float] = None
-    m3_gondola2: Optional[float] = None
+    m3_descargados_g1: Optional[float] = None
+    m3_descargados_g2: Optional[float] = None
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
 
 class DescargasList(BaseModel):
     items: List[DescargaOut]
     total: int
+    total_m3_descargados: float
+    total_diferencia: float
 
 class CargaDisponible(BaseModel):
     id_carga: int
@@ -64,11 +63,11 @@ class OperadorSelect(BaseModel):
     nombre_operador: str
 
 # ====== Servicios Auxiliares ======
-def _calcular_totales_y_diferencia(m3_mina: float, m3_gondola1: float, m3_gondola2: float, m3_cargados: float) -> tuple:
+def _calcular_totales_y_diferencia(m3_cargados: float, m3_descargados_g1: float, m3_descargados_g2: float) -> tuple:
     """Calcular totales y diferencia"""
-    total_m3 = m3_mina + m3_gondola1 + (m3_gondola2 or 0)
-    diferencia = m3_cargados - total_m3
-    return total_m3, diferencia
+    total_m3_descargados = m3_descargados_g1 + (m3_descargados_g2 or 0)
+    diferencia = m3_cargados - total_m3_descargados
+    return total_m3_descargados, diferencia
 
 def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
     """Actualizar pagos_historial cuando cambian los m³ descargados"""
@@ -191,11 +190,11 @@ def listar_descargas(
                 d.fecha_descarga,
                 d.hora_descarga,
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
-                d.m3_descargados_g1 as m3_mina,
-                d.m3_descargados as m3_gondola1,
-                COALESCE(d.m3_descargados_g2, 0) as m3_gondola2,
-                (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0)) as total_m3,
-                (c.total_m3_cargados - (d.m3_descargados_g1 + d.m3_descargados + COALESCE(d.m3_descargados_g2, 0))) as diferencia,
+                d.m3_cargados,
+                d.m3_descargados_g1,
+                COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
+                (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) as total_m3_descargados,
+                (d.m3_cargados - (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0))) as diferencia,
                 d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino
@@ -208,7 +207,16 @@ def listar_descargas(
         descargas = db.execute(query).fetchall()
         
         items = []
+        total_m3_descargados = 0.0
+        total_diferencia = 0.0
+        
         for descarga in descargas:
+            m3_cargados = float(descarga.m3_cargados)
+            m3_descargados_g1 = float(descarga.m3_descargados_g1)
+            m3_descargados_g2 = float(descarga.m3_descargados_g2)
+            total_m3 = float(descarga.total_m3_descargados)
+            diferencia = float(descarga.diferencia)
+            
             items.append({
                 "id_descarga": descarga.id_descarga,
                 "id_carga": descarga.id_carga,
@@ -216,17 +224,26 @@ def listar_descargas(
                 "fecha_descarga": str(descarga.fecha_descarga),
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
                 "nombre_operador": descarga.nombre_operador or "N/A",
-                "m3_mina": float(descarga.m3_mina),
-                "m3_gondola1": float(descarga.m3_gondola1),
-                "m3_gondola2": float(descarga.m3_gondola2),
-                "total_m3": float(descarga.total_m3),
-                "diferencia": float(descarga.diferencia),
+                "m3_cargados": m3_cargados,
+                "m3_descargados_g1": m3_descargados_g1,
+                "m3_descargados_g2": m3_descargados_g2,
+                "total_m3_descargados": total_m3,
+                "diferencia": diferencia,
                 "ticket_g1": descarga.ticket_g1,
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A"
             })
+            
+            # Acumular totales
+            total_m3_descargados += total_m3
+            total_diferencia += diferencia
         
-        return {"items": items, "total": len(items)}
+        return {
+            "items": items, 
+            "total": len(items),
+            "total_m3_descargados": total_m3_descargados,
+            "total_diferencia": total_diferencia
+        }
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
@@ -328,21 +345,21 @@ def crear_descarga(
             raise HTTPException(status_code=400, detail="Ya existe una descarga para esta carga")
         
         # Calcular totales
-        total_m3 = descarga.m3_mina + descarga.m3_gondola1 + (descarga.m3_gondola2 or 0)
-        diferencia = float(carga_data.total_m3_cargados) - total_m3
+        total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
+        diferencia = float(carga_data.total_m3_cargados) - total_m3_descargados
         
         # Insertar nueva descarga
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
-                m3_cargados, m3_descargados, m3_descargados_g1, m3_descargados_g2,
+                m3_cargados, m3_descargados_g1, m3_descargados_g2,
                 id_empresa, nombre_operador_descarga, 
                 placas_gondola1_descarga, placas_gondola2_descarga,
                 codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
                 destino_id
             ) VALUES (
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
-                :m3_cargados, :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
+                :m3_cargados, :m3_descargados_g1, :m3_descargados_g2,
                 :id_empresa, :nombre_operador,
                 :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
@@ -356,9 +373,8 @@ def crear_descarga(
             "hora_descarga": descarga.hora_descarga,
             "destino": carga_data.destino,
             "m3_cargados": carga_data.total_m3_cargados,
-            "m3_descargados": descarga.m3_gondola1,  # Esto va en m3_descargados
-            "m3_descargados_g1": descarga.m3_mina,   # Esto va en m3_descargados_g1
-            "m3_descargados_g2": descarga.m3_gondola2 or 0,
+            "m3_descargados_g1": descarga.m3_descargados_g1,
+            "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
             "id_empresa": carga_data.id_empresa,
             "nombre_operador": carga_data.nombre_operador,
             "placas_gondola1": carga_data.placas_gondola1,
@@ -391,10 +407,8 @@ def actualizar_descarga(
     try:
         # Verificar si la descarga existe y obtener datos relacionados
         query_check = text("""
-            SELECT d.id_carga, d.m3_descargados, d.m3_descargados_g1, d.m3_descargados_g2,
-                   c.total_m3_cargados
+            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_cargados
             FROM descargas d
-            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             WHERE d.id_descarga = :descarga_id
         """)
         descarga_actual = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
@@ -414,17 +428,13 @@ def actualizar_descarga(
             update_fields.append("hora_descarga = :hora_descarga")
             params["hora_descarga"] = descarga.hora_descarga
             
-        if descarga.m3_mina is not None:
-            update_fields.append("m3_descargados_g1 = :m3_mina")
-            params["m3_mina"] = descarga.m3_mina
+        if descarga.m3_descargados_g1 is not None:
+            update_fields.append("m3_descargados_g1 = :m3_descargados_g1")
+            params["m3_descargados_g1"] = descarga.m3_descargados_g1
             
-        if descarga.m3_gondola1 is not None:
-            update_fields.append("m3_descargados = :m3_gondola1")
-            params["m3_gondola1"] = descarga.m3_gondola1
-            
-        if descarga.m3_gondola2 is not None:
-            update_fields.append("m3_descargados_g2 = :m3_gondola2")
-            params["m3_gondola2"] = descarga.m3_gondola2
+        if descarga.m3_descargados_g2 is not None:
+            update_fields.append("m3_descargados_g2 = :m3_descargados_g2")
+            params["m3_descargados_g2"] = descarga.m3_descargados_g2
             
         if descarga.ticket_g1 is not None:
             update_fields.append("codigo_barras_ticket_descarga = :ticket_g1")
@@ -444,13 +454,12 @@ def actualizar_descarga(
             db.commit()
             
             # Si se modificaron los m³, actualizar pagos_historial
-            if any(field in ['m3_descargados_g1', 'm3_descargados', 'm3_descargados_g2'] for field in update_fields):
+            if any(field in ['m3_descargados_g1', 'm3_descargados_g2'] for field in update_fields):
                 # Obtener los nuevos m³ descargados totales
-                m3_mina_final = descarga.m3_mina if descarga.m3_mina is not None else descarga_actual.m3_descargados_g1
-                m3_g1_final = descarga.m3_gondola1 if descarga.m3_gondola1 is not None else descarga_actual.m3_descargados
-                m3_g2_final = descarga.m3_gondola2 if descarga.m3_gondola2 is not None else descarga_actual.m3_descargados_g2
+                m3_g1_final = descarga.m3_descargados_g1 if descarga.m3_descargados_g1 is not None else descarga_actual.m3_descargados_g1
+                m3_g2_final = descarga.m3_descargados_g2 if descarga.m3_descargados_g2 is not None else descarga_actual.m3_descargados_g2
                 
-                total_m3_descargados = m3_mina_final + m3_g1_final + m3_g2_final
+                total_m3_descargados = m3_g1_final + m3_g2_final
                 
                 # Actualizar pagos_historial
                 _actualizar_pagos_historial(db, descarga_actual.id_carga, total_m3_descargados)
@@ -475,7 +484,7 @@ def actualizar_m3_descargados(
     try:
         # Verificar si la descarga existe
         query_check = text("""
-            SELECT id_carga, m3_descargados_g1, m3_descargados, m3_descargados_g2
+            SELECT id_carga, m3_descargados_g1, m3_descargados_g2, m3_cargados
             FROM descargas 
             WHERE id_descarga = :descarga_id
         """)
@@ -488,10 +497,6 @@ def actualizar_m3_descargados(
         update_fields = []
         params = {"descarga_id": descarga_id}
         
-        if 'm3_descargados' in m3_data:
-            update_fields.append("m3_descargados = :m3_descargados")
-            params["m3_descargados"] = m3_data['m3_descargados']
-            
         if 'm3_descargados_g1' in m3_data:
             update_fields.append("m3_descargados_g1 = :m3_descargados_g1")
             params["m3_descargados_g1"] = m3_data['m3_descargados_g1']
@@ -512,7 +517,6 @@ def actualizar_m3_descargados(
             # Recalcular total m³ descargados para actualizar pagos
             m3_descargados_final = (
                 (m3_data.get('m3_descargados_g1') or descarga_actual.m3_descargados_g1) +
-                (m3_data.get('m3_descargados') or descarga_actual.m3_descargados) +
                 (m3_data.get('m3_descargados_g2') or descarga_actual.m3_descargados_g2 or 0)
             )
             
