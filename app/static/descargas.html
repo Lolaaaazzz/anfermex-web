@@ -169,6 +169,12 @@
                                     </button>
                                 </th>
                                 <th>
+                                    Placas Tracto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
                                     m³ Mina
                                     <button class="sort-btn text-light" onclick="ordenarPor('m3_mina')">
                                         <i class="fas fa-sort"></i>
@@ -187,7 +193,7 @@
                                     </button>
                                 </th>
                                 <th>
-                                    TOTAL
+                                    TOTAL Descargado
                                     <button class="sort-btn text-light" onclick="ordenarPor('total_m3')">
                                         <i class="fas fa-sort"></i>
                                     </button>
@@ -251,6 +257,10 @@
                                             </div>
                                         </div>
                                     </div>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas tracto..." id="filter-placas-tracto">
                                 </td>
                                 <td>
                                     <input type="number" class="form-control form-control-sm filter-input" 
@@ -549,8 +559,7 @@
                 return;
             }
             
-            tbody.innerHTML = descargas.map((descarga, index) => {
-                // USAR LOS NOMBRES CORRECTOS DEL BACKEND
+             tbody.innerHTML = descargas.map((descarga, index) => {
                 const m3Cargados = parseFloat(descarga.m3_cargados) || 0;
                 const m3Gondola1 = parseFloat(descarga.m3_descargados_g1) || 0;
                 const m3Gondola2 = parseFloat(descarga.m3_descargados_g2) || 0;
@@ -560,6 +569,7 @@
                 let claseDiferencia = 'diferencia-cero';
                 let simboloDiferencia = '';
                 
+                // AHORA: positivo = más descargados, negativo = menos descargados
                 if (diferencia > 0) {
                     claseDiferencia = 'diferencia-positiva';
                     simboloDiferencia = '+';
@@ -573,6 +583,7 @@
                         <td><strong>${escapeHtml(descarga.folio || '')}</strong></td>
                         <td>${escapeHtml(formatearFecha(descarga.fecha_descarga))}</td>
                         <td>${escapeHtml(descarga.nombre_operador || '')}</td>
+                        <td>${escapeHtml(descarga.placas_tractocamion || '')}</td>  <!-- NUEVA COLUMNA -->
                         <td class="fw-bold">${formatearNumero(m3Cargados)} m³</td>
                         <td class="fw-bold">${formatearNumero(m3Gondola1)} m³</td>
                         <td class="fw-bold">${formatearNumero(m3Gondola2)} m³</td>
@@ -612,7 +623,8 @@
             const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
             const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
             const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-            const filtroM3MinaMin = document.getElementById('filter-m3-mina-min').value;
+            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
+            const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value; // Cambiado de m3_mina a m3_cargados
             const filtroM3G1Min = document.getElementById('filter-m3-g1-min').value;
             const filtroM3G2Min = document.getElementById('filter-m3-g2-min').value;
             const filtroTotalMin = document.getElementById('filter-total-min').value;
@@ -641,24 +653,24 @@
                     cumpleRangoFecha = cumpleRangoFecha && descarga.fecha_descarga <= filtroFechaHasta;
                 }
 
-                // Calcular total y diferencia para filtros
-                const totalM3 = (parseFloat(descarga.m3_mina) || 0) + 
-                               (parseFloat(descarga.m3_gondola1) || 0) + 
-                               (parseFloat(descarga.m3_gondola2) || 0);
+                // Calcular total y diferencia para filtros - USANDO NUEVOS NOMBRES
+                const totalM3 = (parseFloat(descarga.m3_descargados_g1) || 0) + 
+                            (parseFloat(descarga.m3_descargados_g2) || 0);
                 const diferencia = parseFloat(descarga.diferencia) || 0;
 
-                // Determinar tipo de diferencia
+                // Determinar tipo de diferencia (ahora invertida)
                 let tipoDiferencia = 'cero';
-                if (diferencia > 0) tipoDiferencia = 'positiva';
-                else if (diferencia < 0) tipoDiferencia = 'negativa';
+                if (diferencia > 0) tipoDiferencia = 'positiva';  // Más descargados que cargados
+                else if (diferencia < 0) tipoDiferencia = 'negativa';  // Menos descargados que cargados
 
                 return (
                     cumpleRangoFolio &&
                     cumpleRangoFecha &&
                     (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
-                    (filtroM3MinaMin === '' || descarga.m3_mina >= parseFloat(filtroM3MinaMin)) &&
-                    (filtroM3G1Min === '' || descarga.m3_gondola1 >= parseFloat(filtroM3G1Min)) &&
-                    (filtroM3G2Min === '' || descarga.m3_gondola2 >= parseFloat(filtroM3G2Min)) &&
+                    (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) && // NUEVO FILTRO
+                    (filtroM3CargadosMin === '' || descarga.m3_cargados >= parseFloat(filtroM3CargadosMin)) && // Cambiado de m3_mina a m3_cargados
+                    (filtroM3G1Min === '' || descarga.m3_descargados_g1 >= parseFloat(filtroM3G1Min)) && // Cambiado de m3_gondola1 a m3_descargados_g1
+                    (filtroM3G2Min === '' || descarga.m3_descargados_g2 >= parseFloat(filtroM3G2Min)) && // Cambiado de m3_gondola2 a m3_descargados_g2
                     (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
                     (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
                     (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
@@ -675,6 +687,7 @@
             document.getElementById('filter-fecha-desde').value = '';
             document.getElementById('filter-fecha-hasta').value = '';
             document.getElementById('filter-operador').value = '';
+            document.getElementById('filter-placas-tracto').value = '';
             document.getElementById('filter-m3-mina-min').value = '';
             document.getElementById('filter-m3-g1-min').value = '';
             document.getElementById('filter-m3-g2-min').value = '';
