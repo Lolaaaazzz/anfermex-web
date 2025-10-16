@@ -526,7 +526,7 @@
                         return;
                     }
 
-                    const response = await fetch(`${API_BASE}/api/lasdescargas/`, {
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/`, {
                         method: 'GET',
                         headers: {
                             'Authorization': 'Bearer ' + token,
@@ -626,7 +626,18 @@
                     });
                 }
             }
+            function secureFetch(path, options = {}) {
+                // Si la URL ya es absoluta (por ejemplo https://...), no la modifica
+                if (path.startsWith('http')) {
+                    return fetch(path.replace('http://', 'https://'), options);
+                }
 
+                // Si API_BASE está vacío, construye desde el origen actual de la página
+                const base = window.location.origin.replace('http://', 'https://');
+                const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+
+                return fetch(fullUrl, options);
+            }
             // ====== FUNCIONES DE FILTROS ======
             function aplicarFiltros() {
                 const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
@@ -806,7 +817,7 @@
                 const token = localStorage.getItem('token');
                 
                 // Cargar cargas disponibles
-                const responseCargas = await fetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
+                const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 if (responseCargas.ok) {
@@ -827,7 +838,7 @@
                 }
 
                 // Cargar operadores - CORREGIDO: usar endpoint correcto
-                const responseOps = await fetch(`${API_BASE}/api/operadores/`, {
+                const responseOps = await secureFetch(`${API_BASE}/api/operadores/`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 if (responseOps.ok) {
@@ -946,7 +957,7 @@
                     const token = localStorage.getItem('token');
                     
                     // Cargar cargas disponibles
-                    const responseCargas = await fetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
+                    const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
                         headers: { 'Authorization': 'Bearer ' + token }
                     });
                     if (responseCargas.ok) {
@@ -967,7 +978,7 @@
                     }
 
                     // Cargar operadores - CORREGIDO: usar endpoint correcto
-                    const responseOps = await fetch(`${API_BASE}/api/operadores/`, {
+                    const responseOps = await secureFetch(`${API_BASE}/api/operadores/`, {
                         headers: { 'Authorization': 'Bearer ' + token }
                     });
                     if (responseOps.ok) {
@@ -1034,7 +1045,7 @@
                         throw new Error('Todos los campos marcados con * son obligatorios');
                     }
 
-                    const response = await fetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
                         method: 'PUT',
                         headers: {
                             'Authorization': 'Bearer ' + token,
@@ -1071,7 +1082,7 @@
 
                 try {
                     const token = localStorage.getItem('token');
-                    const response = await fetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
                         method: 'DELETE',
                         headers: {
                             'Authorization': 'Bearer ' + token,
