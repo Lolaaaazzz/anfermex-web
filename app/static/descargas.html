@@ -792,20 +792,14 @@
 
             // ====== FUNCIONES PARA NUEVA DESCARGA ======
             async function mostrarModalNuevaDescarga() {
-                const modal = new bootstrap.Modal(document.getElementById('modalNuevaDescarga'));
+                const modalElement = document.getElementById('modalNuevaDescarga');
+                const modal = new bootstrap.Modal(modalElement);
                 modal.show();
-                
-                // Limpiar formulario
-                document.getElementById('formNuevaDescarga').reset();
-                document.getElementById('alertaErrorDescarga').classList.add('d-none');
-                
-                // Establecer valores por defecto
-                const hoy = new Date();
-                document.getElementById('nueva-fecha-descarga').value = hoy.toISOString().split('T')[0];
-                document.getElementById('nueva-hora-descarga').value = hoy.toTimeString().substring(0, 5);
-                
-                // Cargar datos para los selects
-                await cargarDatosParaNuevaDescarga();
+
+                // Espera un pequeño retardo para que el DOM del modal esté renderizado
+                setTimeout(() => {
+                    cargarDatosParaNuevaDescarga();
+                }, 200);
             }
 
         async function cargarDatosParaNuevaDescarga() {
