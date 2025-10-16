@@ -61,7 +61,6 @@ class CargaDisponible(BaseModel):
     destino: str
 
 class OperadorSelect(BaseModel):
-    numero_operador: int
     nombre_operador: str
     placas_tractocamion: Optional[str] = None
     placas_gondola1: Optional[str] = None
@@ -307,6 +306,7 @@ def listar_operadores(
     try:
         query = text("""
             SELECT 
+                numero_operador,
                 nombre_operador,
                 placas_tractocamion,
                 placas_gondola1,
@@ -321,6 +321,7 @@ def listar_operadores(
         return {
             "operadores": [
                 {
+                    "numero_operador": op.numero_operador,
                     "nombre_operador": op.nombre_operador,
                     "placas_tractocamion": op.placas_tractocamion,
                     "placas_gondola1": op.placas_gondola1,
