@@ -823,7 +823,7 @@
                         selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
                             operadores.map(op => `
                                 <option value="${op.numero_operador}">
-                                    ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)}
+                                    ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
                                 </option>
                             `).join('');
                     }
@@ -975,12 +975,11 @@
                         const operadores = data.operadores || [];
                         
                         // Llenar select de operadores
-                        const selectOps = document.getElementById('editar-operador');
+                        const selectOps = document.getElementById('nuevo-operador');
                         selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
                             operadores.map(op => `
-                                <option value="${op.numero_operador}" 
-                                        ${op.numero_operador == descarga.id_operador ? 'selected' : ''}>
-                                    ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)}
+                                <option value="${op.numero_operador}">
+                                    ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
                                 </option>
                             `).join('');
                     }
