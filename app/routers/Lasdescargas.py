@@ -63,6 +63,10 @@ class CargaDisponible(BaseModel):
 class OperadorSelect(BaseModel):
     numero_operador: int
     nombre_operador: str
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    capacidad_carga_m3: Optional[float] = None
 
 # ====== Servicios Auxiliares ======
 def _calcular_totales_y_diferencia(m3_cargados: float, m3_descargados_g1: float, m3_descargados_g2: float) -> tuple:
@@ -299,13 +303,16 @@ def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de operadores con placas del tracto"""
+    """Obtener lista de operadores con placas del tracto (sin teléfono)"""
     try:
         query = text("""
             SELECT 
                 numero_operador, 
                 nombre_operador,
-                placas_tractocamion
+                placas_tractocamion,
+                placas_gondola1,
+                placas_gondola2,
+                capacidad_carga_m3
             FROM operadores 
             ORDER BY nombre_operador
         """)
@@ -317,7 +324,10 @@ def listar_operadores(
                 {
                     "numero_operador": op.numero_operador,
                     "nombre_operador": op.nombre_operador,
-                    "placas_tractocamion": op.placas_tractocamion  # NUEVO CAMPO
+                    "placas_tractocamion": op.placas_tractocamion,
+                    "placas_gondola1": op.placas_gondola1,
+                    "placas_gondola2": op.placas_gondola2,
+                    "capacidad_carga_m3": float(op.capacidad_carga_m3) if op.capacidad_carga_m3 else 0.0
                 }
                 for op in operadores
             ]
