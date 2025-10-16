@@ -224,13 +224,19 @@ def listar_descargas(
             total_m3 = float(descarga.total_m3_descargados)
             diferencia = float(descarga.diferencia)  # descargados - cargados
             
+            # LIMPIAR EL NOMBRE DEL OPERADOR - QUITAR EL TELÉFONO
+            nombre_operador_limpio = descarga.nombre_operador or "N/A"
+            if '|' in nombre_operador_limpio:
+                # Quitar todo lo que viene después del pipe (incluyendo el teléfono)
+                nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
+            
             items.append({
                 "id_descarga": descarga.id_descarga,
                 "id_carga": descarga.id_carga,
                 "folio": descarga.folio,
                 "fecha_descarga": str(descarga.fecha_descarga),
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
-                "nombre_operador": descarga.nombre_operador or "N/A",
+                "nombre_operador": nombre_operador_limpio,  # USAR NOMBRE LIMPIO
                 "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS DEL TRACTO
                 "m3_cargados": m3_cargados,
                 "m3_descargados_g1": m3_descargados_g1,
