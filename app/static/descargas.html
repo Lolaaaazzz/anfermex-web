@@ -225,6 +225,97 @@
                                     <th class="no-print">Acciones</th>
                                 </tr>
                             </thead>
+                            <tbody class="filter-row no-print">
+                                <tr>
+                                    <td><!-- ID --></td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <input type="number" class="form-control form-control-sm mb-1 filter-input" 
+                                                placeholder="Desde" id="filter-folio-desde" min="0">
+                                            <input type="number" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-folio-hasta" min="0">
+                                        </div>
+                                        <small class="text-muted">Rango folios</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <input type="date" class="form-control form-control-sm mb-1 filter-input" 
+                                                placeholder="Desde" id="filter-fecha-desde">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-fecha-hasta">
+                                        </div>
+                                        <small class="text-muted">Fecha descarga</small>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown-filter">
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar operador..." 
+                                                id="filter-operador"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                onfocus="cargarOperadoresFiltro()"
+                                                oninput="mostrarListaOperadoresFiltro()">
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
+                                                <div class="text-center text-muted">
+                                                    <small>Escriba para buscar operadores...</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas tracto..." id="filter-placas-tracto">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Destino..." id="filter-destino">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="m³ min" id="filter-m3-mina-min" step="0.01" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="m³ min" id="filter-m3-g1-min" step="0.01" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="m³ min" id="filter-m3-g2-min" step="0.01" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="Total min" id="filter-total-min" step="0.01" min="0">
+                                    </td>
+                                    <td>
+                                        <select class="form-control form-control-sm filter-input" id="filter-diferencia">
+                                            <option value="">Todas</option>
+                                            <option value="positiva">Diferencia +</option>
+                                            <option value="negativa">Diferencia -</option>
+                                            <option value="cero">Sin diferencia</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Ticket G1..." id="filter-ticket-g1">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Ticket G2..." id="filter-ticket-g2">
+                                    </td>
+                                    <td class="no-print">
+                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                            <i class="fas fa-search"></i> Buscar
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tbody id="descargas-body">
+                                <tr>
+                                    <td colspan="14" class="text-center">Cargando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
