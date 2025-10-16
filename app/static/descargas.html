@@ -356,11 +356,12 @@
                                     </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">m³ Mina *</label>
-                                        <input type="number" class="form-control" id="nuevo-m3-mina" 
-                                            step="0.01" min="0" required>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Cargados (Mina) *</label>
+                                    <input type="number" class="form-control" id="nuevo-m3-mina" 
+                                        step="0.01" min="0" readonly required>
+                                    <small class="text-muted">Este campo se llena automáticamente al seleccionar el folio</small>
+                                </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Góndola 1 *</label>
                                         <input type="number" class="form-control" id="nuevo-m3-gondola1" 
@@ -428,12 +429,12 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">m³ Mina *</label>
-                                        <input type="number" class="form-control" id="editar-m3-mina" 
-                                            step="0.01" min="0" required>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Cargados (Mina) *</label>
+                                    <input type="number" class="form-control" id="editar-m3-mina" 
+                                        step="0.01" min="0" readonly required>
+                                    <small class="text-muted">Este campo se llena automáticamente al seleccionar el folio</small>
+                                </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Góndola 1 *</label>
                                         <input type="number" class="form-control" id="editar-m3-gondola1" 
@@ -816,8 +817,11 @@
                         const selectFolios = document.getElementById('nuevo-folio-carga');
                         selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
                             listaCargasDisponibles.map(carga => `
-                                <option value="${carga.id_carga}" data-operador="${carga.id_operador}" data-m3="${carga.total_m3_cargados}">
-                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³
+                                <option value="${carga.id_carga}" 
+                                        data-operador="${carga.id_operador}" 
+                                        data-m3="${carga.total_m3_cargados}"
+                                        data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
+                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                                 </option>
                             `).join('');
                     }
@@ -854,14 +858,23 @@
                 selectFolioCarga.addEventListener('change', function() {
                     const selectedOption = this.options[this.selectedIndex];
                     if (selectedOption.value) {
-                        // Auto-seleccionar el operador correspondiente
+                        // Obtener todos los datos de la carga seleccionada
                         const idOperador = selectedOption.getAttribute('data-operador');
+                        const m3Cargados = selectedOption.getAttribute('data-m3');
+                        const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
+                        
+                        // Auto-seleccionar el operador correspondiente
                         const selectOperador = document.getElementById('nuevo-operador');
                         selectOperador.value = idOperador;
                         
-                        // Mostrar los m³ cargados como referencia
-                        const m3Cargados = selectedOption.getAttribute('data-m3');
-                        console.log(`m³ cargados en esta carga: ${m3Cargados}`);
+                        // AUTORELLENAR LOS m³ CARGADOS (mina) - campo de solo lectura
+                        document.getElementById('nuevo-m3-mina').value = parseFloat(m3Cargados).toFixed(2);
+                        
+                        console.log(`Carga seleccionada - Operador: ${nombreOperador}, m³: ${m3Cargados}`);
+                    } else {
+                        // Limpiar campos si no hay selección
+                        document.getElementById('nuevo-m3-mina').value = '';
+                        document.getElementById('nuevo-operador').value = '';
                     }
                 });
             }
@@ -873,15 +886,14 @@
                         id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
                         fecha_descarga: document.getElementById('nueva-fecha-descarga').value,
                         hora_descarga: document.getElementById('nueva-hora-descarga').value,
-                        // USAR LOS NOMBRES CORRECTOS
                         m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
                         m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
                         ticket_g1: document.getElementById('nuevo-ticket-g1').value,
                         ticket_g2: document.getElementById('nuevo-ticket-g2').value
                     };
-                    // Validaciones
-                    if (!formData.id_carga || !formData.fecha_descarga || !formData.id_operador || 
-                        !formData.m3_mina || !formData.m3_gondola1) {
+
+                    // Validaciones CORREGIDAS - quitamos id_operador y m3_mina que no van en el formData
+                    if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
                         throw new Error('Todos los campos marcados con * son obligatorios');
                     }
 
@@ -914,7 +926,6 @@
                     alerta.classList.remove('d-none');
                 }
             }
-
             // ====== FUNCIONES PARA EDITAR DESCARGA ======
             async function editarDescarga(descargaId) {
                 try {
@@ -966,16 +977,17 @@
                         const data = await responseCargas.json();
                         
                         // Llenar select de folios de carga
-                        const selectFolios = document.getElementById('editar-folio-carga');
-                        selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
-                            data.cargas.map(carga => `
-                                <option value="${carga.id_carga}" 
-                                        ${carga.id_carga == descarga.id_carga ? 'selected' : ''}
-                                        data-operador="${carga.id_operador}" 
-                                        data-m3="${carga.total_m3_cargados}">
-                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³
-                                </option>
-                            `).join('');
+                    const selectFolios = document.getElementById('editar-folio-carga');
+                    selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
+                        data.cargas.map(carga => `
+                            <option value="${carga.id_carga}" 
+                                    ${carga.id_carga == descarga.id_carga ? 'selected' : ''}
+                                    data-operador="${carga.id_operador}" 
+                                    data-m3="${carga.total_m3_cargados}"
+                                    data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
+                                ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
+                            </option>
+                        `).join('');
                     }
 
                     // Cargar operadores
@@ -1014,6 +1026,10 @@
                         const idOperador = selectedOption.getAttribute('data-operador');
                         const selectOperador = document.getElementById('editar-operador');
                         selectOperador.value = idOperador;
+                        
+                        // AUTORELLENAR LOS m³ CARGADOS (mina)
+                        const m3Cargados = selectedOption.getAttribute('data-m3');
+                        document.getElementById('editar-m3-mina').value = parseFloat(m3Cargados).toFixed(2);
                     }
                 });
             }
