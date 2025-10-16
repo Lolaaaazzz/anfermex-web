@@ -855,76 +855,52 @@
             function configurarEventListenersNuevaDescarga() {
                 const selectFolioCarga = document.getElementById('nuevo-folio-carga');
                 
-                selectFolioCarga.addEventListener('change', function() {
+                // Limpiar event listeners previos para evitar duplicados
+                selectFolioCarga.replaceWith(selectFolioCarga.cloneNode(true));
+                const newSelect = document.getElementById('nuevo-folio-carga');
+                
+                newSelect.addEventListener('change', function() {
+                    console.log('🎯 Evento change disparado en select de folio');
+                    
                     const selectedOption = this.options[this.selectedIndex];
-                    if (selectedOption.value) {
-                        // Obtener todos los datos de la carga seleccionada
+                    console.log('📋 Opción seleccionada:', selectedOption);
+                    
+                    if (selectedOption && selectedOption.value) {
+                        // Obtener datos de los atributos data-
                         const idOperador = selectedOption.getAttribute('data-operador');
                         const m3Cargados = selectedOption.getAttribute('data-m3');
                         const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
                         
-                        // Auto-seleccionar el operador correspondiente
+                        console.log('📊 Datos extraídos:', {
+                            idOperador: idOperador,
+                            m3Cargados: m3Cargados,
+                            nombreOperador: nombreOperador
+                        });
+                        
+                        // AUTORELLENAR OPERADOR
                         const selectOperador = document.getElementById('nuevo-operador');
-                        selectOperador.value = idOperador;
+                        if (selectOperador && idOperador) {
+                            selectOperador.value = idOperador;
+                            console.log('✅ Operador autocompletado:', idOperador);
+                        } else {
+                            console.log('❌ No se pudo autocompletar operador');
+                        }
                         
-                        // AUTORELLENAR LOS m³ CARGADOS (mina) - campo de solo lectura
-                        document.getElementById('nuevo-m3-mina').value = parseFloat(m3Cargados).toFixed(2);
+                        // AUTORELLENAR m³ CARGADOS
+                        const inputM3Mina = document.getElementById('nuevo-m3-mina');
+                        if (inputM3Mina && m3Cargados) {
+                            inputM3Mina.value = parseFloat(m3Cargados).toFixed(2);
+                            console.log('✅ m³ Mina autocompletado:', m3Cargados);
+                        } else {
+                            console.log('❌ No se pudo autocompletar m³ Mina');
+                        }
                         
-                        console.log(`Carga seleccionada - Operador: ${nombreOperador}, m³: ${m3Cargados}`);
                     } else {
-                        // Limpiar campos si no hay selección
-                        document.getElementById('nuevo-m3-mina').value = '';
-                        document.getElementById('nuevo-operador').value = '';
+                        console.log('⚠️  No hay opción seleccionada o no tiene valor');
                     }
                 });
-            }
-
-            async function crearDescarga() {
-                try {
-                    const token = localStorage.getItem('token');
-                    const formData = {
-                        id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
-                        fecha_descarga: document.getElementById('nueva-fecha-descarga').value,
-                        hora_descarga: document.getElementById('nueva-hora-descarga').value,
-                        m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
-                        m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
-                        ticket_g1: document.getElementById('nuevo-ticket-g1').value,
-                        ticket_g2: document.getElementById('nuevo-ticket-g2').value
-                    };
-
-                    // Validaciones CORREGIDAS - quitamos id_operador y m3_mina que no van en el formData
-                    if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
-                        throw new Error('Todos los campos marcados con * son obligatorios');
-                    }
-
-                    const response = await fetch(`${API_BASE}/api/lasdescargas/`, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(formData)
-                    });
-
-                    if (!response.ok) {
-                        const errorData = await response.json();
-                        throw new Error(errorData.detail || 'Error al crear descarga');
-                    }
-
-                    const result = await response.json();
-                    
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaDescarga'));
-                    modal.hide();
-                    
-                    mostrarMensaje(result.message, 'success');
-                    cargarDescargas();
-                    
-                } catch (error) {
-                    console.error('Error creando descarga:', error);
-                    const alerta = document.getElementById('alertaErrorDescarga');
-                    alerta.textContent = error.message;
-                    alerta.classList.remove('d-none');
-                }
+                
+                console.log('🎯 Event listener configurado para nuevo-folio-carga');
             }
             // ====== FUNCIONES PARA EDITAR DESCARGA ======
             async function editarDescarga(descargaId) {
