@@ -335,10 +335,10 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label">Folio de Carga *</label>
-                                        <select class="form-control" id="nuevo-folio-carga" required>
-                                            <option value="">Seleccionar folio de carga...</option>
-                                        </select>
+                                    <label for="select-carga" class="form-label">Seleccionar carga</label>
+                                    <select id="select-carga" class="form-control">
+                                        <!-- Se llenará automáticamente desde el backend -->
+                                    </select>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Fecha de Descarga *</label>
@@ -348,20 +348,16 @@
                                         <label class="form-label">Hora de Descarga</label>
                                         <input type="time" class="form-control" id="nueva-hora-descarga">
                                     </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Operador *</label>
-                                        <select class="form-control" id="nuevo-operador" required>
-                                            <option value="">Seleccionar operador...</option>
-                                        </select>
-                                    </div>
+                                <div class="mb-3">
+                                <label for="input-operador" class="form-label">Operador</label>
+                                <input id="input-operador" class="form-control" placeholder="Operador" readonly>
+                                </div>
                                 </div>
                                 <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">m³ Cargados (Mina) *</label>
-                                    <input type="number" class="form-control" id="nuevo-m3-mina" 
-                                        step="0.01" min="0" readonly required>
-                                    <small class="text-muted">Este campo se llena automáticamente al seleccionar el folio</small>
-                                </div>
+                                    <div class="mb-3">
+                                    <label for="input-m3-cargados" class="form-label">M³ cargados (mina)</label>
+                                    <input id="input-m3-cargados" class="form-control" placeholder="M³ cargados" readonly>
+                                    </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Góndola 1 *</label>
                                         <input type="number" class="form-control" id="nuevo-m3-gondola1" 
@@ -1438,6 +1434,34 @@
                     imprimirTabla();
                 }
             });
+            document.addEventListener("DOMContentLoaded", () => {
+                const selectCarga = document.getElementById("select-carga"); // Ajusta el ID si tiene otro
+                const inputOperador = document.getElementById("input-operador");
+                const inputM3Cargados = document.getElementById("input-m3-cargados");
+
+                if (!selectCarga) return;
+
+                selectCarga.addEventListener("change", async () => {
+                    const cargaId = selectCarga.value;
+                    if (!cargaId) return;
+
+                    try {
+                        // 🔹 Consultar datos completos de la carga seleccionada
+                        const res = await fetch(`/api/lascargas/${cargaId}`);
+                        if (!res.ok) throw new Error("No se pudo obtener la información de la carga");
+
+                        const data = await res.json();
+
+                        // 🔹 Rellenar los campos automáticamente
+                        if (inputOperador) inputOperador.value = data.nombre_operador || "";
+                        if (inputM3Cargados) inputM3Cargados.value = data.total_m3_cargados || 0;
+
+                    } catch (err) {
+                        console.error("Error cargando datos de la carga:", err);
+                    }
+                });
+            });
+
         </script>
     </body>
     </html>
