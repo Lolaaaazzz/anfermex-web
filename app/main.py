@@ -4,12 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
-from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
-from starlette.middleware.proxy_headers import ProxyHeadersMiddleware
 
-app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 # Routers
 from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos
 from app.routers.Lascargas import router as lascargas_router
