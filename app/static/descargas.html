@@ -550,11 +550,13 @@
             }
             
             tbody.innerHTML = descargas.map((descarga, index) => {
-                const totalM3 = (parseFloat(descarga.m3_mina) || 0) + 
-                               (parseFloat(descarga.m3_gondola1) || 0) + 
-                               (parseFloat(descarga.m3_gondola2) || 0);
-                
+                // USAR LOS NOMBRES CORRECTOS DEL BACKEND
+                const m3Cargados = parseFloat(descarga.m3_cargados) || 0;
+                const m3Gondola1 = parseFloat(descarga.m3_descargados_g1) || 0;
+                const m3Gondola2 = parseFloat(descarga.m3_descargados_g2) || 0;
+                const totalM3 = parseFloat(descarga.total_m3_descargados) || 0;
                 const diferencia = parseFloat(descarga.diferencia) || 0;
+                
                 let claseDiferencia = 'diferencia-cero';
                 let simboloDiferencia = '';
                 
@@ -571,9 +573,9 @@
                         <td><strong>${escapeHtml(descarga.folio || '')}</strong></td>
                         <td>${escapeHtml(formatearFecha(descarga.fecha_descarga))}</td>
                         <td>${escapeHtml(descarga.nombre_operador || '')}</td>
-                        <td class="fw-bold">${formatearNumero(descarga.m3_mina)} m³</td>
-                        <td class="fw-bold">${formatearNumero(descarga.m3_gondola1)} m³</td>
-                        <td class="fw-bold">${formatearNumero(descarga.m3_gondola2)} m³</td>
+                        <td class="fw-bold">${formatearNumero(m3Cargados)} m³</td>
+                        <td class="fw-bold">${formatearNumero(m3Gondola1)} m³</td>
+                        <td class="fw-bold">${formatearNumero(m3Gondola2)} m³</td>
                         <td class="fw-bold text-primary">${formatearNumero(totalM3)} m³</td>
                         <td class="${claseDiferencia}">${simboloDiferencia}${formatearNumero(diferencia)} m³</td>
                         <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
@@ -593,6 +595,14 @@
                     </tr>
                 `;
             }).join('');
+            
+            // Mostrar totales si están disponibles
+            if (descargas.total_m3_descargados !== undefined && descargas.total_diferencia !== undefined) {
+                console.log('📊 Totales:', {
+                    total_m3_descargados: descargas.total_m3_descargados,
+                    total_diferencia: descargas.total_diferencia
+                });
+            }
         }
 
         // ====== FUNCIONES DE FILTROS ======
@@ -838,14 +848,12 @@
                     id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
                     fecha_descarga: document.getElementById('nueva-fecha-descarga').value,
                     hora_descarga: document.getElementById('nueva-hora-descarga').value,
-                    id_operador: parseInt(document.getElementById('nuevo-operador').value),
-                    m3_mina: parseFloat(document.getElementById('nuevo-m3-mina').value),
-                    m3_gondola1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
-                    m3_gondola2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
+                    // USAR LOS NOMBRES CORRECTOS
+                    m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
+                    m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
                     ticket_g1: document.getElementById('nuevo-ticket-g1').value,
                     ticket_g2: document.getElementById('nuevo-ticket-g2').value
                 };
-
                 // Validaciones
                 if (!formData.id_carga || !formData.fecha_descarga || !formData.id_operador || 
                     !formData.m3_mina || !formData.m3_gondola1) {
@@ -893,13 +901,15 @@
                     throw new Error('Descarga no encontrada');
                 }
 
-                // Llenar el formulario con los datos actuales
+                // Llenar el formulario con los datos actuales - USAR NOMBRES CORRECTOS
                 document.getElementById('editar-id-descarga').value = descarga.id_descarga;
                 document.getElementById('editar-fecha-descarga').value = descarga.fecha_descarga;
                 document.getElementById('editar-hora-descarga').value = descarga.hora_descarga ? descarga.hora_descarga.substring(0, 5) : '';
-                document.getElementById('editar-m3-mina').value = descarga.m3_mina;
-                document.getElementById('editar-m3-gondola1').value = descarga.m3_gondola1;
-                document.getElementById('editar-m3-gondola2').value = descarga.m3_gondola2 || '';
+                
+                // USAR m3_descargados_g1 y m3_descargados_g2
+                document.getElementById('editar-m3-gondola1').value = descarga.m3_descargados_g1 || '';
+                document.getElementById('editar-m3-gondola2').value = descarga.m3_descargados_g2 || '';
+                
                 document.getElementById('editar-ticket-g1').value = descarga.ticket_g1 || '';
                 document.getElementById('editar-ticket-g2').value = descarga.ticket_g2 || '';
 
