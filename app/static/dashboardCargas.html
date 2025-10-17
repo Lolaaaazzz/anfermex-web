@@ -529,28 +529,23 @@
             precargandoDatos = true;
             try {
                 const token = localStorage.getItem('token');
-                
                 if (!token) {
                     console.warn('No hay token disponible');
                     return;
                 }
 
                 const headers = {
-                    'Authorization': 'Bearer ' + token,
-                    'Content-Type': 'application/json'
+                    'Authorization': 'Bearer ' + token
+                    // 👇 OJO: sin Content-Type, los GET no deben llevarlo
                 };
 
-                // Cargar lugares primero (más importante)
+                // === Cargar lugares ===
                 try {
                     const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
                     if (responseLug.ok) {
                         const data = await responseLug.json();
                         listaLugares = data.lugares || [];
                         console.log('Lugares cargados:', listaLugares.length);
-                        
-                        if (listaLugares.length === 0) {
-                            console.warn('No se encontraron lugares en la base de datos');
-                        }
                     } else {
                         console.warn('Error cargando lugares:', responseLug.status);
                         listaLugares = [];
@@ -560,7 +555,7 @@
                     listaLugares = [];
                 }
 
-                // Cargar operadores
+                // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
                     if (responseOps.ok) {
@@ -576,7 +571,7 @@
                     listaOperadores = [];
                 }
 
-                // Cargar empresas
+                // === Cargar empresas ===
                 try {
                     const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, { headers });
                     if (responseEmps.ok) {
@@ -601,6 +596,7 @@
                 precargandoDatos = false;
             }
         }
+
 
         // ====== CARGAR DATOS ======
         async function cargarCargas() {
