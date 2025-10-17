@@ -98,10 +98,27 @@
                 left: 0;
                 top: 0;
                 width: 100%;
+            }
+            .form-control:focus {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+            }
+
+            /* Estilo para el datalist */
+            datalist {
+                max-height: 200px;
+                overflow-y: auto;
+            }
+
+            /* Estilo para campos de solo lectura */
+            input[readonly] {
+                background-color: #f8f9fa !important;
+                cursor: not-allowed;
             }            
             #areaImpresion, #areaImpresion * {
                 visibility: visible;
             }
+            
         }
     </style>
 </head>
@@ -331,15 +348,30 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <select class="form-control" id="nuevo-operador" required>
-                                        <option value="">Seleccionar operador...</option>
-                                    </select>
+                                    <input type="text" 
+                                        class="form-control" 
+                                        id="nuevo-operador" 
+                                        list="lista-operadores"
+                                        placeholder="Escriba para buscar operador..."
+                                        required
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
+                                    </datalist>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
-                                    <select class="form-control" id="nueva-empresa" required>
-                                        <option value="">Seleccionar empresa...</option>
-                                    </select>
+                                    <input type="text" 
+                                        class="form-control" 
+                                        id="nueva-empresa" 
+                                        list="lista-empresas"
+                                        placeholder="Empresa se auto-completará"
+                                        readonly
+                                        style="background-color: #f8f9fa;">
+                                    <datalist id="lista-empresas">
+                                        <!-- Las opciones se llenarán dinámicamente -->
+                                    </datalist>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -414,16 +446,30 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <select class="form-control" id="editar-operador" required>
-                                        <option value="">Seleccionar operador...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Empresa *</label>
-                                    <select class="form-control" id="editar-empresa" required>
-                                        <option value="">Seleccionar empresa...</option>
-                                    </select>
-                                </div>
+                                    <input type="text" 
+                                        class="form-control" 
+                                        id="editar-operador" 
+                                        list="lista-operadores-editar"
+                                        placeholder="Escriba para buscar operador..."
+                                        required
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores-editar">
+                                        <!-- Las opciones se llenarán dinámicamente -->
+                                    </datalist>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Empresa *</label>
+                                        <input type="text" 
+                                            class="form-control" 
+                                            id="editar-empresa" 
+                                            list="lista-empresas-editar"
+                                            placeholder="Empresa se auto-completará"
+                                            readonly
+                                            style="background-color: #f8f9fa;">
+                                        <datalist id="lista-empresas-editar">
+                                            <!-- Las opciones se llenarán dinámicamente -->
+                                        </datalist>
+                                    </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
@@ -521,7 +567,7 @@
         let ordenActual = { campo: null, ascendente: true };
         let datosPrecargados = false;
         let precargandoDatos = false;
-        
+
         async function diagnosticarProblema() {
             const token = localStorage.getItem('token');
             console.log('🔍 DIAGNÓSTICO INICIADO');
@@ -827,39 +873,15 @@
         }
 
         function llenarSelectsConDatosPrecargados() {
-            console.log('Llenando selects con datos:', {
-                operadores: listaOperadores.length,
-                empresas: listaEmpresas.length, 
-                lugares: listaLugares.length
-            });
+            console.log('Llenando formularios con datos precargados...');
             
-            // Llenar operadores
-            const selectOps = document.getElementById('nuevo-operador');
-            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>';
+            // Llenar datalists de operadores
+            llenarDatalistOperadores();
             
-            if (listaOperadores.length > 0) {
-                listaOperadores.forEach(op => {
-                    const option = document.createElement('option');
-                    option.value = op.numero_operador;
-                    option.textContent = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
-                    selectOps.appendChild(option);
-                });
-            }
-
-            // Llenar empresas
-            const selectEmps = document.getElementById('nueva-empresa');
-            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>';
+            // Configurar eventos de búsqueda
+            configurarBusquedaOperadores();
             
-            if (listaEmpresas.length > 0) {
-                listaEmpresas.forEach(emp => {
-                    const option = document.createElement('option');
-                    option.value = emp.id_empresa;
-                    option.textContent = emp.nombre_empresa;
-                    selectEmps.appendChild(option);
-                });
-            }
-
-            // ✅ MEJORADO: Llenar orígenes y destinos con lugares organizados
+            // El resto del código para lugares, etc. se mantiene igual...
             const selectOrigen = document.getElementById('nuevo-origen');
             const selectDestino = document.getElementById('nuevo-destino');
             
@@ -867,72 +889,18 @@
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
             
             if (listaLugares.length > 0) {
-                // Separar lugares por tipo para mejor organización
-                const minas = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Mina');
-                const tiros = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Tiro');
-                
-                // Para ORIGEN: Mostrar principalmente minas
-                if (minas.length > 0) {
-                    const optgroupOrigen = document.createElement('optgroup');
-                    optgroupOrigen.label = 'Minas (Orígenes)';
-                    minas.forEach(mina => {
-                        const option = document.createElement('option');
-                        option.value = mina.lugares_id;
-                        option.textContent = `${mina.lugares_nombre} - ${mina.lugares_tipoLugar}`;
-                        optgroupOrigen.appendChild(option);
-                    });
-                    selectOrigen.appendChild(optgroupOrigen);
-                }
-                
-                // Para DESTINO: Mostrar principalmente tiros
-                if (tiros.length > 0) {
-                    const optgroupDestino = document.createElement('optgroup');
-                    optgroupDestino.label = 'Tiros (Destinos)';
-                    tiros.forEach(tiro => {
-                        const option = document.createElement('option');
-                        option.value = tiro.lugares_id;
-                        option.textContent = `${tiro.lugares_nombre} - ${tiro.lugares_tipoLugar}`;
-                        optgroupDestino.appendChild(option);
-                    });
-                    selectDestino.appendChild(optgroupDestino);
-                }
-                
-                // Agregar todos los lugares en un grupo adicional por si se necesitan
-                const optgroupTodosOrigen = document.createElement('optgroup');
-                optgroupTodosOrigen.label = 'Todos los lugares';
                 listaLugares.forEach(lugar => {
-                    const option = document.createElement('option');
-                    option.value = lugar.lugares_id;
-                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    optgroupTodosOrigen.appendChild(option);
+                    const optionOrigen = document.createElement('option');
+                    optionOrigen.value = lugar.lugares_id;
+                    optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    selectOrigen.appendChild(optionOrigen);
+                    
+                    const optionDestino = document.createElement('option');
+                    optionDestino.value = lugar.lugares_id;
+                    optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    selectDestino.appendChild(optionDestino);
                 });
-                selectOrigen.appendChild(optgroupTodosOrigen);
-                
-                const optgroupTodosDestino = document.createElement('optgroup');
-                optgroupTodosDestino.label = 'Todos los lugares';
-                listaLugares.forEach(lugar => {
-                    const option = document.createElement('option');
-                    option.value = lugar.lugares_id;
-                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    optgroupTodosDestino.appendChild(option);
-                });
-                selectDestino.appendChild(optgroupTodosDestino);
-                
-                console.log('Orígenes cargados:', selectOrigen.children.length);
-                console.log('Destinos cargados:', selectDestino.children.length);
-            } else {
-                console.warn('No hay lugares disponibles');
-                // Agregar opción por defecto
-                const option = document.createElement('option');
-                option.value = '';
-                option.textContent = 'No hay lugares disponibles';
-                option.disabled = true;
-                selectOrigen.appendChild(option);
-                selectDestino.appendChild(option.cloneNode(true));
             }
-
-            // Configurar event listener
-            configurarEventListeners();
         }
 
         async function cargarDatosParaNuevaCarga() {
@@ -979,7 +947,140 @@
                 console.error('Error cargando datos:', error);
             }
         }
-
+        function llenarDatalistOperadores() {
+            const datalistNuevo = document.getElementById('lista-operadores');
+            const datalistEditar = document.getElementById('lista-operadores-editar');
+            
+            // Limpiar lists existentes
+            datalistNuevo.innerHTML = '';
+            datalistEditar.innerHTML = '';
+            
+            if (listaOperadores.length === 0) {
+                console.warn('No hay operadores para llenar el datalist');
+                return;
+            }
+            
+            // Crear opciones para cada operador
+            listaOperadores.forEach(operador => {
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
+                
+                const optionNuevo = document.createElement('option');
+                optionNuevo.value = textoCompleto;
+                optionNuevo.setAttribute('data-completo', valorCompleto);
+                datalistNuevo.appendChild(optionNuevo);
+                
+                const optionEditar = document.createElement('option');
+                optionEditar.value = textoCompleto;
+                optionEditar.setAttribute('data-completo', valorCompleto);
+                datalistEditar.appendChild(optionEditar);
+            });
+            
+            console.log('Datalists de operadores llenados:', listaOperadores.length, 'operadores');
+        }
+        function buscarYFiltrarOperadores(input, tipo) {
+            const valor = input.value.toLowerCase();
+            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
+            const datalist = document.getElementById(datalistId);
+            
+            // Si el input está vacío, mostrar todos los operadores
+            if (!valor) {
+                llenarDatalistOperadores();
+                return;
+            }
+            
+            // Filtrar operadores que coincidan con la búsqueda
+            const operadoresFiltrados = listaOperadores.filter(operador => {
+                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
+                return textoBusqueda.includes(valor);
+            });
+            
+            // Actualizar el datalist con los resultados filtrados
+            datalist.innerHTML = '';
+            operadoresFiltrados.forEach(operador => {
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
+                
+                const option = document.createElement('option');
+                option.value = textoCompleto;
+                option.setAttribute('data-completo', valorCompleto);
+                datalist.appendChild(option);
+            });
+        }
+        function procesarOperadorSeleccionado(input, tipo) {
+            const valor = input.value;
+            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
+            const datalist = document.getElementById(datalistId);
+            
+            // Buscar la opción que coincide exactamente
+            const opciones = Array.from(datalist.options);
+            const opcionSeleccionada = opciones.find(opt => opt.value === valor);
+            
+            if (opcionSeleccionada && opcionSeleccionada.getAttribute('data-completo')) {
+                const datos = opcionSeleccionada.getAttribute('data-completo').split('|');
+                const [numeroOperador, nombreOperador, placasTracto, placasGondola1, placasGondola2, idEmpresa, nombreEmpresa] = datos;
+                
+                // Actualizar campos relacionados
+                if (tipo === 'nuevo') {
+                    document.getElementById('nuevas-placas-tracto').value = placasTracto || '';
+                    document.getElementById('nuevas-placas-gondola1').value = placasGondola1 || '';
+                    document.getElementById('nuevas-placas-gondola2').value = placasGondola2 || '';
+                    document.getElementById('nueva-empresa').value = nombreEmpresa || '';
+                    
+                    // Guardar el ID del operador en un campo hidden para el envío
+                    document.getElementById('nuevo-operador').setAttribute('data-operador-id', numeroOperador);
+                } else {
+                    document.getElementById('editar-placas-tracto').value = placasTracto || '';
+                    document.getElementById('editar-placas-gondola1').value = placasGondola1 || '';
+                    document.getElementById('editar-placas-gondola2').value = placasGondola2 || '';
+                    document.getElementById('editar-empresa').value = nombreEmpresa || '';
+                    
+                    document.getElementById('editar-operador').setAttribute('data-operador-id', numeroOperador);
+                }
+                
+                console.log(`Operador seleccionado: ${nombreOperador} (${numeroOperador})`);
+            } else {
+                // Si no hay coincidencia exacta, limpiar campos
+                if (tipo === 'nuevo') {
+                    document.getElementById('nuevas-placas-tracto').value = '';
+                    document.getElementById('nuevas-placas-gondola1').value = '';
+                    document.getElementById('nuevas-placas-gondola2').value = '';
+                    document.getElementById('nueva-empresa').value = '';
+                    document.getElementById('nuevo-operador').removeAttribute('data-operador-id');
+                } else {
+                    document.getElementById('editar-placas-tracto').value = '';
+                    document.getElementById('editar-placas-gondola1').value = '';
+                    document.getElementById('editar-placas-gondola2').value = '';
+                    document.getElementById('editar-empresa').value = '';
+                    document.getElementById('editar-operador').removeAttribute('data-operador-id');
+                }
+            }
+        }
+        function configurarBusquedaOperadores() {
+            const inputNuevo = document.getElementById('nuevo-operador');
+            const inputEditar = document.getElementById('editar-operador');
+            
+            // Configurar evento de input para búsqueda en tiempo real
+            if (inputNuevo) {
+                inputNuevo.addEventListener('input', function() {
+                    buscarYFiltrarOperadores(this, 'nuevo');
+                });
+                
+                inputNuevo.addEventListener('change', function() {
+                    procesarOperadorSeleccionado(this, 'nuevo');
+                });
+            }
+            
+            if (inputEditar) {
+                inputEditar.addEventListener('input', function() {
+                    buscarYFiltrarOperadores(this, 'editar');
+                });
+                
+                inputEditar.addEventListener('change', function() {
+                    procesarOperadorSeleccionado(this, 'editar');
+                });
+            }
+        }
         function configurarEventListeners() {
             // Event listener para llenar datos automáticamente al seleccionar operador
             const selectOps = document.getElementById('nuevo-operador');
@@ -1024,7 +1125,7 @@
                     folio: document.getElementById('nuevo-folio').value,
                     fecha_carga: document.getElementById('nueva-fecha-carga').value,
                     hora_carga: document.getElementById('nueva-hora-carga').value,
-                    id_operador: parseInt(document.getElementById('nuevo-operador').value),
+                    id_operador: parseInt(document.getElementById('nuevo-operador').getAttribute('data-operador-id') || document.getElementById('nuevo-operador').value),
                     placas_tractocamion: document.getElementById('nuevas-placas-tracto').value,
                     placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
                     placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
@@ -1482,7 +1583,7 @@
                     folio: document.getElementById('editar-folio').value,
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
-                    id_operador: parseInt(document.getElementById('editar-operador').value),
+                    id_operador: parseInt(document.getElementById('editar-operador').getAttribute('data-operador-id') || document.getElementById('editar-operador').value),
                     placas_tractocamion: document.getElementById('editar-placas-tracto').value,
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
@@ -1546,7 +1647,7 @@
                     await precargarDatosModal();
                 }
 
-                // Llenar el formulario con los datos actuales
+                // Llenar el formulario
                 document.getElementById('editar-id-carga').value = carga.id_carga;
                 document.getElementById('editar-folio').value = carga.folio;
                 document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
@@ -1556,25 +1657,23 @@
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
 
-                // Llenar selects
-                await llenarSelectsEdicion();
+                // ✅ BUSCAR EL TEXTO COMPLETO DEL OPERADOR
+                const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
+                if (operador) {
+                    const textoOperador = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                    document.getElementById('editar-operador').value = textoOperador;
+                    document.getElementById('editar-operador').setAttribute('data-operador-id', operador.numero_operador);
+                    document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
+                }
 
-                // ✅ ESTABLECER VALORES ACTUALES EN LOS SELECTS
-                document.getElementById('editar-operador').value = carga.id_operador || '';
-                document.getElementById('editar-empresa').value = carga.id_empresa || '';
-                
-                // ✅ IMPORTANTE: Establecer origen y destino por ID
+                // ✅ ESTABLECER ORIGEN Y DESTINO
                 document.getElementById('editar-origen').value = carga.origen_id || '';
                 document.getElementById('editar-destino').value = carga.destino_id || '';
-
-                // ✅ CONFIGURAR EL EVENT LISTENER PARA CAMBIOS DE OPERADOR
-                configurarCambioOperador();
 
                 // Mostrar modal
                 const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
                 modal.show();
                 
-                // Limpiar alertas
                 document.getElementById('alertaErrorEdicion').classList.add('d-none');
 
             } catch (error) {
