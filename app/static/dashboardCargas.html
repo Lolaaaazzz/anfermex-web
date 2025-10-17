@@ -870,8 +870,8 @@
                     id_empresa: parseInt(document.getElementById('nueva-empresa').value),
                     destino: document.getElementById('nuevo-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('nuevo-origen').value),
-                    destino_id: parseInt(document.getElementById('nuevo-destino').value)
+                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ Enviar origen_id
+                    destino_id: parseInt(document.getElementById('nuevo-destino').value) // ✅ Enviar destino_id
                 };
 
                 // Validaciones
@@ -1260,8 +1260,8 @@
                     id_empresa: parseInt(document.getElementById('editar-empresa').value),
                     destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('editar-origen').value),
-                    destino_id: parseInt(document.getElementById('editar-destino').value)
+                    origen_id: parseInt(document.getElementById('editar-origen').value),  // ✅ Enviar origen_id
+                    destino_id: parseInt(document.getElementById('editar-destino').value) // ✅ Enviar destino_id
                 };
 
                 // Validaciones
@@ -1328,10 +1328,10 @@
                 // Llenar selects
                 await llenarSelectsEdicion();
 
-                // Establecer valores actuales en los selects
+                // ✅ ESTABLECER VALORES ACTUALES EN LOS SELECTS (INCLUYENDO ORIGEN)
                 document.getElementById('editar-operador').value = carga.id_operador || '';
                 document.getElementById('editar-empresa').value = carga.id_empresa || '';
-                document.getElementById('editar-origen').value = carga.origen_id || '';
+                document.getElementById('editar-origen').value = carga.origen_id || '';  // ✅ Origen
                 document.getElementById('editar-destino').value = carga.destino_id || '';
 
                 // ✅ CONFIGURAR EL EVENT LISTENER PARA CAMBIOS DE OPERADOR
