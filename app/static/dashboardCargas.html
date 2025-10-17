@@ -521,7 +521,46 @@
         let ordenActual = { campo: null, ascendente: true };
         let datosPrecargados = false;
         let precargandoDatos = false;
-
+        
+        async function diagnosticarProblema() {
+            const token = localStorage.getItem('token');
+            console.log('🔍 DIAGNÓSTICO INICIADO');
+            console.log('Token presente:', !!token);
+            
+            if (token) {
+                try {
+                    // Decodificar el token para verificar expiración
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const exp = payload.exp * 1000;
+                    const ahora = Date.now();
+                    const expirado = ahora >= exp;
+                    
+                    console.log('Token expira:', new Date(exp).toLocaleString());
+                    console.log('Token expirado:', expirado);
+                    console.log('Tiempo restante:', Math.round((exp - ahora) / 1000 / 60), 'minutos');
+                } catch (e) {
+                    console.log('Error decodificando token:', e);
+                }
+            }
+            
+            // Probar el endpoint de lugares con más detalles
+            try {
+                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                console.log('🔍 Respuesta de /lugares:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.log('🔍 Detalles del error:', errorText);
+                }
+            } catch (error) {
+                console.log('🔍 Error de conexión:', error);
+            }
+        }
         // ====== PRECARGAR DATOS AL INICIAR ======
         async function precargarDatosModal() {
             if (datosPrecargados || precargandoDatos) return;
@@ -1758,7 +1797,8 @@
                 window.location.href = '/app/static/index.html';
                 return;
             }
-            
+            diagnosticarProblema();
+
             // Verificar si el token es válido antes de hacer cualquier petición
             try {
                 const payload = JSON.parse(atob(token.split('.')[1]));
