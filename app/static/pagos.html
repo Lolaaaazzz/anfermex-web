@@ -237,6 +237,12 @@
                                             </button>
                                         </th>
                                         <th>
+                                            Origen
+                                            <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>                                        
+                                        <th>
                                             Destino
                                             <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
                                                 <i class="fas fa-sort"></i>
@@ -338,6 +344,12 @@
                                                 </div>
                                             </div>
                                         </td>
+                                        <td>
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar origen..." 
+                                                id="filter-origen">
+                                        </td>
                                         </td>                                        
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino"></td>
                                         <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01"></td>
@@ -411,7 +423,7 @@
                                 <!-- CORREGIDO: colspan actualizado -->
                             <tfoot id="tabla-total" style="display: none;">
                                 <tr class="total-general">
-                                    <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                    <td colspan="12" class="text-end fw-bold fs-6"> 
                                         TOTAL GENERAL:
                                     </td>
                                     <td class="fw-bold fs-6" id="total-general">
@@ -420,7 +432,7 @@
                                     <td class="no-print"></td>
                                 </tr>
                                 <tr class="total-pagado">
-                                    <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                    <td colspan="12" class="text-end fw-bold fs-6"> 
                                         TOTAL PAGADO:
                                     </td>
                                     <td class="fw-bold fs-6" id="total-pagado">
@@ -429,7 +441,7 @@
                                     <td class="no-print"></td>
                                 </tr>
                                 <tr class="total-a-pagar">
-                                    <td colspan="11" class="text-end fw-bold fs-6"> <!-- Cambiado de 10 a 11 -->
+                                    <td colspan="12" class="text-end fw-bold fs-6"> 
                                         TOTAL POR PAGAR:
                                     </td>
                                     <td class="fw-bold fs-6" id="total-pendiente">
@@ -881,6 +893,7 @@
                 folioHasta: document.getElementById('filter-folio-hasta').value,
                 operador: document.getElementById('filter-operador').value,
                 empresa: document.getElementById('filter-empresa').value,
+                origen: document.getElementById('filter-origen').value,
                 destino: document.getElementById('filter-destino').value,
                 m3Min: document.getElementById('filter-m3-min').value,
                 fechaCreacionDesde: document.getElementById('filter-fecha-creacion-desde').value,
@@ -903,7 +916,9 @@
                 if (filtros.folioHasta && parseInt(pago.folio) > parseInt(filtros.folioHasta)) {
                     return false;
                 }
-
+                if (filtros.origen && !pago.origen?.toLowerCase().includes(filtros.origen.toLowerCase())) {
+                    return false;
+                }
                 // Filtro por operador
                 if (filtros.operador && !pago.operador?.toLowerCase().includes(filtros.operador.toLowerCase())) {
                     return false;
@@ -1110,6 +1125,7 @@
                         <td>${escapeHtml(pago.folio || '')}</td>
                         <td>${escapeHtml(pago.operador || '')}</td>
                         <td>${escapeHtml(pago.empresa || '')}</td>
+                        <td>${escapeHtml(pago.origen || 'N/A')}</td>
                         <td>${escapeHtml(pago.destino || 'N/A')}</td>
                         <td class="m3-descargados">
                             <div class="d-flex align-items-center justify-content-between">
@@ -1226,18 +1242,19 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 12) {
+                if (celdas.length >= 13) {  // ✅ Cambiado de 12 a 13 por la nueva columna
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
                         folio: celdas[2].textContent.trim(),
                         operador: celdas[3].textContent.trim(),
                         empresa: celdas[4].textContent.trim() || "SIN EMPRESA",
-                        destino: celdas[5].textContent.trim(),
-                        m3_descargados: parseFloat(celdas[6].querySelector('span')?.textContent.replace(' m³', '')) || 0,
-                        fecha_pago: celdas[8].textContent.trim(),
-                        monto: parseFloat(celdas[9].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
-                        estado: celdas[10].textContent.trim(),
-                        esta_pagado: celdas[11].querySelector('.pago-switch')?.checked || false
+                        origen: celdas[5].textContent.trim() || "N/A",  // ✅ NUEVO: Origen
+                        destino: celdas[6].textContent.trim(),  // ✅ Cambiado índice de 5 a 6
+                        m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '')) || 0,  // ✅ Cambiado índice
+                        fecha_pago: celdas[9].textContent.trim(),  // ✅ Cambiado índice
+                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,  // ✅ Cambiado índice
+                        estado: celdas[11].textContent.trim(),  // ✅ Cambiado índice
+                        esta_pagado: celdas[12].querySelector('.pago-switch')?.checked || false  // ✅ Cambiado índice
                     });
                 }
             });
@@ -1332,7 +1349,7 @@
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th><th>ID</th><th>Folio</th><th>Operador</th>
-                        <th>Empresa</th><th>Destino</th><th>m³</th>
+                        <th>Empresa</th><th>Origen</th><th>Destino</th><th>m³</th>  <!-- ✅ NUEVA COLUMNA -->
                         <th>Fecha Pago</th><th>Monto</th><th>Estado</th>
                     </tr>
                 </thead>
@@ -1352,6 +1369,7 @@
                     <td>${escapeHtml(p.folio)}</td>
                     <td>${escapeHtml(p.operador)}</td>
                     <td>${escapeHtml(p.empresa)}</td>
+                    <td>${escapeHtml(p.origen || 'N/A')}</td>  <!-- ✅ NUEVA COLUMNA -->
                     <td>${escapeHtml(p.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(p.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(p.fecha_pago)}</td>
@@ -1364,7 +1382,7 @@
                 </tbody>
                 <tfoot>
                     <tr style="background:#f1f1f1;font-weight:bold;">
-                        <td colspan="7" style="text-align:right;">TOTALES</td>
+                        <td colspan="8" style="text-align:right;">TOTALES</td>  <!-- Ajustado colspan -->
                         <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
@@ -1812,6 +1830,7 @@
             document.getElementById('filter-folio-hasta').value = '';
             document.getElementById('filter-operador').value = '';
             document.getElementById('filter-empresa').value = '';
+            document.getElementById('filter-origen').value = '';
             document.getElementById('filter-destino').value = '';
             document.getElementById('filter-m3-min').value = '';
             document.getElementById('filter-fecha-creacion-desde').value = '';
