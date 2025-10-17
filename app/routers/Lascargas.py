@@ -272,8 +272,7 @@ def obtener_carga_por_id(
         "total_m3_cargados": float(result.total_m3_cargados or 0)
     }
 
-
-@router.get("/empresas")
+@router.get("/empresas")  # ✅ SIN carga_id
 def listar_empresas(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
@@ -292,7 +291,8 @@ def listar_empresas(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-@router.get("/lugares")
+
+@router.get("/lugares")  # ✅ SIN carga_id
 def listar_lugares(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
