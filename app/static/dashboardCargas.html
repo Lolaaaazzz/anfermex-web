@@ -530,31 +530,59 @@
             try {
                 const token = localStorage.getItem('token');
                 
+                // Verificar que el token existe
+                if (!token) {
+                    console.warn('No hay token disponible');
+                    return;
+                }
+
+                // Configurar headers comunes
+                const headers = {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                };
+
                 // Cargar operadores
                 const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
+                    headers: headers
                 });
+                
                 if (responseOps.ok) {
                     const data = await responseOps.json();
                     listaOperadores = data.operadores;
+                } else if (responseOps.status === 401 || responseOps.status === 422) {
+                    // Token expirado o inválido
+                    console.warn('Token expirado o inválido en operadores');
+                    manejarTokenExpirado();
+                    return;
                 }
 
                 // Cargar empresas
                 const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
+                    headers: headers
                 });
+                
                 if (responseEmps.ok) {
                     const data = await responseEmps.json();
                     listaEmpresas = data.empresas;
+                } else if (responseEmps.status === 401 || responseEmps.status === 422) {
+                    console.warn('Token expirado o inválido en empresas');
+                    manejarTokenExpirado();
+                    return;
                 }
 
                 // Cargar lugares
                 const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
+                    headers: headers
                 });
+                
                 if (responseLug.ok) {
                     const data = await responseLug.json();
                     listaLugares = data.lugares;
+                } else if (responseLug.status === 401 || responseLug.status === 422) {
+                    console.warn('Token expirado o inválido en lugares');
+                    manejarTokenExpirado();
+                    return;
                 }
 
                 datosPrecargados = true;
@@ -562,6 +590,9 @@
                 
             } catch (error) {
                 console.error('Error precargando datos:', error);
+                if (error.name === 'TypeError' || error.message.includes('Failed to fetch')) {
+                    console.warn('Error de conexión o CORS');
+                }
             } finally {
                 precargandoDatos = false;
             }
@@ -585,7 +616,13 @@
                     mode: 'cors'
                 });
 
-                if (!response.ok) throw new Error(`Error ${response.status}`);
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 422) {
+                        manejarTokenExpirado();
+                        return;
+                    }
+                    throw new Error(`Error ${response.status}: ${response.statusText}`);
+                }
 
                 const data = await response.json();
                 todasLasCargas = data.items;
@@ -593,11 +630,19 @@
                 
             } catch (error) {
                 console.error('Error cargando cargas:', error);
-                document.getElementById('cargas-body').innerHTML = 
-                    `<tr><td colspan="10" class="text-center text-danger">
-                        <i class="fas fa-exclamation-triangle"></i><br>
-                        Error: ${error.message}
-                    </td></tr>`;
+                if (error.name === 'TypeError' || error.message.includes('Failed to fetch')) {
+                    document.getElementById('cargas-body').innerHTML = 
+                        `<tr><td colspan="10" class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle"></i><br>
+                            Error de conexión. Verifique su internet.
+                        </td></tr>`;
+                } else {
+                    document.getElementById('cargas-body').innerHTML = 
+                        `<tr><td colspan="10" class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle"></i><br>
+                            Error: ${error.message}
+                        </td></tr>`;
+                }
             }
         }
 
@@ -743,21 +788,46 @@
         }
 
         function llenarSelectsConDatosPrecargados() {
+            console.log('Llenando selects con datos:', {
+                operadores: listaOperadores.length,
+                empresas: listaEmpresas.length, 
+                lugares: listaLugares.length
+            });
+            
             // Llenar operadores
             const selectOps = document.getElementById('nuevo-operador');
-            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
-                listaOperadores.map(op => `
-                    <option value="${op.numero_operador}">
-                        ${op.numero_operador}.- ${escapeHtml(op.nombre_operador)} - ${op.placas_tractocamion || 'Sin placas'}
-                    </option>
-                `).join('');
+            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>';
+            
+            if (listaOperadores.length > 0) {
+                listaOperadores.forEach(op => {
+                    const option = document.createElement('option');
+                    option.value = op.numero_operador;
+                    option.textContent = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
+                    selectOps.appendChild(option);
+                });
+            } else {
+                console.warn('No hay operadores disponibles');
+            }
 
             // Llenar empresas
             const selectEmps = document.getElementById('nueva-empresa');
-            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>' +
-                listaEmpresas.map(emp => `
-                    <option value="${emp.id_empresa}">${escapeHtml(emp.nombre_empresa)}</option>
-                `).join('');
+            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>';
+            
+            if (listaEmpresas.length > 0) {
+                listaEmpresas.forEach(emp => {
+                    const option = document.createElement('option');
+                    option.value = emp.id_empresa;
+                    option.textContent = emp.nombre_empresa;
+                    selectEmps.appendChild(option);
+                });
+            } else {
+                console.warn('No hay empresas disponibles');
+                // Opcional: agregar opciones por defecto si no hay datos
+                const defaultOption = document.createElement('option');
+                defaultOption.value = "1"; // Asumiendo que existe la empresa con ID 1
+                defaultOption.textContent = "Empresa por defecto";
+                selectEmps.appendChild(defaultOption);
+            }
 
             // Llenar orígenes y destinos
             const selectOrigen = document.getElementById('nuevo-origen');
@@ -766,18 +836,38 @@
             selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
             
-            listaLugares.forEach(lugar => {
-                const option = `<option value="${lugar.lugares_id}">${escapeHtml(lugar.lugares_nombre)}</option>`;
-                if (lugar.lugares_tipoLugar === 'Mina') {
-                    selectOrigen.innerHTML += option;
-                } else if (lugar.lugares_tipoLugar === 'Tiro') {
-                    selectDestino.innerHTML += option;
-                }
-            });
+            if (listaLugares.length > 0) {
+                listaLugares.forEach(lugar => {
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = lugar.lugares_nombre;
+                    
+                    if (lugar.lugares_tipoLugar === 'Mina') {
+                        selectOrigen.appendChild(option.cloneNode(true));
+                    } else if (lugar.lugares_tipoLugar === 'Tiro') {
+                        selectDestino.appendChild(option);
+                    }
+                });
+                
+                console.log('Orígenes cargados:', selectOrigen.children.length - 1);
+                console.log('Destinos cargados:', selectDestino.children.length - 1);
+            } else {
+                console.warn('No hay lugares disponibles');
+                // Opciones por defecto para evitar que el usuario se quede bloqueado
+                const origenDefault = document.createElement('option');
+                origenDefault.value = "6"; // Asumiendo que existe el origen con ID 6
+                origenDefault.textContent = "Origen por defecto";
+                selectOrigen.appendChild(origenDefault);
+                
+                const destinoDefault = document.createElement('option');
+                destinoDefault.value = "1"; // Asumiendo que existe el destino con ID 1
+                destinoDefault.textContent = "Destino por defecto";
+                selectDestino.appendChild(destinoDefault);
+            }
 
-            // Configurar event listener para operadores
+            // Configurar event listener
             configurarEventListeners();
-        }
+        }   
 
         async function cargarDatosParaNuevaCarga() {
             try {
@@ -1559,9 +1649,23 @@
 
         // ====== INICIALIZACIÓN ======
         document.addEventListener('DOMContentLoaded', function() {
-            if (!localStorage.getItem('token')) {
+            const token = localStorage.getItem('token');
+            if (!token) {
                 window.location.href = '/app/static/index.html';
                 return;
+            }
+            
+            // Verificar si el token es válido antes de hacer cualquier petición
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                const exp = payload.exp * 1000; // Convertir a milisegundos
+                if (Date.now() >= exp) {
+                    manejarTokenExpirado();
+                    return;
+                }
+            } catch (error) {
+                console.warn('Error verificando token:', error);
+                // Continuar de todos modos, el servidor lo rechazará si es inválido
             }
             
             // Cargar datos principales inmediatamente
@@ -1571,10 +1675,12 @@
             setTimeout(() => {
                 precargarDatosModal();
             }, 1000);
+            
             const dropdowns = document.querySelectorAll('.dropdown-filter');
             dropdowns.forEach(dropdown => {
                 new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
             });            
+            
             // Event listeners para filtros
             const filterInputs = document.querySelectorAll('.filter-input');
             filterInputs.forEach(input => {
@@ -1583,7 +1689,6 @@
                 });
             });
         });
-
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
