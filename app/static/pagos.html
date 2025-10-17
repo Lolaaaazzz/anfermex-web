@@ -1181,8 +1181,8 @@
             const cantidad = document.getElementById('cantidadImprimir').value;
             const incluirLogo = document.getElementById('incluirLogo').checked;
 
-            prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
-            dividirPorEmpresa = false;
+            prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas);
+            dividirPorEmpresas = false;
 
             const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
             if (modal) modal.hide();
@@ -1219,7 +1219,7 @@
             ventanaImpresion.document.close();
             setTimeout(() => ventanaImpresion.print(), 800);
         }
-        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
+        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
             const areaImpresion = document.getElementById('areaImpresion');
             const filasVisibles = document.querySelectorAll('#pagos-body tr');
             let pagosAImprimir = [];
@@ -1245,7 +1245,7 @@
             if (cantidad !== 'all') pagosAImprimir = pagosAImprimir.slice(0, parseInt(cantidad));
 
             // Si no se divide por empresa: imprimir reporte general
-            if (!dividirPorEmpresa) {
+            if (!dividirPorEmpresas) {
                 areaImpresion.innerHTML = generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS");
                 return;
             }
