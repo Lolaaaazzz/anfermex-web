@@ -239,6 +239,40 @@ def listar_operadores(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
+@router.get("/{carga_id}")
+def obtener_carga_por_id(
+    carga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener una carga específica por ID"""
+    query = text("""
+        SELECT 
+            c.id_carga,
+            c.folio,
+            c.fecha_carga,
+            c.hora_carga,
+            o.nombre_operador,
+            c.total_m3_cargados
+        FROM cargasdescargas c
+        LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+        WHERE c.id_carga = :carga_id
+    """)
+    result = db.execute(query, {"carga_id": carga_id}).fetchone()
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+    return {
+        "id_carga": result.id_carga,
+        "folio": result.folio,
+        "fecha_carga": str(result.fecha_carga),
+        "hora_carga": str(result.hora_carga) if result.hora_carga else None,
+        "nombre_operador": result.nombre_operador or "",
+        "total_m3_cargados": float(result.total_m3_cargados or 0)
+    }
+
+
 @router.get("/empresas")
 def listar_empresas(
     db: Session = Depends(get_db),
@@ -335,6 +369,13 @@ def crear_carga(
         query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
         operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
         
+        # ✅ Obtener nombres de origen y destino desde la tabla lugares
+        query_origen = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
+        origen_nombre = db.execute(query_origen, {"origen_id": carga.origen_id}).fetchone()
+        
+        query_destino = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+        destino_nombre = db.execute(query_destino, {"destino_id": carga.destino_id}).fetchone()
+        
         # Insertar nueva carga
         query_insert = text("""
             INSERT INTO cargasdescargas (
@@ -358,10 +399,10 @@ def crear_carga(
             "placas_gondola1": carga.placas_gondola1,
             "placas_gondola2": carga.placas_gondola2,
             "id_empresa": carga.id_empresa,
-            "destino": carga.destino,
+            "destino": destino_nombre[0] if destino_nombre else carga.destino,  # Usar nombre del destino
             "total_m3_cargados": carga.total_m3_cargados,
-            "origen_id": carga.origen_id,
-            "destino_id": carga.destino_id
+            "origen_id": carga.origen_id,  # ✅ Ahora viene del formulario
+            "destino_id": carga.destino_id  # ✅ Ahora viene del formulario
         })
         
         db.commit()
@@ -414,7 +455,7 @@ def actualizar_carga_completa(
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
             
-            # ✅ CORREGIDO: Obtener TODOS los datos del operador
+            # ✅ Obtener TODOS los datos del operador
             query_operador_info = text("""
                 SELECT nombre_operador, placas_tractocamion, placas_gondola1, placas_gondola2, id_empresa 
                 FROM operadores WHERE numero_operador = :id_operador
@@ -467,13 +508,30 @@ def actualizar_carga_completa(
             update_fields.append("total_m3_cargados = :total_m3_cargados")
             params["total_m3_cargados"] = float(carga.total_m3_cargados)
             
+        # ✅ NUEVO: Manejar origen_id
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
             
+            # ✅ Obtener nombre del origen desde la tabla lugares
+            query_origen_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
+            origen_nombre = db.execute(query_origen_nombre, {"origen_id": carga.origen_id}).fetchone()
+            if origen_nombre:
+                # Podrías agregar un campo para el nombre del origen si lo necesitas
+                pass
+            
+        # ✅ NUEVO: Manejar destino_id
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
+            
+            # ✅ Obtener nombre del destino desde la tabla lugares
+            query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+            destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
+            if destino_nombre and carga.destino is None:
+                # Actualizar también el campo destino con el nombre si no se proporcionó explícitamente
+                update_fields.append("destino = :destino_nombre")
+                params["destino_nombre"] = destino_nombre[0]
 
         if update_fields:
             query_update = text(f"""
@@ -529,8 +587,8 @@ def actualizar_carga_completa(
             datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
             
             if datos_actualizados:
-                origen_id = datos_actualizados[0]
-                destino_id = datos_actualizados[1]
+                origen_id = datos_actualizados[0] or carga.origen_id or carga_actual.origen_id
+                destino_id = datos_actualizados[1] or carga.destino_id or carga_actual.destino_id
                 m3_cargados = float(datos_actualizados[2] or 0)
                 m3_descargados = float(datos_actualizados[3] or m3_cargados)
 
@@ -620,7 +678,7 @@ def actualizar_carga_completa(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
     """Crear o obtener el viaje relacionado con una carga"""
     # Verificar si ya existe un viaje
