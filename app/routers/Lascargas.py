@@ -238,40 +238,6 @@ def listar_operadores(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.get("/{carga_id}")
-def obtener_carga_por_id(
-    carga_id: int,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener una carga específica por ID"""
-    query = text("""
-        SELECT 
-            c.id_carga,
-            c.folio,
-            c.fecha_carga,
-            c.hora_carga,
-            o.nombre_operador,
-            c.total_m3_cargados
-        FROM cargasdescargas c
-        LEFT JOIN operadores o ON c.id_operador = o.numero_operador
-        WHERE c.id_carga = :carga_id
-    """)
-    result = db.execute(query, {"carga_id": carga_id}).fetchone()
-
-    if not result:
-        raise HTTPException(status_code=404, detail="Carga no encontrada")
-
-    return {
-        "id_carga": result.id_carga,
-        "folio": result.folio,
-        "fecha_carga": str(result.fecha_carga),
-        "hora_carga": str(result.hora_carga) if result.hora_carga else None,
-        "nombre_operador": result.nombre_operador or "",
-        "total_m3_cargados": float(result.total_m3_cargados or 0)
-    }
-
 @router.get("/empresas")  # ✅ SIN carga_id
 def listar_empresas(
     db: Session = Depends(get_db),
@@ -318,6 +284,41 @@ def listar_lugares(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.get("/{carga_id}")
+def obtener_carga_por_id(
+    carga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener una carga específica por ID"""
+    query = text("""
+        SELECT 
+            c.id_carga,
+            c.folio,
+            c.fecha_carga,
+            c.hora_carga,
+            o.nombre_operador,
+            c.total_m3_cargados
+        FROM cargasdescargas c
+        LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+        WHERE c.id_carga = :carga_id
+    """)
+    result = db.execute(query, {"carga_id": carga_id}).fetchone()
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+    return {
+        "id_carga": result.id_carga,
+        "folio": result.folio,
+        "fecha_carga": str(result.fecha_carga),
+        "hora_carga": str(result.hora_carga) if result.hora_carga else None,
+        "nombre_operador": result.nombre_operador or "",
+        "total_m3_cargados": float(result.total_m3_cargados or 0)
+    }
+
+
 @router.get("/folios")
 def obtener_rango_folios(
     db: Session = Depends(get_db),
