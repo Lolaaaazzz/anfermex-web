@@ -14,7 +14,10 @@
             .filter-input { font-size: 0.85rem; }
             .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
             .sort-btn:hover { background-color: #e9ecef; }
-            
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
             /* Estados con colores TENUES */
             .estado-pendiente {
                 background-color: #fffdf0 !important; /* Amarillo muy tenue */
@@ -145,12 +148,37 @@
                 
                 /* Encabezado para cada página */
                 @page {
-                    margin-top: 150px;
-                    @top-center {
-                        content: element(header);
+                    margin: 1cm;
+                    
+                    thead { display: table-header-group; }
+                    tfoot { display: table-footer-group; }
+
+                    /* Evita que se partan las tablas o títulos */
+                    .empresa-bloque {
+                        page-break-inside: avoid;
+                        margin-bottom: 25px;
                     }
+
+                    h2 {
+                        page-break-before: auto;
+                        page-break-after: avoid;
+                    }
+
+                    /* Si el bloque siguiente no cabe, forzar salto de página */
+                    .empresa-bloque.force-break {
+                        page-break-before: always;
+                    }
+                    .force-break {
+                        page-break-before: always;
+                    }                    
                 }
-                
+                h2 {
+                    background-color: #003366;
+                    color: white;
+                    padding: 6px 10px;
+                    text-align: center;
+                    border-radius: 5px;
+                }
                 .header-image {
                     position: running(header);
                     width: 100%;
@@ -1039,7 +1067,7 @@
                     } catch (error) {
                         console.error('Error cargando pagos:', error);
                         document.getElementById('pagos-body').innerHTML = 
-                            `<tr><td colspan="13" class="text-center text-danger">
+                            `<tr><td colspan="14" class="text-center text-danger">
                                 <i class="fas fa-exclamation-triangle"></i><br>
                                 Error: ${error.message}
                             </td></tr>`;
@@ -1072,7 +1100,7 @@
             if (pagos.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="13" class="text-center text-muted py-4">
+                        <td colspan="14" class="text-center text-muted py-4">
                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
                             No hay registros de pagos
                         </td>
@@ -1233,6 +1261,23 @@
                 </html>
             `);
             ventanaImpresion.document.close();
+            ventanaImpresion.onload = () => {
+                const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
+                const alturaPagina = 1123; // altura aproximada de A4 en píxeles a 96dpi (~11.7in)
+                let alturaActual = 0;
+
+                bloques.forEach((bloque, i) => {
+                    const rect = bloque.getBoundingClientRect();
+                    const altura = rect.height + 30; // margen extra
+
+                    if (alturaActual + altura > alturaPagina) {
+                        bloque.classList.add('force-break');
+                        alturaActual = altura; // reiniciar contador
+                    } else {
+                        alturaActual += altura;
+                    }
+                });
+            };
             setTimeout(() => ventanaImpresion.print(), 800);
         }
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
@@ -1274,11 +1319,18 @@
                 grupos[pago.empresa].push(pago);
             });
 
-            let html = `<div style="font-family:Arial,sans-serif;">`;
+            let html = `<div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">`;
+
             for (const [empresa, pagos] of Object.entries(grupos)) {
-                html += `<h2>EMPRESA: ${empresa}</h2>`;
-                html += generarTablaPagos(pagos, incluirLogo, null, true);
+                html += `
+                    <div class="empresa-bloque">
+                        <h2>EMPRESA: ${empresa}</h2>
+                        ${generarTablaPagos(pagos, incluirLogo, null, true)}
+                    </div>
+                `;
             }
+
+            html += `</div>`;
 
             // Totales generales
             const totalGeneral = pagosAImprimir.reduce((acc, p) => {
