@@ -72,14 +72,16 @@ def listar_pagos(
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
-                COALESCE(d.destino, 'N/A') as destino,
-                COALESCE(c.destino, 'N/A') as origen  -- ✅ NUEVO: Origen de la carga
+                COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,  -- Prioriza lugares, luego destino directo
+                COALESCE(lo.lugares_nombre, 'N/A') as origen               -- Origen desde lugares
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
+            LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id      -- Origen desde lugares
+            LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id     -- Destino desde lugares
             ORDER BY ph.fecha_creacion DESC
         """)
         
