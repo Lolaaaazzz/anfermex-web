@@ -435,240 +435,277 @@ def actualizar_carga_completa(
         if not carga_actual:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
 
-        # 1. Actualizar la carga principal
-        update_fields = []
-        params = {"carga_id": carga_id}
-        
-        if carga.folio is not None:
-            update_fields.append("folio = :folio")
-            params["folio"] = carga.folio
+        with db.begin():
+            # 1. Actualizar la carga principal
+            update_fields = []
+            params = {"carga_id": carga_id}
             
-        if carga.fecha_carga is not None:
-            update_fields.append("fecha_carga = :fecha_carga")
-            params["fecha_carga"] = carga.fecha_carga
-            
-        if carga.hora_carga is not None:
-            update_fields.append("hora_carga = :hora_carga")
-            params["hora_carga"] = carga.hora_carga
-            
-        if carga.id_operador is not None:
-            update_fields.append("id_operador = :id_operador")
-            params["id_operador"] = carga.id_operador
-            
-            # ✅ Obtener TODOS los datos del operador
-            query_operador_info = text("""
-                SELECT nombre_operador, placas_tractocamion, placas_gondola1, placas_gondola2, id_empresa 
-                FROM operadores WHERE numero_operador = :id_operador
-            """)
-            operador_info = db.execute(query_operador_info, {"id_operador": carga.id_operador}).fetchone()
-            
-            if operador_info:
-                update_fields.append("nombre_operador = :nombre_operador")
-                params["nombre_operador"] = operador_info[0]  # nombre_operador
+            if carga.folio is not None:
+                update_fields.append("folio = :folio")
+                params["folio"] = carga.folio
                 
-                # ✅ ACTUALIZAR PLACAS SI NO SE PROPORCIONARON EXPLÍCITAMENTE
-                if carga.placas_tractocamion is None:
-                    update_fields.append("placas_tractocamion = :placas_tractocamion")
-                    params["placas_tractocamion"] = operador_info[1]  # placas_tractocamion
-                    
-                if carga.placas_gondola1 is None:
-                    update_fields.append("placas_gondola1 = :placas_gondola1")
-                    params["placas_gondola1"] = operador_info[2]  # placas_gondola1
-                    
-                if carga.placas_gondola2 is None:
-                    update_fields.append("placas_gondola2 = :placas_gondola2")
-                    params["placas_gondola2"] = operador_info[3]  # placas_gondola2
+            if carga.fecha_carga is not None:
+                update_fields.append("fecha_carga = :fecha_carga")
+                params["fecha_carga"] = carga.fecha_carga
                 
-                # ✅ ACTUALIZAR EMPRESA SI NO SE PROPORCIONÓ EXPLÍCITAMENTE
-                if carga.id_empresa is None:
-                    update_fields.append("id_empresa = :id_empresa")
-                    params["id_empresa"] = operador_info[4]  # id_empresa
-            
-        if carga.placas_tractocamion is not None:
-            update_fields.append("placas_tractocamion = :placas_tractocamion")
-            params["placas_tractocamion"] = carga.placas_tractocamion
-            
-        if carga.placas_gondola1 is not None:
-            update_fields.append("placas_gondola1 = :placas_gondola1")
-            params["placas_gondola1"] = carga.placas_gondola1
-            
-        if carga.placas_gondola2 is not None:
-            update_fields.append("placas_gondola2 = :placas_gondola2")
-            params["placas_gondola2"] = carga.placas_gondola2
-            
-        if carga.id_empresa is not None:
-            update_fields.append("id_empresa = :id_empresa")
-            params["id_empresa"] = carga.id_empresa
-            
-        if carga.destino is not None:
-            update_fields.append("destino = :destino")
-            params["destino"] = carga.destino
-            
-        if carga.total_m3_cargados is not None:
-            update_fields.append("total_m3_cargados = :total_m3_cargados")
-            params["total_m3_cargados"] = float(carga.total_m3_cargados)
-            
-        # ✅ NUEVO: Manejar origen_id
-        if carga.origen_id is not None:
-            update_fields.append("origen_id = :origen_id")
-            params["origen_id"] = carga.origen_id
-            
-            # ✅ Obtener nombre del origen desde la tabla lugares
-            query_origen_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
-            origen_nombre = db.execute(query_origen_nombre, {"origen_id": carga.origen_id}).fetchone()
-            if origen_nombre:
-                # Podrías agregar un campo para el nombre del origen si lo necesitas
-                pass
-            
-        # ✅ NUEVO: Manejar destino_id
-        if carga.destino_id is not None:
-            update_fields.append("destino_id = :destino_id")
-            params["destino_id"] = carga.destino_id
-            
-            # ✅ Obtener nombre del destino desde la tabla lugares
-            query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
-            destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
-            if destino_nombre and carga.destino is None:
-                # Actualizar también el campo destino con el nombre si no se proporcionó explícitamente
-                update_fields.append("destino = :destino_nombre")
-                params["destino_nombre"] = destino_nombre[0]
-
-        if update_fields:
-            query_update = text(f"""
-                UPDATE cargasdescargas 
-                SET {', '.join(update_fields)}
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update, params)
-            db.commit()
-
-        # 2. Actualizar destino en descargas si existe
-        if carga.destino_id is not None:
-            query_update_descargas = text("""
-                UPDATE descargas 
-                SET destino_id = :nuevo_destino_id
-                WHERE id_carga = :carga_id
-            """)
-            db.execute(query_update_descargas, {
-                "nuevo_destino_id": carga.destino_id,
-                "carga_id": carga_id
-            })
-            db.commit()
-
-        # 3. Si cambió el operador, actualizar también en viajes
-        if carga.id_operador is not None:
-            query_update_viajes = text("""
-                UPDATE viajes 
-                SET operador_id = :nuevo_operador_id
-                WHERE carga_id = :carga_id
-            """)
-            db.execute(query_update_viajes, {
-                "nuevo_operador_id": carga.id_operador,
-                "carga_id": carga_id
-            })
-            db.commit()
-
-        # 4. Recalcular montos en pagos_historial si cambió origen, destino o m³
-        cambios_recalculo = (
-            carga.origen_id is not None or 
-            carga.destino_id is not None or 
-            carga.total_m3_cargados is not None
-        )
-        
-        if cambios_recalculo:
-            # Obtener datos actualizados para el recálculo
-            query_carga_actualizada = text("""
-                SELECT cd.origen_id, cd.destino_id, cd.total_m3_cargados,
-                       d.m3_descargados
-                FROM cargasdescargas cd
-                LEFT JOIN descargas d ON cd.id_carga = d.id_carga
-                WHERE cd.id_carga = :carga_id
-            """)
-            datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
-            
-            if datos_actualizados:
-                origen_id = datos_actualizados[0] or carga.origen_id or carga_actual.origen_id
-                destino_id = datos_actualizados[1] or carga.destino_id or carga_actual.destino_id
-                m3_cargados = float(datos_actualizados[2] or 0)
-                m3_descargados = float(datos_actualizados[3] or m3_cargados)
-
-                # Buscar tarifa vigente para el origen y destino
-                query_tarifa = text("""
-                    SELECT tarifas_id, distancia_km, multiplicador 
-                    FROM tarifas 
-                    WHERE origen_id = :origen_id 
-                    AND destino_id = :destino_id 
-                    AND fecha_inicio <= CURDATE() 
-                    AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
-                    ORDER BY fecha_inicio DESC 
-                    LIMIT 1
+            if carga.hora_carga is not None:
+                update_fields.append("hora_carga = :hora_carga")
+                params["hora_carga"] = carga.hora_carga
+                
+            if carga.id_operador is not None:
+                update_fields.append("id_operador = :id_operador")
+                params["id_operador"] = carga.id_operador
+                
+                # ✅ Obtener TODOS los datos del operador
+                query_operador_info = text("""
+                    SELECT nombre_operador, placas_tractocamion, placas_gondola1, placas_gondola2, id_empresa 
+                    FROM operadores WHERE numero_operador = :id_operador
                 """)
-                tarifa = db.execute(query_tarifa, {
-                    "origen_id": origen_id,
-                    "destino_id": destino_id
-                }).fetchone()
+                operador_info = db.execute(query_operador_info, {"id_operador": carga.id_operador}).fetchone()
                 
-                if tarifa:
-                    tarifa_id = tarifa[0]
-                    distancia_km = float(tarifa[1])
-                    multiplicador = float(tarifa[2])
-                    nuevo_monto = distancia_km * multiplicador * m3_descargados
+                if operador_info:
+                    update_fields.append("nombre_operador = :nombre_operador")
+                    params["nombre_operador"] = operador_info[0]  # nombre_operador
                     
-                    # Obtener o crear el viaje relacionado
-                    viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
+                    # ✅ ACTUALIZAR PLACAS SI NO SE PROPORCIONARON EXPLÍCITAMENTE
+                    if carga.placas_tractocamion is None:
+                        update_fields.append("placas_tractocamion = :placas_tractocamion")
+                        params["placas_tractocamion"] = operador_info[1]  # placas_tractocamion
+                        
+                    if carga.placas_gondola1 is None:
+                        update_fields.append("placas_gondola1 = :placas_gondola1")
+                        params["placas_gondola1"] = operador_info[2]  # placas_gondola1
+                        
+                    if carga.placas_gondola2 is None:
+                        update_fields.append("placas_gondola2 = :placas_gondola2")
+                        params["placas_gondola2"] = operador_info[3]  # placas_gondola2
                     
-                    # Verificar si ya existe un pago_historial para este viaje
-                    query_check_pago = text("""
-                        SELECT id FROM pagos_historial 
-                        WHERE viaje_id = :viaje_id
+                    # ✅ ACTUALIZAR EMPRESA SI NO SE PROPORCIONÓ EXPLÍCITAMENTE
+                    if carga.id_empresa is None:
+                        update_fields.append("id_empresa = :id_empresa")
+                        params["id_empresa"] = operador_info[4]  # id_empresa
+                
+            if carga.placas_tractocamion is not None:
+                update_fields.append("placas_tractocamion = :placas_tractocamion")
+                params["placas_tractocamion"] = carga.placas_tractocamion
+                
+            if carga.placas_gondola1 is not None:
+                update_fields.append("placas_gondola1 = :placas_gondola1")
+                params["placas_gondola1"] = carga.placas_gondola1
+                
+            if carga.placas_gondola2 is not None:
+                update_fields.append("placas_gondola2 = :placas_gondola2")
+                params["placas_gondola2"] = carga.placas_gondola2
+                
+            if carga.id_empresa is not None:
+                update_fields.append("id_empresa = :id_empresa")
+                params["id_empresa"] = carga.id_empresa
+                
+            if carga.destino is not None:
+                update_fields.append("destino = :destino")
+                params["destino"] = carga.destino
+                
+            if carga.total_m3_cargados is not None:
+                update_fields.append("total_m3_cargados = :total_m3_cargados")
+                params["total_m3_cargados"] = float(carga.total_m3_cargados)
+                
+            # ✅ NUEVO: Manejar origen_id
+            origen_actualizado = False
+            if carga.origen_id is not None:
+                update_fields.append("origen_id = :origen_id")
+                params["origen_id"] = carga.origen_id
+                origen_actualizado = True
+                
+                # ✅ Obtener nombre del origen desde la tabla lugares
+                query_origen_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
+                origen_nombre = db.execute(query_origen_nombre, {"origen_id": carga.origen_id}).fetchone()
+                if origen_nombre:
+                    # Podrías agregar un campo para el nombre del origen si lo necesitas
+                    pass
+                
+            # ✅ NUEVO: Manejar destino_id
+            destino_actualizado = False
+            if carga.destino_id is not None:
+                update_fields.append("destino_id = :destino_id")
+                params["destino_id"] = carga.destino_id
+                destino_actualizado = True
+                
+                # ✅ Obtener nombre del destino desde la tabla lugares
+                query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+                destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
+                if destino_nombre and carga.destino is None:
+                    # Actualizar también el campo destino con el nombre si no se proporcionó explícitamente
+                    update_fields.append("destino = :destino_nombre")
+                    params["destino_nombre"] = destino_nombre[0]
+
+            if update_fields:
+                query_update = text(f"""
+                    UPDATE cargasdescargas 
+                    SET {', '.join(update_fields)}
+                    WHERE id_carga = :carga_id
+                """)
+                db.execute(query_update, params)
+
+            # ✅ NUEVO: ACTUALIZAR DESCARGA SI EXISTE - ORIGEN Y DESTINO
+            if destino_actualizado or origen_actualizado:
+                query_check_descarga = text("""
+                    SELECT id_descarga FROM descargas WHERE id_carga = :carga_id
+                """)
+                descarga_existente = db.execute(query_check_descarga, {"carga_id": carga_id}).fetchone()
+                
+                if descarga_existente:
+                    update_descarga_fields = []
+                    descarga_params = {"carga_id": carga_id}
+                    
+                    # Actualizar destino en descargas
+                    if destino_actualizado:
+                        update_descarga_fields.append("destino_id = :destino_id")
+                        descarga_params["destino_id"] = carga.destino_id
+                        
+                        # También actualizar el nombre del destino en descargas
+                        if destino_nombre:
+                            update_descarga_fields.append("destino = :destino_nombre")
+                            descarga_params["destino_nombre"] = destino_nombre[0]
+                    
+                    # ✅ ACTUALIZAR ORIGEN EN DESCARGA SI ES NECESARIO
+                    # (Si tu tabla descargas tiene campo origen_id)
+                    if origen_actualizado:
+                        # Verificar si la tabla descargas tiene origen_id
+                        try:
+                            # Primero verificamos si existe la columna origen_id en descargas
+                            query_check_columna = text("""
+                                SELECT COLUMN_NAME 
+                                FROM INFORMATION_SCHEMA.COLUMNS 
+                                WHERE TABLE_NAME = 'descargas' 
+                                AND COLUMN_NAME = 'origen_id'
+                            """)
+                            columna_existe = db.execute(query_check_columna).fetchone()
+                            
+                            if columna_existe:
+                                update_descarga_fields.append("origen_id = :origen_id")
+                                descarga_params["origen_id"] = carga.origen_id
+                        except:
+                            pass  # Si no existe la columna, no hacemos nada
+                    
+                    if update_descarga_fields:
+                        query_update_descarga = text(f"""
+                            UPDATE descargas 
+                            SET {', '.join(update_descarga_fields)}
+                            WHERE id_carga = :carga_id
+                        """)
+                        db.execute(query_update_descarga, descarga_params)
+                        print(f"✅ Descarga actualizada para carga {carga_id}")
+
+            # 3. Si cambió el operador, actualizar también en viajes
+            if carga.id_operador is not None:
+                query_update_viajes = text("""
+                    UPDATE viajes 
+                    SET operador_id = :nuevo_operador_id
+                    WHERE carga_id = :carga_id
+                """)
+                db.execute(query_update_viajes, {
+                    "nuevo_operador_id": carga.id_operador,
+                    "carga_id": carga_id
+                })
+
+            # 4. Recalcular montos en pagos_historial si cambió origen, destino o m³
+            cambios_recalculo = (
+                carga.origen_id is not None or 
+                carga.destino_id is not None or 
+                carga.total_m3_cargados is not None
+            )
+            
+            if cambios_recalculo:
+                # Obtener datos actualizados para el recálculo
+                query_carga_actualizada = text("""
+                    SELECT cd.origen_id, cd.destino_id, cd.total_m3_cargados,
+                           d.m3_descargados
+                    FROM cargasdescargas cd
+                    LEFT JOIN descargas d ON cd.id_carga = d.id_carga
+                    WHERE cd.id_carga = :carga_id
+                """)
+                datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
+                
+                if datos_actualizados:
+                    origen_id = datos_actualizados[0] or carga.origen_id or carga_actual.origen_id
+                    destino_id = datos_actualizados[1] or carga.destino_id or carga_actual.destino_id
+                    m3_cargados = float(datos_actualizados[2] or 0)
+                    m3_descargados = float(datos_actualizados[3] or m3_cargados)
+
+                    # Buscar tarifa vigente para el origen y destino
+                    query_tarifa = text("""
+                        SELECT tarifas_id, distancia_km, multiplicador 
+                        FROM tarifas 
+                        WHERE origen_id = :origen_id 
+                        AND destino_id = :destino_id 
+                        AND fecha_inicio <= CURDATE() 
+                        AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+                        ORDER BY fecha_inicio DESC 
+                        LIMIT 1
                     """)
-                    pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
+                    tarifa = db.execute(query_tarifa, {
+                        "origen_id": origen_id,
+                        "destino_id": destino_id
+                    }).fetchone()
                     
-                    if pago_existente:
-                        # Actualizar pago existente solo si no está pagado
-                        query_update_pagos = text("""
+                    if tarifa:
+                        tarifa_id = tarifa[0]
+                        distancia_km = float(tarifa[1])
+                        multiplicador = float(tarifa[2])
+                        nuevo_monto = distancia_km * multiplicador * m3_descargados
+                        
+                        # Obtener o crear el viaje relacionado
+                        viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
+                        
+                        # Verificar si ya existe un pago_historial para este viaje
+                        query_check_pago = text("""
+                            SELECT id FROM pagos_historial 
+                            WHERE viaje_id = :viaje_id
+                        """)
+                        pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
+                        
+                        if pago_existente:
+                            # Actualizar pago existente solo si no está pagado
+                            query_update_pagos = text("""
+                                UPDATE pagos_historial 
+                                SET monto = :nuevo_monto,
+                                    tarifa_id = :tarifa_id
+                                WHERE viaje_id = :viaje_id
+                                AND esta_pagado = 0
+                            """)
+                            db.execute(query_update_pagos, {
+                                "nuevo_monto": nuevo_monto,
+                                "tarifa_id": tarifa_id,
+                                "viaje_id": viaje_id
+                            })
+                        else:
+                            # Crear nuevo registro en pagos_historial
+                            query_insert_pago = text("""
+                                INSERT INTO pagos_historial (
+                                    viaje_id, tarifa_id, monto, fecha_pago, estado, 
+                                    fecha_creacion, esta_pagado
+                                ) VALUES (
+                                    :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
+                                    NOW(), 0
+                                )
+                            """)
+                            db.execute(query_insert_pago, {
+                                "viaje_id": viaje_id,
+                                "tarifa_id": tarifa_id,
+                                "monto": nuevo_monto
+                            })
+                    else:
+                        # Si no hay tarifa, obtener viaje y establecer monto en 0
+                        viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
+                        
+                        query_update_pagos_sin_tarifa = text("""
                             UPDATE pagos_historial 
-                            SET monto = :nuevo_monto,
-                                tarifa_id = :tarifa_id
+                            SET monto = 0,
+                                tarifa_id = NULL
                             WHERE viaje_id = :viaje_id
                             AND esta_pagado = 0
                         """)
-                        db.execute(query_update_pagos, {
-                            "nuevo_monto": nuevo_monto,
-                            "tarifa_id": tarifa_id,
-                            "viaje_id": viaje_id
-                        })
-                        db.commit()
-                    else:
-                        # Crear nuevo registro en pagos_historial
-                        query_insert_pago = text("""
-                            INSERT INTO pagos_historial (
-                                viaje_id, tarifa_id, monto, fecha_pago, estado, 
-                                fecha_creacion, esta_pagado
-                            ) VALUES (
-                                :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
-                                NOW(), 0
-                            )
-                        """)
-                        db.execute(query_insert_pago, {
-                            "viaje_id": viaje_id,
-                            "tarifa_id": tarifa_id,
-                            "monto": nuevo_monto
-                        })
-                        db.commit()
-                else:
-                    # Si no hay tarifa, obtener viaje y establecer monto en 0
-                    viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
-                    
-                    query_update_pagos_sin_tarifa = text("""
-                        UPDATE pagos_historial 
-                        SET monto = 0,
-                            tarifa_id = NULL
-                        WHERE viaje_id = :viaje_id
-                        AND esta_pagado = 0
-                    """)
-                    db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
-                    db.commit()
+                        db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})
 
         return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
         
