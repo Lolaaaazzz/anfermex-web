@@ -23,6 +23,7 @@ class PagoOut(BaseModel):
     esta_pagado: bool 
     m3_descargados: float
     destino: str 
+    origen: str
     numero_fila: int  
     
 class PagosList(BaseModel):
@@ -72,6 +73,7 @@ def listar_pagos(
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
                 COALESCE(d.destino, 'N/A') as destino
+                COALESCE(c.destino, 'N/A') as origen
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
@@ -111,6 +113,7 @@ def listar_pagos(
                 "esta_pagado": esta_pagado,
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
                 "destino": pago.destino or "N/A",
+                "origen": pago.origen or "N/A",              
                 "numero_fila": index
             })
         
