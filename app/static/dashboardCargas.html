@@ -540,6 +540,26 @@
                     'Content-Type': 'application/json'
                 };
 
+                // Cargar lugares primero (más importante)
+                try {
+                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
+                    if (responseLug.ok) {
+                        const data = await responseLug.json();
+                        listaLugares = data.lugares || [];
+                        console.log('Lugares cargados:', listaLugares.length);
+                        
+                        if (listaLugares.length === 0) {
+                            console.warn('No se encontraron lugares en la base de datos');
+                        }
+                    } else {
+                        console.warn('Error cargando lugares:', responseLug.status);
+                        listaLugares = [];
+                    }
+                } catch (error) {
+                    console.warn('Error en petición de lugares:', error);
+                    listaLugares = [];
+                }
+
                 // Cargar operadores
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -570,50 +590,6 @@
                 } catch (error) {
                     console.warn('Error en petición de empresas:', error);
                     listaEmpresas = [];
-                }
-
-                // Cargar lugares
-                try {
-                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
-                    if (responseLug.ok) {
-                        const data = await responseLug.json();
-                        listaLugares = data.lugares || [];
-                        console.log('Lugares cargados:', listaLugares.length);
-                        
-                        // ✅ SI NO HAY LUGARES, USAR DATOS DE EJEMPLO
-                        if (listaLugares.length === 0) {
-                            listaLugares = [
-                                { lugares_id: 1, lugares_nombre: "MINA PRINCIPAL", lugares_tipoLugar: "Mina" },
-                                { lugares_id: 2, lugares_nombre: "OBRA 1", lugares_tipoLugar: "Tiro" },
-                                { lugares_id: 3, lugares_nombre: "OBRA 2", lugares_tipoLugar: "Tiro" },
-                                { lugares_id: 4, lugares_nombre: "OBRA 3", lugares_tipoLugar: "Tiro" },
-                                { lugares_id: 5, lugares_nombre: "OBRA 4", lugares_tipoLugar: "Tiro" },
-                                { lugares_id: 6, lugares_nombre: "OBRA 5", lugares_tipoLugar: "Tiro" }
-                            ];
-                        }
-                    } else {
-                        console.warn('Error cargando lugares:', responseLug.status);
-                        // ✅ DATOS DE EJEMPLO PARA LUGARES
-                        listaLugares = [
-                            { lugares_id: 1, lugares_nombre: "MINA PRINCIPAL", lugares_tipoLugar: "Mina" },
-                            { lugares_id: 2, lugares_nombre: "OBRA 1", lugares_tipoLugar: "Tiro" },
-                            { lugares_id: 3, lugares_nombre: "OBRA 2", lugares_tipoLugar: "Tiro" },
-                            { lugares_id: 4, lugares_nombre: "OBRA 3", lugares_tipoLugar: "Tiro" },
-                            { lugares_id: 5, lugares_nombre: "OBRA 4", lugares_tipoLugar: "Tiro" },
-                            { lugares_id: 6, lugares_nombre: "OBRA 5", lugares_tipoLugar: "Tiro" }
-                        ];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de lugares:', error);
-                    // ✅ DATOS DE EJEMPLO PARA LUGARES
-                    listaLugares = [
-                        { lugares_id: 1, lugares_nombre: "MINA PRINCIPAL", lugares_tipoLugar: "Mina" },
-                        { lugares_id: 2, lugares_nombre: "OBRA 1", lugares_tipoLugar: "Tiro" },
-                        { lugares_id: 3, lugares_nombre: "OBRA 2", lugares_tipoLugar: "Tiro" },
-                        { lugares_id: 4, lugares_nombre: "OBRA 3", lugares_tipoLugar: "Tiro" },
-                        { lugares_id: 5, lugares_nombre: "OBRA 4", lugares_tipoLugar: "Tiro" },
-                        { lugares_id: 6, lugares_nombre: "OBRA 5", lugares_tipoLugar: "Tiro" }
-                    ];
                 }
 
                 datosPrecargados = true;
@@ -822,7 +798,7 @@
                 lugares: listaLugares.length
             });
             
-            // Llenar operadores (ya funciona)
+            // Llenar operadores
             const selectOps = document.getElementById('nuevo-operador');
             selectOps.innerHTML = '<option value="">Seleccionar operador...</option>';
             
@@ -848,7 +824,7 @@
                 });
             }
 
-            // ✅ MODIFICADO: Llenar orígenes y destinos con TODOS los lugares
+            // ✅ MEJORADO: Llenar orígenes y destinos con lugares organizados
             const selectOrigen = document.getElementById('nuevo-origen');
             const selectDestino = document.getElementById('nuevo-destino');
             
@@ -856,25 +832,68 @@
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
             
             if (listaLugares.length > 0) {
-                // ✅ MOSTRAR TODOS LOS LUGARES TANTO EN ORIGEN COMO EN DESTINO
-                listaLugares.forEach(lugar => {
-                    // Para ORIGEN
-                    const optionOrigen = document.createElement('option');
-                    optionOrigen.value = lugar.lugares_id;
-                    optionOrigen.textContent = lugar.lugares_nombre;
-                    selectOrigen.appendChild(optionOrigen);
-                    
-                    // Para DESTINO  
-                    const optionDestino = document.createElement('option');
-                    optionDestino.value = lugar.lugares_id;
-                    optionDestino.textContent = lugar.lugares_nombre;
-                    selectDestino.appendChild(optionDestino);
-                });
+                // Separar lugares por tipo para mejor organización
+                const minas = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Mina');
+                const tiros = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Tiro');
                 
-                console.log('Orígenes cargados:', selectOrigen.children.length - 1);
-                console.log('Destinos cargados:', selectDestino.children.length - 1);
+                // Para ORIGEN: Mostrar principalmente minas
+                if (minas.length > 0) {
+                    const optgroupOrigen = document.createElement('optgroup');
+                    optgroupOrigen.label = 'Minas (Orígenes)';
+                    minas.forEach(mina => {
+                        const option = document.createElement('option');
+                        option.value = mina.lugares_id;
+                        option.textContent = `${mina.lugares_nombre} - ${mina.lugares_tipoLugar}`;
+                        optgroupOrigen.appendChild(option);
+                    });
+                    selectOrigen.appendChild(optgroupOrigen);
+                }
+                
+                // Para DESTINO: Mostrar principalmente tiros
+                if (tiros.length > 0) {
+                    const optgroupDestino = document.createElement('optgroup');
+                    optgroupDestino.label = 'Tiros (Destinos)';
+                    tiros.forEach(tiro => {
+                        const option = document.createElement('option');
+                        option.value = tiro.lugares_id;
+                        option.textContent = `${tiro.lugares_nombre} - ${tiro.lugares_tipoLugar}`;
+                        optgroupDestino.appendChild(option);
+                    });
+                    selectDestino.appendChild(optgroupDestino);
+                }
+                
+                // Agregar todos los lugares en un grupo adicional por si se necesitan
+                const optgroupTodosOrigen = document.createElement('optgroup');
+                optgroupTodosOrigen.label = 'Todos los lugares';
+                listaLugares.forEach(lugar => {
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    optgroupTodosOrigen.appendChild(option);
+                });
+                selectOrigen.appendChild(optgroupTodosOrigen);
+                
+                const optgroupTodosDestino = document.createElement('optgroup');
+                optgroupTodosDestino.label = 'Todos los lugares';
+                listaLugares.forEach(lugar => {
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    optgroupTodosDestino.appendChild(option);
+                });
+                selectDestino.appendChild(optgroupTodosDestino);
+                
+                console.log('Orígenes cargados:', selectOrigen.children.length);
+                console.log('Destinos cargados:', selectDestino.children.length);
             } else {
                 console.warn('No hay lugares disponibles');
+                // Agregar opción por defecto
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No hay lugares disponibles';
+                option.disabled = true;
+                selectOrigen.appendChild(option);
+                selectDestino.appendChild(option.cloneNode(true));
             }
 
             // Configurar event listener
@@ -961,6 +980,11 @@
         async function crearCarga() {
             try {
                 const token = localStorage.getItem('token');
+                
+                // Obtener los textos seleccionados
+                const origenSelect = document.getElementById('nuevo-origen');
+                const destinoSelect = document.getElementById('nuevo-destino');
+                
                 const formData = {
                     folio: document.getElementById('nuevo-folio').value,
                     fecha_carga: document.getElementById('nueva-fecha-carga').value,
@@ -970,10 +994,10 @@
                     placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
                     placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
                     id_empresa: parseInt(document.getElementById('nueva-empresa').value),
-                    destino: document.getElementById('nuevo-destino').selectedOptions[0]?.text || '',
+                    destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ Enviar origen_id
-                    destino_id: parseInt(document.getElementById('nuevo-destino').value) // ✅ Enviar destino_id
+                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ ID del origen
+                    destino_id: parseInt(document.getElementById('nuevo-destino').value) // ✅ ID del destino
                 };
 
                 // Validaciones
@@ -981,6 +1005,8 @@
                     !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
                     throw new Error('Todos los campos marcados con * son obligatorios');
                 }
+
+                console.log('Enviando datos de carga:', formData);
 
                 const response = await fetch(`${API_BASE}/api/lascargas/`, {
                     method: 'POST',
@@ -1345,7 +1371,7 @@
                 });
             }
 
-            // ✅ MODIFICADO: Llenar orígenes y destinos con TODOS los lugares
+            // ✅ MEJORADO: Llenar orígenes y destinos con lugares organizados
             const selectOrigen = document.getElementById('editar-origen');
             const selectDestino = document.getElementById('editar-destino');
             
@@ -1353,20 +1379,56 @@
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
             
             if (listaLugares.length > 0) {
-                // ✅ MOSTRAR TODOS LOS LUGARES TANTO EN ORIGEN COMO EN DESTINO
+                // Separar lugares por tipo para mejor organización
+                const minas = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Mina');
+                const tiros = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Tiro');
+                
+                // Para ORIGEN: Mostrar principalmente minas
+                if (minas.length > 0) {
+                    const optgroupOrigen = document.createElement('optgroup');
+                    optgroupOrigen.label = 'Minas (Orígenes)';
+                    minas.forEach(mina => {
+                        const option = document.createElement('option');
+                        option.value = mina.lugares_id;
+                        option.textContent = `${mina.lugares_nombre} - ${mina.lugares_tipoLugar}`;
+                        optgroupOrigen.appendChild(option);
+                    });
+                    selectOrigen.appendChild(optgroupOrigen);
+                }
+                
+                // Para DESTINO: Mostrar principalmente tiros
+                if (tiros.length > 0) {
+                    const optgroupDestino = document.createElement('optgroup');
+                    optgroupDestino.label = 'Tiros (Destinos)';
+                    tiros.forEach(tiro => {
+                        const option = document.createElement('option');
+                        option.value = tiro.lugares_id;
+                        option.textContent = `${tiro.lugares_nombre} - ${tiro.lugares_tipoLugar}`;
+                        optgroupDestino.appendChild(option);
+                    });
+                    selectDestino.appendChild(optgroupDestino);
+                }
+                
+                // Agregar todos los lugares en un grupo adicional
+                const optgroupTodosOrigen = document.createElement('optgroup');
+                optgroupTodosOrigen.label = 'Todos los lugares';
                 listaLugares.forEach(lugar => {
-                    // Para ORIGEN
-                    const optionOrigen = document.createElement('option');
-                    optionOrigen.value = lugar.lugares_id;
-                    optionOrigen.textContent = lugar.lugares_nombre;
-                    selectOrigen.appendChild(optionOrigen);
-                    
-                    // Para DESTINO  
-                    const optionDestino = document.createElement('option');
-                    optionDestino.value = lugar.lugares_id;
-                    optionDestino.textContent = lugar.lugares_nombre;
-                    selectDestino.appendChild(optionDestino);
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    optgroupTodosOrigen.appendChild(option);
                 });
+                selectOrigen.appendChild(optgroupTodosOrigen);
+                
+                const optgroupTodosDestino = document.createElement('optgroup');
+                optgroupTodosDestino.label = 'Todos los lugares';
+                listaLugares.forEach(lugar => {
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    optgroupTodosDestino.appendChild(option);
+                });
+                selectDestino.appendChild(optgroupTodosDestino);
             }
 
             console.log('Selects de edición cargados correctamente');
@@ -1377,6 +1439,10 @@
                 const token = localStorage.getItem('token');
                 const cargaId = document.getElementById('editar-id-carga').value;
 
+                // Obtener los textos seleccionados
+                const origenSelect = document.getElementById('editar-origen');
+                const destinoSelect = document.getElementById('editar-destino');
+
                 const formData = {
                     folio: document.getElementById('editar-folio').value,
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
@@ -1386,10 +1452,10 @@
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
                     id_empresa: parseInt(document.getElementById('editar-empresa').value),
-                    destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
+                    destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('editar-origen').value),  // ✅ Enviar origen_id
-                    destino_id: parseInt(document.getElementById('editar-destino').value) // ✅ Enviar destino_id
+                    origen_id: parseInt(document.getElementById('editar-origen').value),  // ✅ ID del origen
+                    destino_id: parseInt(document.getElementById('editar-destino').value) // ✅ ID del destino
                 };
 
                 // Validaciones
@@ -1397,6 +1463,8 @@
                     !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
                     throw new Error('Todos los campos marcados con * son obligatorios');
                 }
+
+                console.log('Actualizando carga:', formData);
 
                 const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}/completo`, {
                     method: 'PUT',
@@ -1456,10 +1524,12 @@
                 // Llenar selects
                 await llenarSelectsEdicion();
 
-                // ✅ ESTABLECER VALORES ACTUALES EN LOS SELECTS (INCLUYENDO ORIGEN)
+                // ✅ ESTABLECER VALORES ACTUALES EN LOS SELECTS
                 document.getElementById('editar-operador').value = carga.id_operador || '';
                 document.getElementById('editar-empresa').value = carga.id_empresa || '';
-                document.getElementById('editar-origen').value = carga.origen_id || '';  // ✅ Origen
+                
+                // ✅ IMPORTANTE: Establecer origen y destino por ID
+                document.getElementById('editar-origen').value = carga.origen_id || '';
                 document.getElementById('editar-destino').value = carga.destino_id || '';
 
                 // ✅ CONFIGURAR EL EVENT LISTENER PARA CAMBIOS DE OPERADOR
