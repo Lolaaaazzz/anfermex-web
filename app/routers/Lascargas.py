@@ -302,7 +302,7 @@ def listar_lugares(
         query = text("""
             SELECT lugares_id, lugares_nombre, lugares_tipoLugar 
             FROM lugares 
-            ORDER BY lugares_tipoLugar, lugares_nombre
+            ORDER BY lugares_nombre
         """)
         lugares = db.execute(query).fetchall()
         
@@ -318,7 +318,6 @@ def listar_lugares(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
 @router.get("/folios")
 def obtener_rango_folios(
     db: Session = Depends(get_db),
