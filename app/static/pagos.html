@@ -1338,13 +1338,22 @@
 
             let html = `<div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">`;
 
+            let empresaAnteriorPequena = false;
+
             for (const [empresa, pagos] of Object.entries(grupos)) {
+                const numRegistros = pagos.length;
+
+                // Si la anterior fue pequeña o esta es pequeña, aplicar salto
+                const necesitaSalto = numRegistros < 4 || empresaAnteriorPequena;
+
                 html += `
-                    <div class="empresa-bloque">
+                    <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''}">
                         <h2>EMPRESA: ${empresa}</h2>
                         ${generarTablaPagos(pagos, incluirLogo, null, true)}
                     </div>
                 `;
+
+                empresaAnteriorPequena = numRegistros < 4;
             }
 
             html += `</div>`;
