@@ -1263,21 +1263,21 @@
             ventanaImpresion.document.close();
             ventanaImpresion.onload = () => {
                 const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
-                const alturaPagina = 1123; // altura aproximada de A4 en píxeles a 96dpi (~11.7in)
+                const alturaPagina = 1123; // ajustar si necesitas (px aproximado a A4 96dpi)
                 let alturaActual = 0;
 
                 bloques.forEach((bloque, i) => {
                     const rect = bloque.getBoundingClientRect();
                     const altura = rect.height + 30; // margen extra
-
                     if (alturaActual + altura > alturaPagina) {
                         bloque.classList.add('force-break');
-                        alturaActual = altura; // reiniciar contador
+                        alturaActual = altura;
                     } else {
                         alturaActual += altura;
                     }
                 });
-            };
+};
+
             setTimeout(() => ventanaImpresion.print(), 800);
         }
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
