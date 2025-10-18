@@ -1415,6 +1415,7 @@
         function generarTablaPagos(pagos, incluirLogo, empresa = null) {
             if (!pagos || pagos.length === 0) return '';
 
+            // Calcular totales
             const totales = pagos.reduce((a, p) => {
                 a.general += p.monto;
                 if (p.esta_pagado) a.pagado += p.monto;
@@ -1424,7 +1425,7 @@
 
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th><th>ID</th><th>Folio</th><th>Operador</th>
@@ -1457,20 +1458,26 @@
                 </tr>`;
             });
 
+            // Cerrar tabla
+            html += `</tbody></table>`;
+
+            // Bloque de totales justo después del último registro (no en tfoot)
             html += `
-                </tbody>
-                <tfoot>
+            <div style="margin-top:5px; margin-bottom:25px;">
+                <table border="1" cellpadding="6" cellspacing="0"
+                    style="width:100%;border-collapse:collapse;font-size:12px;">
                     <tr style="background:#f1f1f1;font-weight:bold;">
                         <td colspan="8" style="text-align:right;">TOTALES ${empresa ? `(${empresa})` : ''}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
                     </tr>
-                </tfoot>
-            </table>`;
+                </table>
+            </div>`;
 
             return html;
         }
+
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
             const montoActual = parseFloat(pago.monto) || 0;
