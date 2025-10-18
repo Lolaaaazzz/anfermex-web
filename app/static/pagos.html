@@ -168,6 +168,10 @@
                     .empresa-bloque.force-break {
                         page-break-before: always;
                     }
+                    
+                    table, tr, td, thead, tbody, tfoot {
+                        page-break-inside: avoid !important;
+                    }                    
                     .force-break {
                         page-break-before: always;
                     }                    
@@ -1338,22 +1342,16 @@
 
             let html = `<div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">`;
 
-            let empresaAnteriorPequena = false;
-
             for (const [empresa, pagos] of Object.entries(grupos)) {
                 const numRegistros = pagos.length;
-
-                // Si la anterior fue pequeña o esta es pequeña, aplicar salto
-                const necesitaSalto = numRegistros < 4 || empresaAnteriorPequena;
+                const necesitaSalto = numRegistros < 4;
 
                 html += `
                     <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''}">
                         <h2>EMPRESA: ${empresa}</h2>
-                        ${generarTablaPagos(pagos, incluirLogo, null, true)}
+                        ${generarTablaPagos(pagos, incluirLogo, empresa)}
                     </div>
                 `;
-
-                empresaAnteriorPequena = numRegistros < 4;
             }
 
             html += `</div>`;
@@ -1414,7 +1412,9 @@
             modal.show();
         }
 
-        function generarTablaPagos(pagos, incluirLogo, titulo = null, modoParcial = false) {
+        function generarTablaPagos(pagos, incluirLogo, empresa = null) {
+            if (!pagos || pagos.length === 0) return '';
+
             const totales = pagos.reduce((a, p) => {
                 a.general += p.monto;
                 if (p.esta_pagado) a.pagado += p.monto;
@@ -1423,11 +1423,12 @@
             }, { general: 0, pagado: 0, pendiente: 0 });
 
             let html = `
-            <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
+            <table border="1" cellpadding="6" cellspacing="0"
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th><th>ID</th><th>Folio</th><th>Operador</th>
-                        <th>Empresa</th><th>Origen</th><th>Destino</th><th>m³</th>  <!-- ✅ NUEVA COLUMNA -->
+                        <th>Empresa</th><th>Origen</th><th>Destino</th><th>m³</th>
                         <th>Fecha Pago</th><th>Monto</th><th>Estado</th>
                     </tr>
                 </thead>
@@ -1447,7 +1448,7 @@
                     <td>${escapeHtml(p.folio)}</td>
                     <td>${escapeHtml(p.operador)}</td>
                     <td>${escapeHtml(p.empresa)}</td>
-                    <td>${escapeHtml(p.origen || 'N/A')}</td>  <!-- ✅ NUEVA COLUMNA -->
+                    <td>${escapeHtml(p.origen || 'N/A')}</td>
                     <td>${escapeHtml(p.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(p.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(p.fecha_pago)}</td>
@@ -1460,7 +1461,7 @@
                 </tbody>
                 <tfoot>
                     <tr style="background:#f1f1f1;font-weight:bold;">
-                        <td colspan="8" style="text-align:right;">TOTALES</td>  <!-- Ajustado colspan -->
+                        <td colspan="8" style="text-align:right;">TOTALES ${empresa ? `(${empresa})` : ''}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
                         <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
