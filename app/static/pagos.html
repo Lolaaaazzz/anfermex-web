@@ -1261,33 +1261,35 @@
                 </html>
             `);
             ventanaImpresion.document.close();
-            ventanaImpresion.onload = () => {
-                const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
-                const alturaPagina = 1123; // altura aprox. A4 a 96dpi (~11.7in)
-                let alturaActual = 0;
+            if (dividirPorEmpresas) {
+                ventanaImpresion.onload = () => {
+                    const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
+                    const alturaPagina = 1123; // aprox A4 a 96dpi
+                    let alturaActual = 0;
 
-                bloques.forEach((bloque, i) => {
-                    const filas = bloque.querySelectorAll('tbody tr');
-                    const numRegistros = filas.length;
-                    const rect = bloque.getBoundingClientRect();
-                    const altura = rect.height + 30; // margen adicional
+                    bloques.forEach((bloque) => {
+                        const filas = bloque.querySelectorAll('tbody tr');
+                        const numRegistros = filas.length;
+                        const rect = bloque.getBoundingClientRect();
+                        const altura = rect.height + 30;
 
-                    // 🔸 Si quedan pocos registros (menos de 4) → forzar salto
-                    if (numRegistros < 4) {
-                        bloque.classList.add('force-break');
-                        alturaActual = altura; // reinicia el acumulador
-                        return; // salta al siguiente bloque
-                    }
+                        // 🔸 Si la empresa tiene menos de 4 registros, forzar salto de página
+                        if (numRegistros < 4) {
+                            bloque.classList.add('force-break');
+                            alturaActual = altura;
+                            return;
+                        }
 
-                    // 🔸 Si el bloque no cabe en la hoja actual → salto de página
-                    if (alturaActual + altura > alturaPagina) {
-                        bloque.classList.add('force-break');
-                        alturaActual = altura;
-                    } else {
-                        alturaActual += altura;
-                    }
-                });
-            };
+                        // 🔸 Si no cabe en la hoja actual, forzar salto
+                        if (alturaActual + altura > alturaPagina) {
+                            bloque.classList.add('force-break');
+                            alturaActual = altura;
+                        } else {
+                            alturaActual += altura;
+                        }
+                    });
+                };
+            }
 
             setTimeout(() => ventanaImpresion.print(), 800);
         }
