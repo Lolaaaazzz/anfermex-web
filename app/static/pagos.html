@@ -1263,31 +1263,35 @@
             ventanaImpresion.document.close();
             if (dividirPorEmpresas) {
                 ventanaImpresion.onload = () => {
-                    const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
-                    const alturaPagina = 1123; // aprox A4 a 96dpi
-                    let alturaActual = 0;
+                    // Esperar a que el navegador pinte todos los estilos y tablas
+                    setTimeout(() => {
+                        const bloques = ventanaImpresion.document.querySelectorAll('.empresa-bloque');
+                        const alturaPagina = 1123; // alto aprox A4 a 96dpi
+                        let alturaActual = 0;
 
-                    bloques.forEach((bloque) => {
-                        const filas = bloque.querySelectorAll('tbody tr');
-                        const numRegistros = filas.length;
-                        const rect = bloque.getBoundingClientRect();
-                        const altura = rect.height + 30;
+                        bloques.forEach((bloque) => {
+                            const filas = bloque.querySelectorAll('tbody tr');
+                            const numRegistros = filas.length;
 
-                        // 🔸 Si la empresa tiene menos de 4 registros, forzar salto de página
-                        if (numRegistros < 4) {
-                            bloque.classList.add('force-break');
-                            alturaActual = altura;
-                            return;
-                        }
+                            // 🔸 Si la empresa tiene pocos registros (<4) → forzar salto antes
+                            if (numRegistros < 4) {
+                                bloque.classList.add('force-break');
+                                alturaActual = 0; // reiniciar
+                                return;
+                            }
 
-                        // 🔸 Si no cabe en la hoja actual, forzar salto
-                        if (alturaActual + altura > alturaPagina) {
-                            bloque.classList.add('force-break');
-                            alturaActual = altura;
-                        } else {
-                            alturaActual += altura;
-                        }
-                    });
+                            const rect = bloque.getBoundingClientRect();
+                            const altura = rect.height + 40; // margen extra
+
+                            // 🔸 Si no cabe en la hoja actual → salto de página
+                            if (alturaActual + altura > alturaPagina) {
+                                bloque.classList.add('force-break');
+                                alturaActual = altura;
+                            } else {
+                                alturaActual += altura;
+                            }
+                        });
+                    }, 400); // Espera 400 ms para que el DOM esté listo
                 };
             }
 
