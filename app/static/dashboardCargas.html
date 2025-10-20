@@ -1864,8 +1864,10 @@
                 }
             });
 
-            // [El resto del código de límites y totales se mantiene igual...]
-
+            const totalM3 = cargasAImprimir.reduce((acc, carga) => {
+                    const m3 = parseFloat(carga.total_m3_cargados.replace(/,/g, '')) || 0;
+                    return acc + m3;
+            }, 0);
             let html = `
                 <div style="font-family: Arial, sans-serif;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
