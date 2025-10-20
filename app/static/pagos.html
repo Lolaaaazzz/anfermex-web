@@ -1329,7 +1329,12 @@
 
             // Si no se divide por empresa: imprimir reporte general
             if (!dividirPorEmpresas) {
-                areaImpresion.innerHTML = generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS");
+                areaImpresion.innerHTML = `
+                    <div style="text-align:center; margin-bottom:10px;">
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="max-width:250px;">
+                    </div>
+                    ${generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS")}
+                `;
                 return;
             }
 
@@ -1340,8 +1345,13 @@
                 grupos[pago.empresa].push(pago);
             });
 
-            let html = `<div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">`;
-
+            let html = `
+                <div style="text-align:center; margin-bottom:10px;">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="max-width:250px;">
+                </div>
+                <div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">
+            `;
+            
             for (const [empresa, pagos] of Object.entries(grupos)) {
                 const numRegistros = pagos.length;
                 const necesitaSalto = numRegistros < 4;
@@ -1443,7 +1453,7 @@
                     p.estado.includes('Pendiente') ? '#fffdf0' : '#ffffff';
 
                 html += `
-                <tr>
+                <tr style="background:${colorEstado};">
                     <td style="text-align:center;">${i + 1}</td>
                     <td><strong>#${p.id}</strong></td>
                     <td>${escapeHtml(p.folio)}</td>
@@ -1454,7 +1464,7 @@
                     <td style="text-align:center;">${formatearNumero(p.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(p.fecha_pago)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(p.monto)}</td>
-                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;"> ${escapeHtml(p.estado)} </td>
+                    <td style="text-align:center;">${escapeHtml(p.estado)}</td>
                 </tr>`;
             });
 
@@ -1468,9 +1478,9 @@
                     style="width:100%;border-collapse:collapse;font-size:12px;">
                     <tr style="background:#f1f1f1;font-weight:bold;">
                         <td colspan="8" style="text-align:right;">TOTALES ${empresa ? `(${empresa})` : ''}</td>
-                        <td style="text-align:right;">Pagado: $${formatearNumero(totales.pagado)}</td>
-                        <td style="text-align:right;">Pendiente: $${formatearNumero(totales.pendiente)}</td>
-                        <td style="text-align:right;">Total: $${formatearNumero(totales.general)}</td>
+                        <td style="text-align:right;">$${formatearNumero(totales.pagado)}</td>
+                        <td style="text-align:right;">$${formatearNumero(totales.pendiente)}</td>
+                        <td style="text-align:right;">$${formatearNumero(totales.general)}</td>
                     </tr>
                 </table>
             </div>`;
