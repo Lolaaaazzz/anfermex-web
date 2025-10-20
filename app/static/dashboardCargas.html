@@ -1904,52 +1904,12 @@
             <div style="font-family: Arial, sans-serif;">
                 ${incluirLogo ? `
                     <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
-                            style="width: 100% !important; height: 80px; object-fit: cover;">
-                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX - REPORTE GENERAL DE CARGAS</h1>
+                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                        <h2 style="color: #666; margin: 5px 0;">REPORTE GENERAL DE CARGAS</h2>
                     </div>
-                ` : ''}
+                ` : '<h2 style="color: #003366; text-align: center;">REPORTE GENERAL DE CARGAS</h2>'}
                 
-                <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
-                    <thead>
-                        <tr style="background-color:#003366; color:white;">
-                            <th style="padding:8px; text-align:center;">#</th>
-                            <th style="padding:8px; text-align:center;">ID</th>
-                            <th style="padding:8px; text-align:center;">Folio</th>
-                            <th style="padding:8px; text-align:center;">Fecha y Hora</th>
-                            <th style="padding:8px; text-align:center;">Operador</th>
-                            <th style="padding:8px; text-align:center;">Placas Tracto</th>
-                            <th style="padding:8px; text-align:center;">Placas G1</th>
-                            <th style="padding:8px; text-align:center;">Placas G2</th>
-                            <th style="padding:8px; text-align:center;">m³ Cargados</th>
-                            <th style="padding:8px; text-align:center;">Origen</th>
-                            <th style="padding:8px; text-align:center;">Destino</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
-        cargas.forEach((carga, index) => {
-            html += `
-                <tr>
-                    <td style="padding:6px; text-align:center;">${index + 1}</td>
-                    <td style="padding:6px;"><strong>${carga.id_carga || 'N/A'}</strong></td>
-                    <td style="padding:6px;"><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                    <td style="padding:6px;">${escapeHtml(carga.fecha_hora || '')}</td>
-                    <td style="padding:6px;">${escapeHtml(carga.nombre_operador || '')}</td>
-                    <td style="padding:6px;">${escapeHtml(carga.placas_tractocamion || '')}</td>
-                    <td style="padding:6px;">${escapeHtml(carga.placas_gondola1 || '')}</td>
-                    <td style="padding:6px;">${escapeHtml(carga.placas_gondola2 || '')}</td>
-                    <td style="padding:6px; text-align:center; font-weight:bold;">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                    <td style="padding:6px;">${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                    <td style="padding:6px;">${escapeHtml(carga.destino_nombre || 'N/A')}</td>
-                </tr>
-            `;
-        });
-
-        html += `
-                    </tbody>
-                </table>
+                ${generarTablaCargas(cargas, true)}
                 
                 <!-- Totales -->
                 <div style="margin-top: 20px;">
@@ -1985,19 +1945,14 @@
         // Agrupar cargas según el modo
         const grupos = {};
         cargas.forEach(carga => {
-            // ✅ USAR carga.empresa o carga.destino_nombre DIRECTAMENTE
             const clave = modo === 'empresa' ? carga.empresa : carga.destino_nombre;
             const claveFormateada = clave || 'SIN CLASIFICAR';
-            
-            console.log('🏷️ Clasificando carga', carga.id_carga, 'como:', claveFormateada);
             
             if (!grupos[claveFormateada]) {
                 grupos[claveFormateada] = [];
             }
             grupos[claveFormateada].push(carga);
         });
-
-        console.log('📂 Grupos creados:', Object.keys(grupos));
 
         let html = `<div style="font-family: Arial, sans-serif;">`;
         
@@ -2017,15 +1972,19 @@
         for (const [nombreGrupo, cargasGrupo] of Object.entries(grupos)) {
             const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
             
-            console.log('📄 Generando sección para:', tituloGrupo, 'con', cargasGrupo.length, 'cargas');
-            
-            html += `<h2>${tituloGrupo}</h2>`;
-            html += generarTablaCargas(cargasGrupo, false);
+            html += `
+                <div style="margin-bottom: 25px;">
+                    <h2 style="background-color: #003366; color: white; padding: 8px 12px; border-radius: 4px; margin: 0 0 10px 0;">
+                        ${tituloGrupo}
+                    </h2>
+                    ${generarTablaCargas(cargasGrupo, true)}
+                </div>
+            `;
             
             // Totales por grupo
             const totalGrupo = cargasGrupo.reduce((acc, carga) => acc + carga.total_m3_cargados, 0);
             html += `
-                <div class="grupo-totales">
+                <div class="grupo-totales" style="margin-bottom: 20px;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px; background-color: #f8f9fa;">
                         <tr>
                             <td style="padding:8px; text-align:right; font-weight:bold;">TOTAL REGISTROS:</td>
@@ -2064,44 +2023,60 @@
         `;
 
         areaImpresion.innerHTML = html;
-        console.log('✅ Impresión agrupada generada correctamente');
     }
     function generarTablaCargas(cargas, incluirEncabezado = true) {
         let html = `
-            <table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:11px;">
+            <table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom: 15px;">
         `;
 
-        if (incluirEncabezado) {
-            html += `
-                <thead style="background:#003366;color:white;">
-                    <tr>
-                        <th>#</th><th>ID</th><th>Folio</th><th>Fecha y Hora</th><th>Operador</th>
-                        <th>Placas Tracto</th><th>Placas G1</th><th>Placas G2</th>
-                        <th>m³ Cargados</th><th>Origen</th><th>Destino</th>
-                    </tr>
-                </thead>
-            `;
-        }
+        // ✅ SIEMPRE incluir encabezado, incluso en tablas agrupadas
+        html += `
+            <thead style="background:#003366;color:white;">
+                <tr>
+                    <th style="padding:6px; text-align:center;">#</th>
+                    <th style="padding:6px; text-align:center;">ID CARGA</th>
+                    <th style="padding:6px; text-align:center;">FOLIO</th>
+                    <th style="padding:6px; text-align:center;">FECHA Y HORA</th>
+                    <th style="padding:6px; text-align:center;">OPERADOR</th>
+                    <th style="padding:6px; text-align:center;">PLACAS TRACTO</th>
+                    <th style="padding:6px; text-align:center;">PLACAS GÓNDOLA 1</th>
+                    <th style="padding:6px; text-align:center;">PLACAS GÓNDOLA 2</th>
+                    <th style="padding:6px; text-align:center;">m³ CARGADOS</th>
+                    <th style="padding:6px; text-align:center;">ORIGEN</th>
+                    <th style="padding:6px; text-align:center;">DESTINO</th>
+                </tr>
+            </thead>
+        `;
 
         html += `<tbody>`;
 
-        cargas.forEach((carga, index) => {
+        if (cargas.length === 0) {
             html += `
                 <tr>
-                    <td style="padding:4px; text-align:center;">${index + 1}</td>
-                    <td style="padding:4px;"><strong>${carga.id_carga}</strong></td>
-                    <td style="padding:4px;"><strong>${escapeHtml(carga.folio)}</strong></td>
-                    <td style="padding:4px;">${escapeHtml(carga.fecha_hora)}</td>
-                    <td style="padding:4px;">${escapeHtml(carga.nombre_operador)}</td>
-                    <td style="padding:4px;">${escapeHtml(carga.placas_tractocamion)}</td>
-                    <td style="padding:4px;">${escapeHtml(carga.placas_gondola1)}</td>
-                    <td style="padding:4px;">${escapeHtml(carga.placas_gondola2)}</td>
-                    <td style="padding:4px; text-align:center; font-weight:bold;">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                    <td style="padding:4px;">${escapeHtml(carga.origen_nombre)}</td>
-                    <td style="padding:4px;">${escapeHtml(carga.destino_nombre)}</td>
+                    <td colspan="11" style="padding:10px; text-align:center; color:#666;">
+                        No hay registros en este grupo
+                    </td>
                 </tr>
             `;
-        });
+        } else {
+            cargas.forEach((carga, index) => {
+                html += `
+                    <tr>
+                        <td style="padding:4px; text-align:center;">${index + 1}</td>
+                        <td style="padding:4px; text-align:center;"><strong>${carga.id_carga}</strong></td>
+                        <td style="padding:4px;"><strong>${escapeHtml(carga.folio)}</strong></td>
+                        <td style="padding:4px;">${escapeHtml(carga.fecha_hora)}</td>
+                        <td style="padding:4px;">${escapeHtml(carga.nombre_operador)}</td>
+                        <td style="padding:4px; text-align:center;">${escapeHtml(carga.placas_tractocamion)}</td>
+                        <td style="padding:4px; text-align:center;">${escapeHtml(carga.placas_gondola1)}</td>
+                        <td style="padding:4px; text-align:center;">${escapeHtml(carga.placas_gondola2)}</td>
+                        <td style="padding:4px; text-align:center; font-weight:bold;">${formatearNumero(carga.total_m3_cargados)} m³</td>
+                        <td style="padding:4px;">${escapeHtml(carga.origen_nombre)}</td>
+                        <td style="padding:4px;">${escapeHtml(carga.destino_nombre)}</td>
+                    </tr>
+                `;
+            });
+        }
 
         html += `</tbody></table>`;
         return html;
