@@ -1331,65 +1331,54 @@
             areaImpresion.innerHTML = html;
         }
         function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
-            const incluirLogo = document.getElementById('incluirLogo').checked;
+            const boton = document.getElementById('btnImprimirConfirmar');
+            boton.disabled = true;
+            boton.textContent = 'Cargando...';
 
-            prepararImpresion(cantidad, incluirLogo);
-            
-            // Cerrar modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            if (modal) modal.hide();
-            
-            // VERSIÓN NUCLEAR: Crear una ventana nueva para imprimir
+            const cantidad = document.getElementById('selectCantidad').value;
+            const incluirLogo = document.getElementById('checkboxLogo').checked;
             const areaImpresion = document.getElementById('areaImpresion');
-            const ventanaImpresion = window.open('', '_blank');
-                        
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - Reporte de Cargas</title>
-                    <style>
-                        * {
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                        }
-                        
-                        @media print {
-                            @page {
-                                margin: 1cm;
-                            }
-                            
-                            thead {
-                                display: table-header-group;
-                            }
-                            
-                            tfoot {
-                                display: table-footer-group;
-                            }
-                            
-                            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
-                            [style*="background-color"] {
-                                -webkit-print-color-adjust: exact !important;
-                                print-color-adjust: exact !important;
-                                color-adjust: exact !important;
-                            }
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
+
+            // Genera el contenido a imprimir
+            prepararImpresion(cantidad, incluirLogo);
+
+            // Espera un breve instante a que el DOM se actualice
             setTimeout(() => {
+                const ventanaImpresion = window.open('', '_blank');
+                ventanaImpresion.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>ANFERMEX - Reporte de Cargas</title>
+                        <style>
+                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                            @page { margin: 1cm; }
+                            body { font-family: Arial, sans-serif; font-size: 12px; }
+                            h2 { text-align: center; color: #003366; }
+                            img.header {
+                                width: 100%;
+                                height: 100px;
+                                object-fit: cover;
+                                margin-bottom: 10px;
+                            }
+                            table { width: 100%; border-collapse: collapse; }
+                            th, td { border: 1px solid #ccc; padding: 5px; text-align: center; }
+                            thead { background: #eaeaea; }
+                        </style>
+                    </head>
+                    <body>
+                        ${areaImpresion.innerHTML}
+                    </body>
+                    </html>
+                `);
+                ventanaImpresion.document.close();
+                ventanaImpresion.focus();
                 ventanaImpresion.print();
-                // OPCIONAL: ventanaImpresion.close();
-            }, 1000);
+                boton.disabled = false;
+                boton.textContent = 'Imprimir';
+            }, 500);
         }
+
         async function cargarOperadoresFiltro() {
             try {
                 // Si ya tenemos datos de cargas, extraer operadores de ahí
