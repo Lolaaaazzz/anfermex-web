@@ -1296,6 +1296,7 @@
             modal.show();
         }
         function prepararImpresion(cantidad, incluirLogo) {
+            console.log("✅ prepararImpresion() fue llamada");
             const areaImpresion = document.getElementById('areaImpresion');
             const tabla = document.getElementById('tablaCargas');
 
@@ -1331,6 +1332,7 @@
             areaImpresion.innerHTML = html;
         }
         function confirmarImpresion() {
+            console.log("✅ confirmarImpresion() fue llamada");
             const boton = document.getElementById('btnImprimirConfirmar');
             boton.disabled = true;
             boton.textContent = 'Cargando...';
@@ -1345,6 +1347,11 @@
             // Espera un breve instante a que el DOM se actualice
             setTimeout(() => {
                 const ventanaImpresion = window.open('', '_blank');
+                if (!ventanaImpresion) {
+                    console.error("🚫 No se pudo abrir la ventana de impresión. Revisa bloqueador de popups.");
+                    return;
+                }
+                console.log("✅ Ventana de impresión abierta correctamente");
                 ventanaImpresion.document.write(`
                     <!DOCTYPE html>
                     <html>
@@ -1371,6 +1378,7 @@
                     </body>
                     </html>
                 `);
+                console.log("🖨️ Contenido enviado a la ventana de impresión");
                 ventanaImpresion.document.close();
                 ventanaImpresion.focus();
                 ventanaImpresion.print();
@@ -1736,7 +1744,7 @@
                     inputOperador.value = textoOperador;
                     inputOperador.setAttribute('data-operador-id', operador.numero_operador);
                     
-                    // ✅ FORZAR LA ACTUALIZxACIÓN DE CAMPOS RELACIONADOS
+                    // ✅ FORZAR LA ACTUALIZACIÓN DE CAMPOS RELACIONADOS
                     document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
                     document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
                     document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
@@ -1761,7 +1769,8 @@
 
         function prepararImpresion(cantidad, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
-            
+            console.log("🧩 areaImpresion:", areaImpresion);
+
             // Obtener los datos filtrados actuales de la tabla visible
             const filasVisibles = document.querySelectorAll('#cargas-body tr');
             let cargasAImprimir = [];
@@ -1908,6 +1917,7 @@
         // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
+            console.log("🧩 areaImpresion:", areaImpresion);
             areaImpresion.style.display = 'none';
             areaImpresion.innerHTML = '';
         }
