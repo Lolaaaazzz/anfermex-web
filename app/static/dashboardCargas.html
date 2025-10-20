@@ -143,7 +143,7 @@
         <!-- Controles -->
         <div class="row mb-3 no-print">
             <div class="col-md-6">
-                <button class="btn btn-success" onclick="imprimirTabla()">
+                <button class="btn btn-success" onclick="confirmarImpresion()">
                     <i class="fas fa-print"></i> Imprimir
                 </button>
                 <span class="ms-3 text-muted" id="contador-registros">
@@ -1389,14 +1389,8 @@
             console.log(`Ordenando por: ${campo}`);
         }
 
-        // ====== FUNCIONES DE IMPRESIÓN ======
-        function imprimirTabla() {
-            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-            modal.show();
-        }
-
         function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
+            const cantidad = "all"
             const incluirLogo = document.getElementById('incluirLogo').checked;
 
             prepararImpresion(cantidad, incluirLogo);
@@ -2090,7 +2084,7 @@
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
-                imprimirTabla();
+                confirmarImpresion();
             }
         });
     </script>
