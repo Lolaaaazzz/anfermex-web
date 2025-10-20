@@ -116,10 +116,10 @@
             <div class="row mb-3 no-print">
                 <div class="col-md-6">
                     <button class="btn btn-success" onclick="imprimirTabla()">
-                        <i class="fas fa-print"></i> Imprimir
+                        <i class="fas fa-print"></i> Imprimir General
                     </button>
-                    <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                        <i class="fas fa-building"></i> Imprimir por empresa
+                    <button class="btn btn-warning" onclick="imprimirPorDestino()">
+                        <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
                     </button>                    
                     <span class="ms-3 text-muted" id="contador-registros">
                         <i class="fas fa-database"></i> Cargando...
@@ -522,7 +522,7 @@
             let dividirPorEmpresa = false;
 
 
-            function imprimirPorEmpresa() {
+            function imprimirPorDestino() {
                 dividirPorEmpresa = true;
                 imprimirTabla();
             }
@@ -1276,7 +1276,7 @@
                             fecha_descarga: celdas[2].textContent,
                             nombre_operador: celdas[3].textContent,
                             placas_tractocamion: celdas[4].textContent,
-                            destino: celdas[5].textContent.trim() || "SIN EMPRESA",
+                            destino: celdas[5].textContent.trim() || "SIN DESTINO", // Cambiado de "SIN EMPRESA" a "SIN DESTINO"
                             m3_cargados: parseFloat(celdas[6].textContent) || 0,
                             m3_g1: parseFloat(celdas[7].textContent) || 0,
                             m3_g2: parseFloat(celdas[8].textContent) || 0,
@@ -1290,13 +1290,13 @@
 
                 if (cantidad !== 'all') descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
 
-                // Si no se divide por empresa, se usa el flujo original
+                // Si no se divide por destino, se usa el flujo original
                 if (!dividirPorEmpresa) {
                     generarTablaImpresion(descargasAImprimir, incluirLogo, "REPORTE GENERAL DE DESCARGAS");
                     return;
                 }
 
-                // === AGRUPAR POR EMPRESA ===
+                // === AGRUPAR POR DESTINO ===
                 const grupos = {};
                 descargasAImprimir.forEach(d => {
                     if (!grupos[d.destino]) grupos[d.destino] = [];
@@ -1305,12 +1305,52 @@
 
                 let html = `<div style="font-family:Arial,sans-serif;">`;
 
-                for (const [empresa, registros] of Object.entries(grupos)) {
-                    html += `<h2>EMPRESA: ${empresa}</h2>`;
-                    html += generarTablaImpresion(registros, incluirLogo, null, true);
+                // Encabezado principal
+                if (incluirLogo) {
+                    html += `
+                        <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
+                            <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                            <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO</h2>
+                        </div>
+                    `;
                 }
 
-                // Total general
+                for (const [destino, registros] of Object.entries(grupos)) {
+                    // Solo la tabla de datos para cada destino
+                    html += `<h2>DESTINO: ${destino}</h2>`; // Cambiado de "EMPRESA" a "DESTINO"
+                    html += generarTablaImpresion(registros, false, null, true);
+                    
+                    // ✅ MOVER LOS TOTALES AQUÍ - después de cada tabla de destino
+                    const totalesDestino = registros.reduce((a, d) => ({
+                        cargados: a.cargados + d.m3_cargados,
+                        descargados: a.descargados + d.total_m3,
+                        diferencia: a.diferencia + d.diferencia
+                    }), { cargados: 0, descargados: 0, diferencia: 0 });
+
+                    html += `
+                        <div style="margin-top: 10px; margin-bottom: 30px;">
+                            <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
+                                <tr style="background:#003366;color:white;">
+                                    <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px;text-align:right;font-weight:bold;">Registros:</td>
+                                    <td style="padding:6px;font-weight:bold;text-align:center;">${registros.length}</td>
+                                    <td style="padding:6px;text-align:right;font-weight:bold;">m³ Cargados:</td>
+                                    <td style="padding:6px;font-weight:bold;text-align:center;">${formatearNumero(totalesDestino.cargados)} m³</td>
+                                    <td style="padding:6px;text-align:right;font-weight:bold;">m³ Descargados:</td>
+                                    <td style="padding:6px;font-weight:bold;text-align:center;">${formatearNumero(totalesDestino.descargados)} m³</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" style="padding:6px;text-align:right;font-weight:bold;">Diferencia Total:</td>
+                                    <td colspan="2" style="padding:6px;font-weight:bold;text-align:center;">${formatearNumero(totalesDestino.diferencia)} m³</td>
+                                </tr>
+                            </table>
+                        </div>
+                    `;
+                }
+
+                // Total general (al final de todo)
                 const totalGeneral = descargasAImprimir.reduce((acc, d) => {
                     acc.cargados += d.m3_cargados;
                     acc.descargados += d.total_m3;
@@ -1319,17 +1359,30 @@
                 }, { cargados: 0, descargados: 0, diferencia: 0 });
 
                 html += `
-                    <div style="margin-top:30px;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                    <div style="margin-top:30px; border-top: 3px double #003366; padding-top: 20px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;background:#e9ecef;">
                             <tr style="background:#003366;color:white;">
-                                <th colspan="3">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
+                                <th colspan="6" style="padding:10px;text-align:center;font-size:14px;">TOTAL GENERAL DE TODOS LOS DESTINOS</th>
                             </tr>
                             <tr>
-                                <td><strong>m³ Cargados:</strong> ${formatearNumero(totalGeneral.cargados)} m³</td>
-                                <td><strong>m³ Descargados:</strong> ${formatearNumero(totalGeneral.descargados)} m³</td>
-                                <td><strong>Diferencia:</strong> ${formatearNumero(totalGeneral.diferencia)} m³</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">Total Registros:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center;">${descargasAImprimir.length}</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">Total m³ Cargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center;">${formatearNumero(totalGeneral.cargados)} m³</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">Total m³ Descargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center;">${formatearNumero(totalGeneral.descargados)} m³</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="padding:8px;text-align:right;font-weight:bold;">Diferencia General:</td>
+                                <td colspan="2" style="padding:8px;font-weight:bold;text-align:center;font-size:14px;">${formatearNumero(totalGeneral.diferencia)} m³</td>
                             </tr>
                         </table>
+                    </div>
+                    
+                    <!-- Información del reporte -->
+                    <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
+                        <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
+                        <p>Tipo: Reporte por Destino</p>
                     </div>
                 </div>`;
 
@@ -1338,14 +1391,20 @@
 
             // Helper que genera una tabla imprimible
             function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
-                const totales = descargas.reduce((a, d) => ({
-                    cargados: a.cargados + d.m3_cargados,
-                    descargados: a.descargados + d.total_m3,
-                    diferencia: a.diferencia + d.diferencia
-                }), { cargados: 0, descargados: 0, diferencia: 0 });
+                let html = '';
 
-                let html = `
-                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
+                // Solo incluir encabezado si no es modo parcial
+                if (!modoParcial && titulo) {
+                    html += `
+                        <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
+                            <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                            <h2 style="color: #666; margin: 5px 0;">${titulo}</h2>
+                        </div>
+                    `;
+                }
+
+                html += `
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
                     <thead style="background:#003366;color:white;">
                         <tr>
                             <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th><th>Placas</th>
@@ -1377,17 +1436,8 @@
 
                 html += `
                     </tbody>
-                    <tfoot>
-                        <tr style="background:#f1f1f1;font-weight:bold;">
-                            <td colspan="6" style="text-align:right;">TOTALES</td>
-                            <td style="text-align:center;">${formatearNumero(totales.cargados)} m³</td>
-                            <td colspan="2"></td>
-                            <td style="text-align:center;">${formatearNumero(totales.descargados)} m³</td>
-                            <td style="text-align:center;">${formatearNumero(totales.diferencia)} m³</td>
-                            <td colspan="2"></td>
-                        </tr>
-                    </tfoot>
                 </table>`;
+                
                 return html;
             }
             // ====== FUNCIONES HELPER ======
