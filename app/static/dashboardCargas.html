@@ -527,9 +527,6 @@
                 <div class="mb-3">
                 <label for="selectCantidad" class="form-label">Cantidad de registros a imprimir:</label>
                 <select id="selectCantidad" class="form-select">
-                    <option value="10">10 registros</option>
-                    <option value="20">20 registros</option>
-                    <option value="50">50 registros</option>
                     <option value="all">Todos</option>
                 </select>
                 </div>
@@ -1327,7 +1324,7 @@
         boton.disabled = true;
         boton.textContent = 'Preparando...';
 
-        const cantidad = document.getElementById('selectCantidad').value;
+        const cantidad = "all";
         const incluirLogo = document.getElementById('checkboxLogo').checked;
         const areaImpresion = document.getElementById('areaImpresion');
 
