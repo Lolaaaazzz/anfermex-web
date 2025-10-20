@@ -654,7 +654,6 @@
                 let rangoFolios = { min: 0, max: 0 };
                 let pagosFiltradosActuales = [];
                 let dividirPorEmpresas = false;
-
                 function imprimirPorEmpresa(){
                     dividirPorEmpresas = true;
                     imprimirTabla();
@@ -1697,51 +1696,94 @@
                 return `<span class="badge ${clase} badge-estado">${estado}</span>`;
             }
             function ordenarPor(campo) {
-                if (ordenActual.campo === campo) {
-                    ordenActual.ascendente = !ordenActual.ascendente;
+                // Verificar si el campo ya está en el array de ordenamiento
+                const index = ordenActual.findIndex(item => item.campo === campo);
+                
+                if (index !== -1) {
+                    // Si el campo ya existe, cambiar su dirección
+                    ordenActual[index].ascendente = !ordenActual[index].ascendente;
                 } else {
-                    ordenActual.campo = campo;
-                    ordenActual.ascendente = true;
+                    // Si el campo no existe, agregarlo al array
+                    ordenActual.push({
+                        campo: campo,
+                        ascendente: true
+                    });
+                    
+                    // Limitar a 3 criterios máximo para evitar complejidad
+                    if (ordenActual.length > 3) {
+                        ordenActual.shift(); // Remover el criterio más antiguo
+                    }
                 }
 
                 // Ordenar los pagos filtrados actuales, no todosLosPagos
                 const pagosAOrdenar = pagosFiltradosActuales.length > 0 ? pagosFiltradosActuales : todosLosPagos;
                 
                 const pagosOrdenados = [...pagosAOrdenar].sort((a, b) => {
-                    let valorA = a[campo];
-                    let valorB = b[campo];
-
-                    // Manejar campos especiales
-                    if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
-                        valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
-                        valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
-                    } else if (campo === 'monto' || campo === 'm3_descargados') {
-                        valorA = parseFloat(valorA) || 0;
-                        valorB = parseFloat(valorB) || 0;
-                    } else if (campo === 'id') {
-                        valorA = parseInt(valorA) || 0;
-                        valorB = parseInt(valorB) || 0;
-                    } else if (campo === 'folio') {
-                        // Para folio, tratar como número si es posible
-                        valorA = isNaN(parseInt(valorA)) ? valorA : parseInt(valorA);
-                        valorB = isNaN(parseInt(valorB)) ? valorB : parseInt(valorB);
+                    // Aplicar todos los criterios de ordenamiento en orden
+                    for (const criterio of ordenActual) {
+                        const resultado = compararCampos(a, b, criterio.campo, criterio.ascendente);
+                        if (resultado !== 0) {
+                            return resultado;
+                        }
                     }
-
-                    // Manejar comparación de diferentes tipos
-                    if (typeof valorA !== typeof valorB) {
-                        valorA = String(valorA);
-                        valorB = String(valorB);
-                    }
-
-                    if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                    if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                    return 0;
+                    return 0; // Si todos los criterios son iguales
                 });
 
                 mostrarPagos(pagosOrdenados);
                 
                 // Actualizar los iconos de ordenamiento
-                actualizarIconosOrdenamiento(campo);
+                actualizarIconosOrdenamientoMultiple();
+            }
+            function actualizarIconosOrdenamientoMultiple() {
+                // Resetear todos los iconos
+                const sortButtons = document.querySelectorAll('.sort-btn');
+                sortButtons.forEach(btn => {
+                    btn.innerHTML = '<i class="fas fa-sort"></i>';
+                });
+                
+                // Establecer iconos para cada criterio activo
+                ordenActual.forEach((criterio, index) => {
+                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
+                    if (currentButton) {
+                        const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
+                        
+                        // Agregar número de prioridad si hay múltiples criterios
+                        const priorityBadge = ordenActual.length > 1 ? 
+                            `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
+                        
+                        currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
+                    }
+                });
+            }
+            function compararCampos(a, b, campo, ascendente) {
+                let valorA = a[campo];
+                let valorB = b[campo];
+
+                // Manejar campos especiales
+                if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
+                    valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
+                    valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
+                } else if (campo === 'monto' || campo === 'm3_descargados') {
+                    valorA = parseFloat(valorA) || 0;
+                    valorB = parseFloat(valorB) || 0;
+                } else if (campo === 'id') {
+                    valorA = parseInt(valorA) || 0;
+                    valorB = parseInt(valorB) || 0;
+                } else if (campo === 'folio') {
+                    // Para folio, tratar como número si es posible
+                    valorA = isNaN(parseInt(valorA)) ? valorA : parseInt(valorA);
+                    valorB = isNaN(parseInt(valorB)) ? valorB : parseInt(valorB);
+                }
+
+                // Manejar comparación de diferentes tipos
+                if (typeof valorA !== typeof valorB) {
+                    valorA = String(valorA);
+                    valorB = String(valorB);
+                }
+
+                if (valorA < valorB) return ascendente ? -1 : 1;
+                if (valorA > valorB) return ascendente ? 1 : -1;
+                return 0;
             }
             function actualizarIconosOrdenamiento(campoActual) {
                 // Resetear todos los iconos
@@ -1921,35 +1963,42 @@
                 div.textContent = text;
                 return div.innerHTML;
             }
+            function limpiarOrdenamiento() {
+                ordenActual = [];
+                actualizarIconosOrdenamientoMultiple();
+                
+                // Mostrar pagos sin ordenamiento
+                const pagosAOrdenar = pagosFiltradosActuales.length > 0 ? pagosFiltradosActuales : todosLosPagos;
+                mostrarPagos(pagosAOrdenar);
+            }
 
             function limpiarFiltros() {
-            document.getElementById('filter-id').value = '';
-            document.getElementById('filter-folio-desde').value = '';
-            document.getElementById('filter-folio-hasta').value = '';
-            document.getElementById('filter-operador').value = '';
-            document.getElementById('filter-empresa').value = '';
-            document.getElementById('filter-origen').value = '';
-            document.getElementById('filter-destino').value = '';
-            document.getElementById('filter-m3-min').value = '';
-            document.getElementById('filter-fecha-creacion-desde').value = '';
-            document.getElementById('filter-fecha-creacion-hasta').value = ''; 
-            document.getElementById('filter-fecha-pago').value = '';
-            document.getElementById('filter-monto-min').value = '';
-            
-            seleccionarTodosEstados(true);
-            
-            // Resetear pagos filtrados y ordenamiento
-            pagosFiltradosActuales = [];
-            ordenActual = { campo: null, ascendente: true };
-            actualizarIconosOrdenamiento(null);
-            
-            // Mostrar todos los pagos sin filtrar
-            mostrarPagos(todosLosPagos);
-            
-            // Actualizar contador
-            const contador = document.getElementById('contador-registros');
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
-        }
+                document.getElementById('filter-id').value = '';
+                document.getElementById('filter-folio-desde').value = '';
+                document.getElementById('filter-folio-hasta').value = '';
+                document.getElementById('filter-operador').value = '';
+                document.getElementById('filter-empresa').value = '';
+                document.getElementById('filter-origen').value = '';
+                document.getElementById('filter-destino').value = '';
+                document.getElementById('filter-m3-min').value = '';
+                document.getElementById('filter-fecha-creacion-desde').value = '';
+                document.getElementById('filter-fecha-creacion-hasta').value = ''; 
+                document.getElementById('filter-fecha-pago').value = '';
+                document.getElementById('filter-monto-min').value = '';
+                
+                seleccionarTodosEstados(true);
+                
+                // Resetear pagos filtrados y ordenamiento
+                pagosFiltradosActuales = [];
+                limpiarOrdenamiento(); // ← Cambiar esta línea
+                
+                // Mostrar todos los pagos sin filtrar
+                mostrarPagos(todosLosPagos);
+                
+                // Actualizar contador
+                const contador = document.getElementById('contador-registros');
+                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
+            }
 
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
