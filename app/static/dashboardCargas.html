@@ -1827,45 +1827,72 @@
         function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             
-            // Obtener los datos filtrados actuales de la tabla visible
+            console.log('🔍 Iniciando preparación de impresión, modo:', modo);
+            console.log('📊 Total de cargas disponibles:', todasLasCargas.length);
+            
+            // Obtener los IDs de las cargas visibles en la tabla filtrada
+            const idsVisibles = [];
             const filasVisibles = document.querySelectorAll('#cargas-body tr');
-            let cargasAImprimir = [];
-
-            // Extraer datos de las filas visibles (ya filtradas)
+            
             filasVisibles.forEach(fila => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 10) {
-                    const cargaData = {
-                        id_carga: celdas[0].textContent,
-                        folio: celdas[1].querySelector('strong')?.textContent || celdas[1].textContent,
-                        fecha_hora: celdas[2].textContent,
-                        nombre_operador: celdas[3].textContent,
-                        placas_tractocamion: celdas[4].textContent,
-                        placas_gondola1: celdas[5].textContent,
-                        placas_gondola2: celdas[6].textContent,
-                        total_m3_cargados: parseFloat(celdas[7].querySelector('strong')?.textContent.replace(' m³', '') || celdas[7].textContent.replace(' m³', '') || 0),
-                        origen_nombre: celdas[8].textContent,
-                        destino_nombre: celdas[9].textContent,
-                        // MEJOR: Buscar la empresa en los datos originales
-                        empresa: carga.nombre_empresa || 'SIN EMPRESA'  // Por ID de carga
-                    };
-                    cargasAImprimir.push(cargaData);
+                const primeraCelda = fila.querySelector('td');
+                if (primeraCelda && primeraCelda.textContent) {
+                    const id = parseInt(primeraCelda.textContent.trim());
+                    if (!isNaN(id)) {
+                        idsVisibles.push(id);
+                    }
                 }
             });
+            
+            console.log('👀 IDs de cargas visibles:', idsVisibles);
+            
+            // Filtrar las cargas originales usando los IDs visibles
+            let cargasAImprimir = todasLasCargas.filter(carga => {
+                const esVisible = idsVisibles.includes(carga.id_carga);
+                if (esVisible) {
+                    console.log('✅ Carga incluida:', carga.id_carga, carga.folio);
+                }
+                return esVisible;
+            });
+
+            console.log('📋 Cargas a imprimir después de filtro:', cargasAImprimir.length);
 
             // Aplicar límite de cantidad si no es "all"
             if (cantidad !== 'all') {
-                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
+                const limite = parseInt(cantidad);
+                cargasAImprimir = cargasAImprimir.slice(0, limite);
+                console.log('📏 Aplicando límite:', limite, 'cargas');
             }
 
-            // Si es modo general, usar la función original
+            // Preparar datos para impresión - FORMATO CORRECTO
+            const cargasFormateadas = cargasAImprimir.map(carga => {
+                const fechaHora = `${formatearFecha(carga.fecha_carga)}${carga.hora_carga ? ' ' + carga.hora_carga.substring(0,5) : ''}`;
+                
+                return {
+                    id_carga: carga.id_carga,
+                    folio: carga.folio || '',
+                    fecha_hora: fechaHora,
+                    nombre_operador: carga.nombre_operador || '',
+                    placas_tractocamion: carga.placas_tractocamion || '',
+                    placas_gondola1: carga.placas_gondola1 || '',
+                    placas_gondola2: carga.placas_gondola2 || '',
+                    total_m3_cargados: parseFloat(carga.total_m3_cargados) || 0,
+                    origen_nombre: carga.origen_nombre || 'N/A',
+                    destino_nombre: carga.destino_nombre || 'N/A',
+                    empresa: carga.nombre_empresa || 'SIN EMPRESA' // ✅ Campo real de empresa
+                };
+            });
+
+            console.log('🎯 Cargas formateadas para impresión:', cargasFormateadas);
+
+            // Decidir qué tipo de impresión generar
             if (modo === 'general') {
-                generarImpresionGeneral(cargasAImprimir, incluirLogo);
-                return;
+                console.log('🖨️ Generando impresión general');
+                generarImpresionGeneral(cargasFormateadas, incluirLogo);
+            } else {
+                console.log('🖨️ Generando impresión agrupada por:', modo);
+                generarImpresionAgrupada(cargasFormateadas, incluirLogo, modo);
             }
-
-            // Modos especializados (empresa o destino)
-            generarImpresionAgrupada(cargasAImprimir, incluirLogo, modo);
         }
     function generarImpresionGeneral(cargas, incluirLogo) {
         const areaImpresion = document.getElementById('areaImpresion');
@@ -1953,11 +1980,16 @@
     function generarImpresionAgrupada(cargas, incluirLogo, modo) {
         const areaImpresion = document.getElementById('areaImpresion');
         
+        console.log('📊 Generando impresión agrupada para', cargas.length, 'cargas, modo:', modo);
+        
         // Agrupar cargas según el modo
         const grupos = {};
         cargas.forEach(carga => {
+            // ✅ USAR carga.empresa o carga.destino_nombre DIRECTAMENTE
             const clave = modo === 'empresa' ? carga.empresa : carga.destino_nombre;
             const claveFormateada = clave || 'SIN CLASIFICAR';
+            
+            console.log('🏷️ Clasificando carga', carga.id_carga, 'como:', claveFormateada);
             
             if (!grupos[claveFormateada]) {
                 grupos[claveFormateada] = [];
@@ -1965,14 +1997,14 @@
             grupos[claveFormateada].push(carga);
         });
 
+        console.log('📂 Grupos creados:', Object.keys(grupos));
+
         let html = `<div style="font-family: Arial, sans-serif;">`;
         
         // Encabezado general
         if (incluirLogo) {
             html += `
                 <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX" 
-                        style="width: 100% !important; height: 80px; object-fit: cover;">
                     <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
                     <h2 style="color: #666; margin: 5px 0;">
                         ${modo === 'empresa' ? 'REPORTE DE CARGAS POR EMPRESA' : 'REPORTE DE CARGAS POR DESTINO'}
@@ -1985,8 +2017,10 @@
         for (const [nombreGrupo, cargasGrupo] of Object.entries(grupos)) {
             const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
             
+            console.log('📄 Generando sección para:', tituloGrupo, 'con', cargasGrupo.length, 'cargas');
+            
             html += `<h2>${tituloGrupo}</h2>`;
-            html += generarTablaCargas(cargasGrupo, false); // false = no incluir encabezado repetido
+            html += generarTablaCargas(cargasGrupo, false);
             
             // Totales por grupo
             const totalGrupo = cargasGrupo.reduce((acc, carga) => acc + carga.total_m3_cargados, 0);
@@ -2030,6 +2064,7 @@
         `;
 
         areaImpresion.innerHTML = html;
+        console.log('✅ Impresión agrupada generada correctamente');
     }
     function generarTablaCargas(cargas, incluirEncabezado = true) {
         let html = `
