@@ -42,6 +42,7 @@ class CargaCreate(BaseModel):
     placas_gondola1: Optional[str] = None
     placas_gondola2: Optional[str] = None
     id_empresa: int
+    destino: str
     total_m3_cargados: float
     origen_id: int
     destino_id: int
