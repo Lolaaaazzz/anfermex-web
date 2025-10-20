@@ -516,39 +516,37 @@
     </div>
 
     <!-- Modal Imprimir -->
-    <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
+    <div class="modal fade" id="modalImpresion" tabindex="-1" aria-labelledby="modalImpresionLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalImpresionLabel">Impresión de reporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                <label for="selectCantidad" class="form-label">Cantidad de registros a imprimir:</label>
+                <select id="selectCantidad" class="form-select">
+                    <option value="10">10 registros</option>
+                    <option value="20">20 registros</option>
+                    <option value="50">50 registros</option>
+                    <option value="all">Todos</option>
+                </select>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Registros a imprimir:</label>
-                        <select class="form-select" id="cantidadImprimir">
-                            <option value="10">10 registros</option>
-                            <option value="20">20 registros</option>
-                            <option value="50">50 registros</option>
-                            <option value="all" selected>Todos los registros</option>
-                        </select>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
-                        <label class="form-check-label" for="incluirLogo">
-                            Incluir encabezado
-                        </label>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
-                        <i class="fas fa-print"></i> Imprimir
-                    </button>
+                <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="checkboxLogo" checked>
+                <label for="checkboxLogo" class="form-check-label">Incluir logo de ANFERMEX</label>
                 </div>
             </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="btnImprimirConfirmar" class="btn btn-success" onclick="confirmarImpresion()">Imprimir</button>
+            </div>
+            </div>
         </div>
+
     </div>
+    <div id="areaImpresion" style="display:none;"></div>
 
     <!-- Área oculta para impresión -->
     <div id="areaImpresion" style="display: none;"></div>
@@ -1292,99 +1290,84 @@
 
         // ====== FUNCIONES DE IMPRESIÓN ======
         function imprimirTabla() {
-            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-            modal.show();
+        const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
+        modal.show();
         }
         function prepararImpresion(cantidad, incluirLogo) {
-            console.log("✅ prepararImpresion() fue llamada");
-            const areaImpresion = document.getElementById('areaImpresion');
-            const tabla = document.getElementById('tablaCargas');
+        const areaImpresion = document.getElementById('areaImpresion');
+        const tabla = document.getElementById('tablaCargas');
 
-            if (!tabla) {
-                console.warn('No se encontró la tabla para imprimir');
-                return;
-            }
+        if (!tabla) {
+            alert('No se encontró la tabla de cargas para imprimir.');
+            return;
+        }
 
-            // Clonar encabezado + registros visibles
-            let filas = Array.from(document.querySelectorAll('#tablaCargas tbody tr'))
-                .filter(f => f.style.display !== 'none');
+        // Clonar filas visibles
+        let filas = Array.from(tabla.querySelectorAll('tbody tr')).filter(f => f.style.display !== 'none');
+        if (cantidad !== 'all') filas = filas.slice(0, parseInt(cantidad, 10));
 
-            if (cantidad !== 'all') {
-                const limite = parseInt(cantidad, 10);
-                filas = filas.slice(0, limite);
-            }
+        // Generar HTML
+        let html = `
+            <div style="text-align:center; margin-bottom:15px;">
+            ${incluirLogo ? `<img src="assets/anfermex_mineria.jpg" 
+                style="width:100%; height:100px; object-fit:cover;">` : ''}
+            <h2 style="color:#003366; margin-top:10px;">ANFERMEX - Reporte de Cargas</h2>
+            <p style="font-size:12px; color:#555;">Generado el ${new Date().toLocaleString()}</p>
+            </div>
+            <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse; font-family:Arial, sans-serif; font-size:12px;">
+            ${tabla.querySelector('thead').outerHTML}
+            <tbody>${filas.map(f => f.outerHTML).join('')}</tbody>
+            </table>
+        `;
 
-            // Encabezado
-            let html = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    ${incluirLogo ? `<img src="assets/anfermex_mineria.jpg" 
-                        style="width:100%; height:100px; object-fit:cover;">` : ''}
-                    <h2>ANFERMEX - Reporte de Cargas</h2>
-                </div>
-                <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse; font-family:Arial;">
-                    ${tabla.querySelector('thead').outerHTML}
-                    <tbody>
-                        ${filas.map(f => f.outerHTML).join('')}
-                    </tbody>
-                </table>
-            `;
-
-            areaImpresion.innerHTML = html;
+        areaImpresion.innerHTML = html;
         }
         function confirmarImpresion() {
-            console.log("✅ confirmarImpresion() fue llamada");
-            const boton = document.getElementById('btnImprimirConfirmar');
-            boton.disabled = true;
-            boton.textContent = 'Cargando...';
+        const boton = document.getElementById('btnImprimirConfirmar');
+        boton.disabled = true;
+        boton.textContent = 'Preparando...';
 
-            const cantidad = document.getElementById('selectCantidad').value;
-            const incluirLogo = document.getElementById('checkboxLogo').checked;
-            const areaImpresion = document.getElementById('areaImpresion');
+        const cantidad = document.getElementById('selectCantidad').value;
+        const incluirLogo = document.getElementById('checkboxLogo').checked;
+        const areaImpresion = document.getElementById('areaImpresion');
 
-            // Genera el contenido a imprimir
-            prepararImpresion(cantidad, incluirLogo);
+        prepararImpresion(cantidad, incluirLogo);
 
-            // Espera un breve instante a que el DOM se actualice
-            setTimeout(() => {
-                const ventanaImpresion = window.open('', '_blank');
-                if (!ventanaImpresion) {
-                    console.error("🚫 No se pudo abrir la ventana de impresión. Revisa bloqueador de popups.");
-                    return;
-                }
-                console.log("✅ Ventana de impresión abierta correctamente");
-                ventanaImpresion.document.write(`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <title>ANFERMEX - Reporte de Cargas</title>
-                        <style>
-                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                            @page { margin: 1cm; }
-                            body { font-family: Arial, sans-serif; font-size: 12px; }
-                            h2 { text-align: center; color: #003366; }
-                            img.header {
-                                width: 100%;
-                                height: 100px;
-                                object-fit: cover;
-                                margin-bottom: 10px;
-                            }
-                            table { width: 100%; border-collapse: collapse; }
-                            th, td { border: 1px solid #ccc; padding: 5px; text-align: center; }
-                            thead { background: #eaeaea; }
-                        </style>
-                    </head>
-                    <body>
-                        ${areaImpresion.innerHTML}
-                    </body>
-                    </html>
-                `);
-                console.log("🖨️ Contenido enviado a la ventana de impresión");
-                ventanaImpresion.document.close();
-                ventanaImpresion.focus();
-                ventanaImpresion.print();
-                boton.disabled = false;
-                boton.textContent = 'Imprimir';
-            }, 500);
+        setTimeout(() => {
+            const ventanaImpresion = window.open('', '_blank');
+            if (!ventanaImpresion) {
+            alert('El navegador bloqueó la ventana emergente. Permite pop-ups para continuar.');
+            boton.disabled = false;
+            boton.textContent = 'Imprimir';
+            return;
+            }
+
+            ventanaImpresion.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>ANFERMEX - Reporte de Cargas</title>
+                <style>
+                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                @page { margin: 1cm; }
+                body { font-family: Arial, sans-serif; font-size: 12px; }
+                h2 { text-align: center; color: #003366; }
+                table { width: 100%; border-collapse: collapse; }
+                th, td { border: 1px solid #ccc; padding: 5px; text-align: center; }
+                thead { background: #eaeaea; font-weight: bold; }
+                </style>
+            </head>
+            <body>
+                ${areaImpresion.innerHTML}
+            </body>
+            </html>
+            `);
+            ventanaImpresion.document.close();
+            ventanaImpresion.focus();
+            ventanaImpresion.print();
+            boton.disabled = false;
+            boton.textContent = 'Imprimir';
+        }, 400);
         }
 
         async function cargarOperadoresFiltro() {
