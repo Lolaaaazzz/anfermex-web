@@ -1010,7 +1010,7 @@
 
             // Resetear ordenamiento cuando se aplican nuevos filtros
             ordenActual = { campo: null, ascendente: true };
-            actualizarIconosOrdenamiento(null);
+            actualizarIconosOrdenamientoMultiple();
             
             mostrarPagos(pagosFiltradosActuales);
         }
@@ -1063,7 +1063,7 @@
                         // Resetear filtros y ordenamiento cuando se cargan nuevos datos
                         pagosFiltradosActuales = [];
                         ordenActual = { campo: null, ascendente: true };
-                        actualizarIconosOrdenamiento(null);
+                        actualizarIconosOrdenamientoMultiple();
                         
                         mostrarPagos(todosLosPagos);
                         
