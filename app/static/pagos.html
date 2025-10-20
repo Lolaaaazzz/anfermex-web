@@ -1696,12 +1696,16 @@
                 return `<span class="badge ${clase} badge-estado">${estado}</span>`;
             }
             function ordenarPor(campo) {
+                console.log('🔄 Ordenando por:', campo);
+                console.log('📊 Orden actual antes:', ordenActual);
+                
                 // Verificar si el campo ya está en el array de ordenamiento
                 const index = ordenActual.findIndex(item => item.campo === campo);
                 
                 if (index !== -1) {
                     // Si el campo ya existe, cambiar su dirección
                     ordenActual[index].ascendente = !ordenActual[index].ascendente;
+                    console.log(`🔄 Cambiando dirección del campo ${campo} a:`, ordenActual[index].ascendente);
                 } else {
                     // Si el campo no existe, agregarlo al array
                     ordenActual.push({
@@ -1709,11 +1713,16 @@
                         ascendente: true
                     });
                     
+                    console.log(`✅ Agregando nuevo campo ${campo} al ordenamiento`);
+                    
                     // Limitar a 3 criterios máximo para evitar complejidad
                     if (ordenActual.length > 3) {
-                        ordenActual.shift(); // Remover el criterio más antiguo
+                        const removido = ordenActual.shift(); // Remover el criterio más antiguo
+                        console.log(`🗑️ Limite excedido, removiendo:`, removido);
                     }
                 }
+
+                console.log('📊 Orden actual después:', ordenActual);
 
                 // Ordenar los pagos filtrados actuales, no todosLosPagos
                 const pagosAOrdenar = pagosFiltradosActuales.length > 0 ? pagosFiltradosActuales : todosLosPagos;
@@ -1785,19 +1794,26 @@
                 if (valorA > valorB) return ascendente ? 1 : -1;
                 return 0;
             }
-            function actualizarIconosOrdenamiento(campoActual) {
+            function actualizarIconosOrdenamientoMultiple() {
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
                 sortButtons.forEach(btn => {
                     btn.innerHTML = '<i class="fas fa-sort"></i>';
                 });
                 
-                // Establecer icono para el campo actual
-                const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${campoActual}')"]`);
-                if (currentButton) {
-                    const iconClass = ordenActual.ascendente ? 'fa-sort-up' : 'fa-sort-down';
-                    currentButton.innerHTML = `<i class="fas ${iconClass}"></i>`;
-                }
+                // Establecer iconos para cada criterio activo
+                ordenActual.forEach((criterio, index) => {
+                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
+                    if (currentButton) {
+                        const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
+                        
+                        // Agregar número de prioridad si hay múltiples criterios
+                        const priorityBadge = ordenActual.length > 1 ? 
+                            `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
+                        
+                        currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
+                    }
+                });
             }
             // ====== FUNCIONES PARA PAGOS MÚLTIPLES ======
             function actualizarBotonMultiples() {
@@ -1990,7 +2006,7 @@
                 
                 // Resetear pagos filtrados y ordenamiento
                 pagosFiltradosActuales = [];
-                limpiarOrdenamiento(); // ← Cambiar esta línea
+                limpiarOrdenamiento(); // ✅ Usar la nueva función
                 
                 // Mostrar todos los pagos sin filtrar
                 mostrarPagos(todosLosPagos);
