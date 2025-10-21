@@ -1269,9 +1269,20 @@
                 };
 
                 // Validaciones
-                if (!formData.folio || !formData.fecha_carga || !formData.id_operador || 
-                    !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
-                    throw new Error('Todos los campos marcados con * son obligatorios');
+                const camposFaltantes = [];
+
+                if (!formData.folio) camposFaltantes.push("Folio");
+                if (!formData.fecha_carga) camposFaltantes.push("Fecha de carga");
+                if (!formData.id_operador || isNaN(formData.id_operador)) camposFaltantes.push("Operador");
+                if (!formData.id_empresa || isNaN(formData.id_empresa)) camposFaltantes.push("Empresa");
+                if (!formData.total_m3_cargados || isNaN(formData.total_m3_cargados)) camposFaltantes.push("m³ cargados");
+                if (!formData.origen_id || isNaN(formData.origen_id)) camposFaltantes.push("Origen");
+                if (!formData.destino_id || isNaN(formData.destino_id)) camposFaltantes.push("Destino");
+
+                if (camposFaltantes.length > 0) {
+                const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
+                console.error("Campos faltantes:", camposFaltantes);
+                throw new Error(mensajeError);
                 }
 
                 console.log('Enviando datos de carga:', formData);
