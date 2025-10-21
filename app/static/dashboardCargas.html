@@ -1131,42 +1131,37 @@
 
             // ====== Actualizar campos en el formulario según el tipo ======
             if (tipo === 'nuevo') {
+                // Rellenar placas
                 document.getElementById('nuevas-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                 document.getElementById('nuevas-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                 document.getElementById('nuevas-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
 
-                // 🧠 Rellenar empresa y guardar ID
-                document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || 'Sin empresa';
+                // 🧠 Rellenar empresa visual y guardar IDs
+                document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-
-                // ⚙️ Vincular también el ID de empresa si existe
-                if (operadorEncontrado.id_empresa) {
-                    input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-                }
+                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
                 console.log('Campos actualizados (nuevo):', {
-                    empresa: operadorEncontrado.nombre_empresa,
                     operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa
+                    empresa_id: operadorEncontrado.id_empresa,
+                    empresa_nombre: operadorEncontrado.nombre_empresa
                 });
             }
 
             if (tipo === 'editar') {
+                // Para el modo edición
                 document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                 document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
 
-                document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || 'Sin empresa';
+                document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-
-                if (operadorEncontrado.id_empresa) {
-                    input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-                }
+                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
                 console.log('Campos actualizados (editar):', {
-                    empresa: operadorEncontrado.nombre_empresa,
                     operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa
+                    empresa_id: operadorEncontrado.id_empresa,
+                    empresa_nombre: operadorEncontrado.nombre_empresa
                 });
             }
         }
@@ -1252,7 +1247,7 @@
                     placas_tractocamion: document.getElementById('nuevas-placas-tracto').value,
                     placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
                     placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
-                    id_empresa: parseInt(document.getElementById('nueva-empresa').value),
+                    id_empresa: parseInt(document.getElementById('nuevo-operador').getAttribute('data-empresa-id')) || null,
                     destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ ID del origen
