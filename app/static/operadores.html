@@ -1,417 +1,444 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Operadores - ANFERMEX</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>
-        .navbar-brand { font-weight: 800; }
-        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
-        .filter-input { font-size: 0.85rem; }
-        .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
-        .sort-btn:hover { background-color: #e9ecef; }
-        .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
-        
-        /* Dropdown styles para filtros */
-        .dropdown-filter {
-            position: relative;
-        }
-        .dropdown-menu-filter {
-            max-height: 300px;
-            overflow-y: auto;
-            width: 100%;
-        }
-        .dropdown-item-filter {
-            cursor: pointer;
-            font-size: 0.85rem;
-            padding: 0.375rem 0.75rem;
-        }
-        .dropdown-item-filter:hover {
-            background-color: #f8f9fa;
-        }
-        .dropdown-item-filter:active {
-            background-color: #0d6efd;
-            color: white;
-        }
-
-        @media print {
-            body * {
-                visibility: hidden;
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Operadores - ANFERMEX</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+        <style>
+            .navbar-brand { font-weight: 800; }
+            .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+            .filter-input { font-size: 0.85rem; }
+            .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
+            .sort-btn:hover { background-color: #e9ecef; }
+            .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+            
+            /* Dropdown styles para filtros */
+            .dropdown-filter {
+                position: relative;
             }
-            @page {
-                margin: 0.5cm;
-                size: landscape;
-            }            
-            .no-print { display: none !important; }
-            .table { font-size: 12px; }
-            .header-print { 
-                text-align: center; 
-                margin-bottom: 20px; 
-                border-bottom: 2px solid #000; 
-                padding-bottom: 10px; 
-            }
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            table {
-                border-collapse: collapse !important;
-                width: 100% !important;
-            }
-            th, td {
-                border: 1px solid #000 !important;
-                padding: 8px !important;
-            }
-            #areaImpresion {
-                position: absolute;
-                left: 0;
-                top: 0;
+            .dropdown-menu-filter {
+                max-height: 300px;
+                overflow-y: auto;
                 width: 100%;
-            }            
-            #areaImpresion, #areaImpresion * {
-                visibility: visible;
             }
-        }
-    </style>
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/app/static/dashboard.html">
-                <i class="fas fa-users"></i> ANFERMEX - Operadores
-            </a>
-            <div class="navbar-nav ms-auto">
-                <a class="btn btn-outline-light btn-sm me-2" href="/app/static/dashboard.html">
-                    <i class="fas fa-arrow-left"></i> Volver
+            .dropdown-item-filter {
+                cursor: pointer;
+                font-size: 0.85rem;
+                padding: 0.375rem 0.75rem;
+            }
+            .dropdown-item-filter:hover {
+                background-color: #f8f9fa;
+            }
+            .dropdown-item-filter:active {
+                background-color: #0d6efd;
+                color: white;
+            }
+
+            @media print {
+                body * {
+                    visibility: hidden;
+                }
+                @page {
+                    margin: 0.5cm;
+                    size: landscape;
+                }            
+                .no-print { display: none !important; }
+                .table { font-size: 12px; }
+                .header-print { 
+                    text-align: center; 
+                    margin-bottom: 20px; 
+                    border-bottom: 2px solid #000; 
+                    padding-bottom: 10px; 
+                }
+                * {
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                table {
+                    border-collapse: collapse !important;
+                    width: 100% !important;
+                }
+                th, td {
+                    border: 1px solid #000 !important;
+                    padding: 8px !important;
+                }
+                #areaImpresion {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 100%;
+                }            
+                #areaImpresion, #areaImpresion * {
+                    visibility: visible;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/app/static/dashboard.html">
+                    <i class="fas fa-users"></i> ANFERMEX - Operadores
                 </a>
-                <button class="btn btn-success btn-sm" onclick="mostrarModalNuevoOperador()">
-                    <i class="fas fa-plus"></i> Nuevo Operador
-                </button>
+                <div class="navbar-nav ms-auto">
+                    <a class="btn btn-outline-light btn-sm me-2" href="/app/static/dashboard.html">
+                        <i class="fas fa-arrow-left"></i> Volver
+                    </a>
+                    <button class="btn btn-success btn-sm" onclick="mostrarModalNuevoOperador()">
+                        <i class="fas fa-plus"></i> Nuevo Operador
+                    </button>
+                </div>
             </div>
-        </div>
-    </nav>
+        </nav>
 
-    <div class="container-fluid mt-4">
-        <!-- Controles -->
-        <div class="row mb-3 no-print">
-            <div class="col-md-6">
-                <button class="btn btn-success" onclick="imprimirTabla()">
-                    <i class="fas fa-print"></i> Imprimir General
-                </button>
-                <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                    <i class="fas fa-building"></i> Imprimir por Empresa
-                </button>                    
-                <span class="ms-3 text-muted" id="contador-registros">
-                    <i class="fas fa-database"></i> Cargando...
-                </span>
+        <div class="container-fluid mt-4">
+            <!-- Controles -->
+            <div class="row mb-3 no-print">
+                <div class="col-md-6">
+                    <button class="btn btn-success" onclick="imprimirTabla()">
+                        <i class="fas fa-print"></i> Imprimir General
+                    </button>
+                    <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
+                        <i class="fas fa-building"></i> Imprimir por Empresa
+                    </button>                    
+                    <span class="ms-3 text-muted" id="contador-registros">
+                        <i class="fas fa-database"></i> Cargando...
+                    </span>
+                </div>
+                <div class="col-md-6 text-end">
+                    <button class="btn btn-outline-primary" onclick="cargarOperadores()">
+                        <i class="fas fa-sync"></i> Actualizar
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                        <i class="fas fa-times"></i> Limpiar Filtros
+                    </button>
+                </div>
             </div>
-            <div class="col-md-6 text-end">
-                <button class="btn btn-outline-primary" onclick="cargarOperadores()">
-                    <i class="fas fa-sync"></i> Actualizar
-                </button>
-                <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                    <i class="fas fa-times"></i> Limpiar Filtros
-                </button>
-            </div>
-        </div>
 
-        <!-- Tabla de operadores -->
-        <div class="card">
-            <div class="card-header no-print">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-list"></i> Lista de Operadores
-                </h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover table-striped mb-0" id="tablaOperadores">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>
-                                    ID
-                                    <button class="sort-btn text-light" onclick="ordenarPor('numero_operador')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Nombre
-                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Teléfono
-                                    <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Empresa
-                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_empresa')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Placas Tracto
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Placas G1
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Placas G2
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Capacidad (m³)
-                                    <button class="sort-btn text-light" onclick="ordenarPor('capacidad_carga_m3')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th class="no-print">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody class="filter-row no-print">
-                            <tr>
-                                <td><!-- ID --></td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Nombre..." id="filter-nombre">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Teléfono..." id="filter-telefono">
-                                </td>
-                                <td>
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar empresa..." 
-                                            id="filter-empresa"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarEmpresasFiltro()"
-                                            oninput="mostrarListaEmpresasFiltro()">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar empresas...</small>
+            <!-- Tabla de operadores -->
+            <div class="card">
+                <div class="card-header no-print">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-list"></i> Lista de Operadores
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0" id="tablaOperadores">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>
+                                        ID
+                                        <button class="sort-btn text-light" onclick="ordenarPor('numero_operador')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Nombre
+                                        <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Teléfono
+                                        <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Empresa
+                                        <button class="sort-btn text-light" onclick="ordenarPor('nombre_empresa')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Placas Tracto
+                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Placas G1
+                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Placas G2
+                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
+                                        Capacidad (m³)
+                                        <button class="sort-btn text-light" onclick="ordenarPor('capacidad_carga_m3')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th class="no-print">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="filter-row no-print">
+                                <tr>
+                                    <td><!-- ID --></td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Nombre..." id="filter-nombre">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Teléfono..." id="filter-telefono">
+                                    </td>
+                                    <td>
+                                        <div class="dropdown-filter">
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar empresa..." 
+                                                id="filter-empresa"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                onfocus="cargarEmpresasFiltro()"
+                                                oninput="mostrarListaEmpresasFiltro()">
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas-filtro">
+                                                <div class="text-center text-muted">
+                                                    <small>Escriba para buscar empresas...</small>
+                                                </div>
                                             </div>
                                         </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas tracto..." id="filter-placas-tracto">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas G1..." id="filter-placas-g1">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas G2..." id="filter-placas-g2">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="Capacidad min" id="filter-capacidad-min" step="0.01" min="0">
+                                    </td>
+                                    <td class="no-print">
+                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                            <i class="fas fa-search"></i> Buscar
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tbody id="operadores-body">
+                                <tr>
+                                    <td colspan="9" class="text-center">Cargando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Nuevo Operador -->
+        <div class="modal fade no-print" id="modalNuevoOperador" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-plus"></i> Nuevo Operador</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="alertaErrorOperador" class="alert alert-danger d-none"></div>
+                        <form id="formNuevoOperador">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del Operador *</label>
+                                        <input type="text" class="form-control" id="nuevo-nombre" required>
                                     </div>
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas tracto..." id="filter-placas-tracto">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G1..." id="filter-placas-g1">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G2..." id="filter-placas-g2">
-                                </td>
-                                <td>
-                                    <input type="number" class="form-control form-control-sm filter-input" 
-                                        placeholder="Capacidad min" id="filter-capacidad-min" step="0.01" min="0">
-                                </td>
-                                <td class="no-print">
-                                    <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                        <i class="fas fa-search"></i> Buscar
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tbody id="operadores-body">
-                            <tr>
-                                <td colspan="9" class="text-center">Cargando...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Nuevo Operador -->
-    <div class="modal fade no-print" id="modalNuevoOperador" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-plus"></i> Nuevo Operador</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="alertaErrorOperador" class="alert alert-danger d-none"></div>
-                    <form id="formNuevoOperador">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Nombre del Operador *</label>
-                                    <input type="text" class="form-control" id="nuevo-nombre" required>
+                                    <div class="mb-3">
+                                        <label class="form-label">Número de Teléfono</label>
+                                        <input type="text" class="form-control" id="nuevo-telefono">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Empresa</label>
+                                        <select class="form-control" id="nuevo-empresa">
+                                            <option value="">Seleccionar empresa...</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas del Tractocamión</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-tracto">
+                                    </div>
                                 </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Número de Teléfono</label>
-                                    <input type="text" class="form-control" id="nuevo-telefono">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Empresa</label>
-                                    <select class="form-control" id="nuevo-empresa">
-                                        <option value="">Seleccionar empresa...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas del Tractocamión</label>
-                                    <input type="text" class="form-control" id="nuevo-placas-tracto">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 1</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-g1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 2</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-g2">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Capacidad de Carga (m³)</label>
+                                        <input type="number" class="form-control" id="nuevo-capacidad" 
+                                            step="0.01" min="0">
+                                    </div>
                                 </div>
                             </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 1</label>
-                                    <input type="text" class="form-control" id="nuevo-placas-g1">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 2</label>
-                                    <input type="text" class="form-control" id="nuevo-placas-g2">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Capacidad de Carga (m³)</label>
-                                    <input type="number" class="form-control" id="nuevo-capacidad" 
-                                        step="0.01" min="0">
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-success" onclick="crearOperador()">
-                        <i class="fas fa-save"></i> Crear Operador
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Editar Operador -->
-    <div class="modal fade no-print" id="modalEditarOperador" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Operador</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
-                    <form id="formEditarOperador">
-                        <input type="hidden" id="editar-id-operador">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Nombre del Operador *</label>
-                                    <input type="text" class="form-control" id="editar-nombre" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Número de Teléfono</label>
-                                    <input type="text" class="form-control" id="editar-telefono">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Empresa</label>
-                                    <select class="form-control" id="editar-empresa">
-                                        <option value="">Seleccionar empresa...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas del Tractocamión</label>
-                                    <input type="text" class="form-control" id="editar-placas-tracto">
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 1</label>
-                                    <input type="text" class="form-control" id="editar-placas-g1">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 2</label>
-                                    <input type="text" class="form-control" id="editar-placas-g2">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Capacidad de Carga (m³)</label>
-                                    <input type="number" class="form-control" id="editar-capacidad" 
-                                        step="0.01" min="0">
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-warning" onclick="actualizarOperador()">
-                        <i class="fas fa-save"></i> Actualizar Operador
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Imprimir -->
-    <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Registros a imprimir:</label>
-                        <select class="form-select" id="cantidadImprimir">
-                            <option value="10">10 registros</option>
-                            <option value="20">20 registros</option>
-                            <option value="50">50 registros</option>
-                            <option value="all" selected>Todos los registros</option>
-                        </select>
+                        </form>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
-                        <label class="form-check-label" for="incluirLogo">
-                            Incluir encabezado
-                        </label>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-success" onclick="crearOperador()">
+                            <i class="fas fa-save"></i> Crear Operador
+                        </button>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
-                        <i class="fas fa-print"></i> Imprimir
-                    </button>
+            </div>
+        </div>
+
+        <!-- Modal Editar Operador -->
+        <div class="modal fade no-print" id="modalEditarOperador" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Operador</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+                        <form id="formEditarOperador">
+                            <input type="hidden" id="editar-id-operador">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Nombre del Operador *</label>
+                                        <input type="text" class="form-control" id="editar-nombre" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Número de Teléfono</label>
+                                        <input type="text" class="form-control" id="editar-telefono">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Empresa</label>
+                                        <select class="form-control" id="editar-empresa">
+                                            <option value="">Seleccionar empresa...</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas del Tractocamión</label>
+                                        <input type="text" class="form-control" id="editar-placas-tracto">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 1</label>
+                                        <input type="text" class="form-control" id="editar-placas-g1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 2</label>
+                                        <input type="text" class="form-control" id="editar-placas-g2">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Capacidad de Carga (m³)</label>
+                                        <input type="number" class="form-control" id="editar-capacidad" 
+                                            step="0.01" min="0">
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-warning" onclick="actualizarOperador()">
+                            <i class="fas fa-save"></i> Actualizar Operador
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Área oculta para impresión -->
-    <div id="areaImpresion" style="display: none;"></div>
+        <!-- Modal Imprimir -->
+        <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Registros a imprimir:</label>
+                            <select class="form-select" id="cantidadImprimir">
+                                <option value="10">10 registros</option>
+                                <option value="20">20 registros</option>
+                                <option value="50">50 registros</option>
+                                <option value="all" selected>Todos los registros</option>
+                            </select>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
+                            <label class="form-check-label" for="incluirLogo">
+                                Incluir encabezado
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
+                            <i class="fas fa-print"></i> Imprimir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <!-- Área oculta para impresión -->
+        <div id="areaImpresion" style="display: none;"></div>
 
-    <script>
-        // ====== CONFIGURACIÓN ======
+        <!-- Bootstrap JS -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+        <script>
+// ====== CONFIGURACIÓN ======
         const API_BASE = '';
         let todosLosOperadores = [];
         let listaEmpresas = [];
         let listaEmpresasFiltro = [];
         let ordenActual = { campo: null, ascendente: true };
         let dividirPorEmpresa = false;
+
+        // ====== FUNCIÓN SECURE FETCH MEJORADA ======
+        function secureFetch(path, options = {}) {
+            // Si es una ruta relativa, construir URL completa
+            if (!path.startsWith('http')) {
+                // Usar el origen actual asegurando HTTPS
+                const base = window.location.origin;
+                path = `${base}${path.startsWith('/') ? path : '/' + path}`;
+            }
+            
+            // Forzar HTTPS si es HTTP
+            const url = path.replace('http://', 'https://');
+            
+            console.log('🔗 Fetch URL:', url);
+            
+            // Configuración por defecto
+            const defaultOptions = {
+                mode: 'cors',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            };
+            
+            return fetch(url, { ...defaultOptions, ...options });
+        }
 
         // ====== CARGAR DATOS ======
         async function cargarOperadores() {
@@ -422,53 +449,69 @@
                     return;
                 }
 
-                // Probar diferentes endpoints
+                console.log('🔑 Token disponible');
+
+                // Probar endpoints en orden
                 const endpoints = [
                     '/api/operadores/',
-                    '/api/losOperadores/'
+                    '/api/losOperadores/',
+                    '/api/operadores',
+                    '/api/losOperadores'
                 ];
 
-                let response;
+                let data;
                 let endpointUsado = '';
 
                 for (const endpoint of endpoints) {
                     try {
-                        console.log(`🔍 Probando endpoint: ${endpoint}`);
-                        response = await secureFetch(`${API_BASE}${endpoint}`, {
+                        console.log(`🔍 Probando: ${endpoint}`);
+                        
+                        const response = await fetch(endpoint, {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
                                 'Content-Type': 'application/json'
-                            }
+                            },
+                            mode: 'cors'
                         });
                         
+                        console.log(`📊 Status: ${response.status} para ${endpoint}`);
+                        
                         if (response.ok) {
+                            data = await response.json();
                             endpointUsado = endpoint;
+                            console.log(`✅ ÉXITO en ${endpoint}`, data);
                             break;
                         }
-                    } catch (e) {
-                        console.log(`❌ Falló ${endpoint}:`, e.message);
+                    } catch (error) {
+                        console.log(`❌ Error en ${endpoint}:`, error.message);
                         continue;
                     }
                 }
 
-                if (!response || !response.ok) {
-                    throw new Error(`No se pudo encontrar el endpoint de operadores. Probé: ${endpoints.join(', ')}`);
+                if (!data) {
+                    throw new Error('No se pudo conectar con ningún endpoint de operadores');
                 }
 
-                console.log(`✅ Endpoint encontrado: ${endpointUsado}`);
-                const data = await response.json();
                 todosLosOperadores = data.operadores || data.items || data;
+                console.log(`📦 ${todosLosOperadores.length} operadores cargados`);
                 mostrarOperadores(todosLosOperadores);
                 
             } catch (error) {
-                console.error('Error cargando operadores:', error);
-                document.getElementById('operadores-body').innerHTML = 
-                    `<tr><td colspan="9" class="text-center text-danger">
-                        <i class="fas fa-exclamation-triangle"></i><br>
-                        Error: ${error.message}
-                    </td></tr>`;
+                console.error('💥 Error cargando operadores:', error);
+                mostrarError(`Error: ${error.message}`);
             }
+        }
+
+        function mostrarError(mensaje) {
+            document.getElementById('operadores-body').innerHTML = 
+                `<tr><td colspan="9" class="text-center text-danger">
+                    <i class="fas fa-exclamation-triangle"></i><br>
+                    ${mensaje}<br>
+                    <button class="btn btn-sm btn-outline-primary mt-2" onclick="cargarOperadores()">
+                        <i class="fas fa-redo"></i> Reintentar
+                    </button>
+                </td></tr>`;
         }
 
         function mostrarOperadores(operadores) {
@@ -853,7 +896,7 @@
         async function cargarEmpresas() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/operadores/empresas`, {
+                const response = await fetch('/api/operadores/empresas', {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
@@ -883,7 +926,7 @@
                     throw new Error('El nombre del operador es obligatorio');
                 }
 
-                const response = await secureFetch(`${API_BASE}/api/operadores/`, {
+                const response = await fetch('/api/operadores/', {
                     method: 'POST',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -917,7 +960,7 @@
         async function editarOperador(operadorId) {
             try {
                 const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                const response = await fetch(`/api/operadores/${operadorId}`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
 
@@ -977,7 +1020,7 @@
                     throw new Error('El nombre del operador es obligatorio');
                 }
 
-                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                const response = await fetch(`/api/operadores/${operadorId}`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -1014,7 +1057,7 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                const response = await fetch(`/api/operadores/${operadorId}`, {
                     method: 'DELETE',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -1038,19 +1081,6 @@
         }
 
         // ====== FUNCIONES HELPER ======
-        function secureFetch(path, options = {}) {
-            // Si la URL ya es absoluta, forzar HTTPS
-            if (path.startsWith('http')) {
-                return fetch(path.replace('http://', 'https://'), options);
-            }
-
-            // Construir URL completa forzando HTTPS
-            const base = window.location.origin.replace('http://', 'https://');
-            const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
-            
-            console.log('🔗 Fetch URL:', fullUrl);
-            return fetch(fullUrl, options);
-        }
         function formatearNumero(numero) {
             return new Intl.NumberFormat('es-MX', {
                 minimumFractionDigits: 2,
@@ -1093,6 +1123,9 @@
                 return;
             }
             
+            console.log('🚀 Inicializando módulo de operadores...');
+            console.log('📍 URL actual:', window.location.href);
+            
             cargarOperadores();
             
             const dropdowns = document.querySelectorAll('.dropdown-filter');
@@ -1107,7 +1140,6 @@
                 });
             });
         });
-        
 
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
@@ -1115,6 +1147,6 @@
                 imprimirTabla();
             }
         });
-    </script>
-</body>
-</html>
+        </script>
+    </body>
+    </html>
