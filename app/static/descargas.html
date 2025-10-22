@@ -352,10 +352,9 @@
                                         <input type="time" class="form-control" id="nueva-hora-descarga">
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">Operador *</label>
-                                        <select class="form-control" id="nuevo-operador" required>
-                                            <option value="">Seleccionar operador...</option>
-                                        </select>
+                                        <label class="form-label">Operador</label>
+                                        <input type="text" class="form-control" id="nuevo-operador-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
@@ -822,7 +821,7 @@
             cargarDatosParaNuevaDescarga();
         }
 
-       async function cargarDatosParaNuevaDescarga() {
+        async function cargarDatosParaNuevaDescarga() {
             try {
                 const token = localStorage.getItem('token');
                 
@@ -850,32 +849,12 @@
                             <option value="${carga.id_carga}" 
                                     data-operador="${carga.id_operador || ''}" 
                                     data-m3="${carga.total_m3_cargados || '0'}"
-                                    data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}">
-                                ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³
+                                    data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
+                                    data-empresa="${carga.id_empresa || ''}">
+                                ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
                         `;
                     }).join('');
-                
-                // Extraer operadores únicos de las cargas disponibles
-                const operadoresUnicos = [...new Map(
-                    listaCargasDisponibles
-                        .filter(carga => carga.id_operador && carga.nombre_operador)
-                        .map(carga => [carga.id_operador, {
-                            numero_operador: carga.id_operador,
-                            nombre_operador: carga.nombre_operador
-                        }])
-                ).values()];
-                
-                console.log('👤 Operadores únicos:', operadoresUnicos);
-                
-                // Llenar select de operadores
-                const selectOps = document.getElementById('nuevo-operador');
-                selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
-                    operadoresUnicos.map(op => `
-                        <option value="${op.numero_operador}">
-                            ${escapeHtml(op.nombre_operador)}
-                        </option>
-                    `).join('');
                 
                 // Configurar event listener para autocompletado
                 configurarAutocompletadoNuevaDescarga();
@@ -887,7 +866,6 @@
                 alerta.classList.remove('d-none');
             }
         }
-
             function configurarEventListenersNuevaDescarga() {
             const selectFolioCarga = document.getElementById('nuevo-folio-carga');
             
@@ -1050,18 +1028,20 @@
                     const operadorId = selectedOption.getAttribute('data-operador');
                     const m3Cargados = selectedOption.getAttribute('data-m3');
                     const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
+                    const idEmpresa = selectedOption.getAttribute('data-empresa');
                     
                     console.log('📊 Datos extraídos:', {
                         operadorId: operadorId,
                         m3Cargados: m3Cargados,
-                        nombreOperador: nombreOperador
+                        nombreOperador: nombreOperador,
+                        idEmpresa: idEmpresa
                     });
                     
-                    // 1. AUTOCOMPLETAR OPERADOR
-                    const operadorSelect = document.getElementById('nuevo-operador');
-                    if (operadorSelect && operadorId) {
-                        operadorSelect.value = operadorId;
-                        console.log('✅ Operador autocompletado:', operadorId);
+                    // 1. MOSTRAR INFORMACIÓN DEL OPERADOR (solo lectura)
+                    const operadorInfo = document.getElementById('nuevo-operador-info');
+                    if (operadorInfo && nombreOperador) {
+                        operadorInfo.value = nombreOperador;
+                        console.log('✅ Información operador:', nombreOperador);
                     }
                     
                     // 2. AUTOCOMPLETAR m³ CARGADOS
@@ -1071,10 +1051,12 @@
                         console.log('✅ m³ Mina autocompletado:', m3Cargados);
                     }
                     
+                    console.log('🏢 Empresa vinculada:', idEmpresa);
+                    
                 } else {
                     console.log('⚠️  No hay selección válida - limpiando campos');
                     // Limpiar campos si no hay selección válida
-                    document.getElementById('nuevo-operador').value = '';
+                    document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
                 }
             });
@@ -1545,7 +1527,7 @@
                 
                 const formData = {
                     id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
-                    fecha_descarga: fechaAjustada,  // USAR FECHA AJUSTADA
+                    fecha_descarga: fechaAjustada,
                     hora_descarga: document.getElementById('nueva-hora-descarga').value,
                     m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
                     m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
@@ -1553,7 +1535,7 @@
                     ticket_g2: document.getElementById('nuevo-ticket-g2').value
                 };
 
-                // Validaciones
+                // Validaciones CORREGIDAS - ya no validar operador
                 if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
                     throw new Error('Todos los campos marcados con * son obligatorios');
                 }
