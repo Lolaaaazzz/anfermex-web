@@ -338,11 +338,10 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                    <div class="mb-3">
-                                        <label class="form-label">Folio de Carga</label>
-                                        <input type="text" class="form-control" id="editar-folio-info" readonly>
-                                        <small class="text-muted">No se puede modificar el folio de carga</small>
-                                    </div>
+                                        <label class="form-label">Folio de Carga *</label>
+                                        <select class="form-control" id="nuevo-folio-carga" required>
+                                            <option value="">Seleccionar folio de carga...</option>
+                                        </select>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Fecha de Descarga *</label>
@@ -354,8 +353,8 @@
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Operador</label>
-                                        <input type="text" class="form-control" id="editar-operador-info" readonly>
-                                        <small class="text-muted">Vinculado automáticamente desde la carga</small>
+                                        <input type="text" class="form-control" id="nuevo-operador-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
@@ -412,11 +411,9 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                    <div class="mb-3">
                                         <label class="form-label">Folio de Carga</label>
                                         <input type="text" class="form-control" id="editar-folio-info" readonly>
                                         <small class="text-muted">No se puede modificar el folio de carga</small>
-                                    </div>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Fecha de Descarga *</label>
@@ -427,18 +424,18 @@
                                         <input type="time" class="form-control" id="editar-hora-descarga">
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">Operador *</label>
-                                        <select class="form-control" id="editar-operador" required>
-                                            <option value="">Seleccionar operador...</option>
-                                        </select>
+                                        <label class="form-label">Operador</label>
+                                        <input type="text" class="form-control" id="editar-operador-info" readonly>
+                                        <small class="text-muted">Vinculado automáticamente desde la carga</small>
                                     </div>
                                 </div>
-                                <div class="mb-3">
-                                    <label class="form-label">m³ Cargados (Mina) *</label>
-                                    <input type="number" class="form-control" id="editar-m3-mina" 
-                                        step="0.01" min="0" readonly required>
-                                    <small class="text-muted">Este campo se llena automáticamente al seleccionar el folio</small>
-                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">m³ Cargados (Mina)</label>
+                                        <input type="number" class="form-control" id="editar-m3-mina" 
+                                            step="0.01" min="0" readonly>
+                                        <small class="text-muted">Este campo se llena automáticamente al seleccionar el folio</small>
+                                    </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Góndola 1 *</label>
                                         <input type="number" class="form-control" id="editar-m3-gondola1" 
