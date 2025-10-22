@@ -8,9 +8,9 @@ from starlette.responses import RedirectResponse
 # Routers
 from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos
 from app.routers.Lascargas import router as lascargas_router
-from app.routers.Lasdescargas import router as lasdescargas_router
+from app.routers.lasdescargas import router as lasdescargas_router
 from app.routers.losOperadores import router as losOperadores_router
-
+from app.routers.lasEmpresas import router as lasEmpresas_router
 APP_TITLE = "ANFERMEX Web"
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 
@@ -62,6 +62,7 @@ app.include_router(pagos.router)
 app.include_router(lasdescargas_router)
 app.include_router(lascargas_router)
 app.include_router(losOperadores_router)
+app.include_router(lasEmpresas_router)
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
