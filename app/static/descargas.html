@@ -804,7 +804,7 @@
             }
 
             // ====== FUNCIONES PARA NUEVA DESCARGA ======
-        async function mostrarModalNuevaDescarga() {
+        function mostrarModalNuevaDescarga() {
             const modal = new bootstrap.Modal(document.getElementById('modalNuevaDescarga'));
             modal.show();
             
@@ -812,13 +812,14 @@
             document.getElementById('formNuevaDescarga').reset();
             document.getElementById('alertaErrorDescarga').classList.add('d-none');
             
-            // Establecer valores por defecto
+            // CORRECCIÓN: Establecer fecha actual ajustada
             const hoy = new Date();
-            document.getElementById('nueva-fecha-descarga').value = hoy.toISOString().split('T')[0];
+            const hoyAjustado = ajustarFechaZonaHoraria(hoy.toISOString().split('T')[0]);
+            document.getElementById('nueva-fecha-descarga').value = hoyAjustado;
             document.getElementById('nueva-hora-descarga').value = hoy.toTimeString().substring(0, 5);
             
             // Cargar datos para los selects
-            await cargarDatosParaNuevaDescarga();
+            cargarDatosParaNuevaDescarga();
         }
 
        async function cargarDatosParaNuevaDescarga() {
@@ -1463,7 +1464,14 @@
             function formatearFecha(fecha) {
                 if (!fecha) return '';
                 try {
-                    return new Date(fecha).toLocaleDateString('es-MX');
+                    // Si la fecha viene con información de zona horaria, ajustarla
+                    let fechaAjustada = new Date(fecha);
+                    
+                    // Compensar diferencia de zona horaria para mostrar correctamente
+                    const offset = fechaAjustada.getTimezoneOffset();
+                    fechaAjustada = new Date(fechaAjustada.getTime() + (offset * 60000));
+                    
+                    return fechaAjustada.toLocaleDateString('es-MX');
                 } catch {
                     return fecha;
                 }
@@ -1530,9 +1538,14 @@
         async function crearDescarga() {
             try {
                 const token = localStorage.getItem('token');
+                
+                // CORRECCIÓN: Ajustar fecha para evitar problemas de zona horaria
+                const fechaInput = document.getElementById('nueva-fecha-descarga').value;
+                const fechaAjustada = ajustarFechaZonaHoraria(fechaInput);
+                
                 const formData = {
                     id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
-                    fecha_descarga: document.getElementById('nueva-fecha-descarga').value,
+                    fecha_descarga: fechaAjustada,  // USAR FECHA AJUSTADA
                     hora_descarga: document.getElementById('nueva-hora-descarga').value,
                     m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
                     m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
@@ -1540,7 +1553,7 @@
                     ticket_g2: document.getElementById('nuevo-ticket-g2').value
                 };
 
-                // Validaciones CORREGIDAS
+                // Validaciones
                 if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
                     throw new Error('Todos los campos marcados con * son obligatorios');
                 }
@@ -1572,6 +1585,24 @@
                 const alerta = document.getElementById('alertaErrorDescarga');
                 alerta.textContent = error.message;
                 alerta.classList.remove('d-none');
+            }
+        }
+
+        // FUNCIÓN NUEVA: Ajustar fecha para problemas de zona horaria
+        function ajustarFechaZonaHoraria(fechaString) {
+            if (!fechaString) return fechaString;
+            
+            try {
+                // Crear fecha en zona horaria local
+                const fechaLocal = new Date(fechaString);
+                
+                // Ajustar para compensar diferencia de zona horaria
+                const fechaAjustada = new Date(fechaLocal.getTime() + (fechaLocal.getTimezoneOffset() * 60000));
+                
+                return fechaAjustada.toISOString().split('T')[0];
+            } catch (error) {
+                console.warn('Error ajustando fecha, usando original:', error);
+                return fechaString;
             }
         }
         </script>
