@@ -7,7 +7,7 @@ from sqlalchemy import text
 from ..db import get_db
 from ..auth import get_current_user
 
-router = APIRouter(prefix="/api/operadores", tags=["operadores"])
+router = APIRouter(prefix="/api/losOperadores", tags=["losOperadores"])
 
 # ====== Modelos ======
 class OperadorBase(BaseModel):
