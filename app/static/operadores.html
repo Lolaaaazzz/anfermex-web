@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operadores - ANFERMEX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .navbar-brand { font-weight: 800; }
+        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+        .filter-input { font-size: 0.85rem; }
+        
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/app/static/dashboard.html">
+                <i class="fas fa-users"></i> ANFERMEX - Operadores
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="btn btn-outline-light btn-sm me-2" href="/app/static/dashboard.html">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+                <button class="btn btn-success btn-sm" onclick="mostrarModalNuevoOperador()">
+                    <i class="fas fa-plus"></i> Nuevo Operador
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- Controles -->
+        <div class="row mb-3 no-print">
+            <div class="col-md-6">
+                <button class="btn btn-outline-primary" onclick="cargarOperadores()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+                <span class="ms-3 text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>
+            </div>
+            <div class="col-md-6">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Buscar operador..." id="buscar-operador">
+                    <button class="btn btn-primary" onclick="aplicarFiltro()">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="limpiarFiltro()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de operadores -->
+        <div class="card">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Lista de Operadores
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Teléfono</th>
+                                <th>Empresa</th>
+                                <th>Placas Tracto</th>
+                                <th>Placas G1</th>
+                                <th>Placas G2</th>
+                                <th>Capacidad (m³)</th>
+                                <th class="no-print">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operadores-body">
+                            <tr>
+                                <td colspan="9" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Operador -->
+    <div class="modal fade no-print" id="modalNuevoOperador" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus"></i> Nuevo Operador</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorOperador" class="alert alert-danger d-none"></div>
+                    <form id="formNuevoOperador">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre del Operador *</label>
+                                    <input type="text" class="form-control" id="nuevo-nombre" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Número de Teléfono</label>
+                                    <input type="text" class="form-control" id="nuevo-telefono">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Empresa</label>
+                                    <select class="form-control" id="nuevo-empresa">
+                                        <option value="">Seleccionar empresa...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas del Tractocamión</label>
+                                    <input type="text" class="form-control" id="nuevo-placas-tracto">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 1</label>
+                                    <input type="text" class="form-control" id="nuevo-placas-g1">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 2</label>
+                                    <input type="text" class="form-control" id="nuevo-placas-g2">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Capacidad de Carga (m³)</label>
+                                    <input type="number" class="form-control" id="nuevo-capacidad" 
+                                        step="0.01" min="0">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="crearOperador()">
+                        <i class="fas fa-save"></i> Crear Operador
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Operador -->
+    <div class="modal fade no-print" id="modalEditarOperador" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Operador</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+                    <form id="formEditarOperador">
+                        <input type="hidden" id="editar-id-operador">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre del Operador *</label>
+                                    <input type="text" class="form-control" id="editar-nombre" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Número de Teléfono</label>
+                                    <input type="text" class="form-control" id="editar-telefono">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Empresa</label>
+                                    <select class="form-control" id="editar-empresa">
+                                        <option value="">Seleccionar empresa...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas del Tractocamión</label>
+                                    <input type="text" class="form-control" id="editar-placas-tracto">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 1</label>
+                                    <input type="text" class="form-control" id="editar-placas-g1">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Placas Góndola 2</label>
+                                    <input type="text" class="form-control" id="editar-placas-g2">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Capacidad de Carga (m³)</label>
+                                    <input type="number" class="form-control" id="editar-capacidad" 
+                                        step="0.01" min="0">
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-warning" onclick="actualizarOperador()">
+                        <i class="fas fa-save"></i> Actualizar Operador
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ====== CONFIGURACIÓN ======
+        const API_BASE = '';
+        let todosLosOperadores = [];
+        let listaEmpresas = [];
+
+        // ====== CARGAR DATOS ======
+        async function cargarOperadores() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
+                }
+
+                const response = await secureFetch(`${API_BASE}/api/operadores/`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error(`Error ${response.status}`);
+
+                const data = await response.json();
+                todosLosOperadores = data.operadores;
+                mostrarOperadores(todosLosOperadores);
+                
+            } catch (error) {
+                console.error('Error cargando operadores:', error);
+                document.getElementById('operadores-body').innerHTML = 
+                    `<tr><td colspan="9" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        Error: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        function mostrarOperadores(operadores) {
+            const tbody = document.getElementById('operadores-body');
+            const contador = document.getElementById('contador-registros');
+            
+            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(operadores.length)} operadores`;
+            
+            if (operadores.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <i class="fas fa-users fa-2x mb-2"></i><br>
+                            No hay operadores registrados
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = operadores.map(operador => {
+                return `
+                    <tr>
+                        <td class="fw-bold">${operador.numero_operador}</td>
+                        <td>${escapeHtml(operador.nombre_operador)}</td>
+                        <td>${escapeHtml(operador.numero_telefono || '')}</td>
+                        <td>${escapeHtml(operador.nombre_empresa || '')}</td>
+                        <td>${escapeHtml(operador.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
+                        <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
+                        <td class="fw-bold">${operador.capacidad_carga_m3 ? formatearNumero(operador.capacidad_carga_m3) + ' m³' : ''}</td>
+                        <td class="no-print">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary" onclick="editarOperador(${operador.numero_operador})" 
+                                        title="Editar operador">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="eliminarOperador(${operador.numero_operador})" 
+                                        title="Eliminar operador">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ====== FUNCIONES DE FILTRO ======
+        function aplicarFiltro() {
+            const filtro = document.getElementById('buscar-operador').value.toLowerCase();
+            
+            if (!filtro) {
+                mostrarOperadores(todosLosOperadores);
+                return;
+            }
+            
+            const operadoresFiltrados = todosLosOperadores.filter(operador => 
+                operador.nombre_operador.toLowerCase().includes(filtro) ||
+                (operador.numero_telefono && operador.numero_telefono.toLowerCase().includes(filtro)) ||
+                (operador.nombre_empresa && operador.nombre_empresa.toLowerCase().includes(filtro)) ||
+                (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtro))
+            );
+            
+            mostrarOperadores(operadoresFiltrados);
+        }
+
+        function limpiarFiltro() {
+            document.getElementById('buscar-operador').value = '';
+            mostrarOperadores(todosLosOperadores);
+        }
+
+        // ====== FUNCIONES PARA NUEVO OPERADOR ======
+        async function mostrarModalNuevoOperador() {
+            const modal = new bootstrap.Modal(document.getElementById('modalNuevoOperador'));
+            modal.show();
+            
+            // Limpiar formulario
+            document.getElementById('formNuevoOperador').reset();
+            document.getElementById('alertaErrorOperador').classList.add('d-none');
+            
+            // Cargar empresas si no están cargadas
+            if (listaEmpresas.length === 0) {
+                await cargarEmpresas();
+            }
+            
+            // Llenar select de empresas
+            const selectEmpresas = document.getElementById('nuevo-empresa');
+            selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>' +
+                listaEmpresas.map(empresa => `
+                    <option value="${empresa.id_empresa}">${escapeHtml(empresa.nombre_empresa)}</option>
+                `).join('');
+        }
+
+        async function cargarEmpresas() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await secureFetch(`${API_BASE}/api/operadores/empresas`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    listaEmpresas = data.empresas || [];
+                }
+            } catch (error) {
+                console.warn('Error cargando empresas:', error);
+            }
+        }
+
+        async function crearOperador() {
+            try {
+                const token = localStorage.getItem('token');
+                const formData = {
+                    nombre_operador: document.getElementById('nuevo-nombre').value.trim(),
+                    numero_telefono: document.getElementById('nuevo-telefono').value.trim() || null,
+                    id_empresa: document.getElementById('nuevo-empresa').value ? parseInt(document.getElementById('nuevo-empresa').value) : null,
+                    placas_tractocamion: document.getElementById('nuevo-placas-tracto').value.trim() || null,
+                    placas_gondola1: document.getElementById('nuevo-placas-g1').value.trim() || null,
+                    placas_gondola2: document.getElementById('nuevo-placas-g2').value.trim() || null,
+                    capacidad_carga_m3: document.getElementById('nuevo-capacidad').value ? parseFloat(document.getElementById('nuevo-capacidad').value) : null
+                };
+
+                // Validaciones
+                if (!formData.nombre_operador) {
+                    throw new Error('El nombre del operador es obligatorio');
+                }
+
+                const response = await secureFetch(`${API_BASE}/api/operadores/`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al crear operador');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoOperador'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                cargarOperadores();
+                
+            } catch (error) {
+                console.error('Error creando operador:', error);
+                const alerta = document.getElementById('alertaErrorOperador');
+                alerta.textContent = error.message;
+                alerta.classList.remove('d-none');
+            }
+        }
+
+        // ====== FUNCIONES PARA EDITAR OPERADOR ======
+        async function editarOperador(operadorId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Operador no encontrado');
+                }
+
+                const operador = await response.json();
+
+                // Llenar formulario
+                document.getElementById('editar-id-operador').value = operador.numero_operador;
+                document.getElementById('editar-nombre').value = operador.nombre_operador;
+                document.getElementById('editar-telefono').value = operador.numero_telefono || '';
+                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('editar-placas-g1').value = operador.placas_gondola1 || '';
+                document.getElementById('editar-placas-g2').value = operador.placas_gondola2 || '';
+                document.getElementById('editar-capacidad').value = operador.capacidad_carga_m3 || '';
+
+                // Cargar empresas si no están cargadas
+                if (listaEmpresas.length === 0) {
+                    await cargarEmpresas();
+                }
+                
+                // Llenar select de empresas y seleccionar la actual
+                const selectEmpresas = document.getElementById('editar-empresa');
+                selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>' +
+                    listaEmpresas.map(empresa => `
+                        <option value="${empresa.id_empresa}" ${empresa.id_empresa == operador.id_empresa ? 'selected' : ''}>
+                            ${escapeHtml(empresa.nombre_empresa)}
+                        </option>
+                    `).join('');
+
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('modalEditarOperador'));
+                modal.show();
+                
+                // Limpiar alertas
+                document.getElementById('alertaErrorEdicion').classList.add('d-none');
+
+            } catch (error) {
+                console.error('Error preparando edición:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        async function actualizarOperador() {
+            try {
+                const token = localStorage.getItem('token');
+                const operadorId = document.getElementById('editar-id-operador').value;
+
+                const formData = {
+                    nombre_operador: document.getElementById('editar-nombre').value.trim(),
+                    numero_telefono: document.getElementById('editar-telefono').value.trim() || null,
+                    id_empresa: document.getElementById('editar-empresa').value ? parseInt(document.getElementById('editar-empresa').value) : null,
+                    placas_tractocamion: document.getElementById('editar-placas-tracto').value.trim() || null,
+                    placas_gondola1: document.getElementById('editar-placas-g1').value.trim() || null,
+                    placas_gondola2: document.getElementById('editar-placas-g2').value.trim() || null,
+                    capacidad_carga_m3: document.getElementById('editar-capacidad').value ? parseFloat(document.getElementById('editar-capacidad').value) : null
+                };
+
+                // Validaciones
+                if (!formData.nombre_operador) {
+                    throw new Error('El nombre del operador es obligatorio');
+                }
+
+                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al actualizar operador');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarOperador'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                cargarOperadores();
+                
+            } catch (error) {
+                console.error('Error actualizando operador:', error);
+                const alerta = document.getElementById('alertaErrorEdicion');
+                alerta.textContent = error.message;
+                alerta.classList.remove('d-none');
+            }
+        }
+
+        async function eliminarOperador(operadorId) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este operador?')) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await secureFetch(`${API_BASE}/api/operadores/${operadorId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al eliminar operador');
+                }
+
+                const result = await response.json();
+                mostrarMensaje(result.message, 'success');
+                cargarOperadores();
+                
+            } catch (error) {
+                console.error('Error eliminando operador:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        // ====== FUNCIONES HELPER ======
+        function secureFetch(path, options = {}) {
+            if (path.startsWith('http')) {
+                return fetch(path.replace('http://', 'https://'), options);
+            }
+            const base = window.location.origin.replace('http://', 'https://');
+            const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+            return fetch(fullUrl, options);
+        }
+
+        function formatearNumero(numero) {
+            return new Intl.NumberFormat('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(numero);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function mostrarMensaje(mensaje, tipo) {
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${mensaje}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            
+            const container = document.createElement('div');
+            container.className = 'toast-container position-fixed top-0 end-0 p-3';
+            container.appendChild(toast);
+            document.body.appendChild(container);
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            toast.addEventListener('hidden.bs.toast', () => container.remove());
+        }
+
+        // ====== INICIALIZACIÓN ======
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!localStorage.getItem('token')) {
+                window.location.href = '/app/static/index.html';
+                return;
+            }
+            
+            cargarOperadores();
+            
+            // Event listener para búsqueda con Enter
+            document.getElementById('buscar-operador').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') aplicarFiltro();
+            });
+        });
+    </script>
+</body>
+</html>
