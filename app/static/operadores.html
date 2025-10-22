@@ -1039,14 +1039,18 @@
 
         // ====== FUNCIONES HELPER ======
         function secureFetch(path, options = {}) {
+            // Si la URL ya es absoluta, forzar HTTPS
             if (path.startsWith('http')) {
                 return fetch(path.replace('http://', 'https://'), options);
             }
+
+            // Construir URL completa forzando HTTPS
             const base = window.location.origin.replace('http://', 'https://');
             const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+            
+            console.log('🔗 Fetch URL:', fullUrl);
             return fetch(fullUrl, options);
         }
-
         function formatearNumero(numero) {
             return new Intl.NumberFormat('es-MX', {
                 minimumFractionDigits: 2,
@@ -1103,6 +1107,7 @@
                 });
             });
         });
+        
 
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
