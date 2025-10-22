@@ -339,7 +339,6 @@ def listar_operadores(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
 @router.post("/")
 def crear_descarga(
     descarga: DescargaCreate,
@@ -381,14 +380,14 @@ def crear_descarga(
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
-                m3_cargados, m3_descargados_g1, m3_descargados_g2,
+                m3_cargados, m3_descargados, m3_descargados_g1, m3_descargados_g2,
                 id_empresa, nombre_operador_descarga, 
                 placas_gondola1_descarga, placas_gondola2_descarga,
                 codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
                 destino_id, origen_id
             ) VALUES (
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
-                :m3_cargados, :m3_descargados_g1, :m3_descargados_g2,
+                :m3_cargados, :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
                 :id_empresa, :nombre_operador,
                 :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
@@ -402,16 +401,17 @@ def crear_descarga(
             "hora_descarga": descarga.hora_descarga,
             "destino": destino_final,
             "m3_cargados": carga_data.total_m3_cargados,
+            "m3_descargados": total_m3_descargados,  # NUEVO CAMPO: suma de g1 + g2
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
-            "id_empresa": carga_data.id_empresa,  # VINCULAR EMPRESA DESDE CARGA
-            "nombre_operador": carga_data.nombre_operador,  # VINCULAR NOMBRE OPERADOR DESDE CARGA
-            "placas_gondola1": carga_data.placas_gondola1,  # VINCULAR PLACAS DESDE CARGA
-            "placas_gondola2": carga_data.placas_gondola2,  # VINCULAR PLACAS DESDE CARGA
+            "id_empresa": carga_data.id_empresa,
+            "nombre_operador": carga_data.nombre_operador,
+            "placas_gondola1": carga_data.placas_gondola1,
+            "placas_gondola2": carga_data.placas_gondola2,
             "ticket_g1": descarga.ticket_g1,
             "ticket_g2": descarga.ticket_g2,
-            "destino_id": carga_data.destino_id,  # VINCULAR DESTINO_ID DESDE CARGA
-            "origen_id": carga_data.origen_id     # VINCULAR ORIGEN_ID DESDE CARGA
+            "destino_id": carga_data.destino_id,
+            "origen_id": carga_data.origen_id
         })
         
         db.commit()
@@ -423,7 +423,7 @@ def crear_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-@router.put("/{descarga_id}")
+    @router.put("/{descarga_id}")
 def actualizar_descarga(
     descarga_id: int,
     descarga: DescargaUpdate,
@@ -434,7 +434,7 @@ def actualizar_descarga(
     try:
         # Verificar si la descarga existe y obtener datos relacionados
         query_check = text("""
-            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_cargados
+            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_cargados, d.m3_descargados
             FROM descargas d
             WHERE d.id_descarga = :descarga_id
         """)
@@ -442,6 +442,11 @@ def actualizar_descarga(
         
         if not descarga_actual:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Calcular los nuevos valores para m3_descargados
+        m3_g1_final = descarga.m3_descargados_g1 if descarga.m3_descargados_g1 is not None else descarga_actual.m3_descargados_g1
+        m3_g2_final = descarga.m3_descargados_g2 if descarga.m3_descargados_g2 is not None else descarga_actual.m3_descargados_g2
+        total_m3_descargados = m3_g1_final + m3_g2_final
         
         # Construir query de actualización dinámicamente
         update_fields = []
@@ -471,6 +476,10 @@ def actualizar_descarga(
             update_fields.append("codigo_barras_ticket_descarga_1 = :ticket_g2")
             params["ticket_g2"] = descarga.ticket_g2
 
+        # SIEMPRE actualizar m3_descargados (la suma total)
+        update_fields.append("m3_descargados = :m3_descargados")
+        params["m3_descargados"] = total_m3_descargados
+
         if update_fields:
             query_update = text(f"""
                 UPDATE descargas 
@@ -482,12 +491,6 @@ def actualizar_descarga(
             
             # Si se modificaron los m³, actualizar pagos_historial
             if any(field in ['m3_descargados_g1', 'm3_descargados_g2'] for field in update_fields):
-                # Obtener los nuevos m³ descargados totales
-                m3_g1_final = descarga.m3_descargados_g1 if descarga.m3_descargados_g1 is not None else descarga_actual.m3_descargados_g1
-                m3_g2_final = descarga.m3_descargados_g2 if descarga.m3_descargados_g2 is not None else descarga_actual.m3_descargados_g2
-                
-                total_m3_descargados = m3_g1_final + m3_g2_final
-                
                 # Actualizar pagos_historial
                 _actualizar_pagos_historial(db, descarga_actual.id_carga, total_m3_descargados)
         
