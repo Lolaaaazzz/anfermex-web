@@ -353,7 +353,7 @@ def crear_descarga(
             SELECT 
                 c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
                 c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa
+                c.id_empresa, c.origen_id, c.eldestino
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
@@ -374,7 +374,10 @@ def crear_descarga(
         total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
         diferencia = float(carga_data.total_m3_cargados) - total_m3_descargados
         
-        # Insertar nueva descarga
+        # CORRECCIÓN: Usar eldestino si destino está vacío
+        destino_final = carga_data.destino or carga_data.eldestino or "Destino no especificado"
+        
+        # Insertar nueva descarga CON TODOS LOS CAMPOS
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
@@ -382,14 +385,14 @@ def crear_descarga(
                 id_empresa, nombre_operador_descarga, 
                 placas_gondola1_descarga, placas_gondola2_descarga,
                 codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
-                destino_id
+                destino_id, origen_id
             ) VALUES (
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
                 :m3_cargados, :m3_descargados_g1, :m3_descargados_g2,
                 :id_empresa, :nombre_operador,
                 :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
-                :destino_id
+                :destino_id, :origen_id
             )
         """)
         
@@ -397,22 +400,21 @@ def crear_descarga(
             "id_carga": descarga.id_carga,
             "fecha_descarga": descarga.fecha_descarga,
             "hora_descarga": descarga.hora_descarga,
-            "destino": carga_data.destino,
+            "destino": destino_final,  # USAR DESTINO CORREGIDO
             "m3_cargados": carga_data.total_m3_cargados,
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
-            "id_empresa": carga_data.id_empresa,
+            "id_empresa": carga_data.id_empresa,  # VINCULAR EMPRESA
             "nombre_operador": carga_data.nombre_operador,
             "placas_gondola1": carga_data.placas_gondola1,
             "placas_gondola2": carga_data.placas_gondola2,
             "ticket_g1": descarga.ticket_g1,
             "ticket_g2": descarga.ticket_g2,
-            "destino_id": carga_data.destino_id
+            "destino_id": carga_data.destino_id,  # VINCULAR DESTINO_ID
+            "origen_id": carga_data.origen_id     # VINCULAR ORIGEN_ID
         })
         
         db.commit()
-        
-        # Los triggers se encargarán de crear el viaje y el pago_historial
         
         return {"ok": True, "message": "Descarga creada exitosamente"}
         
@@ -421,7 +423,6 @@ def crear_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
 @router.put("/{descarga_id}")
 def actualizar_descarga(
     descarga_id: int,
