@@ -423,7 +423,8 @@ def crear_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    @router.put("/{descarga_id}")
+    
+@router.put("/{descarga_id}")
 def actualizar_descarga(
     descarga_id: int,
     descarga: DescargaUpdate,
