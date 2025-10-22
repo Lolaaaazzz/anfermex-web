@@ -502,7 +502,7 @@ def actualizar_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 @router.put("/{descarga_id}/actualizar-m3")
 def actualizar_m3_descargados(
     descarga_id: int,
