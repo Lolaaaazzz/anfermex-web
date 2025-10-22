@@ -8,7 +8,7 @@ from starlette.responses import RedirectResponse
 # Routers
 from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos
 from app.routers.Lascargas import router as lascargas_router
-from app.routers.LasDescargas import router as lasdescargas_router
+from app.routers.Lasdescargas import router as lasdescargas_router
 from app.routers.losOperadores import router as losOperadores_router
 
 APP_TITLE = "ANFERMEX Web"
