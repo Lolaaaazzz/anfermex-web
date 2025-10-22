@@ -338,10 +338,11 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label">Folio de Carga *</label>
-                                        <select class="form-control" id="nuevo-folio-carga" required>
-                                            <option value="">Seleccionar folio de carga...</option>
-                                        </select>
+                                    <div class="mb-3">
+                                        <label class="form-label">Folio de Carga</label>
+                                        <input type="text" class="form-control" id="editar-folio-info" readonly>
+                                        <small class="text-muted">No se puede modificar el folio de carga</small>
+                                    </div>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Fecha de Descarga *</label>
@@ -353,8 +354,8 @@
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Operador</label>
-                                        <input type="text" class="form-control" id="nuevo-operador-info" readonly>
-                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
+                                        <input type="text" class="form-control" id="editar-operador-info" readonly>
+                                        <small class="text-muted">Vinculado automáticamente desde la carga</small>
                                     </div>
                                 </div>
                                 <div class="col-md-6">
@@ -411,10 +412,11 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label">Folio de Carga *</label>
-                                        <select class="form-control" id="editar-folio-carga" required>
-                                            <option value="">Seleccionar folio de carga...</option>
-                                        </select>
+                                    <div class="mb-3">
+                                        <label class="form-label">Folio de Carga</label>
+                                        <input type="text" class="form-control" id="editar-folio-info" readonly>
+                                        <small class="text-muted">No se puede modificar el folio de carga</small>
+                                    </div>
                                     </div>
                                     <div class="mb-3">
                                         <label class="form-label">Fecha de Descarga *</label>
@@ -929,7 +931,7 @@
                         throw new Error('Descarga no encontrada');
                     }
 
-                    // Llenar el formulario con los datos actuales - USAR NOMBRES CORRECTOS
+                    // Llenar el formulario con los datos actuales
                     document.getElementById('editar-id-descarga').value = descarga.id_descarga;
                     document.getElementById('editar-fecha-descarga').value = descarga.fecha_descarga;
                     document.getElementById('editar-hora-descarga').value = descarga.hora_descarga ? descarga.hora_descarga.substring(0, 5) : '';
@@ -941,8 +943,10 @@
                     document.getElementById('editar-ticket-g1').value = descarga.ticket_g1 || '';
                     document.getElementById('editar-ticket-g2').value = descarga.ticket_g2 || '';
 
-                    // Cargar datos para los selects
-                    await cargarDatosParaEditarDescarga(descarga);
+                    // CORRECCIÓN: Mostrar información de folio y operador como readonly
+                    document.getElementById('editar-folio-info').value = descarga.folio || '';
+                    document.getElementById('editar-operador-info').value = descarga.nombre_operador || '';
+                    document.getElementById('editar-m3-mina').value = descarga.m3_cargados || '';
 
                     // Mostrar modal
                     const modal = new bootstrap.Modal(document.getElementById('modalEditarDescarga'));
@@ -957,57 +961,6 @@
                 }
             }
 
-            async function cargarDatosParaEditarDescarga(descarga) {
-                try {
-                    const token = localStorage.getItem('token');
-                    
-                    // Cargar cargas disponibles
-                    const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseCargas.ok) {
-                        const data = await responseCargas.json();
-                        
-                        // Llenar select de folios de carga
-                        const selectFolios = document.getElementById('editar-folio-carga');
-                        selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
-                            data.cargas.map(carga => `
-                                <option value="${carga.id_carga}" 
-                                        ${carga.id_carga == descarga.id_carga ? 'selected' : ''}
-                                        data-operador="${carga.id_operador}" 
-                                        data-m3="${carga.total_m3_cargados}"
-                                        data-nombre-operador="${escapeHtml(carga.nombre_operador)}">
-                                    ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
-                                </option>
-                            `).join('');
-                    }
-
-                    // Cargar operadores - CORREGIDO: usar endpoint correcto
-                    const responseOps = await secureFetch(`${API_BASE}/api/operadores/`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseOps.ok) {
-                        const data = await responseOps.json();
-                        const operadores = data.operadores || [];
-                        
-                        // Llenar select de operadores - CORREGIDO: usar editar-operador
-                        const selectOps = document.getElementById('editar-operador');
-                        selectOps.innerHTML = '<option value="">Seleccionar operador...</option>' +
-                            operadores.map(op => `
-                                <option value="${op.numero_operador}" 
-                                        ${op.numero_operador == descarga.id_operador ? 'selected' : ''}>
-                                    ${escapeHtml(op.nombre_operador)} - ${escapeHtml(op.placas_tractocamion || 'Sin placas')}
-                                </option>
-                            `).join('');
-                    }
-
-                    // Configurar event listeners para edición
-                    configurarEventListenersEditarDescarga();
-                    
-                } catch (error) {
-                    console.error('Error cargando datos para editar descarga:', error);
-                }
-            }
         function configurarAutocompletadoNuevaDescarga() {
             const selectFolioCarga = document.getElementById('nuevo-folio-carga');
             
@@ -1063,23 +1016,6 @@
             
             console.log('✅ Autocompletado configurado correctamente');
         }
-            function configurarEventListenersEditarDescarga() {
-                const selectFolioCarga = document.getElementById('editar-folio-carga');
-                
-                selectFolioCarga.addEventListener('change', function() {
-                    const selectedOption = this.options[this.selectedIndex];
-                    if (selectedOption.value) {
-                        // Auto-seleccionar el operador correspondiente
-                        const idOperador = selectedOption.getAttribute('data-operador');
-                        const selectOperador = document.getElementById('editar-operador');
-                        selectOperador.value = idOperador;
-                        
-                        // AUTORELLENAR LOS m³ CARGADOS (mina)
-                        const m3Cargados = selectedOption.getAttribute('data-m3');
-                        document.getElementById('editar-m3-mina').value = parseFloat(m3Cargados).toFixed(2);
-                    }
-                });
-            }
 
             async function actualizarDescarga() {
                 try {
@@ -1087,21 +1023,17 @@
                     const descargaId = document.getElementById('editar-id-descarga').value;
 
                     const formData = {
-                        id_carga: parseInt(document.getElementById('editar-folio-carga').value),
                         fecha_descarga: document.getElementById('editar-fecha-descarga').value,
                         hora_descarga: document.getElementById('editar-hora-descarga').value,
-                        id_operador: parseInt(document.getElementById('editar-operador').value),
-                        m3_mina: parseFloat(document.getElementById('editar-m3-mina').value),
-                        m3_gondola1: parseFloat(document.getElementById('editar-m3-gondola1').value),
-                        m3_gondola2: parseFloat(document.getElementById('editar-m3-gondola2').value) || 0,
+                        m3_descargados_g1: parseFloat(document.getElementById('editar-m3-gondola1').value),
+                        m3_descargados_g2: parseFloat(document.getElementById('editar-m3-gondola2').value) || 0,
                         ticket_g1: document.getElementById('editar-ticket-g1').value,
                         ticket_g2: document.getElementById('editar-ticket-g2').value
                     };
 
-                    // Validaciones
-                    if (!formData.id_carga || !formData.fecha_descarga || !formData.id_operador || 
-                        !formData.m3_mina || !formData.m3_gondola1) {
-                        throw new Error('Todos los campos marcados con * son obligatorios');
+                    // Validaciones CORREGIDAS - solo validar campos editables
+                    if (!formData.fecha_descarga || !formData.m3_descargados_g1) {
+                        throw new Error('Fecha y m³ Góndola 1 son obligatorios');
                     }
 
                     const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
