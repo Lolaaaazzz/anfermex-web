@@ -377,7 +377,7 @@ def crear_descarga(
         # CORRECCIÓN: Usar eldestino si destino está vacío
         destino_final = carga_data.destino or carga_data.eldestino or "Destino no especificado"
         
-        # Insertar nueva descarga CON TODOS LOS CAMPOS
+        # Insertar nueva descarga CON TODOS LOS CAMPOS VINCULADOS DE LA CARGA
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
@@ -400,18 +400,18 @@ def crear_descarga(
             "id_carga": descarga.id_carga,
             "fecha_descarga": descarga.fecha_descarga,
             "hora_descarga": descarga.hora_descarga,
-            "destino": destino_final,  # USAR DESTINO CORREGIDO
+            "destino": destino_final,
             "m3_cargados": carga_data.total_m3_cargados,
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
-            "id_empresa": carga_data.id_empresa,  # VINCULAR EMPRESA
-            "nombre_operador": carga_data.nombre_operador,
-            "placas_gondola1": carga_data.placas_gondola1,
-            "placas_gondola2": carga_data.placas_gondola2,
+            "id_empresa": carga_data.id_empresa,  # VINCULAR EMPRESA DESDE CARGA
+            "nombre_operador": carga_data.nombre_operador,  # VINCULAR NOMBRE OPERADOR DESDE CARGA
+            "placas_gondola1": carga_data.placas_gondola1,  # VINCULAR PLACAS DESDE CARGA
+            "placas_gondola2": carga_data.placas_gondola2,  # VINCULAR PLACAS DESDE CARGA
             "ticket_g1": descarga.ticket_g1,
             "ticket_g2": descarga.ticket_g2,
-            "destino_id": carga_data.destino_id,  # VINCULAR DESTINO_ID
-            "origen_id": carga_data.origen_id     # VINCULAR ORIGEN_ID
+            "destino_id": carga_data.destino_id,  # VINCULAR DESTINO_ID DESDE CARGA
+            "origen_id": carga_data.origen_id     # VINCULAR ORIGEN_ID DESDE CARGA
         })
         
         db.commit()
