@@ -256,14 +256,14 @@
                                     <small class="text-muted">Rango folios</small>
                                 </td>
                                 <td>
-                                    <!-- Fecha y hora: inputs apilados datetime-local -->
+                                    <!-- Fecha y hora: inputs apilados date -->
                                     <div class="d-flex flex-column">
-                                        <input type="datetime-local" class="form-control form-control-sm mb-1 filter-input" 
-                                            placeholder="Desde" id="filter-fecha-desde">
-                                        <input type="datetime-local" class="form-control form-control-sm filter-input" 
-                                            placeholder="Hasta" id="filter-fecha-hasta">
+                                        <input type="date" class="form-control form-control-sm mb-1 filter-input" 
+                                                placeholder="Desde" id="filter-fecha-desde">
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-fecha-hasta">
                                     </div>
-                                    <small class="text-muted">Fecha y hora carga</small>
+                                    <small class="text-muted">Fecha de carga</small>
                                 </td>
                                 <td>
                                     <div class="dropdown-filter">
@@ -899,15 +899,19 @@
                     cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                 }
 
-                // Filtro por rango de fecha (considera fecha + hora)
+                // Filtro por rango de fecha (SOLO FECHA, SIN HORA)
                 let cumpleRangoFecha = true;
-                const fechaCargaCompleta = new Date(`${carga.fecha_carga}T${carga.hora_carga || '00:00'}`);
                 if (filtroFechaDesde) {
-                    // filtroFechaDesde es datetime-local string o empty
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta >= new Date(filtroFechaDesde);
+                    const fechaCarga = new Date(carga.fecha_carga);
+                    const fechaFiltroDesde = new Date(filtroFechaDesde.split('T')[0]); // Tomar solo la parte de la fecha
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCarga >= fechaFiltroDesde;
                 }
                 if (filtroFechaHasta) {
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaCompleta <= new Date(filtroFechaHasta);
+                    const fechaCarga = new Date(carga.fecha_carga);
+                    const fechaFiltroHasta = new Date(filtroFechaHasta.split('T')[0]); // Tomar solo la parte de la fecha
+                    // Agregar un día para incluir la fecha completa del filtro hasta
+                    fechaFiltroHasta.setDate(fechaFiltroHasta.getDate() + 1);
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCarga < fechaFiltroHasta;
                 }
 
                 return (
