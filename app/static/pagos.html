@@ -113,7 +113,16 @@
                 padding: 12px 8px !important;
                 font-size: 1.05em;
             }
+            .navbar-nav .nav-link {
+                color: #fff !important;
+                transition: 0.2s;
+            }
 
+            .navbar-nav .nav-link:hover,
+            .navbar-nav .nav-link.active {
+                background-color: rgba(255, 255, 255, 0.15);
+                border-radius: 0.5rem;
+            }
             @media print {
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
@@ -194,19 +203,8 @@
     </style>
         </head>
         <body>
-            <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
-                <div class="container-fluid">
-                    <a class="navbar-brand" href="/app/static/dashboard.html">
-                        <i class="fas fa-money-bill-wave"></i> ANFERMEX - Pagos
-                    </a>
-                    <div class="navbar-nav ms-auto">
-                        <a class="btn btn-outline-light btn-sm" href="/app/static/dashboard.html">
-                            <i class="fas fa-arrow-left"></i> Volver
-                        </a>
-                    </div>
-                </div>
-            </nav>
-
+            <!-- Incluir barra de navegación -->
+            <div id="navbar-placeholder"></div>
             <div class="container-fluid mt-4">
                 <!-- Controles -->
                 <div class="row mb-3 no-print">
@@ -1632,7 +1630,20 @@
                 mostrarErrorM3(error.message);
             }
         }
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+            document.getElementById('navbar-placeholder').innerHTML = data;
 
+            // Marcar el enlace activo automáticamente
+            const path = window.location.pathname.split('/').pop();
+            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                if (link.href.includes(path)) {
+                link.classList.add('active');
+                }
+            });
+            })
+            .catch(err => console.error('Error cargando navbar:', err));
         function mostrarErrorM3(mensaje) {
             const alerta = document.getElementById('alertaErrorM3');
             alerta.textContent = mensaje;
