@@ -142,7 +142,7 @@ def listar_cargas(
             SELECT 
                 c.id_carga,
                 c.folio,
-                c.fecha_carga,
+                DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
                 o.nombre_operador,
