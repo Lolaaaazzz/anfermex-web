@@ -902,16 +902,15 @@
                 // Filtro por rango de fecha (SOLO FECHA, SIN HORA)
                 let cumpleRangoFecha = true;
                 if (filtroFechaDesde) {
+                    // Extraer solo la parte de la fecha de la carga (puede venir con hora)
                     const fechaCarga = new Date(carga.fecha_carga);
-                    const fechaFiltroDesde = new Date(filtroFechaDesde.split('T')[0]); // Tomar solo la parte de la fecha
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCarga >= fechaFiltroDesde;
+                    const fechaCargaSolo = fechaCarga.toISOString().split('T')[0];
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaSolo >= filtroFechaDesde;
                 }
                 if (filtroFechaHasta) {
                     const fechaCarga = new Date(carga.fecha_carga);
-                    const fechaFiltroHasta = new Date(filtroFechaHasta.split('T')[0]); // Tomar solo la parte de la fecha
-                    // Agregar un día para incluir la fecha completa del filtro hasta
-                    fechaFiltroHasta.setDate(fechaFiltroHasta.getDate() + 1);
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCarga < fechaFiltroHasta;
+                    const fechaCargaSolo = fechaCarga.toISOString().split('T')[0];
+                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaSolo <= filtroFechaHasta;
                 }
 
                 return (
@@ -932,7 +931,6 @@
 
             mostrarCargas(cargasFiltradas);
         }
-
         function limpiarFiltros() {
             document.getElementById('filter-folio-desde').value = '';
             document.getElementById('filter-folio-hasta').value = '';
