@@ -830,7 +830,7 @@
             }
             
             tbody.innerHTML = cargas.map((carga, index) => {
-                const fechaHora = `${formatearFecha(carga.fecha_carga)}${carga.hora_carga ? ' ' + carga.hora_carga.substring(0,5) : ''}`;
+                const fechaHora = `${formatearFecha(carga.fecha_carga)}}`;
                 return `
                     <tr>
                         <td class="fw-bold text-center">${carga.id_carga}</td>
@@ -1362,8 +1362,8 @@
                 let valorB = b[campo];
 
                 if (campo === 'fecha_carga') {
-                    valorA = new Date(`${a.fecha_carga}T${a.hora_carga || '00:00'}`);
-                    valorB = new Date(`${b.fecha_carga}T${b.hora_carga || '00:00'}`);
+                    valorA = new Date(`${a.fecha_carga}`);
+                    valorB = new Date(`${b.fecha_carga}`);
                 } else if (campo === 'folio') {
                     valorA = extraerNumeroFolio(valorA);
                     valorB = extraerNumeroFolio(valorB);
@@ -1878,7 +1878,7 @@
 
             // Preparar datos para impresión - FORMATO CORRECTO
             const cargasFormateadas = cargasAImprimir.map(carga => {
-                const fechaHora = `${formatearFecha(carga.fecha_carga)}${carga.hora_carga ? ' ' + carga.hora_carga.substring(0,5) : ''}`;
+                const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
                 
                 return {
                     id_carga: carga.id_carga,
