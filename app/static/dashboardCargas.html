@@ -134,7 +134,7 @@
 </head>
 <body>
         
-    {% include 'navbar.html' %}
+    <div id="navbar-placeholder"></div>
     <div class="container-fluid mt-4">
         <!-- Controles -->
         <div class="row mb-3 no-print">
@@ -855,7 +855,20 @@
                 `;
             }).join('');
         }
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+            document.getElementById('navbar-placeholder').innerHTML = data;
 
+            // Marcar el enlace activo automáticamente
+            const path = window.location.pathname.split('/').pop();
+            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                if (link.href.includes(path)) {
+                link.classList.add('active');
+                }
+            });
+            })
+            .catch(err => console.error('Error cargando navbar:', err));
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
             const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
