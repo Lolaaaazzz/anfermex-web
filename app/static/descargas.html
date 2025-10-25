@@ -53,7 +53,16 @@
                 color: #383d41 !important;
                 font-weight: bold;
             }
+            .navbar-nav .nav-link {
+            color: #fff !important;
+            transition: 0.2s;
+            }
 
+            .navbar-nav .nav-link:hover,
+            .navbar-nav .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 0.5rem;
+            }
             @media print {
                 body * {
                     visibility: hidden;
@@ -95,22 +104,10 @@
         </style>
     </head>
     <body>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary no-print">
-            <div class="container-fluid">
-                <a class="navbar-brand" href="/app/static/dashboard.html">
-                    <i class="fas fa-truck-loading"></i> ANFERMEX - Descargas
-                </a>
-                <div class="navbar-nav ms-auto">
-                    <a class="btn btn-outline-light btn-sm me-2" href="/app/static/dashboard.html">
-                        <i class="fas fa-arrow-left"></i> Volver
-                    </a>
-                    <button class="btn btn-success btn-sm" onclick="mostrarModalNuevaDescarga()">
-                        <i class="fas fa-plus"></i> Nueva Descarga
-                    </button>
-                </div>
-            </div>
-        </nav>
 
+        <!-- Incluir barra de navegación -->
+         
+        <div id="navbar-placeholder"></div>
         <div class="container-fluid mt-4">
             <!-- Controles -->
             <div class="row mb-3 no-print">
@@ -633,17 +630,31 @@
                     });
                 }
             }
-            function secureFetch(path, options = {}) {
-                // Si la URL ya es absoluta (por ejemplo https://...), no la modifica
-                if (path.startsWith('http')) {
-                    return fetch(path.replace('http://', 'https://'), options);
-                }
+            fetch('navbar.html')
+                .then(response => response.text())
+                .then(data => {
+                document.getElementById('navbar-placeholder').innerHTML = data;
 
-                // Si API_BASE está vacío, construye desde el origen actual de la página
-                const base = window.location.origin.replace('http://', 'https://');
-                const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+                // Marcar el enlace activo automáticamente
+                const path = window.location.pathname.split('/').pop();
+                document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                    if (link.href.includes(path)) {
+                    link.classList.add('active');
+                    }
+                });
+                })
+                .catch(err => console.error('Error cargando navbar:', err));
+                function secureFetch(path, options = {}) {
+                    // Si la URL ya es absoluta (por ejemplo https://...), no la modifica
+                    if (path.startsWith('http')) {
+                        return fetch(path.replace('http://', 'https://'), options);
+                    }
 
-                return fetch(fullUrl, options);
+                    // Si API_BASE está vacío, construye desde el origen actual de la página
+                    const base = window.location.origin.replace('http://', 'https://');
+                    const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+
+                    return fetch(fullUrl, options);
             }
             // ====== FUNCIONES DE FILTROS ======
             function aplicarFiltros() {
