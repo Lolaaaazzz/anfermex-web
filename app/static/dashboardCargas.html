@@ -1364,8 +1364,8 @@
                 let valorB = b[campo];
 
                 if (campo === 'fecha_carga') {
-                    valorA = new Date(`${a.fecha_carga}T${a.hora_carga || '00:00'}`);
-                    valorB = new Date(`${b.fecha_carga}T${b.hora_carga || '00:00'}`);
+                    valorA = new Date(`${a.fecha_carga} || '00:00'}`);
+                    valorB = new Date(`${b.fecha_carga} || '00:00'}`);
                 } else if (campo === 'folio') {
                     valorA = extraerNumeroFolio(valorA);
                     valorB = extraerNumeroFolio(valorB);
