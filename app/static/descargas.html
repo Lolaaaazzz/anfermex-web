@@ -1215,12 +1215,23 @@
 
             if (cantidad !== 'all') descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
 
+            // CORRECCIÓN: Generar HTML completo para impresión general
             if (!dividirPorEmpresa) {
-                generarTablaImpresion(descargasAImprimir, incluirLogo, "REPORTE GENERAL DE DESCARGAS");
+                const htmlCompleto = `
+                    <div style="font-family:Arial,sans-serif;">
+                        ${generarTablaImpresion(descargasAImprimir, incluirLogo, "REPORTE GENERAL DE DESCARGAS")}
+                        ${generarTotalesGenerales(descargasAImprimir)}
+                        <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
+                            <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
+                            <p>Tipo: Reporte General</p>
+                        </div>
+                    </div>
+                `;
+                areaImpresion.innerHTML = htmlCompleto;
                 return;
             }
 
-            // === AGRUPAR POR DESTINO ===
+            // ... el resto del código para impresión por destino permanece igual ...
             const grupos = {};
             descargasAImprimir.forEach(d => {
                 if (!grupos[d.destino]) grupos[d.destino] = [];
@@ -1242,7 +1253,7 @@
                 html += `<h2>DESTINO: ${destino}</h2>`;
                 html += generarTablaImpresion(registros, false, null, true);
                 
-                // ✅ TOTALES POR DESTINO EN UNA SOLA FILA
+                // Totales por destino
                 const totalesDestino = registros.reduce((a, d) => ({
                     cargados: a.cargados + d.m3_cargados,
                     descargados: a.descargados + d.total_m3,
@@ -1318,6 +1329,43 @@
             </div>`;
 
             areaImpresion.innerHTML = html;
+        }
+
+        // Función auxiliar para generar totales generales
+        function generarTotalesGenerales(descargas) {
+            const totalGeneral = descargas.reduce((acc, d) => {
+                acc.cargados += d.m3_cargados;
+                acc.descargados += d.total_m3;
+                acc.diferencia += d.diferencia;
+                return acc;
+            }, { cargados: 0, descargados: 0, diferencia: 0 });
+
+            return `
+                <div style="margin-top:20px; border-top: 2px solid #003366; padding-top: 15px;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;background:#e9ecef;">
+                        <tr style="background:#003366;color:white;">
+                            <th colspan="6" style="padding:10px;text-align:center;font-size:14px;">TOTAL GENERAL</th>
+                        </tr>
+                        <tr>
+                            <td style="padding:10px;text-align:right;font-weight:bold;">Total Registros:</td>
+                            <td style="padding:10px;font-weight:bold;text-align:center; width: 80px;">${descargas.length}</td>
+                            <td style="padding:10px;text-align:right;font-weight:bold;">Total m³ Cargados:</td>
+                            <td style="padding:10px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalGeneral.cargados)} m³</td>
+                            <td style="padding:10px;text-align:right;font-weight:bold;">Total m³ Descargados:</td>
+                            <td style="padding:10px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalGeneral.descargados)} m³</td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" style="padding:10px;text-align:right;font-weight:bold; font-size:14px;">Diferencia General:</td>
+                            <td colspan="2" style="padding:10px;font-weight:bold;text-align:center;font-size:14px;
+                                ${totalGeneral.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
+                                totalGeneral.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
+                                'background-color:#e2e3e5;color:#383d41;'}">
+                                ${totalGeneral.diferencia > 0 ? '+' : ''}${formatearNumero(totalGeneral.diferencia)} m³
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            `;
         }
             // Helper que genera una tabla imprimible
             function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
