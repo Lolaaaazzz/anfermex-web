@@ -484,8 +484,7 @@
                                         list="lista-operadores-editar"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off"
-                                        oninput="filtrarOperadoresEditar()">
+                                        autocomplete="off">
                                     <datalist id="lista-operadores-editar">
                                         <!-- Se llenará dinámicamente -->
                                     </datalist>
@@ -1666,71 +1665,40 @@
 
         // ====== FUNCIONES PARA EDITAR CARGA ======
         async function llenarSelectsEdicion() {
-            console.log('Llenando selects para edición:', {
-                operadores: listaOperadores.length,
-                empresas: listaEmpresas.length,
-                lugares: listaLugares.length
-            });
-
-            // === OPERADORES ===
-            const selectOps = document.getElementById('editar-operador');
-            selectOps.innerHTML = '<option value="">Seleccionar operador...</option>';
-            listaOperadores.forEach(op => {
-                const option = document.createElement('option');
-                option.value = op.numero_operador;
-                option.textContent = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
-                selectOps.appendChild(option);
-            });
-
-            // === EMPRESAS ===
-            const selectEmps = document.getElementById('editar-empresa');
-            selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>';
-            listaEmpresas.forEach(emp => {
-                const option = document.createElement('option');
-                option.value = emp.id_empresa;
-                option.textContent = emp.nombre_empresa;
-                selectEmps.appendChild(option);
-            });
-
-            // === LUGARES ===
+            console.log('Llenando selects para edición...');
+            
+            // Llenar datalist de operadores
+            llenarDatalistOperadores();
+            
+            // Configurar eventos de búsqueda
+            configurarBusquedaOperadores();
+            
+            // Llenar selects de origen y destino
             const selectOrigen = document.getElementById('editar-origen');
             const selectDestino = document.getElementById('editar-destino');
+            
             selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-
+            
             if (listaLugares.length > 0) {
-                // Agrupar por tipoLugar
-                const tipos = {};
-                listaLugares.forEach(l => {
-                    if (!tipos[l.lugares_tipoLugar]) tipos[l.lugares_tipoLugar] = [];
-                    tipos[l.lugares_tipoLugar].push(l);
+                listaLugares.forEach(lugar => {
+                    const optionOrigen = document.createElement('option');
+                    optionOrigen.value = lugar.lugares_id;
+                    optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    selectOrigen.appendChild(optionOrigen);
+                    
+                    const optionDestino = document.createElement('option');
+                    optionDestino.value = lugar.lugares_id;
+                    optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                    selectDestino.appendChild(optionDestino);
                 });
-
-                // Crear optgroups organizados
-                Object.entries(tipos).forEach(([tipo, lugares]) => {
-                    const optgroupOrigen = document.createElement('optgroup');
-                    optgroupOrigen.label = tipo.toUpperCase();
-
-                    const optgroupDestino = document.createElement('optgroup');
-                    optgroupDestino.label = tipo.toUpperCase();
-
-                    lugares.forEach(l => {
-                        const optO = document.createElement('option');
-                        optO.value = l.lugares_id;
-                        optO.textContent = l.lugares_nombre;
-                        optgroupOrigen.appendChild(optO);
-
-                        const optD = document.createElement('option');
-                        optD.value = l.lugares_id;
-                        optD.textContent = l.lugares_nombre;
-                        optgroupDestino.appendChild(optD);
-                    });
-
-                    selectOrigen.appendChild(optgroupOrigen);
-                    selectDestino.appendChild(optgroupDestino);
+                
+                console.log('Selects llenados:', {
+                    origenes: selectOrigen.options.length,
+                    destinos: selectDestino.options.length
                 });
             } else {
-                console.warn('No hay lugares disponibles para llenar orígenes y destinos');
+                console.warn('No hay lugares disponibles para llenar selects');
             }
         }
         function mostrarToast(mensaje, tipo = "info") {
@@ -1786,29 +1754,27 @@
                 const id_carga = parseInt(document.getElementById('editar-id-carga').value);
                 if (!id_carga || isNaN(id_carga)) throw new Error("ID de carga inválido");
 
-                // Obtener selects y inputs
-                const origenSelect = document.getElementById('editar-origen');
-                const destinoSelect = document.getElementById('editar-destino');
-                
-                const inputEmpresa = document.getElementById('editar-empresa');
-                const id_empresa = parseInt(inputEmpresa.getAttribute('data-empresa-id'));
-                if (!id_empresa) camposFaltantes.push("Empresa");
+                // Obtener datos del formulario (igual que en creación)
+                const inputOperador = document.getElementById('editar-operador');
+                const id_operador = parseInt(inputOperador.getAttribute('data-operador-id'));
+                const id_empresa = parseInt(inputOperador.getAttribute('data-empresa-id'));
+
                 const formData = {
                     folio: document.getElementById('editar-folio').value,
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
-                    id_operador: parseInt(document.getElementById('editar-operador').getAttribute('data-operador-id') || document.getElementById('editar-operador').value),
+                    id_operador: id_operador,
                     placas_tractocamion: document.getElementById('editar-placas-tracto').value,
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
                     id_empresa: id_empresa,
-                    destino: destinoSelect.selectedOptions[0]?.text || '',
+                    destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
-                    origen_id: parseInt(origenSelect.value),
-                    destino_id: parseInt(destinoSelect.value)
+                    origen_id: parseInt(document.getElementById('editar-origen').value),
+                    destino_id: parseInt(document.getElementById('editar-destino').value)
                 };
 
-                // Validar campos obligatorios
+                // Validaciones (igual que en creación)
                 const camposFaltantes = [];
                 if (!formData.folio) camposFaltantes.push("Folio");
                 if (!formData.fecha_carga) camposFaltantes.push("Fecha de carga");
@@ -1861,7 +1827,7 @@
             }
         }
 
-
+        // ====== FUNCIONES PARA EDITAR CARGA ======
         async function editarCargaCompleta(cargaId) {
             try {
                 const token = localStorage.getItem('token');
@@ -1872,12 +1838,16 @@
                     throw new Error('Carga no encontrada');
                 }
 
-                // Cargar datos si no están precargados
+                // PRECARGAR DATOS (igual que en nueva carga)
                 if (!datosPrecargados) {
                     await precargarDatosModal();
                 }
 
-                // Llenar el formulario
+                // Limpiar formulario
+                document.getElementById('formEditarCarga').reset();
+                document.getElementById('alertaErrorEdicion').classList.add('d-none');
+
+                // Llenar el formulario con datos de la carga
                 document.getElementById('editar-id-carga').value = carga.id_carga;
                 document.getElementById('editar-folio').value = carga.folio;
                 document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
@@ -1887,35 +1857,51 @@
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
 
-                // ✅ BUSCAR Y ESTABLECER EL OPERADOR CORRECTAMENTE
-                const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
-                if (operador) {
-                    const inputOperador = document.getElementById('editar-operador');
-                    inputOperador.value = `${operador.numero_operador}.- ${operador.nombre_operador}`;
-                    inputOperador.setAttribute('data-operador-id', operador.numero_operador);
-
-                    const inputEmpresa = document.getElementById('editar-empresa');
-                    inputEmpresa.value = operador.nombre_empresa || '';
-                    inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
-
-                    // Placas
-                    document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                    document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
-                    document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+                // ✅ CONFIGURAR OPERADOR (igual que en nueva carga)
+                const inputOperador = document.getElementById('editar-operador');
+                if (carga.id_operador) {
+                    const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
+                    if (operador) {
+                        const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                        inputOperador.value = textoCompleto;
+                        inputOperador.setAttribute('data-operador-id', operador.numero_operador);
+                        
+                        // Establecer empresa
+                        document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
+                        inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
+                        
+                        console.log('Operador configurado:', {
+                            id: operador.numero_operador,
+                            nombre: operador.nombre_operador,
+                            empresa: operador.nombre_empresa
+                        });
+                    }
                 }
 
-                // ✅ LLENAR SELECTS DE ORIGEN Y DESTINO IGUAL QUE EN CREACIÓN
+                // ✅ LLENAR SELECTS DE ORIGEN Y DESTINO (igual que en nueva carga)
                 await llenarSelectsEdicion();
 
-                // ✅ ESTABLECER ORIGEN Y DESTINO (después de llenar los selects)
-                document.getElementById('editar-origen').value = carga.origen_id || '';
-                document.getElementById('editar-destino').value = carga.destino_id || '';
+                // ✅ ESTABLECER ORIGEN Y DESTINO DESPUÉS de llenar los selects
+                setTimeout(() => {
+                    if (carga.origen_id) {
+                        document.getElementById('editar-origen').value = carga.origen_id;
+                    }
+                    if (carga.destino_id) {
+                        document.getElementById('editar-destino').value = carga.destino_id;
+                    }
+                    
+                    console.log('Selects configurados:', {
+                        origen_id: carga.origen_id,
+                        destino_id: carga.destino_id
+                    });
+                }, 100);
+
+                // ✅ CONFIGURAR BÚSQUEDA DE OPERADORES (igual que en nueva carga)
+                configurarBusquedaOperadores();
 
                 // Mostrar modal
                 const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
                 modal.show();
-                
-                document.getElementById('alertaErrorEdicion').classList.add('d-none');
 
             } catch (error) {
                 console.error('Error preparando edición:', error);
