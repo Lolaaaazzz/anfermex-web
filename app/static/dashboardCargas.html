@@ -1625,98 +1625,72 @@
         async function llenarSelectsEdicion() {
             console.log('Llenando selects para edición:', {
                 operadores: listaOperadores.length,
-                empresas: listaEmpresas.length, 
+                empresas: listaEmpresas.length,
                 lugares: listaLugares.length
             });
-            
-            // Llenar operadores
+
+            // === OPERADORES ===
             const selectOps = document.getElementById('editar-operador');
             selectOps.innerHTML = '<option value="">Seleccionar operador...</option>';
-            
-            if (listaOperadores.length > 0) {
-                listaOperadores.forEach(op => {
-                    const option = document.createElement('option');
-                    option.value = op.numero_operador;
-                    option.textContent = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
-                    selectOps.appendChild(option);
-                });
-            }
+            listaOperadores.forEach(op => {
+                const option = document.createElement('option');
+                option.value = op.numero_operador;
+                option.textContent = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
+                selectOps.appendChild(option);
+            });
 
-            // Llenar empresas
+            // === EMPRESAS ===
             const selectEmps = document.getElementById('editar-empresa');
             selectEmps.innerHTML = '<option value="">Seleccionar empresa...</option>';
-            
-            if (listaEmpresas.length > 0) {
-                listaEmpresas.forEach(emp => {
-                    const option = document.createElement('option');
-                    option.value = emp.id_empresa;
-                    option.textContent = emp.nombre_empresa;
-                    selectEmps.appendChild(option);
-                });
-            }
+            listaEmpresas.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.id_empresa;
+                option.textContent = emp.nombre_empresa;
+                selectEmps.appendChild(option);
+            });
 
-            // ✅ MEJORADO: Llenar orígenes y destinos con lugares organizados
+            // === LUGARES ===
             const selectOrigen = document.getElementById('editar-origen');
             const selectDestino = document.getElementById('editar-destino');
-            
             selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
             selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-            
-            if (listaLugares.length > 0) {
-                // Separar lugares por tipo para mejor organización
-                const minas = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Mina');
-                const tiros = listaLugares.filter(lugar => lugar.lugares_tipoLugar === 'Tiro');
-                
-                // Para ORIGEN: Mostrar principalmente minas
-                if (minas.length > 0) {
-                    const optgroupOrigen = document.createElement('optgroup');
-                    optgroupOrigen.label = 'Minas (Orígenes)';
-                    minas.forEach(mina => {
-                        const option = document.createElement('option');
-                        option.value = mina.lugares_id;
-                        option.textContent = `${mina.lugares_nombre} - ${mina.lugares_tipoLugar}`;
-                        optgroupOrigen.appendChild(option);
-                    });
-                    selectOrigen.appendChild(optgroupOrigen);
-                }
-                
-                // Para DESTINO: Mostrar principalmente tiros
-                if (tiros.length > 0) {
-                    const optgroupDestino = document.createElement('optgroup');
-                    optgroupDestino.label = 'Tiros (Destinos)';
-                    tiros.forEach(tiro => {
-                        const option = document.createElement('option');
-                        option.value = tiro.lugares_id;
-                        option.textContent = `${tiro.lugares_nombre} - ${tiro.lugares_tipoLugar}`;
-                        optgroupDestino.appendChild(option);
-                    });
-                    selectDestino.appendChild(optgroupDestino);
-                }
-                
-                // Agregar todos los lugares en un grupo adicional
-                const optgroupTodosOrigen = document.createElement('optgroup');
-                optgroupTodosOrigen.label = 'Todos los lugares';
-                listaLugares.forEach(lugar => {
-                    const option = document.createElement('option');
-                    option.value = lugar.lugares_id;
-                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    optgroupTodosOrigen.appendChild(option);
-                });
-                selectOrigen.appendChild(optgroupTodosOrigen);
-                
-                const optgroupTodosDestino = document.createElement('optgroup');
-                optgroupTodosDestino.label = 'Todos los lugares';
-                listaLugares.forEach(lugar => {
-                    const option = document.createElement('option');
-                    option.value = lugar.lugares_id;
-                    option.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    optgroupTodosDestino.appendChild(option);
-                });
-                selectDestino.appendChild(optgroupTodosDestino);
-            }
 
-            console.log('Selects de edición cargados correctamente');
+            if (listaLugares.length > 0) {
+                // Agrupar por tipoLugar
+                const tipos = {};
+                listaLugares.forEach(l => {
+                    if (!tipos[l.lugares_tipoLugar]) tipos[l.lugares_tipoLugar] = [];
+                    tipos[l.lugares_tipoLugar].push(l);
+                });
+
+                // Crear optgroups organizados
+                Object.entries(tipos).forEach(([tipo, lugares]) => {
+                    const optgroupOrigen = document.createElement('optgroup');
+                    optgroupOrigen.label = tipo.toUpperCase();
+
+                    const optgroupDestino = document.createElement('optgroup');
+                    optgroupDestino.label = tipo.toUpperCase();
+
+                    lugares.forEach(l => {
+                        const optO = document.createElement('option');
+                        optO.value = l.lugares_id;
+                        optO.textContent = l.lugares_nombre;
+                        optgroupOrigen.appendChild(optO);
+
+                        const optD = document.createElement('option');
+                        optD.value = l.lugares_id;
+                        optD.textContent = l.lugares_nombre;
+                        optgroupDestino.appendChild(optD);
+                    });
+
+                    selectOrigen.appendChild(optgroupOrigen);
+                    selectDestino.appendChild(optgroupDestino);
+                });
+            } else {
+                console.warn('No hay lugares disponibles para llenar orígenes y destinos');
+            }
         }
+
 
         async function actualizarCarga() {
             try {
@@ -1820,7 +1794,10 @@
                     document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
                 }
 
-                // ✅ ESTABLECER ORIGEN Y DESTINO
+                // ✅ LLENAR SELECTS DE ORIGEN Y DESTINO IGUAL QUE EN CREACIÓN
+                await llenarSelectsEdicion();
+
+                // ✅ ESTABLECER ORIGEN Y DESTINO (después de llenar los selects)
                 document.getElementById('editar-origen').value = carga.origen_id || '';
                 document.getElementById('editar-destino').value = carga.destino_id || '';
 
