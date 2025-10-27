@@ -481,17 +481,14 @@
                                     <input type="text" 
                                         class="form-control" 
                                         id="editar-operador" 
-                                        list="lista-operadores-editar"
+                                        list="lista-operadores"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off"
-                                        autocomplete="new-password" 
-                                        onfocus="this.value=''"
-                                        >
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
                                     </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -1193,15 +1190,15 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
-                });
+                // ❌ ELIMINAR ESTA LÍNEA (solo para edición)
+                // inputEditar.addEventListener('input', function() {
+                //     filtrarOperadoresEditar();
+                // });
                 
-                inputEditar.addEventListener('change', function() {
-                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
+                // ✅ MANTENER solo estos eventos para AMBOS:
+                input.addEventListener('change', function() {
                     setTimeout(() => {
-                        forzarSeleccionOperador(this, 'editar');
+                        forzarSeleccionOperador(this, tipo);
                     }, 100);
                 });
                 
