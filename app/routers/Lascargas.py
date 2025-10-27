@@ -130,7 +130,119 @@ def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
         return None
 
 # ====== Endpoints ======
+@router.put("/{carga_id}")
+def actualizar_carga(
+    carga_id: int,
+    carga: CargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar una carga - endpoint simple para el frontend"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
+        existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not existing:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
 
+        # Obtener datos actuales de la carga
+        query_actual = text("""
+            SELECT id_operador, origen_id, destino_id, total_m3_cargados 
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_actual, {"carga_id": carga_id}).fetchone()
+
+        # Construir la consulta de actualización dinámicamente
+        update_fields = []
+        params = {"carga_id": carga_id}
+        
+        if carga.folio is not None:
+            update_fields.append("folio = :folio")
+            params["folio"] = carga.folio
+            
+        if carga.fecha_carga is not None:
+            update_fields.append("fecha_carga = :fecha_carga")
+            params["fecha_carga"] = carga.fecha_carga
+            
+        if carga.hora_carga is not None:
+            update_fields.append("hora_carga = :hora_carga")
+            params["hora_carga"] = carga.hora_carga
+            
+        if carga.id_operador is not None:
+            update_fields.append("id_operador = :id_operador")
+            params["id_operador"] = carga.id_operador
+            
+            # Obtener nombre del operador
+            query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
+            operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
+            if operador:
+                update_fields.append("nombre_operador = :nombre_operador")
+                params["nombre_operador"] = operador[0]
+            
+        if carga.placas_tractocamion is not None:
+            update_fields.append("placas_tractocamion = :placas_tractocamion")
+            params["placas_tractocamion"] = carga.placas_tractocamion
+            
+        if carga.placas_gondola1 is not None:
+            update_fields.append("placas_gondola1 = :placas_gondola1")
+            params["placas_gondola1"] = carga.placas_gondola1
+            
+        if carga.placas_gondola2 is not None:
+            update_fields.append("placas_gondola2 = :placas_gondola2")
+            params["placas_gondola2"] = carga.placas_gondola2
+            
+        if carga.id_empresa is not None:
+            update_fields.append("id_empresa = :id_empresa")
+            params["id_empresa"] = carga.id_empresa
+            
+        if carga.destino is not None:
+            update_fields.append("destino = :destino")
+            params["destino"] = carga.destino
+            
+        if carga.total_m3_cargados is not None:
+            update_fields.append("total_m3_cargados = :total_m3_cargados")
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)
+            
+        if carga.origen_id is not None:
+            update_fields.append("origen_id = :origen_id")
+            params["origen_id"] = carga.origen_id
+            
+        if carga.destino_id is not None:
+            update_fields.append("destino_id = :destino_id")
+            params["destino_id"] = carga.destino_id
+            
+            # Actualizar también el destino si no se proporcionó explícitamente
+            if carga.destino is None:
+                query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+                destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
+                if destino_nombre:
+                    update_fields.append("destino = :destino_nombre")
+                    params["destino_nombre"] = destino_nombre[0]
+
+        # Si no hay campos para actualizar
+        if not update_fields:
+            return {"ok": True, "message": "No hay cambios para actualizar"}
+
+        # Ejecutar la actualización
+        query_update = text(f"""
+            UPDATE cargasdescargas 
+            SET {', '.join(update_fields)}
+            WHERE id_carga = :carga_id
+        """)
+        db.execute(query_update, params)
+        db.commit()
+
+        return {"ok": True, "message": "Carga actualizada exitosamente"}
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
 @router.get("/", response_model=CargasList)
 def listar_cargas(
     db: Session = Depends(get_db),
