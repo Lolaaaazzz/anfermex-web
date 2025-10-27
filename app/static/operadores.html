@@ -438,7 +438,7 @@
             
             return fetch(url, { ...defaultOptions, ...options });
         }
-        fetch('navbar.html')
+        secureFetch('navbar.html')
             .then(response => response.text())
             .then(data => {
             document.getElementById('navbar-placeholder').innerHTML = data;
@@ -478,7 +478,7 @@
                     try {
                         console.log(`🔍 Probando: ${endpoint}`);
                         
-                        const response = await fetch(endpoint, {
+                        const response = await secureFetch(endpoint, {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
@@ -918,7 +918,7 @@
         async function cargarEmpresas() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/losOperadores/empresas', {
+                const response = await secureFetch('/api/losOperadores/empresas', {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
@@ -948,7 +948,7 @@
                     throw new Error('El nombre del operador es obligatorio');
                 }
 
-                const response = await fetch('/api/operadores/', {
+                const response = await secureFetch('/api/losOperadores/', {
                     method: 'POST',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -982,7 +982,7 @@
         async function editarOperador(operadorId) {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`/api/operadores/${operadorId}`, {
+                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
 
@@ -1042,7 +1042,7 @@
                     throw new Error('El nombre del operador es obligatorio');
                 }
 
-                const response = await fetch(`/api/operadores/${operadorId}`, {
+                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -1079,7 +1079,7 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`/api/operadores/${operadorId}`, {
+                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
                     method: 'DELETE',
                     headers: {
                         'Authorization': 'Bearer ' + token,
