@@ -1193,13 +1193,15 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                input.addEventListener('input', function() {
-                    buscarYFiltrarOperadores(this, tipo);
+                inputEditar.addEventListener('input', function() {
+                    // Solo filtrar, no procesar
+                    filtrarOperadoresEditar();
                 });
                 
-                input.addEventListener('change', function() {
+                inputEditar.addEventListener('change', function() {
+                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
                     setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
+                        forzarSeleccionOperador(this, 'editar');
                     }, 100);
                 });
                 
@@ -1508,28 +1510,12 @@
             // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
             datalist.innerHTML = '';
             operadoresFiltrados.forEach(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
                 
                 const option = document.createElement('option');
-                option.value = textoCompleto;
-                option.setAttribute('data-completo', valorCompleto);
+                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
                 datalist.appendChild(option);
             });
 
-            // ⚠️ ELIMINAR la parte que auto-rellena campos automáticamente
-            // Solo procesar la selección si hay una coincidencia exacta (como en nueva carga)
-            if (input.value.trim() !== '') {
-                forzarSeleccionOperador(input, 'editar');
-            } else {
-                // Si el campo está vacío, limpiar los campos relacionados
-                document.getElementById('editar-empresa').value = '';
-                document.getElementById('editar-placas-tracto').value = '';
-                document.getElementById('editar-placas-gondola1').value = '';
-                document.getElementById('editar-placas-gondola2').value = '';
-                input.removeAttribute('data-operador-id');
-                input.removeAttribute('data-empresa-id');
-            }
         }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
