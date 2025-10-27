@@ -481,14 +481,17 @@
                                     <input type="text" 
                                         class="form-control" 
                                         id="editar-operador" 
-                                        list="lista-operadores"
+                                        list="lista-operadores-editar"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off">
-                                    <datalist id="lista-operadores">
-                                        <!-- Las opciones se llenarán dinámicamente -->
+                                        autocomplete="off"
+                                        autocomplete="new-password" 
+                                        onfocus="this.value=''"
+                                        >
+                                    <datalist id="lista-operadores-editar">
+                                        <!-- Se llenará dinámicamente -->
                                     </datalist>
-                                    <div class="form-text">Escriba el nombre o número del operador</div>
+                                    <div class="form-text">Escriba el número o nombre del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -1189,13 +1192,7 @@
                 if (!input) return;
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
-                
-                // ❌ ELIMINAR ESTA LÍNEA (solo para edición)
-                // inputEditar.addEventListener('input', function() {
-                //     filtrarOperadoresEditar();
-                // });
-                
-                // ✅ MANTENER solo estos eventos para AMBOS:
+
                 input.addEventListener('change', function() {
                     setTimeout(() => {
                         forzarSeleccionOperador(this, tipo);
