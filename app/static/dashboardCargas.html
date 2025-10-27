@@ -32,7 +32,10 @@
             background-color: #f8d7da !important;
             color: #721c24 !important;
         }
-
+        .is-invalid {
+        border: 2px solid red !important;
+        background-color: #ffe6e6 !important;
+        }
         /* Dropdown styles */
         .dropdown-menu {
             max-height: 300px;
@@ -1690,69 +1693,111 @@
                 console.warn('No hay lugares disponibles para llenar orígenes y destinos');
             }
         }
+        function mostrarToast(mensaje, tipo = "info") {
+            const toast = document.createElement("div");
+            toast.className = `toast align-items-center text-white bg-${tipo} border-0 position-fixed bottom-0 end-0 m-3`;
+            toast.style.zIndex = 1055;
+            toast.role = "alert";
+            toast.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${mensaje}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            toast.addEventListener("hidden.bs.toast", () => toast.remove());
+        }
+        function validarCamposObligatoriosVisual(campos) {
+            const vacíos = [];
+            const llenos = [];
 
+            for (const [id, valor] of Object.entries(campos)) {
+                const elemento = document.getElementById(id);
+                if (!elemento) continue;
 
+                // Reset visual antes de validar
+                elemento.classList.remove('is-invalid');
+
+                if (valor === '' || valor === null || valor === undefined) {
+                    vacíos.push(id);
+                    elemento.classList.add('is-invalid');
+                } else {
+                    llenos.push({ campo: id, valor });
+                }
+            }
+
+            console.group("🧩 Debug de validación de campos");
+            console.log("✅ Llenos:", llenos);
+            if (vacíos.length > 0) console.warn("⚠️ Vacíos:", vacíos);
+            console.groupEnd();
+
+            if (vacíos.length > 0) {
+                throw new Error(`Faltan los siguientes campos: ${vacíos.map(id => id.replace('editar-', '')).join(", ")}`);
+            }
+        }
         async function actualizarCarga() {
             try {
-                const token = localStorage.getItem('token');
-                const cargaId = document.getElementById('editar-id-carga').value;
+                // 1️⃣ Obtener los valores del formulario
+                const folio = document.getElementById('editar-folio').value.trim();
+                const fecha_carga = document.getElementById('editar-fecha-carga').value.trim();
+                const hora_carga = document.getElementById('editar-hora-carga').value.trim();
+                const id_operador = document.getElementById('editar-operador').value.trim();
+                const id_empresa = document.getElementById('editar-empresa').value.trim();
+                const origen_id = document.getElementById('editar-origen').value.trim();
+                const destino_id = document.getElementById('editar-destino').value.trim();
+                const total_m3_cargados = parseFloat(document.getElementById('editar-total-m3').value) || 0;
 
-                // Obtener los textos seleccionados
-                const origenSelect = document.getElementById('editar-origen');
-                const destinoSelect = document.getElementById('editar-destino');
+                // 2️⃣ Llamar a la validación antes de continuar
+                validarCamposObligatoriosVisual({
+                    'editar-folio': folio,
+                    'editar-fecha-carga': fecha_carga,
+                    'editar-hora-carga': hora_carga,
+                    'editar-operador': id_operador,
+                    'editar-empresa': id_empresa,
+                    'editar-origen': origen_id,
+                    'editar-destino': destino_id
+                });
 
-                const formData = {
-                    folio: document.getElementById('editar-folio').value,
-                    fecha_carga: document.getElementById('editar-fecha-carga').value,
-                    hora_carga: document.getElementById('editar-hora-carga').value,
-                    id_operador: parseInt(document.getElementById('editar-operador').getAttribute('data-operador-id') || document.getElementById('editar-operador').value),
-                    placas_tractocamion: document.getElementById('editar-placas-tracto').value,
-                    placas_gondola1: document.getElementById('editar-placas-gondola1').value,
-                    placas_gondola2: document.getElementById('editar-placas-gondola2').value,
-                    id_empresa: parseInt(document.getElementById('editar-empresa').value),
-                    destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
-                    total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('editar-origen').value),  // ✅ ID del origen
-                    destino_id: parseInt(document.getElementById('editar-destino').value) // ✅ ID del destino
+                // 3️⃣ Si la validación pasa, se continúa normalmente
+                const carga = {
+                    folio,
+                    fecha_carga,
+                    hora_carga,
+                    id_operador: parseInt(id_operador),
+                    id_empresa: parseInt(id_empresa),
+                    origen_id: parseInt(origen_id),
+                    destino_id: parseInt(destino_id),
+                    total_m3_cargados
                 };
 
-                // Validaciones
-                if (!formData.folio || !formData.fecha_carga || !formData.id_operador || 
-                    !formData.id_empresa || !formData.total_m3_cargados || !formData.origen_id || !formData.destino_id) {
-                    throw new Error('Todos los campos marcados con * son obligatorios');
-                }
+                console.group("🚚 Datos listos para actualización");
+                console.log(carga);
+                console.groupEnd();
 
-                console.log('Actualizando carga:', formData);
-
-                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}/completo`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
+                // 4️⃣ Llamada al backend
+                const response = await fetch(`/api/cargas/${folio}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(carga)
                 });
 
                 if (!response.ok) {
                     const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al actualizar carga');
+                    throw new Error(errorData.detail || "Error al actualizar la carga.");
                 }
 
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                cargarCargas();
-                
+                mostrarToast("✅ Carga actualizada correctamente", "success");
+                await recargarTablaCargas();
+                bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga')).hide();
+
             } catch (error) {
-                console.error('Error actualizando carga:', error);
-                const alerta = document.getElementById('alertaErrorEdicion');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
+                console.error("Error actualizando carga:", error);
+                mostrarToast(error.message || "Error al actualizar la carga.", "danger");
             }
         }
+
 
         async function editarCargaCompleta(cargaId) {
             try {
