@@ -485,7 +485,7 @@
                                         placeholder="Escriba para buscar operador..."
                                         required
                                         autocomplete="off"
-                                        oninput="buscarYFiltrarOperadores()">
+                                        oninput="filtrarOperadoresEditar()">
                                     <datalist id="lista-operadores-editar">
                                         <!-- Se llenará dinámicamente -->
                                     </datalist>
@@ -1495,6 +1495,47 @@
                 console.warn('Error cargando operadores para filtro:', error);
                 listaOperadoresFiltro = [];
                 mostrarListaOperadoresFiltro();
+            }
+        }
+        function filtrarOperadoresEditar() {
+            const input = document.getElementById('editar-operador');
+            const datalist = document.getElementById('lista-operadores-editar');
+            const valor = input.value.toLowerCase();
+
+            // Filtrar operadores por número o nombre
+            const operadoresFiltrados = listaOperadores.filter(op => {
+                return op.numero_operador.toString().includes(valor) ||
+                    op.nombre_operador.toLowerCase().includes(valor);
+            });
+
+            // Limpiar datalist
+            datalist.innerHTML = '';
+
+            // Agregar opciones al datalist
+            operadoresFiltrados.forEach(op => {
+                const option = document.createElement('option');
+                option.value = `${op.numero_operador} - ${op.nombre_operador}`;
+                datalist.appendChild(option);
+            });
+
+            // Auto-rellenar campos relacionados si coincide el operador exacto
+            const operadorSeleccionado = listaOperadores.find(op => 
+                `${op.numero_operador} - ${op.nombre_operador}` === input.value
+            );
+
+            if (operadorSeleccionado) {
+                input.setAttribute('data-operador-id', operadorSeleccionado.numero_operador);
+                document.getElementById('editar-empresa').value = operadorSeleccionado.nombre_empresa || '';
+                document.getElementById('editar-placas-tracto').value = operadorSeleccionado.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operadorSeleccionado.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operadorSeleccionado.placas_gondola2 || '';
+            } else {
+                // Limpiar si no coincide
+                document.getElementById('editar-empresa').value = '';
+                document.getElementById('editar-placas-tracto').value = '';
+                document.getElementById('editar-placas-gondola1').value = '';
+                document.getElementById('editar-placas-gondola2').value = '';
+                input.removeAttribute('data-operador-id');
             }
         }
         function seleccionarOperadorFiltro(nombre) {
