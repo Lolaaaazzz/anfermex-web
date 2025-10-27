@@ -1190,8 +1190,18 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
+                // ⚠️ REMOVER event listeners previos para evitar duplicados
+                input.removeEventListener('input', manejarInputOperador);
+                input.removeEventListener('change', manejarChangeOperador);
+                input.removeEventListener('blur', manejarBlurOperador);
+                
+                // Agregar nuevos event listeners
                 input.addEventListener('input', function() {
-                    buscarYFiltrarOperadores(this, tipo);
+                    if (tipo === 'editar') {
+                        filtrarOperadoresEditar();
+                    } else {
+                        buscarYFiltrarOperadores(this, tipo);
+                    }
                 });
                 
                 input.addEventListener('change', function() {
@@ -1203,6 +1213,24 @@
                 input.addEventListener('blur', function() {
                     setTimeout(() => {
                         forzarSeleccionOperador(this, tipo);
+                        // ⬅️ LIMPIAR si está vacío después de perder foco
+                        if (this.value.trim() === '') {
+                            if (tipo === 'editar') {
+                                document.getElementById('editar-empresa').value = '';
+                                document.getElementById('editar-placas-tracto').value = '';
+                                document.getElementById('editar-placas-gondola1').value = '';
+                                document.getElementById('editar-placas-gondola2').value = '';
+                                this.removeAttribute('data-operador-id');
+                                this.removeAttribute('data-empresa-id');
+                            } else {
+                                document.getElementById('nueva-empresa').value = '';
+                                document.getElementById('nuevas-placas-tracto').value = '';
+                                document.getElementById('nuevas-placas-gondola1').value = '';
+                                document.getElementById('nuevas-placas-gondola2').value = '';
+                                this.removeAttribute('data-operador-id');
+                                this.removeAttribute('data-empresa-id');
+                            }
+                        }
                     }, 200);
                 });
                 
@@ -1495,16 +1523,27 @@
         function filtrarOperadoresEditar() {
             const input = document.getElementById('editar-operador');
             const datalist = document.getElementById('lista-operadores-editar');
-            const valor = input.value.toLowerCase();
+            const valor = input.value.trim().toLowerCase();
+
+            // Limpiar datalist
+            datalist.innerHTML = '';
+
+            // Si el campo está vacío, limpiar todos los campos relacionados y salir
+            if (valor === '') {
+                document.getElementById('editar-empresa').value = '';
+                document.getElementById('editar-placas-tracto').value = '';
+                document.getElementById('editar-placas-gondola1').value = '';
+                document.getElementById('editar-placas-gondola2').value = '';
+                input.removeAttribute('data-operador-id');
+                input.removeAttribute('data-empresa-id');
+                return; // ⬅️ IMPORTANTE: Salir de la función aquí
+            }
 
             // Filtrar operadores por número o nombre
             const operadoresFiltrados = listaOperadores.filter(op => {
                 return op.numero_operador.toString().includes(valor) ||
                     op.nombre_operador.toLowerCase().includes(valor);
             });
-
-            // Limpiar datalist
-            datalist.innerHTML = '';
 
             // Agregar opciones al datalist
             operadoresFiltrados.forEach(op => {
@@ -1513,7 +1552,7 @@
                 datalist.appendChild(option);
             });
 
-            // Auto-rellenar campos relacionados si coincide el operador exacto
+            // Auto-rellenar campos relacionados SOLO si coincide el operador exacto
             const operadorSeleccionado = listaOperadores.find(op => 
                 `${op.numero_operador} - ${op.nombre_operador}` === input.value
             );
@@ -1525,7 +1564,7 @@
                 document.getElementById('editar-placas-gondola1').value = operadorSeleccionado.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = operadorSeleccionado.placas_gondola2 || '';
             } else {
-                // Limpiar si no coincide
+                // Limpiar si no coincide exactamente
                 document.getElementById('editar-empresa').value = '';
                 document.getElementById('editar-placas-tracto').value = '';
                 document.getElementById('editar-placas-gondola1').value = '';
