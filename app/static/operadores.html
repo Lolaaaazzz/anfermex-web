@@ -894,21 +894,31 @@
             document.getElementById('formNuevoOperador').reset();
             document.getElementById('alertaErrorOperador').classList.add('d-none');
             
+            // Cargar empresas si no están cargadas
             if (listaEmpresas.length === 0) {
                 await cargarEmpresas();
             }
             
+            // Llenar el select de empresas
             const selectEmpresas = document.getElementById('nuevo-empresa');
-            selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>' +
-                listaEmpresas.map(empresa => `
-                    <option value="${empresa.id_empresa}">${escapeHtml(empresa.nombre_empresa)}</option>
-                `).join('');
+            selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>';
+            
+            if (listaEmpresas.length > 0) {
+                listaEmpresas.forEach(empresa => {
+                    const option = document.createElement('option');
+                    option.value = empresa.id_empresa;
+                    option.textContent = empresa.nombre_empresa;
+                    selectEmpresas.appendChild(option);
+                });
+                console.log('✅ Select de empresas llenado con', listaEmpresas.length, 'empresas');
+            } else {
+                console.warn('⚠️ No hay empresas disponibles para llenar el select');
+            }
         }
-
         async function cargarEmpresas() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/operadores/empresas', {
+                const response = await fetch('/api/losOperadores/empresas', {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
