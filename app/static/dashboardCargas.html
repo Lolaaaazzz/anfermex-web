@@ -478,14 +478,13 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="editar-operador" 
-                                        list="lista-operadores-editar"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off">
-                                    <datalist id="lista-operadores-editar">
+                                <input type="text" 
+                                    id="editar-operador" 
+                                    list="lista-operadores-editar" 
+                                    placeholder="Escriba para buscar operador..."
+                                    required 
+                                    autocomplete="off"
+                                    oninput="manejarCambioOperadorEditar()">
                                         <!-- Las opciones se llenarán dinámicamente -->
                                     </datalist>
                                     <div class="form-text">Escriba el nombre o número del operador</div>
@@ -1758,7 +1757,7 @@
                     placas_tractocamion: document.getElementById('editar-placas-tracto').value,
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
-                    id_empresa: parseInt(document.getElementById('editar-empresa').getAttribute('data-empresa-id') || document.getElementById('editar-empresa').value),
+                    id_empresa: parseInt(document.getElementById('editar-operador').getAttribute('data-empresa-id')) || null,
                     destino: destinoSelect.selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(origenSelect.value),
@@ -2146,23 +2145,31 @@
         }
 
         function manejarCambioOperadorEdicion() {
-            const operadorId = this.value;
-            const operador = listaOperadores.find(op => op.numero_operador == operadorId);
-            
-            if (operador) {
-                // Actualizar empresa automáticamente
-                document.getElementById('editar-empresa').value = operador.id_empresa || '';
-                
-                // Actualizar placas automáticamente
-                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+            const operadorInput = document.getElementById('editar-operador');
+            const operadorSeleccionado = listaOperadores.find(op => 
+                op.numero_operador == operadorInput.value || 
+                op.nombre_operador.toLowerCase() == operadorInput.value.toLowerCase()
+            );
+
+            if (operadorSeleccionado) {
+                // Guardar ID de empresa en el input para usarlo en la actualización
+                operadorInput.setAttribute('data-empresa-id', operadorSeleccionado.id_empresa);
+
+                // Autorrellenar placas
+                document.getElementById('editar-placas-tracto').value = operadorSeleccionado.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operadorSeleccionado.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operadorSeleccionado.placas_gondola2 || '';
+
+                // Autorrellenar nombre de empresa
+                const empresa = listaEmpresas.find(e => e.id_empresa == operadorSeleccionado.id_empresa);
+                document.getElementById('editar-empresa').value = empresa ? empresa.nombre_empresa : '';
             } else {
-                // Limpiar campos si no hay operador seleccionado
-                document.getElementById('editar-empresa').value = '';
+                // Limpiar campos si no hay operador
+                operadorInput.removeAttribute('data-empresa-id');
                 document.getElementById('editar-placas-tracto').value = '';
                 document.getElementById('editar-placas-gondola1').value = '';
                 document.getElementById('editar-placas-gondola2').value = '';
+                document.getElementById('editar-empresa').value = '';
             }
         }
         // Función auxiliar para mostrar área de impresión después de imprimir
