@@ -1190,18 +1190,8 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                // ⚠️ REMOVER event listeners previos para evitar duplicados
-                input.removeEventListener('input', manejarInputOperador);
-                input.removeEventListener('change', manejarChangeOperador);
-                input.removeEventListener('blur', manejarBlurOperador);
-                
-                // Agregar nuevos event listeners
                 input.addEventListener('input', function() {
-                    if (tipo === 'editar') {
-                        filtrarOperadoresEditar();
-                    } else {
-                        buscarYFiltrarOperadores(this, tipo);
-                    }
+                    buscarYFiltrarOperadores(this, tipo);
                 });
                 
                 input.addEventListener('change', function() {
@@ -1213,24 +1203,6 @@
                 input.addEventListener('blur', function() {
                     setTimeout(() => {
                         forzarSeleccionOperador(this, tipo);
-                        // ⬅️ LIMPIAR si está vacío después de perder foco
-                        if (this.value.trim() === '') {
-                            if (tipo === 'editar') {
-                                document.getElementById('editar-empresa').value = '';
-                                document.getElementById('editar-placas-tracto').value = '';
-                                document.getElementById('editar-placas-gondola1').value = '';
-                                document.getElementById('editar-placas-gondola2').value = '';
-                                this.removeAttribute('data-operador-id');
-                                this.removeAttribute('data-empresa-id');
-                            } else {
-                                document.getElementById('nueva-empresa').value = '';
-                                document.getElementById('nuevas-placas-tracto').value = '';
-                                document.getElementById('nuevas-placas-gondola1').value = '';
-                                document.getElementById('nuevas-placas-gondola2').value = '';
-                                this.removeAttribute('data-operador-id');
-                                this.removeAttribute('data-empresa-id');
-                            }
-                        }
                     }, 200);
                 });
                 
