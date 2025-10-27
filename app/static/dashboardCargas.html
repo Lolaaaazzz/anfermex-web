@@ -1193,13 +1193,6 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                inputEditar.addEventListener('change', function() {
-                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, 'editar');
-                    }, 100);
-                });
-                
                 input.addEventListener('blur', function() {
                     setTimeout(() => {
                         forzarSeleccionOperador(this, tipo);
