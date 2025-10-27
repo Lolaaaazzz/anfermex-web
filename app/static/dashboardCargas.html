@@ -1193,11 +1193,6 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
-                });
-                
                 inputEditar.addEventListener('change', function() {
                     // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
                     setTimeout(() => {
