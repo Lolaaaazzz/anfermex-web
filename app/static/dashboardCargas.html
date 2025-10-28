@@ -1192,10 +1192,16 @@
                 if (!input) return;
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
-
-                input.addEventListener('change', function() {
+                
+                inputEditar.addEventListener('input', function() {
+                    // Solo filtrar, no procesar
+                    filtrarOperadoresEditar();
+                });
+                
+                inputEditar.addEventListener('change', function() {
+                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
                     setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
+                        forzarSeleccionOperador(this, 'editar');
                     }, 100);
                 });
                 
@@ -1205,6 +1211,12 @@
                     }, 200);
                 });
                 
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        forzarSeleccionOperador(this, tipo);
+                    }
+                });
             });
         }
         function configurarEventListeners() {
@@ -1637,40 +1649,48 @@
 
         // ====== FUNCIONES PARA EDITAR CARGA ======
         async function llenarSelectsEdicion() {
-            console.log('Llenando selects para edición...');
-            
-            // Llenar datalist de operadores
-            llenarDatalistOperadores();
-            
-            // Configurar eventos de búsqueda
-            configurarBusquedaOperadores();
-            
-            // Llenar selects de origen y destino
-            const selectOrigen = document.getElementById('editar-origen');
-            const selectDestino = document.getElementById('editar-destino');
-            
-            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
-            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-            
-            if (listaLugares.length > 0) {
-                listaLugares.forEach(lugar => {
-                    const optionOrigen = document.createElement('option');
-                    optionOrigen.value = lugar.lugares_id;
-                    optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectOrigen.appendChild(optionOrigen);
-                    
-                    const optionDestino = document.createElement('option');
-                    optionDestino.value = lugar.lugares_id;
-                    optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectDestino.appendChild(optionDestino);
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) throw new Error("Token requerido");
+
+                const [resOrigenes, resDestinos] = await Promise.all([
+                    fetch(`${API_BASE}/api/origenes`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    }),
+                    fetch(`${API_BASE}/api/destinos`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    })
+                ]);
+
+                const origenes = await resOrigenes.json();
+                const destinos = await resDestinos.json();
+
+                const selectOrigen = document.getElementById('editar-origen');
+                const selectDestino = document.getElementById('editar-destino');
+
+                // Limpiar selects
+                selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
+                selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
+
+                // Llenar opciones
+                origenes.forEach(origen => {
+                    const option = document.createElement('option');
+                    option.value = origen.id_origen; // 👈 ID real del origen
+                    option.textContent = origen.nombre_origen;
+                    selectOrigen.appendChild(option);
                 });
-                
-                console.log('Selects llenados:', {
-                    origenes: selectOrigen.options.length,
-                    destinos: selectDestino.options.length
+
+                destinos.forEach(destino => {
+                    const option = document.createElement('option');
+                    option.value = destino.id_destino; // 👈 ID real del destino
+                    option.textContent = destino.nombre_destino;
+                    selectDestino.appendChild(option);
                 });
-            } else {
-                console.warn('No hay lugares disponibles para llenar selects');
+
+                console.log("Selects cargados correctamente");
+
+            } catch (error) {
+                console.error("Error al llenar selects:", error);
             }
         }
         function mostrarToast(mensaje, tipo = "info") {
@@ -1853,20 +1873,19 @@
                 // ✅ LLENAR SELECTS DE ORIGEN Y DESTINO (igual que en nueva carga)
                 await llenarSelectsEdicion();
 
-                // ✅ ESTABLECER ORIGEN Y DESTINO DESPUÉS de llenar los selects
-                setTimeout(() => {
-                    if (carga.origen_id) {
-                        document.getElementById('editar-origen').value = carga.origen_id;
-                    }
-                    if (carga.destino_id) {
-                        document.getElementById('editar-destino').value = carga.destino_id;
-                    }
-                    
-                    console.log('Selects configurados:', {
-                        origen_id: carga.origen_id,
-                        destino_id: carga.destino_id
-                    });
-                }, 100);
+                    setTimeout(() => {
+                        if (carga.origen_id) {
+                            document.getElementById('editar-origen').value = carga.origen_id;
+                        }
+                        if (carga.destino_id) {
+                            document.getElementById('editar-destino').value = carga.destino_id;
+                        }
+
+                        console.log("Selects establecidos con los valores actuales:", {
+                            origen_id: carga.origen_id,
+                            destino_id: carga.destino_id
+                        });
+                    }, 150);
 
                 // ✅ CONFIGURAR BÚSQUEDA DE OPERADORES (igual que en nueva carga)
                 configurarBusquedaOperadores();
@@ -2180,6 +2199,8 @@
             }
         }
 
+        // Vincular al input
+        document.getElementById('editar-operador').addEventListener('input', manejarCambioOperadorEditar);
         // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
