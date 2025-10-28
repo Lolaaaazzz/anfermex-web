@@ -233,15 +233,46 @@ def actualizar_carga(
         """)
         db.execute(query_update, params)
         db.commit()
-
-        return {"ok": True, "message": "Carga actualizada exitosamente"}
+        try:
+            if carga.destino_id is not None or carga.origen_id is not None:
+                # Verificar si existe descarga relacionada
+                query_check_descarga = text("""
+                    SELECT id_descarga FROM descargas WHERE id_carga = :carga_id
+                """)
+                descarga_existente = db.execute(query_check_descarga, {"carga_id": carga_id}).fetchone()
+                
+                if descarga_existente:
+                    update_descarga_fields = []
+                    descarga_params = {"carga_id": carga_id}
+                    
+                    # Actualizar destino en descargas
+                    if carga.destino_id is not None:
+                        update_descarga_fields.append("destino_id = :destino_id")
+                        descarga_params["destino_id"] = carga.destino_id
+                    
+                    # Actualizar origen en descargas  
+                    if carga.origen_id is not None:
+                        update_descarga_fields.append("origen_id = :origen_id")
+                        descarga_params["origen_id"] = carga.origen_id
+                    
+                    if update_descarga_fields:
+                        query_update_descarga = text(f"""
+                            UPDATE descargas 
+                            SET {', '.join(update_descarga_fields)}
+                            WHERE id_carga = :carga_id
+                        """)
+                        db.execute(query_update_descarga, descarga_params)
+                        db.commit()
+            
+            return {"ok": True, "message": "Carga actualizada exitosamente"}
+            
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=500, detail=f"Error sincronizando descargas: {str(e)}")
         
     except HTTPException:
         db.rollback()
         raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.get("/", response_model=CargasList)
 def listar_cargas(
