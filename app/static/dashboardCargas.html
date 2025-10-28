@@ -1742,11 +1742,9 @@
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error("Token requerido");
 
-                // Obtener ID de la carga
                 const id_carga = parseInt(document.getElementById('editar-id-carga').value);
                 if (!id_carga || isNaN(id_carga)) throw new Error("ID de carga inválido");
 
-                // Obtener datos del formulario (igual que en creación)
                 const inputOperador = document.getElementById('editar-operador');
                 const id_operador = parseInt(inputOperador.getAttribute('data-operador-id'));
                 const id_empresa = parseInt(inputOperador.getAttribute('data-empresa-id'));
@@ -1766,26 +1764,8 @@
                     destino_id: parseInt(document.getElementById('editar-destino').value)
                 };
 
-                // Validaciones (igual que en creación)
-                const camposFaltantes = [];
-                if (!formData.folio) camposFaltantes.push("Folio");
-                if (!formData.fecha_carga) camposFaltantes.push("Fecha de carga");
-                if (!formData.id_operador || isNaN(formData.id_operador)) camposFaltantes.push("Operador");
-                if (!formData.id_empresa || isNaN(formData.id_empresa)) camposFaltantes.push("Empresa");
-                if (!formData.total_m3_cargados || isNaN(formData.total_m3_cargados)) camposFaltantes.push("m³ cargados");
-                if (!formData.origen_id || isNaN(formData.origen_id)) camposFaltantes.push("Origen");
-                if (!formData.destino_id || isNaN(formData.destino_id)) camposFaltantes.push("Destino");
-
-                if (camposFaltantes.length > 0) {
-                    const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
-                    console.error("Campos faltantes:", camposFaltantes);
-                    throw new Error(mensajeError);
-                }
-
-                console.log('Enviando datos de actualización:', formData);
-
-                // Enviar datos al backend
-                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}`, {
+                // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
+                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}/completo`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': 'Bearer ' + token,
@@ -1800,15 +1780,9 @@
                 }
 
                 const result = await response.json();
-
-                // Cerrar modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
                 modal.hide();
-
-                // Mensaje de éxito
                 mostrarMensaje(result.message, 'success');
-
-                // Recargar lista de cargas
                 cargarCargas();
 
             } catch (error) {
