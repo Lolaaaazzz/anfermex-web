@@ -1653,17 +1653,17 @@
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error("Token requerido");
 
-                const [resOrigenes, resDestinos] = await Promise.all([
-                    fetch(`${API_BASE}/api/origenes`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    }),
-                    fetch(`${API_BASE}/api/destinos`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    })
-                ]);
+                // ✅ USAR ENDPOINT QUE SÍ EXISTE
+                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
 
-                const origenes = await resOrigenes.json();
-                const destinos = await resDestinos.json();
+                if (!response.ok) {
+                    throw new Error('Error cargando lugares');
+                }
+
+                const data = await response.json();
+                const lugares = data.lugares || [];
 
                 const selectOrigen = document.getElementById('editar-origen');
                 const selectDestino = document.getElementById('editar-destino');
@@ -1672,25 +1672,37 @@
                 selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
                 selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
 
-                // Llenar opciones
-                origenes.forEach(origen => {
-                    const option = document.createElement('option');
-                    option.value = origen.id_origen; // 👈 ID real del origen
-                    option.textContent = origen.nombre_origen;
-                    selectOrigen.appendChild(option);
-                });
+                if (lugares.length > 0) {
+                    // ✅ USAR TODOS LOS LUGARES TANTO PARA ORÍGENES COMO DESTINOS
+                    lugares.forEach(lugar => {
+                        // Para origen
+                        const optionOrigen = document.createElement('option');
+                        optionOrigen.value = lugar.lugares_id;
+                        optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                        selectOrigen.appendChild(optionOrigen);
+                        
+                        // Para destino
+                        const optionDestino = document.createElement('option');
+                        optionDestino.value = lugar.lugares_id;
+                        optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
+                        selectDestino.appendChild(optionDestino);
+                    });
 
-                destinos.forEach(destino => {
-                    const option = document.createElement('option');
-                    option.value = destino.id_destino; // 👈 ID real del destino
-                    option.textContent = destino.nombre_destino;
-                    selectDestino.appendChild(option);
-                });
-
-                console.log("Selects cargados correctamente");
+                    console.log("Selects cargados correctamente:", lugares.length, "lugares disponibles");
+                }
 
             } catch (error) {
                 console.error("Error al llenar selects:", error);
+                // En caso de error, al menos asegurar que los selects tengan opciones básicas
+                const selectOrigen = document.getElementById('editar-origen');
+                const selectDestino = document.getElementById('editar-destino');
+                
+                if (selectOrigen.options.length <= 1) {
+                    selectOrigen.innerHTML = '<option value="">Error cargando orígenes</option>';
+                }
+                if (selectDestino.options.length <= 1) {
+                    selectDestino.innerHTML = '<option value="">Error cargando destinos</option>';
+                }
             }
         }
         function mostrarToast(mensaje, tipo = "info") {
@@ -1765,7 +1777,7 @@
                 };
 
                 // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
-                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}/completo`, {
+                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': 'Bearer ' + token,
