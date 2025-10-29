@@ -19,6 +19,8 @@ class DescargaOut(BaseModel):
     hora_descarga: Optional[str] = None
     nombre_operador: str
     placas_tractocamion: Optional[str] = None  # NUEVO CAMPO
+    placas_gondola1: Optional[str] = None  # CAMBIADO: de placas_tractocamion a placas_gondola1
+    placas_gondola2: Optional[str] = None
     m3_cargados: float
     m3_descargados_g1: float
     m3_descargados_g2: float
@@ -195,18 +197,20 @@ def listar_descargas(
                 d.fecha_descarga,
                 d.hora_descarga,
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
-                o.placas_tractocamion,  -- PLACAS DEL TRACTO DEL OPERADOR
+                o.placas_tractocamion,                              -- PLACAS TRACTO
+                COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,  -- PLACAS GÓNDOLA 1
+                COALESCE(d.placas_gondola2_descarga, c.placas_gondola2) as placas_gondola2,  -- PLACAS GÓNDOLA 2
                 d.m3_cargados,
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) as total_m3_descargados,
-                ((d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) - d.m3_cargados) as diferencia,  -- DIFERENCIA: descargados - cargados
+                ((d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) - d.m3_cargados) as diferencia,
                 d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador  -- JOIN CON OPERADORES PARA OBTENER PLACAS
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
         
@@ -222,12 +226,11 @@ def listar_descargas(
             m3_descargados_g1 = float(descarga.m3_descargados_g1)
             m3_descargados_g2 = float(descarga.m3_descargados_g2)
             total_m3 = float(descarga.total_m3_descargados)
-            diferencia = float(descarga.diferencia)  # descargados - cargados
+            diferencia = float(descarga.diferencia)
             
             # LIMPIAR EL NOMBRE DEL OPERADOR - QUITAR EL TELÉFONO
             nombre_operador_limpio = descarga.nombre_operador or "N/A"
             if '|' in nombre_operador_limpio:
-                # Quitar todo lo que viene después del pipe (incluyendo el teléfono)
                 nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
             
             items.append({
@@ -236,8 +239,10 @@ def listar_descargas(
                 "folio": descarga.folio,
                 "fecha_descarga": str(descarga.fecha_descarga),
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
-                "nombre_operador": nombre_operador_limpio,  # USAR NOMBRE LIMPIO
-                "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS DEL TRACTO
+                "nombre_operador": nombre_operador_limpio,
+                "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS TRACTO
+                "placas_gondola1": descarga.placas_gondola1,          # PLACAS GÓNDOLA 1
+                "placas_gondola2": descarga.placas_gondola2,          # PLACAS GÓNDOLA 2
                 "m3_cargados": m3_cargados,
                 "m3_descargados_g1": m3_descargados_g1,
                 "m3_descargados_g2": m3_descargados_g2,
@@ -352,7 +357,7 @@ def crear_descarga(
             SELECT 
                 c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
                 c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa, c.origen_id  # ← QUITÉ c.eldestino
+                c.id_empresa, c.origen_id, c.eldestino
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
@@ -373,9 +378,8 @@ def crear_descarga(
         total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
         diferencia = float(carga_data.total_m3_cargados) - total_m3_descargados
         
-        # CORRECCIÓN: Solo usar destino, sin eldestino
-        destino_final = carga_data.destino or "Destino no especificado"
-        
+        # CORRECCIÓN: Usar eldestino si destino está vacío
+        destino_final = carga_data.destino or carga_data.eldestino or "Destino no especificado"
         
         # Insertar nueva descarga CON TODOS LOS CAMPOS VINCULADOS DE LA CARGA
         query_insert = text("""
@@ -629,6 +633,9 @@ def obtener_detalles_descarga(
                 d.fecha_descarga,
                 d.hora_descarga,
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
+                o.placas_tractocamion,                              -- PLACAS TRACTO
+                COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,  -- PLACAS GÓNDOLA 1
+                COALESCE(d.placas_gondola2_descarga, c.placas_gondola2) as placas_gondola2,  -- PLACAS GÓNDOLA 2
                 d.m3_descargados_g1 as m3_mina,
                 d.m3_descargados as m3_gondola1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_gondola2,
@@ -658,6 +665,9 @@ def obtener_detalles_descarga(
             "fecha_descarga": str(descarga.fecha_descarga),
             "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
             "nombre_operador": descarga.nombre_operador,
+            "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS TRACTO
+            "placas_gondola1": descarga.placas_gondola1,          # PLACAS GÓNDOLA 1
+            "placas_gondola2": descarga.placas_gondola2,          # PLACAS GÓNDOLA 2
             "m3_mina": float(descarga.m3_mina),
             "m3_gondola1": float(descarga.m3_gondola1),
             "m3_gondola2": float(descarga.m3_gondola2),
