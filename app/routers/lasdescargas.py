@@ -352,7 +352,7 @@ def crear_descarga(
             SELECT 
                 c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
                 c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa, c.origen_id, c.eldestino
+                c.id_empresa, c.origen_id  # ← QUITÉ c.eldestino
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
@@ -373,8 +373,9 @@ def crear_descarga(
         total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
         diferencia = float(carga_data.total_m3_cargados) - total_m3_descargados
         
-        # CORRECCIÓN: Usar eldestino si destino está vacío
-        destino_final = carga_data.destino or carga_data.eldestino or "Destino no especificado"
+        # CORRECCIÓN: Solo usar destino, sin eldestino
+        destino_final = carga_data.destino or "Destino no especificado"
+        
         
         # Insertar nueva descarga CON TODOS LOS CAMPOS VINCULADOS DE LA CARGA
         query_insert = text("""
