@@ -1765,7 +1765,7 @@
                 };
 
                 // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
-                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}/completo`, {
+                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': 'Bearer ' + token,
