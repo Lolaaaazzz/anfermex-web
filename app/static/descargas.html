@@ -176,6 +176,18 @@
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
+                                        <th>
+                                            Placas G1
+                                            <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>
+                                        <th>
+                                            Placas G2
+                                            <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>
                                     <th>
                                         Destino
                                         <button class="sort-btn text-light" onclick="ordenarPor('destino')">
@@ -268,6 +280,13 @@
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Placas tracto..." id="filter-placas-tracto">
+                                    </td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas G1..." id="filter-placas-g1">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Placas G2..." id="filter-placas-g2">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
@@ -566,7 +585,7 @@
                 if (descargas.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="14" class="text-center text-muted py-4">
+                            <td colspan="16" class="text-center text-muted py-4">
                                 <i class="fas fa-inbox fa-2x mb-2"></i><br>
                                 No hay registros de descargas
                             </td>
@@ -600,6 +619,8 @@
                             <td>${escapeHtml(formatearFecha(descarga.fecha_descarga))}</td>
                             <td>${escapeHtml(descarga.nombre_operador || '')}</td>
                             <td>${escapeHtml(descarga.placas_tractocamion || '')}</td>
+                            <td>${escapeHtml(descarga.placas_gondola1 || '')}</td> 
+                            <td>${escapeHtml(descarga.placas_gondola2 || '')}</td>
                             <td>${escapeHtml(descarga.destino || '')}</td>  <!-- NUEVA COLUMNA DESTINO -->
                             <td class="fw-bold">${formatearNumero(m3Cargados)} m³</td>
                             <td class="fw-bold">${formatearNumero(m3Gondola1)} m³</td>
@@ -666,6 +687,8 @@
                 const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
                 const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
                 const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
+                const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();  // NUEVO
+                const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
                 const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
                 const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value;
                 const filtroM3G1Min = document.getElementById('filter-m3-g1-min').value;
@@ -711,6 +734,8 @@
                         cumpleRangoFecha &&
                         (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
                         (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
+                        (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
+                        (filtroPlacasG2 === '' || (descarga.placas_gondola2 && descarga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
                         (filtroDestino === '' || (descarga.destino && descarga.destino.toLowerCase().includes(filtroDestino))) &&
                         (filtroM3CargadosMin === '' || descarga.m3_cargados >= parseFloat(filtroM3CargadosMin)) &&
                         (filtroM3G1Min === '' || descarga.m3_descargados_g1 >= parseFloat(filtroM3G1Min)) &&
@@ -732,6 +757,8 @@
                 document.getElementById('filter-fecha-hasta').value = '';
                 document.getElementById('filter-operador').value = '';
                 document.getElementById('filter-placas-tracto').value = '';
+                document.getElementById('filter-placas-g1').value = '';
+                document.getElementById('filter-placas-g2').value = '';
                 document.getElementById('filter-m3-mina-min').value = '';
                 document.getElementById('filter-m3-g1-min').value = '';
                 document.getElementById('filter-m3-g2-min').value = '';
@@ -1194,44 +1221,35 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 14) {
+                if (celdas.length >= 16) {
                     descargasAImprimir.push({
                         id_descarga: celdas[0].textContent,
                         folio: celdas[1].querySelector('strong')?.textContent || celdas[1].textContent,
                         fecha_descarga: celdas[2].textContent,
                         nombre_operador: celdas[3].textContent,
-                        placas_tractocamion: celdas[4].textContent,
-                        destino: celdas[5].textContent.trim() || "SIN DESTINO",
-                        m3_cargados: parseFloat(celdas[6].textContent) || 0,
-                        m3_g1: parseFloat(celdas[7].textContent) || 0,
-                        m3_g2: parseFloat(celdas[8].textContent) || 0,
-                        total_m3: parseFloat(celdas[9].textContent) || 0,
-                        diferencia: parseFloat(celdas[10].textContent) || 0,
-                        ticket_g1: celdas[11].textContent,
-                        ticket_g2: celdas[12].textContent
+                        placas_tractocamion: celdas[4].textContent,      // PLACAS TRACTO
+                        placas_gondola1: celdas[5].textContent,          // PLACAS GÓNDOLA 1
+                        placas_gondola2: celdas[6].textContent,          // PLACAS GÓNDOLA 2
+                        destino: celdas[7].textContent.trim() || "SIN DESTINO",
+                        m3_cargados: parseFloat(celdas[8].textContent) || 0,
+                        m3_g1: parseFloat(celdas[9].textContent) || 0,
+                        m3_g2: parseFloat(celdas[10].textContent) || 0,
+                        total_m3: parseFloat(celdas[11].textContent) || 0,
+                        diferencia: parseFloat(celdas[12].textContent) || 0,
+                        ticket_g1: celdas[13].textContent,
+                        ticket_g2: celdas[14].textContent
                     });
                 }
             });
 
             if (cantidad !== 'all') descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
 
-            // CORRECCIÓN: Generar HTML completo para impresión general
             if (!dividirPorEmpresa) {
-                const htmlCompleto = `
-                    <div style="font-family:Arial,sans-serif;">
-                        ${generarTablaImpresion(descargasAImprimir, incluirLogo, "REPORTE GENERAL DE DESCARGAS")}
-                        ${generarTotalesGenerales(descargasAImprimir)}
-                        <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
-                            <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
-                            <p>Tipo: Reporte General</p>
-                        </div>
-                    </div>
-                `;
-                areaImpresion.innerHTML = htmlCompleto;
+                generarTablaImpresion(descargasAImprimir, incluirLogo, "REPORTE GENERAL DE DESCARGAS");
                 return;
             }
 
-            // ... el resto del código para impresión por destino permanece igual ...
+            // === AGRUPAR POR DESTINO ===
             const grupos = {};
             descargasAImprimir.forEach(d => {
                 if (!grupos[d.destino]) grupos[d.destino] = [];
@@ -1253,7 +1271,7 @@
                 html += `<h2>DESTINO: ${destino}</h2>`;
                 html += generarTablaImpresion(registros, false, null, true);
                 
-                // Totales por destino
+                // ✅ TOTALES POR DESTINO EN UNA SOLA FILA
                 const totalesDestino = registros.reduce((a, d) => ({
                     cargados: a.cargados + d.m3_cargados,
                     descargados: a.descargados + d.total_m3,
@@ -1331,93 +1349,71 @@
             areaImpresion.innerHTML = html;
         }
 
-        // Función auxiliar para generar totales generales
-        function generarTotalesGenerales(descargas) {
-            const totalGeneral = descargas.reduce((acc, d) => {
-                acc.cargados += d.m3_cargados;
-                acc.descargados += d.total_m3;
-                acc.diferencia += d.diferencia;
-                return acc;
-            }, { cargados: 0, descargados: 0, diferencia: 0 });
+        // Helper que genera una tabla imprimible
+        function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
+            let html = '';
 
-            return `
-                <div style="margin-top:20px; border-top: 2px solid #003366; padding-top: 15px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;background:#e9ecef;">
-                        <tr style="background:#003366;color:white;">
-                            <th colspan="6" style="padding:10px;text-align:center;font-size:14px;">TOTAL GENERAL</th>
-                        </tr>
-                        <tr>
-                            <td style="padding:10px;text-align:right;font-weight:bold;">Total Registros:</td>
-                            <td style="padding:10px;font-weight:bold;text-align:center; width: 80px;">${descargas.length}</td>
-                            <td style="padding:10px;text-align:right;font-weight:bold;">Total m³ Cargados:</td>
-                            <td style="padding:10px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalGeneral.cargados)} m³</td>
-                            <td style="padding:10px;text-align:right;font-weight:bold;">Total m³ Descargados:</td>
-                            <td style="padding:10px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalGeneral.descargados)} m³</td>
-                        </tr>
-                        <tr>
-                            <td colspan="4" style="padding:10px;text-align:right;font-weight:bold; font-size:14px;">Diferencia General:</td>
-                            <td colspan="2" style="padding:10px;font-weight:bold;text-align:center;font-size:14px;
-                                ${totalGeneral.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
-                                totalGeneral.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
-                                'background-color:#e2e3e5;color:#383d41;'}">
-                                ${totalGeneral.diferencia > 0 ? '+' : ''}${formatearNumero(totalGeneral.diferencia)} m³
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            `;
-        }
-            // Helper que genera una tabla imprimible
-            function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
-                let html = '';
-
-                // Solo incluir encabezado si no es modo parcial
-                if (!modoParcial && titulo) {
-                    html += `
-                        <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                            <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
-                            <h2 style="color: #666; margin: 5px 0;">${titulo}</h2>
-                        </div>
-                    `;
-                }
-
+            // Solo incluir encabezado si no es modo parcial
+            if (!modoParcial && titulo) {
                 html += `
-                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
-                    <thead style="background:#003366;color:white;">
-                        <tr>
-                            <th>ID</th><th>Folio</th><th>Fecha</th><th>Operador</th><th>Placas</th>
-                            <th>Destino</th><th>m³ Mina</th><th>m³ G1</th><th>m³ G2</th>
-                            <th>TOTAL Desc</th><th>DIF</th><th>Ticket G1</th><th>Ticket G2</th>
-                        </tr>
-                    </thead>
-                    <tbody>`;
-
-                descargas.forEach(d => {
-                    const colorDif = d.diferencia > 0 ? "#d4edda" : d.diferencia < 0 ? "#f8d7da" : "#e2e3e5";
-                    html += `
-                    <tr>
-                        <td>${d.id_descarga}</td>
-                        <td>${escapeHtml(d.folio)}</td>
-                        <td>${escapeHtml(d.fecha_descarga)}</td>
-                        <td>${escapeHtml(d.nombre_operador)}</td>
-                        <td>${escapeHtml(d.placas_tractocamion)}</td>
-                        <td>${escapeHtml(d.destino)}</td>
-                        <td style="text-align:center;">${formatearNumero(d.m3_cargados)} m³</td>
-                        <td style="text-align:center;">${formatearNumero(d.m3_g1)} m³</td>
-                        <td style="text-align:center;">${formatearNumero(d.m3_g2)} m³</td>
-                        <td style="text-align:center;color:#0000ff;">${formatearNumero(d.total_m3)} m³</td>
-                        <td style="text-align:center;background:${colorDif};">${formatearNumero(d.diferencia)} m³</td>
-                        <td>${escapeHtml(d.ticket_g1)}</td>
-                        <td>${escapeHtml(d.ticket_g2)}</td>
-                    </tr>`;
-                });
-
-                html += `
-                    </tbody>
-                </table>`;
-                
-                return html;
+                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
+                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                        <h2 style="color: #666; margin: 5px 0;">${titulo}</h2>
+                    </div>
+                `;
             }
+
+            html += `
+            <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                <thead style="background:#003366;color:white;">
+                    <tr>
+                        <th>ID</th>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Operador</th>
+                        <th>Placas Tracto</th>    <!-- PLACAS TRACTO -->
+                        <th>Placas G1</th>        <!-- PLACAS GÓNDOLA 1 -->
+                        <th>Placas G2</th>        <!-- PLACAS GÓNDOLA 2 -->
+                        <th>Destino</th>
+                        <th>m³ Mina</th>
+                        <th>m³ G1</th>
+                        <th>m³ G2</th>
+                        <th>TOTAL Desc</th>
+                        <th>DIF</th>
+                        <th>Ticket G1</th>
+                        <th>Ticket G2</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            descargas.forEach(d => {
+                const colorDif = d.diferencia > 0 ? "#d4edda" : d.diferencia < 0 ? "#f8d7da" : "#e2e3e5";
+                html += `
+                <tr>
+                    <td>${d.id_descarga}</td>
+                    <td>${escapeHtml(d.folio)}</td>
+                    <td>${escapeHtml(d.fecha_descarga)}</td>
+                    <td>${escapeHtml(d.nombre_operador)}</td>
+                    <td>${escapeHtml(d.placas_tractocamion)}</td>    <!-- PLACAS TRACTO -->
+                    <td>${escapeHtml(d.placas_gondola1)}</td>         <!-- PLACAS GÓNDOLA 1 -->
+                    <td>${escapeHtml(d.placas_gondola2)}</td>         <!-- PLACAS GÓNDOLA 2 -->
+                    <td>${escapeHtml(d.destino)}</td>
+                    <td style="text-align:center;">${formatearNumero(d.m3_cargados)} m³</td>
+                    <td style="text-align:center;">${formatearNumero(d.m3_g1)} m³</td>
+                    <td style="text-align:center;">${formatearNumero(d.m3_g2)} m³</td>
+                    <td style="text-align:center;color:#0000ff;">${formatearNumero(d.total_m3)} m³</td>
+                    <td style="text-align:center;background:${colorDif};">${formatearNumero(d.diferencia)} m³</td>
+                    <td>${escapeHtml(d.ticket_g1)}</td>
+                    <td>${escapeHtml(d.ticket_g2)}</td>
+                </tr>`;
+            });
+
+            html += `
+                </tbody>
+            </table>`;
+            
+            return html;
+        }
             // ====== FUNCIONES HELPER ======
             function formatearNumero(numero) {
                 return new Intl.NumberFormat('es-MX', {
