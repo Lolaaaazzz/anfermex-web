@@ -153,10 +153,10 @@
     function getApiBase() {
         // Si estamos en desarrollo local
         if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-            return '/api/lasEmpresas';
+            return '/api/lasEmpresas/';
         }
         // En producción, usar ruta relativa
-        return './api/lasEmpresas';
+        return './api/lasEmpresas/';
     }
 
     // ====== CARGAR DATOS ======
