@@ -357,7 +357,7 @@ def crear_descarga(
             SELECT 
                 c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
                 c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa, c.origen_id, c.eldestino
+                c.id_empresa, c.origen_id
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
