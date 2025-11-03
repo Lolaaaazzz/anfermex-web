@@ -118,10 +118,6 @@ def crear_operador(
     try:
         # Verificar si ya existe un operador con el mismo nombre
         query_check = text("SELECT numero_operador FROM operadores WHERE nombre_operador = :nombre_operador")
-        existing = db.execute(query_check, {"nombre_operador": operador.nombre_operador}).fetchone()
-        
-        if existing:
-            raise HTTPException(status_code=400, detail="Ya existe un operador con este nombre")
         
         # Insertar nuevo operador
         query_insert = text("""
