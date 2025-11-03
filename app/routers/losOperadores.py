@@ -107,7 +107,7 @@ def listar_empresas(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 @router.post("/")
 def crear_operador(
     operador: OperadorCreate,
@@ -116,10 +116,7 @@ def crear_operador(
 ):
     """Crear nuevo operador"""
     try:
-        # Verificar si ya existe un operador con el mismo nombre
-        query_check = text("SELECT numero_operador FROM operadores WHERE nombre_operador = :nombre_operador")
-        
-        # Insertar nuevo operador
+        # Insertar nuevo operador sin validar nombre duplicado
         query_insert = text("""
             INSERT INTO operadores (
                 nombre_operador, numero_telefono, id_empresa,
@@ -146,12 +143,10 @@ def crear_operador(
         
         return {"ok": True, "message": "Operador creado exitosamente"}
         
-    except HTTPException:
-        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 @router.put("/{operador_id}")
 def actualizar_operador(
     operador_id: int,
@@ -168,21 +163,7 @@ def actualizar_operador(
         if not existing:
             raise HTTPException(status_code=404, detail="Operador no encontrado")
         
-        # Verificar si el nuevo nombre ya existe (excluyendo el actual)
-        if operador.nombre_operador:
-            query_check_nombre = text("""
-                SELECT numero_operador FROM operadores 
-                WHERE nombre_operador = :nombre_operador AND numero_operador != :operador_id
-            """)
-            nombre_existente = db.execute(query_check_nombre, {
-                "nombre_operador": operador.nombre_operador,
-                "operador_id": operador_id
-            }).fetchone()
-            
-            if nombre_existente:
-                raise HTTPException(status_code=400, detail="Ya existe otro operador con este nombre")
-        
-        # Construir query de actualización dinámicamente
+        # Construir query de actualización dinámicamente (sin validación de nombre)
         update_fields = []
         params = {"operador_id": operador_id}
         
