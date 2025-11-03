@@ -167,6 +167,12 @@
                 </button>
 
             </div>
+            <div class="d-inline-block me-2">
+            <label for="select-contrato" class="form-label mb-0 small text-muted">Contrato</label>
+            <select id="select-contrato" class="form-select form-select-sm" onchange="onContratoChange()">
+                <option value="">-- Todos los contratos --</option>
+            </select>
+            </div>
         </div>
 
         <!-- Tabla de cargas -->
@@ -567,6 +573,8 @@
         let precargandoDatos = false;
         let listaOrigenesFiltro = [];
         let modoImpresion = 'general'; 
+        let contratosLista = [];
+        let contratoSeleccionado = null;
 
         function imprimirPorEmpresa() {
             modoImpresion = 'empresa';
@@ -650,6 +658,7 @@
                     listaLugares = [];
                 }
 
+                await cargarContratos();
                 // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -767,12 +776,18 @@
             if (dropdown) {
                 dropdown.hide();
             }
-        }        async function cargarCargas() {
+        }        
+        async function cargarCargas() {
             try {
                 const token = localStorage.getItem('token');
                 if (!token) {
                     window.location.href = '/app/static/index.html';
                     return;
+                }
+
+                let url = `${API_BASE}/api/lascargas/`;
+                if (contratoSeleccionado) {
+                    url += `?contrato_id=${encodeURIComponent(contratoSeleccionado)}`;
                 }
 
                 const response = await fetch(`${API_BASE}/api/lascargas/`, {
@@ -813,7 +828,36 @@
                 }
             }
         }
+        async function cargarContratos() {
+            try {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!resp.ok) {
+                    console.warn('No se pudieron cargar contratos', resp.status);
+                    return;
+                }
+                const data = await resp.json();
+                contratosLista = data.contratos || [];
+                const select = document.getElementById('select-contrato');
+                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
+                contratosLista.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.contrato_id;
+                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('Error cargando contratos', e);
+            }
+        }
 
+        function onContratoChange() {
+            const select = document.getElementById('select-contrato');
+            contratoSeleccionado = select.value || null;
+            cargarCargas(); // recarga desde el backend con el filtro
+        }
         function mostrarCargas(cargas) {
             extraerDatosDeCargasParaFiltros();
             const tbody = document.getElementById('cargas-body');
