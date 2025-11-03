@@ -5,6 +5,7 @@ from typing import List, Optional, Dict
 from pydantic import BaseModel
 from sqlalchemy import text
 from datetime import datetime
+from fastapi import Query
 
 from ..db import get_db
 from ..auth import get_current_user
@@ -46,6 +47,7 @@ class CargaCreate(BaseModel):
     total_m3_cargados: float
     origen_id: int
     destino_id: int
+    contrato_id: Optional[int] = None
 
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
@@ -273,15 +275,16 @@ def actualizar_carga(
     except HTTPException:
         db.rollback()
         raise
-    
 @router.get("/", response_model=CargasList)
 def listar_cargas(
+    contrato_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
     """Obtener todas las cargas"""
     try:
-        query = text("""
+        # Consulta base
+        base_query = """
             SELECT 
                 c.id_carga,
                 c.folio,
@@ -307,11 +310,21 @@ def listar_cargas(
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
-            ORDER BY c.fecha_carga DESC, c.id_carga DESC
-        """)
+        """
         
-        cargas = db.execute(query).fetchall()
+        # Agregar filtro si se proporciona contrato_id
+        if contrato_id:
+            base_query += " WHERE c.contrato_id = :contrato_id"
         
+        # Ordenar resultados
+        base_query += " ORDER BY c.fecha_carga DESC, c.id_carga DESC"
+
+        # Ejecutar consulta
+        if contrato_id:
+            cargas = db.execute(text(base_query), {"contrato_id": contrato_id}).fetchall()
+        else:
+            cargas = db.execute(text(base_query)).fetchall()
+            
         items = []
         for carga in cargas:
             items.append({
@@ -399,7 +412,15 @@ def listar_empresas(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
+@router.get("/contratos")
+def listar_contratos(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    try:
+        query = text("SELECT contrato_id, contrato_codigo, nombre FROM contratos ORDER BY contrato_codigo")
+        rows = db.execute(query).fetchall()
+        return {"contratos": [{"contrato_id": r.contrato_id, "contrato_codigo": r.contrato_codigo, "nombre": r.nombre} for r in rows]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/lugares")  # ✅ SIN carga_id
 def listar_lugares(
@@ -522,13 +543,13 @@ def crear_carga(
         # Insertar nueva carga
         query_insert = text("""
             INSERT INTO cargasdescargas (
-                folio, fecha_carga, hora_carga, id_operador, nombre_operador,
-                placas_tractocamion, placas_gondola1, placas_gondola2, 
-                id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago
+            folio, fecha_carga, hora_carga, id_operador, nombre_operador,
+            placas_tractocamion, placas_gondola1, placas_gondola2, 
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id
             ) VALUES (
-                :folio, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
-                :placas_tractocamion, :placas_gondola1, :placas_gondola2, 
-                :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente'
+            :folio, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
+            :placas_tractocamion, :placas_gondola1, :placas_gondola2,
+            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id
             )
         """)
 
