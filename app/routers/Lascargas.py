@@ -282,7 +282,7 @@ def listar_cargas(
     user: dict = Depends(get_current_user)
 ):
     """Obtener todas las cargas"""
-    try:
+    try:    
         # Consulta base
         base_query = """
             SELECT 
@@ -567,7 +567,8 @@ def crear_carga(
             "destino": destino_nombre[0] if destino_nombre else "N/A",
             "total_m3_cargados": carga.total_m3_cargados,
             "origen_id": carga.origen_id,  # ✅ Ahora viene del formulario
-            "destino_id": carga.destino_id  # ✅ Ahora viene del formulario
+            "destino_id": carga.destino_id,  # ✅ Ahora viene del formulario
+            "contrato_id": carga.contrato_id
         })
         
         db.commit()
