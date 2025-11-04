@@ -1315,7 +1315,9 @@
                     destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ ID del origen
-                    destino_id: parseInt(document.getElementById('nuevo-destino').value) // ✅ ID del destino
+                    destino_id: parseInt(document.getElementById('nuevo-destino').value), // ✅ ID del destino
+                    contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null // 👈 agregado
+
                 };
 
                 // Validaciones
