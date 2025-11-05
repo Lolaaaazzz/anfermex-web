@@ -87,12 +87,14 @@
                 size: landscape;
             }            
             .no-print { display: none !important; }
-            .table { font-size: 12px; }
+            .table { 
+                font-size: 10px !important; /* Texto más pequeño */
+            }
             .header-print { 
                 text-align: center; 
-                margin-bottom: 20px; 
+                margin-bottom: 10px; 
                 border-bottom: 2px solid #000; 
-                padding-bottom: 10px; 
+                padding-bottom: 5px; 
             }
             * {
                 -webkit-print-color-adjust: exact !important;
@@ -104,7 +106,8 @@
             }
             th, td {
                 border: 1px solid #000 !important;
-                padding: 8px !important;
+                padding: 4px 6px !important; /* Padding más pequeño */
+                line-height: 1.2 !important; /* Altura de línea reducida */
             }
             #areaImpresion {
                 position: absolute;
@@ -112,26 +115,47 @@
                 top: 0;
                 width: 100%;
             }
-            .form-control:focus {
-                border-color: #0d6efd;
-                box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+            
+            /* Estilos específicos para impresión */
+            .folio-bold {
+                font-weight: bold !important;
             }
-
-            /* Estilo para el datalist */
-            datalist {
-                max-height: 200px;
-                overflow-y: auto;
+            
+            .estado-descargada {
+                background-color: #d4edda !important; /* Verde tenue */
+                color: #155724 !important;
+                padding: 2px 6px !important;
+                border-radius: 3px !important;
+                font-size: 9px !important;
+                font-weight: bold !important;
             }
-
-            /* Estilo para campos de solo lectura */
-            input[readonly] {
-                background-color: #f8f9fa !important;
-                cursor: not-allowed;
-            }            
+            
+            .estado-pendiente {
+                background-color: #fff3cd !important; /* Amarillo tenue */
+                color: #856404 !important;
+                padding: 2px 6px !important;
+                border-radius: 3px !important;
+                font-size: 9px !important;
+                font-weight: bold !important;
+            }
+            
+            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
+            [style*="background-color"] {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            
+            /* Reducir márgenes internos de las celdas */
+            #areaImpresion table th,
+            #areaImpresion table td {
+                padding: 3px 4px !important;
+                font-size: 9px !important;
+            }
+            
             #areaImpresion, #areaImpresion * {
                 visibility: visible;
             }
-            
         }
     </style>
 </head>
@@ -1505,7 +1529,8 @@
                         
                         @media print {
                             @page {
-                                margin: 1cm;
+                                margin: 0.5cm;
+                                size: landscape;
                             }
                             
                             thead {
@@ -1522,18 +1547,57 @@
                                 print-color-adjust: exact !important;
                                 color-adjust: exact !important;
                             }
+                            
+                            /* Estilos compactos para impresión */
+                            body {
+                                font-size: 9px !important;
+                                margin: 0;
+                                padding: 0;
+                            }
+                            
+                            table {
+                                font-size: 9px !important;
+                            }
+                            
+                            th, td {
+                                padding: 3px 4px !important;
+                                line-height: 1.2 !important;
+                            }
+                            
+                            .folio-bold {
+                                font-weight: bold !important;
+                            }
+                            
+                            .estado-descargada {
+                                background-color: #d4edda !important;
+                                color: #155724 !important;
+                                padding: 2px 6px !important;
+                                border-radius: 3px !important;
+                                font-size: 8px !important;
+                                font-weight: bold !important;
+                            }
+                            
+                            .estado-pendiente {
+                                background-color: #fff3cd !important;
+                                color: #856404 !important;
+                                padding: 2px 6px !important;
+                                border-radius: 3px !important;
+                                font-size: 8px !important;
+                                font-weight: bold !important;
+                            }
                         }
                         h2 {
                             background-color: #003366;
                             color: white;
-                            padding: 6px 10px;
+                            padding: 4px 8px;
                             text-align: center;
-                            border-radius: 5px;
-                            margin: 15px 0 10px 0;
+                            border-radius: 3px;
+                            margin: 10px 0 5px 0;
+                            font-size: 12px;
                         }
                         .grupo-totales {
-                            margin-top: 10px;
-                            margin-bottom: 20px;
+                            margin-top: 8px;
+                            margin-bottom: 15px;
                         }
                     </style>
                 </head>
@@ -2070,30 +2134,30 @@
             let html = `
                 <div style="font-family: Arial, sans-serif;">
                     ${incluirLogo ? `
-                        <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                            <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
-                            <h2 style="color: #666; margin: 5px 0;">REPORTE GENERAL DE CARGAS</h2>
+                        <div style="text-align: center; padding: 5px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 10px;">
+                            <h1 style="color: #003366; margin: 5px 0; font-size: 16px;">ANFERMEX</h1>
+                            <h2 style="color: #666; margin: 3px 0; font-size: 12px;">REPORTE GENERAL DE CARGAS</h2>
                         </div>
-                    ` : '<h2 style="color: #003366; text-align: center;">REPORTE GENERAL DE CARGAS</h2>'}
+                    ` : '<h2 style="color: #003366; text-align: center; font-size: 14px;">REPORTE GENERAL DE CARGAS</h2>'}
                     
-                    ${generarTablaCargas(cargas, true)}
+                    ${generarTablaCargas(cargas, "")}
                     
                     <!-- Totales -->
-                    <div style="margin-top: 20px;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <div style="margin-top: 15px;">
+                        <table border="1" cellpadding="4" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:10px;">
                             <tr style="background-color: #f8f9fa;">
-                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
-                                <td style="padding:8px; font-weight:bold; text-align:center;">${cargas.length}</td>
+                                <td colspan="9" style="padding:4px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
+                                <td style="padding:4px; font-weight:bold; text-align:center;">${cargas.length}</td>
                             </tr>
                             <tr style="background-color: #e9ecef;">
-                                <td colspan="9" style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                                <td style="padding:8px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)} m³</td>
+                                <td colspan="9" style="padding:4px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
+                                <td style="padding:4px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)} m³</td>
                             </tr>
                         </table>
                     </div>
                     
                     <!-- Información del reporte -->
-                    <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
+                    <div style="margin-top: 10px; text-align: center; font-size: 8px; color: #666;">
                         <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
                     </div>
                 </div>
@@ -2101,7 +2165,6 @@
 
             areaImpresion.innerHTML = html;
         }
-
 
     function generarImpresionAgrupada(cargas, incluirLogo, modo) {
         const areaImpresion = document.getElementById('areaImpresion');
@@ -2166,38 +2229,38 @@
 
     function generarTablaCargas(cargas, titulo) {
         return `
-            <h2>${titulo}</h2>
-            <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
+            <h2 style="font-size: 14px; margin: 5px 0 10px 0;">${titulo}</h2>
+            <table border="1" cellpadding="3" cellspacing="0" style="width:100%;border-collapse:collapse; font-size: 9px;">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Folio</th>
-                        <th>Fecha</th>
-                        <th>Operador</th>
-                        <th>Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>Góndola 2</th>
-                        <th>M³ Cargados</th>
-                        <th>Origen</th>
-                        <th>Destino</th>
-                        <th>Estado</th>
+                        <th style="padding: 4px 6px;">#</th>
+                        <th style="padding: 4px 6px;">Folio</th>
+                        <th style="padding: 4px 6px;">Fecha</th>
+                        <th style="padding: 4px 6px;">Operador</th>
+                        <th style="padding: 4px 6px;">Tracto</th>
+                        <th style="padding: 4px 6px;">Góndola 1</th>
+                        <th style="padding: 4px 6px;">Góndola 2</th>
+                        <th style="padding: 4px 6px;">M³ Cargados</th>
+                        <th style="padding: 4px 6px;">Origen</th>
+                        <th style="padding: 4px 6px;">Destino</th>
+                        <th style="padding: 4px 6px;">Estado</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${cargas.map((carga, i) => `
-                        <tr>
-                            <td>${i + 1}</td>
-                            <td>${escapeHtml(carga.folio || '')}</td>
-                            <td>${escapeHtml(carga.fecha || '')}</td>
-                            <td>${escapeHtml(carga.operador || '')}</td>
-                            <td>${escapeHtml(carga.tracto || '')}</td>
-                            <td>${escapeHtml(carga.g1 || '')}</td>
-                            <td>${escapeHtml(carga.g2 || '')}</td>
-                            <td>${escapeHtml(carga.m3 || '')}</td>
-                            <td>${escapeHtml(carga.origen || '')}</td>
-                            <td>${escapeHtml(carga.destino || '')}</td>
-                            <td>
-                                <span class="badge rounded-pill ${carga.estado === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
+                        <tr style="line-height: 1.2;">
+                            <td style="padding: 3px 4px;">${i + 1}</td>
+                            <td style="padding: 3px 4px; font-weight: bold;" class="folio-bold">${escapeHtml(carga.folio || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.fecha || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.operador || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.tracto || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.g1 || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.g2 || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.m3 || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.origen || '')}</td>
+                            <td style="padding: 3px 4px;">${escapeHtml(carga.destino || '')}</td>
+                            <td style="padding: 3px 4px;">
+                                <span class="${carga.estado === 'Descargada' ? 'estado-descargada' : 'estado-pendiente'}">
                                     ${escapeHtml(carga.estado || 'Pendiente')}
                                 </span>
                             </td>
