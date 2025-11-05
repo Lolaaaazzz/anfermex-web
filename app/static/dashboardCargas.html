@@ -1478,50 +1478,31 @@
             console.log(`Ordenando por: ${campo}`);
         }
 
-        function confirmarImpresion() {
-            const cantidad = "all";
-            const incluirLogo = true;
+        function confirmarImpresionCargas() {
+            const cantidad = document.getElementById('cantidadImprimir').value;
+            const incluirLogo = document.getElementById('incluirLogo').checked;
+            const modo = document.querySelector('input[name="tipoImpresion"]:checked')?.value || 'general'; 
+            // Puede ser 'general', 'empresa' o 'destino'
 
-            prepararImpresion(cantidad, incluirLogo, modoImpresion);
-            
-            // Resetear modo después de usar
-            modoImpresion = 'general';
-            
-            // Crear ventana para imprimir
+            prepararImpresionCargas(cantidad, incluirLogo, modo);
+
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+            if (modal) modal.hide();
+
             const areaImpresion = document.getElementById('areaImpresion');
             const ventanaImpresion = window.open('', '_blank');
-                        
+
             ventanaImpresion.document.write(`
                 <!DOCTYPE html>
                 <html>
                 <head>
                     <title>ANFERMEX - Reporte de Cargas</title>
                     <style>
-                        * {
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                        }
-                        
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                         @media print {
-                            @page {
-                                margin: 1cm;
-                            }
-                            
-                            thead {
-                                display: table-header-group;
-                            }
-                            
-                            tfoot {
-                                display: table-footer-group;
-                            }
-                            
-                            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
-                            [style*="background-color"] {
-                                -webkit-print-color-adjust: exact !important;
-                                print-color-adjust: exact !important;
-                                color-adjust: exact !important;
-                            }
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
                         }
                         h2 {
                             background-color: #003366;
@@ -1529,11 +1510,21 @@
                             padding: 6px 10px;
                             text-align: center;
                             border-radius: 5px;
-                            margin: 15px 0 10px 0;
-                        }
-                        .grupo-totales {
                             margin-top: 10px;
-                            margin-bottom: 20px;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 12px;
+                        }
+                        th, td {
+                            border: 1px solid #555;
+                            padding: 4px 6px;
+                            text-align: center;
+                        }
+                        th {
+                            background: #003366;
+                            color: white;
                         }
                     </style>
                 </head>
@@ -1543,10 +1534,8 @@
                 </html>
             `);
             ventanaImpresion.document.close();
-            
-            setTimeout(() => {
-                ventanaImpresion.print();
-            }, 1000);
+
+            setTimeout(() => ventanaImpresion.print(), 600);
         }
         async function cargarOperadoresFiltro() {
             try {
@@ -1973,76 +1962,93 @@
             }
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresionCargas(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
-            
-            console.log('🔍 Iniciando preparación de impresión, modo:', modo);
-            console.log('📊 Total de cargas disponibles:', todasLasCargas.length);
-            
-            // Obtener los IDs de las cargas visibles en la tabla filtrada
-            const idsVisibles = [];
             const filasVisibles = document.querySelectorAll('#cargas-body tr');
-            
+            let cargasAImprimir = [];
+
             filasVisibles.forEach(fila => {
-                const primeraCelda = fila.querySelector('td');
-                if (primeraCelda && primeraCelda.textContent) {
-                    const id = parseInt(primeraCelda.textContent.trim());
-                    if (!isNaN(id)) {
-                        idsVisibles.push(id);
-                    }
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 10) {
+                    cargasAImprimir.push({
+                        id_carga: celdas[0].textContent.trim(),
+                        folio: celdas[1].textContent.trim(),
+                        fecha: celdas[2].textContent.trim(),
+                        operador: celdas[3].textContent.trim(),
+                        tracto: celdas[4].textContent.trim(),
+                        g1: celdas[5].textContent.trim(),
+                        g2: celdas[6].textContent.trim(),
+                        m3: celdas[7].textContent.trim(),
+                        origen: celdas[8].textContent.trim(),
+                        destino: celdas[9].textContent.trim(),
+                        estado: celdas[10]?.textContent.trim() || "Pendiente"
+                    });
                 }
             });
-            
-            console.log('👀 IDs de cargas visibles:', idsVisibles);
-            
-            // Filtrar las cargas originales usando los IDs visibles
-            let cargasAImprimir = todasLasCargas.filter(carga => {
-                const esVisible = idsVisibles.includes(carga.id_carga);
-                if (esVisible) {
-                    console.log('✅ Carga incluida:', carga.id_carga, carga.folio);
-                }
-                return esVisible;
-            });
 
-            console.log('📋 Cargas a imprimir después de filtro:', cargasAImprimir.length);
+            if (cantidad !== 'all') cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
 
-            // Aplicar límite de cantidad si no es "all"
-            if (cantidad !== 'all') {
-                const limite = parseInt(cantidad);
-                cargasAImprimir = cargasAImprimir.slice(0, limite);
-                console.log('📏 Aplicando límite:', limite, 'cargas');
-            }
+            let htmlHeader = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    ${incluirLogo ? `
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería"
+                            style="width:100%; height:100px; object-fit:cover;">
+                    ` : ''}
+                </div>
+            `;
 
-            // Preparar datos para impresión - FORMATO CORRECTO
-            const cargasFormateadas = cargasAImprimir.map(carga => {
-                const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
-                
-                return {
-                    id_carga: carga.id_carga,
-                    folio: carga.folio || '',
-                    fecha_hora: fechaHora,
-                    nombre_operador: carga.nombre_operador || '',
-                    placas_tractocamion: carga.placas_tractocamion || '',
-                    placas_gondola1: carga.placas_gondola1 || '',
-                    placas_gondola2: carga.placas_gondola2 || '',
-                    total_m3_cargados: parseFloat(carga.total_m3_cargados) || 0,
-                    origen_nombre: carga.origen_nombre || 'N/A',
-                    destino_nombre: carga.destino_nombre || 'N/A',
-                    empresa: carga.nombre_empresa || 'SIN EMPRESA', // ✅ Campo real de empresa
-                    estado_carga: carga.estado_carga || 'Cargada' // ✅ Añadido campo de estado
-                };
-            });
-
-            console.log('🎯 Cargas formateadas para impresión:', cargasFormateadas);
-
-            // Decidir qué tipo de impresión generar
+            // === MODO GENERAL ===
             if (modo === 'general') {
-                console.log('🖨️ Generando impresión general');
-                generarImpresionGeneral(cargasFormateadas, incluirLogo);
-            } else {
-                console.log('🖨️ Generando impresión agrupada por:', modo);
-                generarImpresionAgrupada(cargasFormateadas, incluirLogo, modo);
+                areaImpresion.innerHTML = `
+                    ${htmlHeader}
+                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS")}
+                `;
+                return;
             }
+
+            // === AGRUPAR POR EMPRESA O DESTINO ===
+            const grupos = {};
+            const campoAgrupacion = modo === 'empresa' ? 'operador' : 'destino';
+
+            cargasAImprimir.forEach(carga => {
+                const clave = carga[campoAgrupacion] || "SIN DATOS";
+                if (!grupos[clave]) grupos[clave] = [];
+                grupos[clave].push(carga);
+            });
+
+            let html = htmlHeader + `<div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">`;
+
+            for (const [clave, cargas] of Object.entries(grupos)) {
+                html += `
+                    <div class="empresa-bloque" style="page-break-inside: avoid; margin-bottom:20px;">
+                        <h2>${modo === 'empresa' ? 'OPERADOR' : 'DESTINO'}: ${clave}</h2>
+                        ${generarTablaCargas(cargas, "")}
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+
+            // Totales generales
+            const totalM3 = cargasAImprimir.reduce((acc, c) => {
+                const m = parseFloat(c.m3.replace('m³', '').trim()) || 0;
+                return acc + m;
+            }, 0);
+
+            html += `
+                <div style="margin-top:30px;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                        <tr style="background:#003366;color:white;">
+                            <th>TOTAL GENERAL DE M³ CARGADOS</th>
+                        </tr>
+                        <tr>
+                            <td><strong>${formatearNumero(totalM3)} m³</strong></td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+
+            areaImpresion.innerHTML = html;
         }
         function generarImpresionGeneral(cargas, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
@@ -2147,64 +2153,48 @@
         }
     }
 
-    function generarTablaCargas(cargas, incluirCabecera = true) {
-        let html = `
-            <table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:11px;">
-        `;
-        
-        if (incluirCabecera) {
-            html += `
+    function generarTablaCargas(cargas, titulo) {
+        return `
+            <h2>${titulo}</h2>
+            <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
                 <thead>
-                    <tr style="background-color: #003366; color: white;">
-                        <th style="padding:8px; text-align:center;">ID</th>
-                        <th style="padding:8px; text-align:center;">Folio</th>
-                        <th style="padding:8px; text-align:center;">Fecha/Hora</th>
-                        <th style="padding:8px; text-align:center;">Operador</th>
-                        <th style="padding:8px; text-align:center;">Placas Tracto</th>
-                        <th style="padding:8px; text-align:center;">Placas Góndola 1</th>
-                        <th style="padding:8px; text-align:center;">Placas Góndola 2</th>
-                        <th style="padding:8px; text-align:center;">m³ Cargados</th>
-                        <th style="padding:8px; text-align:center;">Origen</th>
-                        <th style="padding:8px; text-align:center;">Destino</th>
-                        <th style="padding:8px; text-align:center;">Estado</th> <!-- ✅ Nueva columna de estado -->
+                    <tr>
+                        <th>#</th>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Operador</th>
+                        <th>Tracto</th>
+                        <th>Góndola 1</th>
+                        <th>Góndola 2</th>
+                        <th>M³ Cargados</th>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
-            `;
-        }
-        
-        html += `<tbody>`;
-        
-        cargas.forEach(carga => {
-            // Determinar color del estado
-            let colorEstado = '#666';
-            if (carga.estado_carga === 'Descargada') {
-                colorEstado = '#28a745'; // Verde
-            } else if (carga.estado_carga === 'En tránsito') {
-                colorEstado = '#ffc107'; // Amarillo
-            } else if (carga.estado_carga === 'Cargada') {
-                colorEstado = '#007bff'; // Azul
-            }
-            
-            html += `
-                <tr>
-                    <td style="padding:6px; text-align:center;">${carga.id_carga}</td>
-                    <td style="padding:6px; text-align:center;">${carga.folio}</td>
-                    <td style="padding:6px; text-align:center;">${carga.fecha_hora}</td>
-                    <td style="padding:6px;">${carga.nombre_operador}</td>
-                    <td style="padding:6px; text-align:center;">${carga.placas_tractocamion}</td>
-                    <td style="padding:6px; text-align:center;">${carga.placas_gondola1}</td>
-                    <td style="padding:6px; text-align:center;">${carga.placas_gondola2}</td>
-                    <td style="padding:6px; text-align:center;">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                    <td style="padding:6px;">${carga.origen_nombre}</td>
-                    <td style="padding:6px;">${carga.destino_nombre}</td>
-                    <td style="padding:6px; text-align:center; font-weight:bold; color: ${colorEstado};">${carga.estado_carga}</td>
-                </tr>
-            `;
-        });
-        
-        html += `</tbody></table>`;
-        
-        return html;
+                <tbody>
+                    ${cargas.map((carga, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${escapeHtml(carga.folio || '')}</td>
+                            <td>${escapeHtml(carga.fecha || '')}</td>
+                            <td>${escapeHtml(carga.operador || '')}</td>
+                            <td>${escapeHtml(carga.tracto || '')}</td>
+                            <td>${escapeHtml(carga.g1 || '')}</td>
+                            <td>${escapeHtml(carga.g2 || '')}</td>
+                            <td>${escapeHtml(carga.m3 || '')}</td>
+                            <td>${escapeHtml(carga.origen || '')}</td>
+                            <td>${escapeHtml(carga.destino || '')}</td>
+                            <td>
+                                <span class="badge rounded-pill ${carga.estado === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
+                                    ${escapeHtml(carga.estado || 'Pendiente')}
+                                </span>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
     }
         function configurarCambioOperador() {
             const selectOperador = document.getElementById('editar-operador');
