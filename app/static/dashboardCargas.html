@@ -1479,30 +1479,49 @@
         }
 
         function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
-            const incluirLogo = document.getElementById('incluirLogo').checked;
-            const modo = document.querySelector('input[name="tipoImpresion"]:checked')?.value || 'general'; 
-            // Puede ser 'general', 'empresa' o 'destino'
+            const cantidad = "all";
+            const incluirLogo = true;
 
-            prepararImpresionCargas(cantidad, incluirLogo, modo);
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            if (modal) modal.hide();
-
+            prepararImpresion(cantidad, incluirLogo, modoImpresion);
+            
+            // Resetear modo después de usar
+            modoImpresion = 'general';
+            
+            // Crear ventana para imprimir
             const areaImpresion = document.getElementById('areaImpresion');
             const ventanaImpresion = window.open('', '_blank');
-
+                        
             ventanaImpresion.document.write(`
                 <!DOCTYPE html>
                 <html>
                 <head>
                     <title>ANFERMEX - Reporte de Cargas</title>
                     <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        * {
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                            color-adjust: exact !important;
+                        }
+                        
                         @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
+                            @page {
+                                margin: 1cm;
+                            }
+                            
+                            thead {
+                                display: table-header-group;
+                            }
+                            
+                            tfoot {
+                                display: table-footer-group;
+                            }
+                            
+                            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
+                            [style*="background-color"] {
+                                -webkit-print-color-adjust: exact !important;
+                                print-color-adjust: exact !important;
+                                color-adjust: exact !important;
+                            }
                         }
                         h2 {
                             background-color: #003366;
@@ -1510,21 +1529,11 @@
                             padding: 6px 10px;
                             text-align: center;
                             border-radius: 5px;
+                            margin: 15px 0 10px 0;
+                        }
+                        .grupo-totales {
                             margin-top: 10px;
-                        }
-                        table {
-                            width: 100%;
-                            border-collapse: collapse;
-                            font-size: 12px;
-                        }
-                        th, td {
-                            border: 1px solid #555;
-                            padding: 4px 6px;
-                            text-align: center;
-                        }
-                        th {
-                            background: #003366;
-                            color: white;
+                            margin-bottom: 20px;
                         }
                     </style>
                 </head>
@@ -1534,8 +1543,10 @@
                 </html>
             `);
             ventanaImpresion.document.close();
-
-            setTimeout(() => ventanaImpresion.print(), 600);
+            
+            setTimeout(() => {
+                ventanaImpresion.print();
+            }, 1000);
         }
         async function cargarOperadoresFiltro() {
             try {
