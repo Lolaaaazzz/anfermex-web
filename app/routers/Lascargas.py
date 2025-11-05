@@ -33,6 +33,7 @@ class CargaOut(BaseModel):
     destino_id: Optional[int] = None
     origen_nombre: str
     destino_nombre: str
+    estado_carga: str
 
 class CargaCreate(BaseModel):
     folio: str
@@ -302,6 +303,7 @@ def listar_cargas(
                 c.estado_pago,
                 c.fecha_limite_pago,
                 c.origen_id,
+                c.estado_carga,
                 c.destino_id,
                 lo.lugares_nombre as origen_nombre,
                 ld.lugares_nombre as destino_nombre
@@ -346,7 +348,8 @@ def listar_cargas(
                 "origen_id": carga.origen_id,
                 "destino_id": carga.destino_id,
                 "origen_nombre": carga.origen_nombre or "N/A",
-                "destino_nombre": carga.destino_nombre or "N/A"
+                "destino_nombre": carga.destino_nombre or "N/A",
+                "estado_carga": carga.estado_carga or "Pendiente"
             })
         
         return {"items": items, "total": len(items)}
