@@ -124,19 +124,25 @@
             .estado-descargada {
                 background-color: #d4edda !important; /* Verde tenue */
                 color: #155724 !important;
-                padding: 2px 6px !important;
-                border-radius: 3px !important;
+                padding: 4px 8px !important;
+                border-radius: 4px !important;
                 font-size: 14px !important;
                 font-weight: bold !important;
+                display: inline-block !important;
+                min-width: 70px !important; /* Ancho fijo */
+                text-align: center !important;
             }
             
             .estado-pendiente {
                 background-color: #fff3cd !important; /* Amarillo tenue */
                 color: #856404 !important;
-                padding: 2px 6px !important;
-                border-radius: 3px !important;
+                padding: 4px 8px !important;
+                border-radius: 4px !important;
                 font-size: 14px !important;
                 font-weight: bold !important;
+                display: inline-block !important;
+                min-width: 70px !important; /* Ancho fijo */
+                text-align: center !important;
             }
             
             /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
@@ -1562,6 +1568,7 @@
                             th, td {
                                 padding: 3px 4px !important;
                                 line-height: 1.2 !important;
+                                text-align: center !important;
                             }
                             
                             .folio-bold {
@@ -1571,19 +1578,25 @@
                             .estado-descargada {
                                 background-color: #d4edda !important;
                                 color: #155724 !important;
-                                padding: 2px 6px !important;
-                                border-radius: 3px !important;
+                                padding: 4px 8px !important;
+                                border-radius: 4px !important;
                                 font-size: 14px !important;
                                 font-weight: bold !important;
+                                display: inline-block !important;
+                                min-width: 70px !important;
+                                text-align: center !important;
                             }
                             
                             .estado-pendiente {
                                 background-color: #fff3cd !important;
                                 color: #856404 !important;
-                                padding: 2px 6px !important;
-                                border-radius: 3px !important;
+                                padding: 4px 8px !important;
+                                border-radius: 4px !important;
                                 font-size: 14px !important;
                                 font-weight: bold !important;
+                                display: inline-block !important;
+                                min-width: 70px !important;
+                                text-align: center !important;
                             }
                         }
                         h2 {
@@ -1593,7 +1606,7 @@
                             text-align: center;
                             border-radius: 3px;
                             margin: 10px 0 5px 0;
-                            font-size: 12px;
+                            font-size: 16px;
                         }
                         .grupo-totales {
                             margin-top: 8px;
@@ -2233,33 +2246,33 @@
             <table border="1" cellpadding="3" cellspacing="0" style="width:100%;border-collapse:collapse; font-size: 14px;">
                 <thead>
                     <tr>
-                        <th style="padding: 4px 6px;">#</th>
-                        <th style="padding: 4px 6px;">Folio</th>
-                        <th style="padding: 4px 6px;">Fecha</th>
-                        <th style="padding: 4px 6px;">Operador</th>
-                        <th style="padding: 4px 6px;">Tracto</th>
-                        <th style="padding: 4px 6px;">Góndola 1</th>
-                        <th style="padding: 4px 6px;">Góndola 2</th>
-                        <th style="padding: 4px 6px;">M³ Cargados</th>
-                        <th style="padding: 4px 6px;">Origen</th>
-                        <th style="padding: 4px 6px;">Destino</th>
-                        <th style="padding: 4px 6px;">Estado</th>
+                        <th style="padding: 4px 6px; text-align: center;">#</th>
+                        <th style="padding: 4px 6px; text-align: center;">Folio</th>
+                        <th style="padding: 4px 6px; text-align: center;">Fecha</th>
+                        <th style="padding: 4px 6px; text-align: center;">Operador</th>
+                        <th style="padding: 4px 6px; text-align: center;">Tracto</th>
+                        <th style="padding: 4px 6px; text-align: center;">Góndola 1</th>
+                        <th style="padding: 4px 6px; text-align: center;">Góndola 2</th>
+                        <th style="padding: 4px 6px; text-align: center;">M³ Cargados</th>
+                        <th style="padding: 4px 6px; text-align: center;">Origen</th>
+                        <th style="padding: 4px 6px; text-align: center;">Destino</th>
+                        <th style="padding: 4px 6px; text-align: center;">Estado</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${cargas.map((carga, i) => `
                         <tr style="line-height: 1.2;">
-                            <td style="padding: 3px 4px;">${i + 1}</td>
-                            <td style="padding: 3px 4px; font-weight: bold;" class="folio-bold">${escapeHtml(carga.folio || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.fecha || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.operador || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.tracto || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.g1 || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.g2 || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.m3 || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.origen || '')}</td>
-                            <td style="padding: 3px 4px;">${escapeHtml(carga.destino || '')}</td>
-                            <td style="padding: 3px 4px;">
+                            <td style="padding: 3px 4px; text-align: center;">${i + 1}</td>
+                            <td style="padding: 3px 4px; font-weight: bold; text-align: center;" class="folio-bold">${escapeHtml(carga.folio || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.fecha || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.operador || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.tracto || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.g1 || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.g2 || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.m3 || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.origen || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.destino || '')}</td>
+                            <td style="padding: 3px 4px; text-align: center;">
                                 <span class="${carga.estado === 'Descargada' ? 'estado-descargada' : 'estado-pendiente'}">
                                     ${escapeHtml(carga.estado || 'Pendiente')}
                                 </span>
