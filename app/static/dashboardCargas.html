@@ -248,6 +248,12 @@
                                     </button>
                                 </th>
                                 <th class="no-print">Acciones</th>
+                                <th>
+                                    Estado
+                                    <button class="sort-btn text-light" onclick="ordenarPor('estado_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>   
+                                </th>   
                             </tr>
                         </thead>
                         <!-- Fila de filtros -->
@@ -340,6 +346,28 @@
                                             </div>
                                         </div>
                                     </div>
+                                </td>
+                                <td>
+                                <div class="dropdown-filter">
+                                    <button class="form-control form-control-sm text-start" data-bs-toggle="dropdown">
+                                    Filtrar estado
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-filter p-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="chk-pendiente" checked>
+                                        <label class="form-check-label" for="chk-pendiente">Pendiente</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="chk-descargada" checked>
+                                        <label class="form-check-label" for="chk-descargada">Descargada</label>
+                                    </div>
+                                    <div class="text-center mt-2">
+                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                        <i class="fas fa-filter"></i> Aplicar
+                                        </button>
+                                    </div>
+                                    </div>
+                                </div>
                                 </td>
                                 <td class="no-print">
                                     <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
@@ -891,6 +919,11 @@
                         <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
                         <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
                         <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                        <td>
+                            <span class="badge rounded-pill ${carga.estado_carga === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
+                                ${escapeHtml(carga.estado_carga || 'Pendiente')}
+                            </span>
+                        </td>
                         <td class="no-print">
                             <div class="btn-group btn-group-sm">
                                 <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
@@ -934,9 +967,16 @@
             const filtroM3Min = document.getElementById('filter-m3-min').value;
             const filtroOrigen = document.getElementById('filter-origen').value.toLowerCase();
             const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
-
+            const chkPendiente = document.getElementById('chk-pendiente').checked;
+            const chkDescargada = document.getElementById('chk-descargada').checked;
+            
             const cargasFiltradas = todasLasCargas.filter(carga => {
                 // Filtro por rango de folio
+                const estado = (carga.estado_carga || 'Pendiente');
+                let cumpleEstado = false;
+                if (estado === 'Pendiente' && chkPendiente) cumpleEstado = true;
+                if (estado === 'Descargada' && chkDescargada) cumpleEstado = true;
+
                 let cumpleRangoFolio = true;
                 if (filtroFolioDesde && carga.folio) {
                     const folioNum = extraerNumeroFolio(carga.folio);
@@ -973,7 +1013,8 @@
                     (carga.origen_nombre && carga.origen_nombre.toLowerCase().includes(filtroOrigen))) &&
                     (filtroDestino === '' || 
                     (carga.destino_nombre && carga.destino_nombre.toLowerCase().includes(filtroDestino)) ||
-                    (carga.destino && carga.destino.toLowerCase().includes(filtroDestino)))
+                    (carga.destino && carga.destino.toLowerCase().includes(filtroDestino))) &&
+                    cumpleEstado 
                 );
             });
 
