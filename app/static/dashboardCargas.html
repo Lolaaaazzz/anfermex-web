@@ -633,7 +633,8 @@
         let modoImpresion = 'general'; 
         let contratosLista = [];
         let contratoSeleccionado = null;
-
+        let cargasFiltradasActuales = [];
+        
         function imprimirPorEmpresa() {
             modoImpresion = 'empresa';
             confirmarImpresion();
@@ -986,84 +987,96 @@
             .catch(err => console.error('Error cargando navbar:', err));
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
-            const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
-            const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
-            const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
-            const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
-            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
-            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
-            const filtroM3Min = document.getElementById('filter-m3-min').value;
-            const filtroOrigen = document.getElementById('filter-origen').value.toLowerCase();
-            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
-            const chkPendiente = document.getElementById('chk-pendiente').checked;
-            const chkDescargada = document.getElementById('chk-descargada').checked;
-            
-            const cargasFiltradas = todasLasCargas.filter(carga => {
-                // Filtro por rango de folio
-                const estado = (carga.estado_carga || 'Pendiente');
-                let cumpleEstado = false;
-                if (estado === 'Pendiente' && chkPendiente) cumpleEstado = true;
-                if (estado === 'Descargada' && chkDescargada) cumpleEstado = true;
+            if (!todasLasCargas || todasLasCargas.length === 0) return;
 
-                let cumpleRangoFolio = true;
-                if (filtroFolioDesde && carga.folio) {
-                    const folioNum = extraerNumeroFolio(carga.folio);
-                    cumpleRangoFolio = cumpleRangoFolio && folioNum >= parseInt(filtroFolioDesde);
-                }
-                if (filtroFolioHasta && carga.folio) {
-                    const folioNum = extraerNumeroFolio(carga.folio);
-                    cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
-                }
+            // Comenzamos desde la lista completa
+            cargasFiltradasActuales = [...todasLasCargas];
 
-                // Filtro por rango de fecha (SOLO FECHA, SIN HORA)
-                let cumpleRangoFecha = true;
-                if (filtroFechaDesde) {
-                    // Extraer solo la parte de la fecha de la carga (puede venir con hora)
-                    const fechaCarga = new Date(carga.fecha_carga);
-                    const fechaCargaSolo = fechaCarga.toISOString().split('T')[0];
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaSolo >= filtroFechaDesde;
-                }
-                if (filtroFechaHasta) {
-                    const fechaCarga = new Date(carga.fecha_carga);
-                    const fechaCargaSolo = fechaCarga.toISOString().split('T')[0];
-                    cumpleRangoFecha = cumpleRangoFecha && fechaCargaSolo <= filtroFechaHasta;
-                }
-
-                return (
-                    cumpleRangoFolio &&
-                    cumpleRangoFecha &&
-                    (filtroOperador === '' || (carga.nombre_operador && carga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
-                    (filtroPlacasTracto === '' || (carga.placas_tractocamion && carga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
-                    (filtroPlacasG1 === '' || (carga.placas_gondola1 && carga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
-                    (filtroPlacasG2 === '' || (carga.placas_gondola2 && carga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (filtroM3Min === '' || carga.total_m3_cargados >= parseFloat(filtroM3Min)) &&
-                    (filtroOrigen === '' || 
-                    (carga.origen_nombre && carga.origen_nombre.toLowerCase().includes(filtroOrigen))) &&
-                    (filtroDestino === '' || 
-                    (carga.destino_nombre && carga.destino_nombre.toLowerCase().includes(filtroDestino)) ||
-                    (carga.destino && carga.destino.toLowerCase().includes(filtroDestino))) &&
-                    cumpleEstado 
+            // === FILTROS DE FOLIO ===
+            const folioDesde = parseInt(document.getElementById('filter-folio-desde')?.value || 0);
+            const folioHasta = parseInt(document.getElementById('filter-folio-hasta')?.value || 0);
+            if (folioDesde || folioHasta) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                    (!folioDesde || c.folio >= folioDesde) &&
+                    (!folioHasta || c.folio <= folioHasta)
                 );
-            });
+            }
 
-            mostrarCargas(cargasFiltradas);
+            // === FILTRO DE FECHAS ===
+            const fechaDesde = document.getElementById('filter-fecha-desde')?.value;
+            const fechaHasta = document.getElementById('filter-fecha-hasta')?.value;
+            if (fechaDesde || fechaHasta) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => {
+                    const fechaCarga = c.fecha_carga?.split('T')[0] || '';
+                    return (!fechaDesde || fechaCarga >= fechaDesde) &&
+                        (!fechaHasta || fechaCarga <= fechaHasta);
+                });
+            }
+
+            // === FILTRO DE OPERADOR ===
+            const operadorFiltro = document.getElementById('filter-operador')?.value.trim().toLowerCase();
+            if (operadorFiltro) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                    (c.nombre_operador || '').toLowerCase().includes(operadorFiltro)
+                );
+            }
+
+            // === FILTROS DE PLACAS ===
+            const tracto = document.getElementById('filter-placas-tracto')?.value.trim().toLowerCase();
+            const g1 = document.getElementById('filter-placas-g1')?.value.trim().toLowerCase();
+            const g2 = document.getElementById('filter-placas-g2')?.value.trim().toLowerCase();
+
+            if (tracto) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_tractocamion || '').toLowerCase().includes(tracto));
+            if (g1) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola1 || '').toLowerCase().includes(g1));
+            if (g2) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola2 || '').toLowerCase().includes(g2));
+
+            // === FILTRO m³ MÍNIMO ===
+            const m3Min = parseFloat(document.getElementById('filter-m3-min')?.value || 0);
+            if (m3Min) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => c.total_m3_cargados >= m3Min);
+            }
+
+            // === FILTROS DE ORIGEN / DESTINO ===
+            const origen = document.getElementById('filter-origen')?.value.trim().toLowerCase();
+            const destino = document.getElementById('filter-destino')?.value.trim().toLowerCase();
+
+            if (origen) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.origen_nombre || '').toLowerCase().includes(origen));
+            if (destino) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.destino_nombre || '').toLowerCase().includes(destino));
+
+            // === FILTROS DE ESTADO ===
+            const chkPendiente = document.getElementById('chk-pendiente')?.checked;
+            const chkDescargada = document.getElementById('chk-descargada')?.checked;
+
+            const estadosSeleccionados = [];
+            if (chkPendiente) estadosSeleccionados.push('Pendiente');
+            if (chkDescargada) estadosSeleccionados.push('Descargada');
+
+            if (estadosSeleccionados.length > 0) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                    estadosSeleccionados.includes(c.estado_carga)
+                );
+            }
+
+            // === ORDENAR SI EXISTE ORDEN ACTUAL ===
+            if (ordenActual.campo) {
+                const asc = ordenActual.ascendente ? 1 : -1;
+                cargasFiltradasActuales.sort((a, b) => {
+                    if (a[ordenActual.campo] < b[ordenActual.campo]) return -1 * asc;
+                    if (a[ordenActual.campo] > b[ordenActual.campo]) return 1 * asc;
+                    return 0;
+                });
+            }
+
+            // === MOSTRAR RESULTADOS ===
+            mostrarCargas(cargasFiltradasActuales);
         }
+
         function limpiarFiltros() {
-            document.getElementById('filter-folio-desde').value = '';
-            document.getElementById('filter-folio-hasta').value = '';
-            document.getElementById('filter-fecha-desde').value = '';
-            document.getElementById('filter-fecha-hasta').value = '';
-            document.getElementById('filter-operador').value = '';
-            document.getElementById('filter-placas-tracto').value = '';
-            document.getElementById('filter-placas-g1').value = '';
-            document.getElementById('filter-placas-g2').value = '';
-            document.getElementById('filter-m3-min').value = '';
-            document.getElementById('filter-origen').value = '';
-            document.getElementById('filter-destino').value = '';
-            
-            mostrarCargas(todasLasCargas);
+            document.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
+            document.getElementById('chk-pendiente').checked = true;
+            document.getElementById('chk-descargada').checked = true;
+            cargasFiltradasActuales = [...todasLasCargas];
+            mostrarCargas(cargasFiltradasActuales);
         }
 
         // ====== FUNCIONES PARA NUEVA CARGA ======
@@ -1475,32 +1488,10 @@
             if (ordenActual.campo === campo) {
                 ordenActual.ascendente = !ordenActual.ascendente;
             } else {
-                ordenActual.campo = campo;
-                ordenActual.ascendente = true;
+                ordenActual = { campo, ascendente: true };
             }
 
-            const cargasOrdenadas = [...todasLasCargas].sort((a, b) => {
-                let valorA = a[campo];
-                let valorB = b[campo];
-
-                if (campo === 'fecha_carga') {
-                    valorA = new Date(`${a.fecha_carga}`);
-                    valorB = new Date(`${b.fecha_carga}`);
-                } else if (campo === 'folio') {
-                    valorA = extraerNumeroFolio(valorA);
-                    valorB = extraerNumeroFolio(valorB);
-                } else if (campo === 'total_m3_cargados') {
-                    valorA = parseFloat(valorA) || 0;
-                    valorB = parseFloat(valorB) || 0;
-                }
-
-                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                return 0;
-            });
-
-            mostrarCargas(cargasOrdenadas);
-            actualizarIndicadorOrdenamiento(campo);
+            aplicarFiltros(); // Reaplica los filtros activos con el nuevo orden
         }
 
         function actualizarIndicadorOrdenamiento(campo) {
