@@ -1534,10 +1534,10 @@
                 </tbody>
             `;
 
-            // ✅ Si es por empresa → totales al final de cada bloque
+            // ✅ Totales por empresa o por general (ya no se repite por hoja)
             if (esPorEmpresa) {
                 html += `
-                    <tfoot style="page-break-inside: avoid;">
+                    <tbody class="totales" style="page-break-inside: avoid;">
                         <!-- TOTAL GENERAL -->
                         <tr style="background-color:#f0fff0;">
                             <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
@@ -1564,13 +1564,11 @@
                             <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
                             <td></td>
                         </tr>
-                    </tfoot>
+                    </tbody>
                 `;
-            } 
-            // ✅ Si es impresión general → totales solo al final del documento
-            else {
+            } else {
                 html += `
-                    <tfoot style="page-break-before: avoid;">
+                    <tbody class="totales" style="page-break-before: avoid;">
                         <!-- TOTAL GENERAL -->
                         <tr style="background-color:#f0fff0;">
                             <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
@@ -1597,7 +1595,7 @@
                             <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
                             <td></td>
                         </tr>
-                    </tfoot>
+                    </tbody>
                 `;
             }
 
