@@ -1404,31 +1404,20 @@
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
-                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
-                            <td></td>
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.general)}</td>
                             <td></td>
                         </tr>
                         <!-- Fila: Total Pagado -->
                         <tr style="background-color:#f0f8ff;">
-                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td></td>
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pagado)}</td>
                             <td></td>
                         </tr>
                         <!-- Fila: Total a Pagar -->
                         <tr style="background-color:#fffdf0;">
-                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                            <td></td>
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pendiente)}</td>
-                            <td></td>
-                        </tr>
-                        <!-- Fila: Registros y m³ -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
-                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
                             <td></td>
                         </tr>
                     </table>
@@ -1538,42 +1527,39 @@
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
                 </tr>`;
             });
-            if (esPorEmpresa) {
-                html += `
-                <div style="margin-top:10px;">
-                    <table border="1" cellpadding="6" cellspacing="0" 
-                        style="width:100%;border-collapse:collapse;font-size:12px;">
-                        <!-- TOTAL GENERAL -->
-                        <tr style="background-color:#f0fff0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
-                            <td></td>
-                        </tr>
 
-                        <!-- TOTAL PAGADO -->
-                        <tr style="background-color:#f0f8ff;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                            <td></td>
-                        </tr>
+            html += `
+                </tbody>
+                <tfoot>
+                    <!-- TOTAL GENERAL -->
+                    <tr style="background-color:#f0fff0;">
+                        <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
+                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
+                        <td style="border-top:2px solid #000;"></td>
+                    </tr>
+                    <!-- TOTAL PAGADO -->
+                    <tr style="background-color:#f0f8ff;">
+                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- TOTAL A PAGAR -->
+                    <tr style="background-color:#fffdf0;">
+                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- REGISTROS Y M³ -->
+                    <tr style="background-color:#f8f9fa;">
+                        <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>`;
 
-                        <!-- TOTAL A PAGAR -->
-                        <tr style="background-color:#fffdf0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                            <td></td>
-                        </tr>
-
-                        <!-- REGISTROS Y M³ -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="8" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
-                            <td style="text-align:right; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                            <td></td>
-                        </tr>
-                    </table>
-                </div>`;
-            }
             return html;
         }
 
