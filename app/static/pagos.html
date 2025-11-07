@@ -1305,34 +1305,42 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 13) {  // ✅ Cambiado de 12 a 13 por la nueva columna
+                if (celdas.length >= 13) {
+                    // Extraer el estado del badge
+                    const estadoBadge = celdas[11].querySelector('.badge');
+                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
+                    
+                    // Extraer si está pagado del switch
+                    const estaPagado = celdas[12].querySelector('.pago-switch')?.checked || false;
+                    
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
                         folio: celdas[2].textContent.trim(),
                         operador: celdas[3].textContent.trim(),
                         empresa: celdas[4].textContent.trim() || "SIN EMPRESA",
-                        origen: celdas[5].textContent.trim() || "N/A",  // ✅ NUEVO: Origen
-                        destino: celdas[6].textContent.trim(),  // ✅ Cambiado índice de 5 a 6
-                        m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '')) || 0,  // ✅ Cambiado índice
-                        fecha_pago: celdas[9].textContent.trim(),  // ✅ Cambiado índice
-                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,  // ✅ Cambiado índice
-                        estado: celdas[11].textContent.trim(),  // ✅ Cambiado índice
-                        esta_pagado: celdas[12].querySelector('.pago-switch')?.checked || false  // ✅ Cambiado índice
+                        origen: celdas[5].textContent.trim() || "N/A",
+                        destino: celdas[6].textContent.trim(),
+                        m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        fecha_pago: celdas[9].textContent.trim(),
+                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
+                        estado: estado,
+                        esta_pagado: estaPagado
                     });
                 }
             });
 
-            if (cantidad !== 'all') pagosAImprimir = pagosAImprimir.slice(0, parseInt(cantidad));
+            if (cantidad !== 'all') {
+                pagosAImprimir = pagosAImprimir.slice(0, parseInt(cantidad));
+            }
 
             // Si no se divide por empresa: imprimir reporte general
             if (!dividirPorEmpresas) {
-            areaImpresion.innerHTML = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería"
-                        style="width:100%; height:100px; object-fit:cover;">
-                </div>
-                ${generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS")}
-            `;
+                areaImpresion.innerHTML = `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    </div>
+                    ${generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS")}
+                `;
                 return;
             }
 
@@ -1345,15 +1353,35 @@
 
             let html = `
                 <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería"
-                        style="width:100%; height:100px; object-fit:cover;">
+                    ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                 </div>
                 <div id="bloquesEmpresas" style="font-family:Arial,sans-serif;">
             `;
             
+            // Calcular totales generales
+            const totalesGenerales = {
+                general: 0,
+                pagado: 0,
+                pendiente: 0,
+                m3_total: 0,
+                registros: 0
+            };
+
             for (const [empresa, pagos] of Object.entries(grupos)) {
                 const numRegistros = pagos.length;
                 const necesitaSalto = numRegistros < 4;
+
+                // Acumular para totales generales
+                pagos.forEach(pago => {
+                    totalesGenerales.general += pago.monto;
+                    totalesGenerales.m3_total += pago.m3_descargados;
+                    totalesGenerales.registros += 1;
+                    if (pago.esta_pagado) {
+                        totalesGenerales.pagado += pago.monto;
+                    } else {
+                        totalesGenerales.pendiente += pago.monto;
+                    }
+                });
 
                 html += `
                     <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''}">
@@ -1365,28 +1393,46 @@
 
             html += `</div>`;
 
-            // Totales generales
-            const totalGeneral = pagosAImprimir.reduce((acc, p) => {
-                acc.general += p.monto;
-                if (p.esta_pagado) acc.pagado += p.monto;
-                else acc.pendiente += p.monto;
-                return acc;
-            }, { general: 0, pagado: 0, pendiente: 0 });
-
+            // Totales generales de todas las empresas
             html += `
-                <div style="margin-top:30px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                <div style="margin-top:30px; page-break-before: avoid;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
-                            <th colspan="3">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
+                            <th colspan="11">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
                         </tr>
-                        <tr>
-                            <td><strong>TOTAL PAGADO:</strong> $${formatearNumero(totalGeneral.pagado)}</td>
-                            <td><strong>TOTAL POR PAGAR:</strong> $${formatearNumero(totalGeneral.pendiente)}</td>
-                            <td><strong>TOTAL GENERAL:</strong> $${formatearNumero(totalGeneral.general)}</td>
+                        <!-- Fila: Número de registros total -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="7" style="text-align:right; font-weight:bold;">Número total de registros:</td>
+                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
+                            <td colspan="3"></td>
+                        </tr>
+                        <!-- Fila: Total de m³ general -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="7" style="text-align:right; font-weight:bold;">Total general m³:</td>
+                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                            <td colspan="3"></td>
+                        </tr>
+                        <!-- Fila: Total General -->
+                        <tr style="background-color:#f0fff0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.general)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- Fila: Total Pagado -->
+                        <tr style="background-color:#f0f8ff;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pagado)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- Fila: Total a Pagar -->
+                        <tr style="background-color:#fffdf0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pendiente)}</td>
+                            <td></td>
                         </tr>
                     </table>
                 </div>
-            </div>`;
+            `;
 
             areaImpresion.innerHTML = html;
         }
@@ -1422,67 +1468,111 @@
         }
 
         function generarTablaPagos(pagos, incluirLogo, empresa = null) {
-            if (!pagos || pagos.length === 0) return '';
+            if (!pagos || pagos.length === 0) {
+                return '<p>No hay registros para mostrar</p>';
+            }
 
             // Calcular totales
-            const totales = pagos.reduce((a, p) => {
-                a.general += p.monto;
-                if (p.esta_pagado) a.pagado += p.monto;
-                else a.pendiente += p.monto;
-                return a;
-            }, { general: 0, pagado: 0, pendiente: 0 });
+            const totales = pagos.reduce((acc, pago) => {
+                const monto = parseFloat(pago.monto) || 0;
+                const m3 = parseFloat(pago.m3_descargados) || 0;
+                
+                acc.general += monto;
+                acc.m3_total += m3;
+                
+                if (pago.esta_pagado === true || pago.esta_pagado === 'true' || pago.estado === 'Pagado') {
+                    acc.pagado += monto;
+                } else {
+                    acc.pendiente += monto;
+                }
+                
+                return acc;
+            }, { 
+                general: 0, 
+                pagado: 0, 
+                pendiente: 0, 
+                m3_total: 0 
+            });
 
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 <thead style="background:#003366;color:white;">
                     <tr>
-                        <th>#</th><th>ID</th><th>Folio</th><th>Operador</th>
-                        <th>Empresa</th><th>Origen</th><th>Destino</th><th>m³</th>
-                        <th>Fecha Pago</th><th>Monto</th><th>Estado</th>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Folio</th>
+                        <th>Operador</th>
+                        <th>Empresa</th>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>m³</th>
+                        <th>Fecha Pago</th>
+                        <th>Monto</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
-            pagos.forEach((p, i) => {
+            pagos.forEach((pago, index) => {
                 const colorEstado =
-                    p.estado.includes('Pagado') ? '#f0fff0' :
-                    p.estado.includes('Expirado') ? '#ffe6e6' :
-                    p.estado.includes('Próximo') ? '#fff0e6' :
-                    p.estado.includes('Pendiente') ? '#fffdf0' : '#ffffff';
+                    pago.estado.includes('Pagado') ? '#f0fff0' :
+                    pago.estado.includes('Expirado') ? '#ffe6e6' :
+                    pago.estado.includes('Próximo') ? '#fff0e6' :
+                    pago.estado.includes('Pendiente') ? '#fffdf0' : '#ffffff';
 
                 html += `
                 <tr>
-                    <td style="text-align:center;">${i + 1}</td>
-                    <td><strong>#${p.id}</strong></td>
-                    <td>${escapeHtml(p.folio)}</td>
-                    <td>${escapeHtml(p.operador)}</td>
-                    <td>${escapeHtml(p.empresa)}</td>
-                    <td>${escapeHtml(p.origen || 'N/A')}</td>
-                    <td>${escapeHtml(p.destino)}</td>
-                    <td style="text-align:center;">${formatearNumero(p.m3_descargados)} m³</td>
-                    <td style="text-align:center;">${escapeHtml(p.fecha_pago)}</td>
-                    <td style="text-align:right;font-weight:bold;">$${formatearNumero(p.monto)}</td>
-                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;"> ${escapeHtml(p.estado)}</td>
+                    <td style="text-align:center;">${index + 1}</td>
+                    <td><strong>#${pago.id}</strong></td>
+                    <td>${escapeHtml(pago.folio)}</td>
+                    <td>${escapeHtml(pago.operador)}</td>
+                    <td>${escapeHtml(pago.empresa)}</td>
+                    <td>${escapeHtml(pago.origen || 'N/A')}</td>
+                    <td>${escapeHtml(pago.destino)}</td>
+                    <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
+                    <td style="text-align:center;">${escapeHtml(pago.fecha_pago)}</td>
+                    <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
+                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
                 </tr>`;
             });
 
-            // Cerrar tabla
-            html += `</tbody></table>`;
-
-            // Bloque de totales justo después del último registro (no en tfoot)
+            // Agregar fila de totales al final de la tabla
             html += `
-            <div style="margin-top:5px; margin-bottom:25px;">
-                <table border="1" cellpadding="6" cellspacing="0"
-                    style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <tr style="background:#f1f1f1;font-weight:bold;">
-                        <td colspan="8" style="text-align:right;">TOTALES ${empresa ? `(${empresa})` : ''}</td>
-                        <td style="text-align:right;">Pagado: $${formatearNumero(totales.pagado)}</td>
-                        <td style="text-align:right;">Pendiente: $${formatearNumero(totales.pendiente)}</td>
-                        <td style="text-align:right;">Total: $${formatearNumero(totales.general)}</td>
+                </tbody>
+                <tfoot>
+                    <!-- Fila: Número de registros -->
+                    <tr style="background-color:#f8f9fa;">
+                        <td colspan="7" style="text-align:right; font-weight:bold;">Número de registros:</td>
+                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                        <td colspan="3"></td>
                     </tr>
-                </table>
-            </div>`;
+                    <!-- Fila: Total de m³ -->
+                    <tr style="background-color:#f8f9fa;">
+                        <td colspan="7" style="text-align:right; font-weight:bold;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <!-- Fila: Total General -->
+                    <tr style="background-color:#f0fff0;"> <!-- Verde tenue -->
+                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- Fila: Total Pagado -->
+                    <tr style="background-color:#f0f8ff;"> <!-- Azul tenue -->
+                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- Fila: Total a Pagar -->
+                    <tr style="background-color:#fffdf0;"> <!-- Amarillo tenue -->
+                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>`;
 
             return html;
         }
