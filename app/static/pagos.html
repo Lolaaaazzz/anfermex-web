@@ -1339,7 +1339,7 @@
                     <div style="text-align:center; margin-bottom:15px;">
                         ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                     </div>
-                    ${generarTablaPagos(pagosAImprimir, incluirLogo, "REPORTE GENERAL DE PAGOS")}
+                    ${generarTablaPagos(pagosAImprimir, "REPORTE GENERAL DE PAGOS", false)}
                 `;
                 return;
             }
@@ -1367,9 +1367,11 @@
                 registros: 0
             };
 
+            let primeraEmpresa = true;
             for (const [empresa, pagos] of Object.entries(grupos)) {
                 const numRegistros = pagos.length;
-                const necesitaSalto = numRegistros < 4;
+                const necesitaSalto = !primeraEmpresa && numRegistros < 4;
+                primeraEmpresa = false;
 
                 // Acumular para totales generales
                 pagos.forEach(pago => {
@@ -1386,31 +1388,19 @@
                 html += `
                     <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''}">
                         <h2>EMPRESA: ${empresa}</h2>
-                        ${generarTablaPagos(pagos, incluirLogo, empresa)}
+                        ${generarTablaPagos(pagos, empresa, true)}
                     </div>
                 `;
             }
 
             html += `</div>`;
 
-            // Totales generales de todas las empresas
+            // Totales generales de todas las empresas SOLO al final
             html += `
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
                             <th colspan="11">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
-                        </tr>
-                        <!-- Fila: Número de registros total -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="7" style="text-align:right; font-weight:bold;">Número total de registros:</td>
-                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
-                            <td colspan="3"></td>
-                        </tr>
-                        <!-- Fila: Total de m³ general -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="7" style="text-align:right; font-weight:bold;">Total general m³:</td>
-                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
-                            <td colspan="3"></td>
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
@@ -1467,7 +1457,7 @@
             modal.show();
         }
 
-        function generarTablaPagos(pagos, incluirLogo, empresa = null) {
+        function generarTablaPagos(pagos, titulo = "", esPorEmpresa = false) {
             if (!pagos || pagos.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
@@ -1537,42 +1527,48 @@
                 </tr>`;
             });
 
-            // Agregar fila de totales al final de la tabla
+            // Agregar fila de totales SOLO al final de los registros
             html += `
                 </tbody>
-                <tfoot>
-                    <!-- Fila: Número de registros -->
+            </table>`;
+
+            // Agregar tabla de totales SEPARADA después de la tabla principal
+            html += `
+            <div style="margin-top:10px;">
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <!-- Fila: Total de registros y m³ en la MISMA fila -->
                     <tr style="background-color:#f8f9fa;">
-                        <td colspan="7" style="text-align:right; font-weight:bold;">Número de registros:</td>
-                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
-                        <td colspan="3"></td>
-                    </tr>
-                    <!-- Fila: Total de m³ -->
-                    <tr style="background-color:#f8f9fa;">
-                        <td colspan="7" style="text-align:right; font-weight:bold;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td colspan="3"></td>
-                    </tr>
+                        <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold; width:80px;">${pagos.length}</td>
+                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold; width:80px;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td colspan="2"></td>
+                    </tr>`;
+
+            // Solo agregar totales monetarios si NO es por empresa (para evitar duplicados)
+            if (!esPorEmpresa) {
+                html += `
                     <!-- Fila: Total General -->
-                    <tr style="background-color:#f0fff0;"> <!-- Verde tenue -->
-                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                    <tr style="background-color:#f0fff0;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
-                        <td></td>
+                        <td colspan="2"></td>
                     </tr>
                     <!-- Fila: Total Pagado -->
-                    <tr style="background-color:#f0f8ff;"> <!-- Azul tenue -->
-                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                    <tr style="background-color:#f0f8ff;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                        <td></td>
+                        <td colspan="2"></td>
                     </tr>
                     <!-- Fila: Total a Pagar -->
-                    <tr style="background-color:#fffdf0;"> <!-- Amarillo tenue -->
-                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                    <tr style="background-color:#fffdf0;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>`;
+                        <td colspan="2"></td>
+                    </tr>`;
+            }
+
+            html += `</table></div>`;
 
             return html;
         }
