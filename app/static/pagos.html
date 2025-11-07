@@ -1498,7 +1498,7 @@
                         <th>Destino</th>
                         <th>m³</th>
                         <th>Fecha Pago</th>
-                        <th>Monto</th>
+                        <th style="text-align:right;">Monto</th>
                         <th>Estado</th>
                     </tr>
                 </thead>
@@ -1530,36 +1530,38 @@
             // Cerrar tabla principal
             html += `</tbody></table>`;
 
-            // Agregar tabla de totales SEPARADA después de la tabla principal
+            // Agregar tabla de totales CON LA MISMA ESTRUCTURA DE 11 COLUMNAS
             html += `
             <div style="margin-top:10px;">
                 <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <!-- PRIMERO las 3 filas de totales monetarios -->
-                    <!-- Fila: Total General -->
+                    <!-- TOTAL GENERAL - 11 columnas exactas -->
                     <tr style="background-color:#f0fff0;">
                         <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                        <td></td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
-                        <td colspan="2"></td>
+                        <td></td>
                     </tr>
-                    <!-- Fila: Total Pagado -->
+                    <!-- TOTAL PAGADO - 11 columnas exactas -->
                     <tr style="background-color:#f0f8ff;">
                         <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                        <td></td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                        <td colspan="2"></td>
+                        <td></td>
                     </tr>
-                    <!-- Fila: Total a Pagar -->
+                    <!-- TOTAL A PAGAR - 11 columnas exactas -->
                     <tr style="background-color:#fffdf0;">
                         <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                        <td></td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                        <td colspan="2"></td>
+                        <td></td>
                     </tr>
-                    <!-- LUEGO la fila de registros y m³ -->
+                    <!-- REGISTROS Y M³ - 11 columnas exactas -->
                     <tr style="background-color:#f8f9fa;">
                         <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold; width:80px;">${pagos.length}</td>
+                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
                         <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold; width:80px;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td colspan="2"></td>
+                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td></td>
                     </tr>
                 </table>
             </div>`;
