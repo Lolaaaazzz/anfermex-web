@@ -1530,39 +1530,78 @@
 
             html += `
                 </tbody>
-                <tfoot>
-                    <!-- TOTAL GENERAL -->
-                    <tr style="background-color:#f0fff0;">
-                        <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
-                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
-                        <td style="border-top:2px solid #000;"></td>
-                    </tr>
-                    <!-- TOTAL PAGADO -->
-                    <tr style="background-color:#f0f8ff;">
-                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                        <td></td>
-                    </tr>
-                    <!-- TOTAL A PAGAR -->
-                    <tr style="background-color:#fffdf0;">
-                        <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                        <td></td>
-                    </tr>
-                    <!-- REGISTROS Y M³ -->
-                    <tr style="background-color:#f8f9fa;">
-                        <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
-                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>`;
+            `;
 
+            // ✅ Si es por empresa → totales al final de cada bloque
+            if (esPorEmpresa) {
+                html += `
+                    <tfoot style="page-break-inside: avoid;">
+                        <!-- TOTAL GENERAL -->
+                        <tr style="background-color:#f0fff0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
+                            <td style="border-top:2px solid #000;"></td>
+                        </tr>
+                        <!-- TOTAL PAGADO -->
+                        <tr style="background-color:#f0f8ff;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- TOTAL A PAGAR -->
+                        <tr style="background-color:#fffdf0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- REGISTROS Y M³ -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                `;
+            } 
+            // ✅ Si es impresión general → totales solo al final del documento
+            else {
+                html += `
+                    <tfoot style="page-break-before: avoid;">
+                        <!-- TOTAL GENERAL -->
+                        <tr style="background-color:#f0fff0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
+                            <td style="border-top:2px solid #000;"></td>
+                        </tr>
+                        <!-- TOTAL PAGADO -->
+                        <tr style="background-color:#f0f8ff;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- TOTAL A PAGAR -->
+                        <tr style="background-color:#fffdf0;">
+                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- REGISTROS Y M³ -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                `;
+            }
+
+            html += `</table>`;
             return html;
         }
-
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
             const montoActual = parseFloat(pago.monto) || 0;
