@@ -1527,27 +1527,14 @@
                 </tr>`;
             });
 
-            // Agregar fila de totales SOLO al final de los registros
-            html += `
-                </tbody>
-            </table>`;
+            // Cerrar tabla principal
+            html += `</tbody></table>`;
 
             // Agregar tabla de totales SEPARADA después de la tabla principal
             html += `
             <div style="margin-top:10px;">
                 <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <!-- Fila: Total de registros y m³ en la MISMA fila -->
-                    <tr style="background-color:#f8f9fa;">
-                        <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold; width:80px;">${pagos.length}</td>
-                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold; width:80px;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td colspan="2"></td>
-                    </tr>`;
-
-            // Solo agregar totales monetarios si NO es por empresa (para evitar duplicados)
-            if (!esPorEmpresa) {
-                html += `
+                    <!-- PRIMERO las 3 filas de totales monetarios -->
                     <!-- Fila: Total General -->
                     <tr style="background-color:#f0fff0;">
                         <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
@@ -1565,10 +1552,17 @@
                         <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
                         <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
                         <td colspan="2"></td>
-                    </tr>`;
-            }
-
-            html += `</table></div>`;
+                    </tr>
+                    <!-- LUEGO la fila de registros y m³ -->
+                    <tr style="background-color:#f8f9fa;">
+                        <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold; width:80px;">${pagos.length}</td>
+                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold; width:80px;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </table>
+            </div>`;
 
             return html;
         }
