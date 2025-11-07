@@ -172,7 +172,7 @@
         <!-- Controles -->
         <div class="row mb-3 no-print">
             <div class="col-md-6">
-                <button class="btn btn-success" onclick="confirmarImpresion()">
+                <button class="btn btn-success" onclick="ImprimirGeneral()">
                     <i class="fas fa-print"></i> Imprimir
                 </button>
                 <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
@@ -644,7 +644,10 @@
             modoImpresion = 'destino';
             confirmarImpresion();
         }
-
+        function imprimirGeneral() {
+            modoImpresion = 'general';
+            confirmarImpresion();
+        }
         async function diagnosticarProblema() {
             const token = localStorage.getItem('token');
             console.log('🔍 DIAGNÓSTICO INICIADO');
@@ -1505,9 +1508,6 @@
 
             prepararImpresion(cantidad, incluirLogo, modoImpresion);
             
-            // Resetear modo después de usar
-            modoImpresion = 'general';
-            
             // Crear ventana para imprimir
             const areaImpresion = document.getElementById('areaImpresion');
             const ventanaImpresion = window.open('', '_blank');
@@ -1553,50 +1553,25 @@
                             }
                             
                             table {
-                                font-size: 14px !important;
+                                font-size: 12px !important;
                             }
                             
                             th, td {
-                                padding: 3px 4px !important;
+                                padding: 4px 6px !important;
                                 line-height: 1.2 !important;
-                                text-align: center !important;
                             }
                             
                             .folio-bold {
                                 font-weight: bold !important;
                             }
-                            
-                            .estado-descargada {
-                                background-color: #d4edda !important;
-                                color: #155724 !important;
-                                padding: 4px 8px !important;
-                                border-radius: 4px !important;
-                                font-size: 14px !important;
-                                font-weight: bold !important;
-                                display: inline-block !important;
-                                min-width: 70px !important;
-                                text-align: center !important;
-                            }
-                            
-                            .estado-pendiente {
-                                background-color: #fff3cd !important;
-                                color: #856404 !important;
-                                padding: 4px 8px !important;
-                                border-radius: 4px !important;
-                                font-size: 14px !important;
-                                font-weight: bold !important;
-                                display: inline-block !important;
-                                min-width: 70px !important;
-                                text-align: center !important;
-                            }
                         }
                         h2 {
                             background-color: #003366;
                             color: white;
-                            padding: 4px 8px;
+                            padding: 8px 12px;
                             text-align: center;
-                            border-radius: 3px;
-                            margin: 10px 0 5px 0;
+                            border-radius: 4px;
+                            margin: 10px 0 15px 0;
                             font-size: 16px;
                         }
                         .grupo-totales {
@@ -2048,86 +2023,186 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 10) {
+                if (celdas.length >= 11) {
+                    // Extraer el estado del badge
+                    const estadoBadge = celdas[10].querySelector('.badge');
+                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
+                    
                     cargasAImprimir.push({
-                        id_carga: celdas[0].textContent.trim(),
+                        id: celdas[0].textContent.trim(),
                         folio: celdas[1].textContent.trim(),
                         fecha: celdas[2].textContent.trim(),
                         operador: celdas[3].textContent.trim(),
+                        empresa: celdas[3].getAttribute('data-empresa') || "SIN EMPRESA", // Necesitaríamos agregar este atributo
                         tracto: celdas[4].textContent.trim(),
                         g1: celdas[5].textContent.trim(),
                         g2: celdas[6].textContent.trim(),
-                        m3: celdas[7].textContent.trim(),
+                        m3: parseFloat(celdas[7].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         origen: celdas[8].textContent.trim(),
                         destino: celdas[9].textContent.trim(),
-                        estado: celdas[10]?.textContent.trim() || "Pendiente"
+                        estado: estado
                     });
                 }
             });
 
-            if (cantidad !== 'all') cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
+            if (cantidad !== 'all') {
+                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
+            }
 
-            let htmlHeader = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    ${incluirLogo ? `
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería"
-                            style="width:100%; height:100px; object-fit:cover;">
-                    ` : ''}
-                </div>
-            `;
-
-            // === MODO GENERAL ===
+            // === IMPRESIÓN GENERAL ===
             if (modo === 'general') {
                 areaImpresion.innerHTML = `
-                    ${htmlHeader}
-                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS")}
+                    <div style="text-align:center; margin-bottom:15px;">
+                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    </div>
+                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS", 'general')}
                 `;
                 return;
             }
 
             // === AGRUPAR POR EMPRESA O DESTINO ===
             const grupos = {};
-            const campoAgrupacion = modo === 'empresa' ? 'operador' : 'destino';
+            const campoAgrupacion = modo === 'empresa' ? 'empresa' : 'destino';
 
             cargasAImprimir.forEach(carga => {
-                const clave = carga[campoAgrupacion] || "SIN DATOS";
+                const clave = carga[campoAgrupacion] || "SIN CLASIFICAR";
                 if (!grupos[clave]) grupos[clave] = [];
                 grupos[clave].push(carga);
             });
 
-            let html = htmlHeader + `<div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">`;
+            let html = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                </div>
+                <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
+            `;
 
-            for (const [clave, cargas] of Object.entries(grupos)) {
+            // Calcular totales generales
+            const totalesGenerales = {
+                m3_total: 0,
+                registros: 0
+            };
+
+            let primeraEmpresa = true;
+            for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
+                const numRegistros = cargas.length;
+                const necesitaSalto = !primeraEmpresa && numRegistros < 4;
+                primeraEmpresa = false;
+
+                // Acumular para totales generales
+                cargas.forEach(carga => {
+                    totalesGenerales.m3_total += carga.m3;
+                    totalesGenerales.registros += 1;
+                });
+
+                const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
+                
                 html += `
-                    <div class="empresa-bloque" style="page-break-inside: avoid; margin-bottom:20px;">
-                        <h2>${modo === 'empresa' ? 'OPERADOR' : 'DESTINO'}: ${clave}</h2>
-                        ${generarTablaCargas(cargas, "")}
+                    <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
+                        <h2>${tituloGrupo}</h2>
+                        ${generarTablaCargas(cargas, tituloGrupo, modo)}
                     </div>
                 `;
             }
 
             html += `</div>`;
 
-            // Totales generales
-            const totalM3 = cargasAImprimir.reduce((acc, c) => {
-                const m = parseFloat(c.m3.replace('m³', '').trim()) || 0;
-                return acc + m;
-            }, 0);
-
+            // Totales generales de todas las empresas/destinos SOLO al final
             html += `
-                <div style="margin-top:30px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                <div style="margin-top:30px; page-break-before: avoid;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
-                            <th>TOTAL GENERAL DE M³ CARGADOS</th>
+                            <th colspan="11">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
                         </tr>
-                        <tr>
-                            <td><strong>${formatearNumero(totalM3)} m³</strong></td>
+                        <!-- Fila: Total General -->
+                        <tr style="background-color:#fffdf0;">
+                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
+                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
+                            <td style="text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
+                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
                         </tr>
                     </table>
                 </div>
             `;
 
             areaImpresion.innerHTML = html;
+        }
+
+        function generarTablaCargas(cargas, titulo = "", modo = 'general') {
+            if (!cargas || cargas.length === 0) {
+                return '<p>No hay registros para mostrar</p>';
+            }
+
+            // Calcular totales
+            const totales = cargas.reduce((acc, carga) => {
+                acc.m3_total += carga.m3;
+                return acc;
+            }, { 
+                m3_total: 0
+            });
+
+            let html = `
+            <table border="1" cellpadding="6" cellspacing="0"
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
+                <thead style="background:#003366;color:white;">
+                    <tr>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Operador</th>
+                        <th>Tracto</th>
+                        <th>Góndola 1</th>
+                        <th>Góndola 2</th>
+                        <th style="text-align:center;">m³ Cargados</th>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            cargas.forEach((carga, index) => {
+                const colorEstado =
+                    carga.estado.includes('Descargada') ? '#f0fff0' :
+                    carga.estado.includes('Pendiente') ? '#fffdf0' : '#ffffff';
+
+                html += `
+                <tr>
+                    <td style="text-align:center;">${index + 1}</td>
+                    <td><strong>${carga.id}</strong></td>
+                    <td style="font-weight:bold;">${escapeHtml(carga.folio)}</td>
+                    <td>${escapeHtml(carga.fecha)}</td>
+                    <td>${escapeHtml(carga.operador)}</td>
+                    <td>${escapeHtml(carga.tracto)}</td>
+                    <td>${escapeHtml(carga.g1)}</td>
+                    <td>${escapeHtml(carga.g2)}</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(carga.m3)} m³</td>
+                    <td>${escapeHtml(carga.origen)}</td>
+                    <td>${escapeHtml(carga.destino)}</td>
+                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(carga.estado)}</td>
+                </tr>`;
+            });
+
+            // Cerrar tabla principal
+            html += `</tbody></table>`;
+
+            // Agregar tabla de totales CON LA MISMA ESTRUCTURA DE 12 COLUMNAS
+            html += `
+            <div style="margin-top:10px;">
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <!-- TOTAL DE REGISTROS Y M³ - 12 columnas exactas -->
+                    <tr style="background-color:#fffdf0;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold;">${cargas.length}</td>
+                        <td style="text-align:right; font-weight:bold;">Total m³ cargados:</td>
+                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td></td>
+                    </tr>
+                </table>
+            </div>`;
+
+            return html;
         }
         function generarImpresionGeneral(cargas, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
@@ -2231,49 +2306,6 @@
         }
     }
 
-    function generarTablaCargas(cargas, titulo) {
-        return `
-            <h2 style="font-size: 16px; margin: 5px 0 10px 0;">${titulo}</h2>
-            <table border="1" cellpadding="3" cellspacing="0" style="width:100%;border-collapse:collapse; font-size: 14px;">
-                <thead>
-                    <tr>
-                        <th style="padding: 4px 6px; text-align: center;">#</th>
-                        <th style="padding: 4px 6px; text-align: center;">Folio</th>
-                        <th style="padding: 4px 6px; text-align: center;">Fecha</th>
-                        <th style="padding: 4px 6px; text-align: center;">Operador</th>
-                        <th style="padding: 4px 6px; text-align: center;">Tracto</th>
-                        <th style="padding: 4px 6px; text-align: center;">Góndola 1</th>
-                        <th style="padding: 4px 6px; text-align: center;">Góndola 2</th>
-                        <th style="padding: 4px 6px; text-align: center;">M³ Cargados</th>
-                        <th style="padding: 4px 6px; text-align: center;">Origen</th>
-                        <th style="padding: 4px 6px; text-align: center;">Destino</th>
-                        <th style="padding: 4px 6px; text-align: center;">Estado</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${cargas.map((carga, i) => `
-                        <tr style="line-height: 1.2;">
-                            <td style="padding: 3px 4px; text-align: center;">${i + 1}</td>
-                            <td style="padding: 3px 4px; font-weight: bold; text-align: center;" class="folio-bold">${escapeHtml(carga.folio || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.fecha || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.operador || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.tracto || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.g1 || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.g2 || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.m3 || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.origen || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">${escapeHtml(carga.destino || '')}</td>
-                            <td style="padding: 3px 4px; text-align: center;">
-                                <span class="${carga.estado === 'Descargada' ? 'estado-descargada' : 'estado-pendiente'}">
-                                    ${escapeHtml(carga.estado || 'Pendiente')}
-                                </span>
-                            </td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        `;
-    }
         function configurarCambioOperador() {
             const selectOperador = document.getElementById('editar-operador');
             
