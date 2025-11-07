@@ -2112,14 +2112,15 @@
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
-                            <th colspan="11">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
+                            <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
                         </tr>
-                        <!-- Fila: Total General -->
+                        <!-- Fila: Total General - MISMA ESTRUCTURA QUE LA TABLA PRINCIPAL -->
                         <tr style="background-color:#fffdf0;">
-                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
-                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
-                            <td style="text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                            <td style="padding:8px;"></td>
                         </tr>
                     </table>
                 </div>
@@ -2162,6 +2163,7 @@
                 </thead>
                 <tbody>`;
 
+            // Filas de datos
             cargas.forEach((carga, index) => {
                 const colorEstado =
                     carga.estado.includes('Descargada') ? '#f0fff0' :
@@ -2184,23 +2186,18 @@
                 </tr>`;
             });
 
-            // Cerrar tabla principal
-            html += `</tbody></table>`;
-
-            // Agregar tabla de totales CON LA MISMA ESTRUCTURA DE 12 COLUMNAS
+            // 👇 AQUÍ VAN LOS TOTALES EN LA MISMA TABLA, ANTES DE CERRAR EL TBODY
             html += `
-            <div style="margin-top:10px;">
-                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <!-- TOTAL DE REGISTROS Y M³ - 12 columnas exactas -->
-                    <tr style="background-color:#fffdf0;">
-                        <td colspan="8" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold;">${cargas.length}</td>
-                        <td style="text-align:right; font-weight:bold;">Total m³ cargados:</td>
-                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td></td>
-                    </tr>
-                </table>
-            </div>`;
+                </tbody>
+                <!-- FILA DE TOTALES - PARTE DE LA MISMA TABLA -->
+                <tr style="background-color:#fffdf0;">
+                    <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${cargas.length}</td>
+                    <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
+                    <td style="padding:8px;"></td>
+                </tr>
+            </table>`;
 
             return html;
         }
