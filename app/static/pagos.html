@@ -1404,20 +1404,31 @@
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                            <td></td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.general)}</td>
                             <td></td>
                         </tr>
                         <!-- Fila: Total Pagado -->
                         <tr style="background-color:#f0f8ff;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td></td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pagado)}</td>
                             <td></td>
                         </tr>
                         <!-- Fila: Total a Pagar -->
                         <tr style="background-color:#fffdf0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                            <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                            <td></td>
                             <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pendiente)}</td>
+                            <td></td>
+                        </tr>
+                        <!-- Fila: Registros y m³ -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold;">${totalesGenerales.registros}</td>
+                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
                             <td></td>
                         </tr>
                     </table>
