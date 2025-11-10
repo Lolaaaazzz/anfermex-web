@@ -1252,7 +1252,7 @@
                     <div style="text-align:center; margin-bottom:15px;">
                         ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                     </div>
-                    ${generarTablaDescargas(descargasAImprimir, "REPORTE GENERAL DE DESCARGAS", false)}
+                    ${generarTablaImpresion(descargasAImprimir, "REPORTE GENERAL DE DESCARGAS", false)}
                 `;
                 return;
             }
@@ -1281,7 +1281,7 @@
                 html += `
                     <div class="destino-bloque" style="margin-bottom:30px; page-break-inside: avoid;">
                         <h2>DESTINO: ${escapeHtml(destino)}</h2>
-                        ${generarTablaDescargas(descargas, destino, true)}
+                        ${generarTablaImpresion(descargas, destino, true)}
                     </div>
                 `;
             }
