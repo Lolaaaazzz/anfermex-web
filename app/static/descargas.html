@@ -1224,7 +1224,6 @@
             const filasVisibles = document.querySelectorAll('#descargas-body tr');
             let descargasAImprimir = [];
 
-            // Extraer datos visibles de la tabla
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
                 if (celdas.length >= 10) {
@@ -1253,7 +1252,7 @@
             // === Impresión general ===
             if (!dividirPorDestino) {
                 areaImpresion.innerHTML = `
-                    <div style="text-align:center; margin-bottom:15px;">
+                    <div style="text-align:center; margin-bottom:15px; page-break-after: avoid;">
                         ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                     </div>
                     ${generarTablaImpresion(descargasAImprimir, "REPORTE GENERAL DE DESCARGAS", false)}
@@ -1270,7 +1269,7 @@
 
             // === Construir impresión por destino ===
             let html = `
-                <div style="text-align:center; margin-bottom:15px;">
+                <div style="text-align:center; margin-bottom:15px; page-break-after: avoid;">
                     ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                 </div>
                 <div id="bloquesDestinos" style="font-family:Arial,sans-serif;">
@@ -1284,7 +1283,7 @@
 
                 html += `
                     <div class="destino-bloque" style="margin-bottom:30px; page-break-inside: avoid;">
-                        <h2>DESTINO: ${escapeHtml(destino)}</h2>
+                        <h2 style="background:#003366;color:white;padding:6px 10px;text-align:center;border-radius:5px;">DESTINO: ${escapeHtml(destino)}</h2>
                         ${generarTablaImpresion(descargas, destino, true)}
                     </div>
                 `;
@@ -1292,7 +1291,6 @@
 
             html += `
                 </div>
-                <!-- Totales generales de todos los destinos -->
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
@@ -1308,16 +1306,16 @@
 
             areaImpresion.innerHTML = html;
         }
+
         // Helper que genera una tabla imprimible
+        
         function generarTablaImpresion(descargas, titulo = "", esPorDestino = false) {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
 
-            // Calcular totales
             const totales = descargas.reduce((acc, d) => {
-                const m3 = parseFloat(d.m3_total) || 0;
-                acc.m3_total += m3;
+                acc.m3_total += parseFloat(d.m3_total) || 0;
                 return acc;
             }, { m3_total: 0 });
 
@@ -1332,10 +1330,10 @@
                         <th>Operador</th>
                         <th>Destino</th>
                         <th>Placas Tracto</th>
-                        <th>Gondola 1</th>
-                        <th>m³ Góndola 1</th>
+                        <th>Góndola 1</th>
+                        <th>m³ G1</th>
                         <th>Góndola 2</th>
-                        <th>m³ Góndola 2</th>
+                        <th>m³ G2</th>
                         <th style="text-align:center;">m³ Total</th>
                         <th style="text-align:center;">DIF</th>
                         <th style="text-align:center;">Ticket G1</th>
@@ -1344,10 +1342,11 @@
                 </thead>
                 <tbody>`;
 
-            // Filas de datos
+            // ✅ Alternar color de fondo (blanco y gris)
             descargas.forEach((d, index) => {
+                const fondo = index % 2 === 0 ? "#ffffff" : "#f4f4f4";
                 html += `
-                <tr>
+                <tr style="background-color:${fondo};">
                     <td style="text-align:center;">${index + 1}</td>
                     <td>${escapeHtml(d.folio)}</td>
                     <td style="text-align:center;">${escapeHtml(d.fecha_descarga || "N/A")}</td>
@@ -1367,30 +1366,14 @@
 
             html += `
                 </tbody>
-            `;
-
-            // ✅ Totales por destino o generales (no se repiten por hoja)
-            if (esPorDestino) {
-                html += `
-                    <tbody class="totales" style="page-break-inside: avoid;">
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="10" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL DESCARGADO:</td>
-                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${formatearNumero(totales.m3_total)} m³</td>
-                        </tr>
-                    </tbody>
-                `;
-            } else {
-                html += `
-                    <tbody class="totales" style="page-break-before: avoid;">
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="10" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL DESCARGADO:</td>
-                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${formatearNumero(totales.m3_total)} m³</td>
-                        </tr>
-                    </tbody>
-                `;
-            }
-
-            html += `</table>`;
+                <tfoot style="background-color:#f8f9fa; page-break-inside: avoid;">
+                    <tr>
+                        <td colspan="10" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL DESCARGADO:</td>
+                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>`;
             return html;
         }
             // ====== FUNCIONES HELPER ======
