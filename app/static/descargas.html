@@ -1232,13 +1232,16 @@
                         folio: celdas[1].textContent.trim(),
                         fecha_descarga: celdas[2].textContent.trim(),
                         operador: celdas[3].textContent.trim(),
-                        empresa: celdas[4].textContent.trim(),
-                        destino: celdas[5].textContent.trim(),
-                        gondola_1: celdas[6]?.textContent.trim() || "N/A",
-                        m3_gondola_1: parseFloat(celdas[7]?.textContent.replace("m³", "").replace(",", "")) || 0,
-                        gondola_2: celdas[8]?.textContent.trim() || "N/A",
-                        m3_gondola_2: parseFloat(celdas[9]?.textContent.replace("m³", "").replace(",", "")) || 0,
-                        m3_total: parseFloat(celdas[10]?.textContent.replace("m³", "").replace(",", "")) || 0,
+                        tracto: celdas[4].textContent.trim(),
+                        gondola_1: celdas[5]?.textContent.trim() || "N/A",
+                        destino: celdas[7].textContent.trim(),
+                        m3_gondola_1: parseFloat(celdas[9]?.textContent.replace("m³", "").replace(",", "")) || 0,
+                        gondola_2: celdas[6]?.textContent.trim() || "N/A",
+                        m3_gondola_2: parseFloat(celdas[10]?.textContent.replace("m³", "").replace(",", "")) || 0,
+                        m3_total: parseFloat(celdas[8]?.textContent.replace("m³", "").replace(",", "")) || 0,
+                        diferencia: celdas[12]?.textContent.trim() || "N/A",
+                        ticket_g1: celdas[13]?.textContent.trim() || "N/A",
+                        ticket_g2: celdas[14]?.textContent.trim() || "N/A"
                     });
                 }
             });
@@ -1327,13 +1330,15 @@
                         <th>Folio</th>
                         <th>Fecha Descarga</th>
                         <th>Operador</th>
-                        <th>Empresa</th>
-                        <th>Destino</th>
-                        <th>Góndola 1</th>
+                        <th>Placas Tracto</th>
+                        <th>Gondola 1</th>
                         <th>m³ Góndola 1</th>
                         <th>Góndola 2</th>
                         <th>m³ Góndola 2</th>
                         <th style="text-align:center;">m³ Total</th>
+                        <th style="text-align:center;">DIF</th>
+                        <th style="text-align:center;">Ticket G1</th>
+                        <th style="text-align:center;">Ticket G2</th>
                     </tr>
                 </thead>
                 <tbody>`;
@@ -1346,13 +1351,16 @@
                     <td>${escapeHtml(d.folio)}</td>
                     <td style="text-align:center;">${escapeHtml(d.fecha_descarga || "N/A")}</td>
                     <td>${escapeHtml(d.operador || "N/A")}</td>
-                    <td>${escapeHtml(d.empresa || "N/A")}</td>
+                    <td>${escapeHtml(d.tracto || "N/A")}</td>
                     <td>${escapeHtml(d.destino || "N/A")}</td>
                     <td style="text-align:center;">${escapeHtml(d.gondola_1 || "N/A")}</td>
                     <td style="text-align:right;">${formatearNumero(d.m3_gondola_1 || 0)} m³</td>
                     <td style="text-align:center;">${escapeHtml(d.gondola_2 || "N/A")}</td>
                     <td style="text-align:right;">${formatearNumero(d.m3_gondola_2 || 0)} m³</td>
                     <td style="text-align:right;font-weight:bold;">${formatearNumero(d.m3_total || 0)} m³</td>
+                    <td style="text-align:center;">${escapeHtml(d.diferencia || "N/A")}</td>
+                    <td style="text-align:center;">${escapeHtml(d.ticket_g1 || "N/A")}</td>
+                    <td style="text-align:center;">${escapeHtml(d.ticket_g2 || "N/A")}</td>
                 </tr>`;
             });
 
