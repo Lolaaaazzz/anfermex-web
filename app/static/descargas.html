@@ -1314,12 +1314,13 @@
                 return '<p>No hay registros para mostrar</p>';
             }
 
-            // Calcular totales de volumen y diferencia
+            // Calcular totales
             const totales = descargas.reduce((acc, d) => {
-                acc.m3_total += parseFloat(d.m3_total) || 0;
+                const m3 = parseFloat(d.m3_total) || 0;
                 acc.diferencia_total += parseFloat(
                     (d.diferencia || "").replace("m³", "").replace("+", "")
-                ) || 0;
+                ) || 0;                
+                acc.m3_total += m3;
                 return acc;
             }, { m3_total: 0, diferencia_total: 0 });
 
@@ -1334,10 +1335,10 @@
                         <th>Operador</th>
                         <th>Destino</th>
                         <th>Placas Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>m³ G1</th>
+                        <th>Gondola 1</th>
+                        <th>m³ Góndola 1</th>
                         <th>Góndola 2</th>
-                        <th>m³ G2</th>
+                        <th>m³ Góndola 2</th>
                         <th style="text-align:center;">m³ Total</th>
                         <th style="text-align:center;">DIF</th>
                         <th style="text-align:center;">Ticket G1</th>
@@ -1346,7 +1347,7 @@
                 </thead>
                 <tbody>`;
 
-            // ✅ Filas alternadas (blanca / gris)
+            // Filas de datos
             descargas.forEach((d, index) => {
                 const fondo = index % 2 === 0 ? "#ffffff" : "#f4f4f4";
                 html += `
@@ -1368,25 +1369,39 @@
                 </tr>`;
             });
 
-            // ✅ Pie con totales
-            const diferenciaFormateada = formatearNumero(totales.diferencia_total);
-
             html += `
                 </tbody>
-                <tfoot style="background-color:#f8f9fa; page-break-inside: avoid;">
-                    <tr>
-                        <td colspan="9" style="border:none;"></td>
-                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">Totales:</td>
-                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">
-                            ${formatearNumero(totales.m3_total)} m³
-                        </td>
-                        <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">
-                            ${diferenciaFormateada} m³
-                        </td>
-                        <td colspan="2" style="border:none;"></td>
-                    </tr>
-                </tfoot>
-            </table>`;
+            `;
+
+            // ✅ Totales por destino o generales (con m3 total y diferencia)
+            const totalM3 = formatearNumero(totales.m3_total);
+            const totalDif = formatearNumero(totales.diferencia_total);
+
+            if (esPorDestino) {
+                html += `
+                    <tbody class="totales" style="page-break-inside: avoid;">
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTALES:</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${totalM3} m³</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${totalDif} m³</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tbody>
+                `;
+            } else {
+                html += `
+                    <tbody class="totales" style="page-break-before: avoid;">
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTALES:</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${totalM3} m³</td>
+                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">${totalDif} m³</td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tbody>
+                `;
+            }
+
+            html += `</table>`;
             return html;
         }
             // ====== FUNCIONES HELPER ======
