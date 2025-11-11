@@ -1092,10 +1092,32 @@
             document.getElementById('formNuevaCarga').reset();
             document.getElementById('alertaErrorCarga').classList.add('d-none');
             
-            // Establecer valores por defecto inmediatamente
+            // ✅ CORRECCIÓN: Obtener fecha local de manera confiable
             const hoy = new Date();
-            document.getElementById('nueva-fecha-carga').value = hoy.toISOString().split('T')[0];
-            document.getElementById('nueva-hora-carga').value = hoy.toTimeString().substring(0, 5);
+            
+            // Obtener componentes de fecha local (no UTC)
+            const año = hoy.getFullYear();
+            const mes = String(hoy.getMonth() + 1).padStart(2, '0'); // Meses van de 0-11
+            const dia = String(hoy.getDate()).padStart(2, '0');
+            
+            // Formato YYYY-MM-DD para input type="date"
+            const fechaLocal = `${año}-${mes}-${dia}`;
+            
+            // Obtener hora local
+            const horas = String(hoy.getHours()).padStart(2, '0');
+            const minutos = String(hoy.getMinutes()).padStart(2, '0');
+            const horaLocal = `${horas}:${minutos}`;
+            
+            // Establecer valores
+            document.getElementById('nueva-fecha-carga').value = fechaLocal;
+            document.getElementById('nueva-hora-carga').value = horaLocal;
+            
+            console.log('Fecha establecida:', {
+                fechaLocal,
+                horaLocal,
+                fechaOriginal: hoy.toString(),
+                fechaISO: hoy.toISOString()
+            });
             
             // Cargar datos en segundo plano (si no están precargados)
             if (!datosPrecargados) {
