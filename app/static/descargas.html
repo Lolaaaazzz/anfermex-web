@@ -1330,6 +1330,7 @@
                         <th>Folio</th>
                         <th>Fecha Descarga</th>
                         <th>Operador</th>
+                        <th>Destino</th>
                         <th>Placas Tracto</th>
                         <th>Gondola 1</th>
                         <th>m³ Góndola 1</th>
@@ -1351,8 +1352,8 @@
                     <td>${escapeHtml(d.folio)}</td>
                     <td style="text-align:center;">${escapeHtml(d.fecha_descarga || "N/A")}</td>
                     <td>${escapeHtml(d.operador || "N/A")}</td>
-                    <td>${escapeHtml(d.tracto || "N/A")}</td>
                     <td>${escapeHtml(d.destino || "N/A")}</td>
+                    <td>${escapeHtml(d.tracto || "N/A")}</td>
                     <td style="text-align:center;">${escapeHtml(d.gondola_1 || "N/A")}</td>
                     <td style="text-align:right;">${formatearNumero(d.m3_gondola_1 || 0)} m³</td>
                     <td style="text-align:center;">${escapeHtml(d.gondola_2 || "N/A")}</td>
