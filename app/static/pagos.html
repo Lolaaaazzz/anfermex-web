@@ -431,9 +431,19 @@
                                                 <i class="fas fa-search"></i> Buscar
                                             </button>
                                             
-                                            <button class="btn btn-sm btn-success w-100 mb-1" onclick="mostrarModalPagosMultiples()" id="btn-pagos-multiples" disabled>
-                                                <i class="fas fa-money-bill-wave"></i> Seleccione Pagos
-                                            </button>
+                                            <!-- Botones de acción para selección múltiple -->
+                                            <div class="d-grid gap-1 mb-2">
+                                                <button class="btn btn-sm btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
+                                                    <i class="fas fa-check-circle"></i> Marcar como Pagados
+                                                </button>
+                                                <button class="btn btn-sm btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
+                                                    <i class="fas fa-times-circle"></i> Marcar como No Pagados
+                                                </button>
+                                                <button class="btn btn-sm btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                                                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                                                </button>
+                                            </div>
+                                            
                                             <div class="d-grid gap-1">
                                                 <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
                                                     <i class="fas fa-check-square"></i> Todos
@@ -575,15 +585,12 @@
                                 </div>
                             </form>
                         </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="button" class="btn btn-outline-primary" id="btn-imprimir-seleccionados" onclick="imprimirPagosSeleccionados()">
-                                    <i class="fas fa-print"></i> Imprimir Seleccionados
-                                </button>
-                                <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
-                                    <i class="fas fa-check-double"></i> Confirmar Pagos
-                                </button>
-                            </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
+                                <i class="fas fa-check-double"></i> Confirmar Pagos
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1143,8 +1150,15 @@
                 return clases[estado] || 'estado-pendiente';
             }
             
+            // Ordenar por folio antes de mostrar
+            const pagosOrdenados = [...pagos].sort((a, b) => {
+                const folioA = parseInt(a.folio) || 0;
+                const folioB = parseInt(b.folio) || 0;
+                return folioA - folioB;
+            });
+            
             // Generar las filas de la tabla
-            tbody.innerHTML = pagos.map((pago, index) => {
+            tbody.innerHTML = pagosOrdenados.map((pago, index) => {
                 const monto = parseFloat(pago.monto) || 0;
                 const m3Descargados = parseFloat(pago.m3_descargados) || 0;
                 const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
@@ -1185,27 +1199,263 @@
                             ${obtenerBadgeEstado(estado)}
                         </td>
                         <td class="no-print text-center">
-                            <!-- Checkbox para selección múltiple -->
+                            <!-- Checkbox para selección múltiple con tres opciones -->
                             <div class="form-check">
                                 <input class="form-check-input seleccion-pago" type="checkbox" 
                                     value="${pago.id}" 
-                                    ${estaPagado ? 'disabled' : ''}
-                                    onchange="actualizarBotonMultiples()">
-                            </div>
-                            <!-- Switch individual -->
-                            <div class="form-check form-switch mt-1">
-                                <input class="form-check-input pago-switch" type="checkbox" 
-                                    ${estaPagado ? 'checked' : ''}
-                                    data-pago-id="${pago.id}"
-                                    onchange="cambiarEstadoPago(this)">
+                                    data-estado-actual="${estaPagado ? 'pagado' : 'pendiente'}"
+                                    onchange="actualizarBotonesAcciones()">
                             </div>
                         </td>
                     </tr>
                 `;
             }).join('');
             
-            actualizarBotonMultiples();
+            actualizarBotonesAcciones();
         }
+        function actualizarBotonesAcciones() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked');
+            const btnMarcarPagados = document.getElementById('btn-marcar-pagados');
+            const btnMarcarNoPagados = document.getElementById('btn-marcar-no-pagados');
+            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
+            
+            if (checkboxesSeleccionados.length === 0) {
+                // Deshabilitar todos los botones si no hay selección
+                btnMarcarPagados.disabled = true;
+                btnMarcarNoPagados.disabled = true;
+                btnImprimir.disabled = true;
+                
+                btnMarcarPagados.classList.remove('btn-success');
+                btnMarcarPagados.classList.add('btn-secondary');
+                btnMarcarNoPagados.classList.remove('btn-warning');
+                btnMarcarNoPagados.classList.add('btn-secondary');
+                btnImprimir.classList.remove('btn-info');
+                btnImprimir.classList.add('btn-secondary');
+                
+                return;
+            }
+            
+            // Habilitar todos los botones
+            btnMarcarPagados.disabled = false;
+            btnMarcarNoPagados.disabled = false;
+            btnImprimir.disabled = false;
+            
+            // Analizar los estados de los elementos seleccionados
+            let tienePendientes = false;
+            let tienePagados = false;
+            
+            checkboxesSeleccionados.forEach(checkbox => {
+                const estadoActual = checkbox.getAttribute('data-estado-actual');
+                if (estadoActual === 'pendiente') {
+                    tienePendientes = true;
+                } else if (estadoActual === 'pagado') {
+                    tienePagados = true;
+                }
+            });
+            
+            // Configurar botón "Marcar como Pagados"
+            if (tienePendientes) {
+                btnMarcarPagados.classList.remove('btn-secondary');
+                btnMarcarPagados.classList.add('btn-success');
+                btnMarcarPagados.title = 'Marcar los elementos pendientes como pagados';
+            } else {
+                btnMarcarPagados.classList.remove('btn-success');
+                btnMarcarPagados.classList.add('btn-secondary');
+                btnMarcarPagados.title = 'No hay elementos pendientes para marcar como pagados';
+            }
+            
+            // Configurar botón "Marcar como No Pagados"
+            if (tienePagados) {
+                btnMarcarNoPagados.classList.remove('btn-secondary');
+                btnMarcarNoPagados.classList.add('btn-warning');
+                btnMarcarNoPagados.title = 'Marcar los elementos pagados como no pagados';
+            } else {
+                btnMarcarNoPagados.classList.remove('btn-warning');
+                btnMarcarNoPagados.classList.add('btn-secondary');
+                btnMarcarNoPagados.title = 'No hay elementos pagados para marcar como no pagados';
+            }
+            
+            // Configurar botón "Imprimir"
+            btnImprimir.classList.remove('btn-secondary');
+            btnImprimir.classList.add('btn-info');
+            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
+            
+            btnMarcarPagados.innerHTML = `<i class="fas fa-check-circle"></i> Marcar Pagados (${checkboxesSeleccionados.length})`;
+            btnMarcarNoPagados.innerHTML = `<i class="fas fa-times-circle"></i> Marcar No Pagados (${checkboxesSeleccionados.length})`;
+            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
+        }
+        function obtenerIdsSeleccionados() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked');
+            return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+        }
+        async function marcarSeleccionadosComoPagados() {
+            const idsSeleccionados = obtenerIdsSeleccionados();
+            
+            if (idsSeleccionados.length === 0) {
+                mostrarMensaje('No hay elementos seleccionados', 'warning');
+                return;
+            }
+            
+            // Filtrar solo los que están pendientes (no pagados)
+            const idsParaPagar = idsSeleccionados.filter(id => {
+                const checkbox = document.querySelector(`.seleccion-pago[value="${id}"]`);
+                return checkbox && checkbox.getAttribute('data-estado-actual') === 'pendiente';
+            });
+            
+            if (idsParaPagar.length === 0) {
+                mostrarMensaje('Todos los elementos seleccionados ya están pagados', 'info');
+                return;
+            }
+            
+            try {
+                const token = localStorage.getItem('token');
+                const fechaPago = new Date().toISOString().split('T')[0];
+                
+                const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        pago_ids: idsParaPagar,
+                        fecha_pago: fechaPago,
+                        referencia: `Pago múltiple - ${new Date().toLocaleDateString('es-MX')}`
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
+                }
+
+                const result = await response.json();
+                
+                // Mostrar mensaje de éxito con opción de impresión
+                const mensaje = `
+                    ${result.message}<br><br>
+                    <button class="btn btn-sm btn-outline-primary" onclick="imprimirComprobantePago('${idsParaPagar.join(',')}')">
+                        <i class="fas fa-print"></i> Imprimir Comprobante de Pago
+                    </button>
+                `;
+                
+                mostrarMensaje(mensaje, 'success');
+                
+                // Recargar datos
+                await cargarPagos();
+                aplicarFiltros();
+                
+            } catch (error) {
+                console.error('Error marcando pagos como pagados:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        // Función para marcar seleccionados como no pagados
+        async function marcarSeleccionadosComoNoPagados() {
+            const idsSeleccionados = obtenerIdsSeleccionados();
+            
+            if (idsSeleccionados.length === 0) {
+                mostrarMensaje('No hay elementos seleccionados', 'warning');
+                return;
+            }
+            
+            // Filtrar solo los que están pagados
+            const idsParaRevertir = idsSeleccionados.filter(id => {
+                const checkbox = document.querySelector(`.seleccion-pago[value="${id}"]`);
+                return checkbox && checkbox.getAttribute('data-estado-actual') === 'pagado';
+            });
+            
+            if (idsParaRevertir.length === 0) {
+                mostrarMensaje('Todos los elementos seleccionados ya están como no pagados', 'info');
+                return;
+            }
+            
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Confirmar la acción
+                const confirmar = confirm(`¿Estás seguro de que quieres revertir ${idsParaRevertir.length} pagos a estado pendiente?`);
+                
+                if (!confirmar) {
+                    return;
+                }
+                
+                // Revertir cada pago individualmente
+                let revertidosExitosos = 0;
+                let errores = [];
+                
+                for (const id of idsParaRevertir) {
+                    try {
+                        const response = await fetch(`${API_BASE}/api/pagos/${id}/revertir`, {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': 'Bearer ' + token,
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            revertidosExitosos++;
+                        } else {
+                            const errorData = await response.json();
+                            errores.push(`ID ${id}: ${errorData.detail || 'Error desconocido'}`);
+                        }
+                    } catch (error) {
+                        errores.push(`ID ${id}: ${error.message}`);
+                    }
+                }
+                
+                let mensaje = '';
+                if (revertidosExitosos > 0) {
+                    mensaje += `${revertidosExitosos} pagos revertidos a pendiente correctamente. `;
+                }
+                if (errores.length > 0) {
+                    mensaje += `Errores: ${errores.join('; ')}`;
+                }
+                
+                mostrarMensaje(mensaje || 'Proceso completado', revertidosExitosos > 0 ? 'success' : 'warning');
+                
+                // Recargar datos
+                await cargarPagos();
+                aplicarFiltros();
+                
+            } catch (error) {
+                console.error('Error revirtiendo pagos:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
+
+        // Función para imprimir seleccionados
+        function imprimirSeleccionados() {
+            const idsSeleccionados = obtenerIdsSeleccionados();
+            
+            if (idsSeleccionados.length === 0) {
+                mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+                return;
+            }
+            
+            // Obtener los datos de los pagos seleccionados
+            const pagosSeleccionados = todosLosPagos.filter(pago => 
+                idsSeleccionados.includes(pago.id)
+            );
+            
+            if (pagosSeleccionados.length === 0) {
+                mostrarMensaje('No se encontraron los pagos seleccionados', 'danger');
+                return;
+            }
+            
+            // Ordenar por folio
+            const pagosOrdenados = [...pagosSeleccionados].sort((a, b) => {
+                const folioA = parseInt(a.folio) || 0;
+                const folioB = parseInt(b.folio) || 0;
+                return folioA - folioB;
+            });
+            
+            // Preparar e imprimir
+            prepararImpresionPagosSeleccionados(pagosOrdenados, "ELEMENTOS SELECCIONADOS");
+        }
+
         function cambiarEstadoPago(checkbox) {
             const pagoId = checkbox.getAttribute('data-pago-id');
             const estaPagado = checkbox.checked;
@@ -1465,8 +1715,16 @@
                 return '<p>No hay registros para mostrar</p>';
             }
 
+            // Ordenar por folio antes de generar la tabla
+            const pagosOrdenados = [...pagos].sort((a, b) => {
+                const folioA = parseInt(a.folio) || 0;
+                const folioB = parseInt(b.folio) || 0;
+                return folioA - folioB;
+            });
+
+            // Resto del código de la función permanece igual...
             // Calcular totales
-            const totales = pagos.reduce((acc, pago) => {
+            const totales = pagosOrdenados.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 const m3 = parseFloat(pago.m3_descargados) || 0;
                 
@@ -1507,7 +1765,7 @@
                 </thead>
                 <tbody>`;
 
-            pagos.forEach((pago, index) => {
+            pagosOrdenados.forEach((pago, index) => {
                 const colorEstado =
                     pago.estado.includes('Pagado') ? '#f0fff0' :
                     pago.estado.includes('Expirado') ? '#ffe6e6' :
@@ -1530,6 +1788,7 @@
                 </tr>`;
             });
 
+            // Resto del código de la función permanece igual...
             // Cerrar tabla principal
             html += `</tbody></table>`;
 
@@ -1561,7 +1820,7 @@
                     <!-- REGISTROS Y M³ - 11 columnas exactas -->
                     <tr style="background-color:#f8f9fa;">
                         <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                        <td style="text-align:center; font-weight:bold;">${pagosOrdenados.length}</td>
                         <td style="text-align:right; font-weight:bold;">Total m³:</td>
                         <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
                         <td></td>
@@ -1570,98 +1829,6 @@
             </div>`;
 
             return html;
-        }
-        function imprimirPagosSeleccionados() {
-            if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
-                mostrarMensaje('No hay pagos seleccionados para imprimir', 'warning');
-                return;
-            }
-
-            // Obtener los datos de los pagos seleccionados
-            const pagosSeleccionados = todosLosPagos.filter(pago => 
-                window.pagosSeleccionadosMultiples.includes(pago.id)
-            );
-
-            if (pagosSeleccionados.length === 0) {
-                mostrarMensaje('No se encontraron los pagos seleccionados', 'danger');
-                return;
-            }
-
-            // Preparar e imprimir
-            prepararImpresionPagosSeleccionados(pagosSeleccionados);
-        }
-
-        // Función para preparar la impresión de pagos seleccionados
-        function prepararImpresionPagosSeleccionados(pagos) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            const html = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                </div>
-                <h2 style="text-align:center; background:#003366; color:white; padding:10px; border-radius:5px;">
-                    COMPROBANTE DE PAGOS SELECCIONADOS
-                </h2>
-                <div style="margin:15px 0; font-size:14px;">
-                    <strong>Fecha de generación:</strong> ${new Date().toLocaleDateString('es-MX')}<br>
-                    <strong>Total de pagos:</strong> ${pagos.length}<br>
-                    <strong>Estado:</strong> Pendiente de pago
-                </div>
-                ${generarTablaPagos(pagos, "PAGOS SELECCIONADOS PARA PAGO", false)}
-            `;
-
-            areaImpresion.innerHTML = html;
-
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - Comprobante de Pagos Seleccionados</title>
-                    <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        body { font-family: Arial, sans-serif; }
-                        h2 {
-                            background-color: #003366;
-                            color: white;
-                            padding: 10px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 12px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 6px; 
-                            text-align: left;
-                        }
-                        th { 
-                            background-color: #003366; 
-                            color: white; 
-                        }
-                        .total-row { 
-                            background-color: #f8f9fa; 
-                            font-weight: bold; 
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => ventanaImpresion.print(), 500);
         }
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
@@ -2020,35 +2187,35 @@
                 }
             }
 
-        function mostrarModalPagosMultiples() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
-            
-            if (checkboxesSeleccionados.length === 0) {
-                mostrarMensaje('Por favor seleccione al menos un pago', 'warning');
-                return;
+            function mostrarModalPagosMultiples() {
+                const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
+                
+                if (checkboxesSeleccionados.length === 0) {
+                    mostrarMensaje('Por favor seleccione al menos un pago', 'warning');
+                    return;
+                }
+                
+                const idsSeleccionados = Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+                const totalSeleccionado = calcularTotalSeleccionado(idsSeleccionados);
+                
+                const resumenHtml = `
+                    <div class="alert alert-info">
+                        <strong>Resumen de Pagos Seleccionados:</strong><br>
+                        - Cantidad: ${formatearNumero(idsSeleccionados.length)} pagos<br>
+                        - Monto total: $${formatearNumero(totalSeleccionado)}<br>
+                        - IDs: ${idsSeleccionados.join(', ')}
+                    </div>
+                `;
+                
+                document.getElementById('resumenPagosMultiples').innerHTML = resumenHtml;
+                document.getElementById('fechaPagoMultiples').value = new Date().toISOString().split('T')[0];
+                document.getElementById('referenciaPagoMultiples').value = '';
+                
+                window.pagosSeleccionadosMultiples = idsSeleccionados;
+                
+                const modal = new bootstrap.Modal(document.getElementById('modalPagosMultiples'));
+                modal.show();
             }
-            
-            const idsSeleccionados = Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-            const totalSeleccionado = calcularTotalSeleccionado(idsSeleccionados);
-            
-            const resumenHtml = `
-                <div class="alert alert-info">
-                    <strong>Resumen de Pagos Seleccionados:</strong><br>
-                    - Cantidad: ${formatearNumero(idsSeleccionados.length)} pagos<br>
-                    - Monto total: $${formatearNumero(totalSeleccionado)}<br>
-                    - IDs: ${idsSeleccionados.join(', ')}
-                </div>
-            `;
-            
-            document.getElementById('resumenPagosMultiples').innerHTML = resumenHtml;
-            document.getElementById('fechaPagoMultiples').value = new Date().toISOString().split('T')[0];
-            document.getElementById('referenciaPagoMultiples').value = '';
-            
-            window.pagosSeleccionadosMultiples = idsSeleccionados;
-            
-            const modal = new bootstrap.Modal(document.getElementById('modalPagosMultiples'));
-            modal.show();
-        }
 
 
             function calcularTotalSeleccionado(ids) {
@@ -2060,124 +2227,126 @@
                 return total;
             }
             async function confirmarPagosMultiples() {
-                try {   
-                    const token = localStorage.getItem('token');
-                    const fechaPago = document.getElementById('fechaPagoMultiples').value;
+            try {   
+                const token = localStorage.getItem('token');
+                const fechaPago = document.getElementById('fechaPagoMultiples').value;
 
-                    if (!fechaPago) {
-                        mostrarMensaje('La fecha de pago es obligatoria', 'danger');
-                        return;
-                    }
-
-                    if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
-                        mostrarMensaje('No hay pagos seleccionados', 'danger');
-                        return;
-                    }
-
-                    // Guardar los IDs para poder imprimirlos después
-                    const idsParaImprimir = [...window.pagosSeleccionadosMultiples];
-
-                    const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
-                        method: 'PUT',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            pago_ids: window.pagosSeleccionadosMultiples,
-                            fecha_pago: fechaPago,
-                            referencia: document.getElementById('referenciaPagoMultiples').value
-                        })
-                    });
-
-                    if (!response.ok) {
-                        const errorData = await response.json();
-                        throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
-                    }
-
-                    const result = await response.json();
-                    
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
-                    modal.hide();
-                    
-                    // Mostrar mensaje con opción de impresión
-                    const mensaje = `
-                        ${result.message}<br><br>
-                        <button class="btn btn-sm btn-outline-primary" onclick="imprimirComprobantePago('${idsParaImprimir.join(',')}')">
-                            <i class="fas fa-print"></i> Imprimir Comprobante
-                        </button>
-                    `;
-                    
-                    mostrarMensaje(mensaje, 'success');
-                    
-                    // Recargar datos pero mantener filtros
-                    await cargarPagos();
-                    aplicarFiltros();
-                    
-                } catch (error) {
-                    console.error('Error en pagos múltiples:', error);
-                    mostrarMensaje(error.message, 'danger');
+                if (!fechaPago) {
+                    mostrarMensaje('La fecha de pago es obligatoria', 'danger');
+                    return;
                 }
-            }
-            function seleccionarTodosPagos(seleccionar) {
-                const checkboxes = document.querySelectorAll('.seleccion-pago:not(:disabled)');
-                checkboxes.forEach(cb => cb.checked = seleccionar);
-                actualizarBotonMultiples();
-            }
 
-            // ====== FUNCIONES DE PAGOS INDIVIDUALES ======
-          function generarTablaPagosComprobante(pagos) {
-            const total = pagos.reduce((sum, pago) => sum + (parseFloat(pago.monto) || 0), 0);
-            
-            let html = `
-                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <thead style="background:#003366;color:white;">
-                        <tr>
-                            <th>#</th>
-                            <th>Folio</th>
-                            <th>Operador</th>
-                            <th>Empresa</th>
-                            <th>Destino</th>
-                            <th>m³</th>
-                            <th style="text-align:right;">Monto</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-            `;
-            
-            pagos.forEach((pago, index) => {
-                html += `
-                    <tr>
-                        <td style="text-align:center;">${index + 1}</td>
-                        <td>${escapeHtml(pago.folio)}</td>
-                        <td>${escapeHtml(pago.operador)}</td>
-                        <td>${escapeHtml(pago.empresa)}</td>
-                        <td>${escapeHtml(pago.destino)}</td>
-                        <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
-                        <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
-                        <td class="estado-pagado">PAGADO</td>
-                    </tr>
-                `;
-            });
-            
-            html += `
-                    </tbody>
-                    <tfoot>
-                        <tr class="total-row">
-                            <td colspan="6" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(total)}</td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
-                <div style="margin-top:20px; text-align:center; font-size:11px; color:#666;">
-                    Comprobante generado el ${new Date().toLocaleString('es-MX')}
-                </div>
-            `;
-            
-            return html;
+                if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
+                    mostrarMensaje('No hay pagos seleccionados', 'danger');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        pago_ids: window.pagosSeleccionadosMultiples,
+                        fecha_pago: fechaPago,
+                        referencia: document.getElementById('referenciaPagoMultiples').value
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
+                }
+
+                const result = await response.json();
+                
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
+                modal.hide();
+                
+                mostrarMensaje(result.message, 'success');
+                
+                // Recargar datos pero mantener filtros
+                await cargarPagos();
+                aplicarFiltros(); // Re-aplicar los filtros después de recargar
+                
+            } catch (error) {
+                console.error('Error en pagos múltiples:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }   
+
+        function seleccionarTodosPagos(seleccionar) {
+            const checkboxes = document.querySelectorAll('.seleccion-pago:not(:disabled)');
+            checkboxes.forEach(cb => cb.checked = seleccionar);
+            actualizarBotonesAcciones();
         }
+
+        function prepararImpresionPagosSeleccionados(pagos, titulo = "REPORTE DE PAGOS") {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            const html = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                </div>
+                ${generarTablaPagos(pagos, titulo, false)}
+            `;
+
+            areaImpresion.innerHTML = html;
+
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - ${titulo}</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        @media print {
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        body { font-family: Arial, sans-serif; }
+                        h2 {
+                            background-color: #003366;
+                            color: white;
+                            padding: 10px;
+                            text-align: center;
+                            border-radius: 5px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                        }
+                        .total-row { 
+                            background-color: #f8f9fa; 
+                            font-weight: bold; 
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => ventanaImpresion.print(), 500);
+        }
+
+        // Función para imprimir comprobante después del pago
         function imprimirComprobantePago(idsString) {
             const ids = idsString.split(',').map(id => parseInt(id));
             const pagosPagados = todosLosPagos.filter(pago => ids.includes(pago.id));
@@ -2187,9 +2356,15 @@
                 return;
             }
 
+            // Ordenar por folio
+            const pagosOrdenados = [...pagosPagados].sort((a, b) => {
+                const folioA = parseInt(a.folio) || 0;
+                const folioB = parseInt(b.folio) || 0;
+                return folioA - folioB;
+            });
+            
             const areaImpresion = document.getElementById('areaImpresion');
-            const fechaPago = document.getElementById('fechaPagoMultiples')?.value || new Date().toISOString().split('T')[0];
-            const referencia = document.getElementById('referenciaPagoMultiples')?.value || 'N/A';
+            const fechaPago = new Date().toISOString().split('T')[0];
             
             const html = `
                 <div style="text-align:center; margin-bottom:15px;">
@@ -2200,11 +2375,11 @@
                 </h2>
                 <div style="margin:15px 0; font-size:14px; border:1px solid #ccc; padding:10px; border-radius:5px;">
                     <strong>Fecha de pago:</strong> ${formatearFecha(fechaPago)}<br>
-                    <strong>Referencia:</strong> ${referencia}<br>
-                    <strong>Total de pagos procesados:</strong> ${pagosPagados.length}<br>
+                    <strong>Referencia:</strong> Pago múltiple - ${new Date().toLocaleDateString('es-MX')}<br>
+                    <strong>Total de pagos procesados:</strong> ${pagosOrdenados.length}<br>
                     <strong>Estado:</strong> <span style="color:green; font-weight:bold;">PAGADO</span>
                 </div>
-                ${generarTablaPagosComprobante(pagosPagados)}
+                ${generarTablaPagos(pagosOrdenados, "PAGOS PROCESADOS", false)}
             `;
 
             areaImpresion.innerHTML = html;
@@ -2265,7 +2440,8 @@
             ventanaImpresion.document.close();
             
             setTimeout(() => ventanaImpresion.print(), 500);
-        }
+        }          
+
             async function confirmarPago() {
                 try {
                     const token = localStorage.getItem('token');
