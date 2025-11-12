@@ -135,9 +135,7 @@
                     border-collapse: collapse !important;
                     width: 100% !important;
                 }
-                tfoot {
-                    display: table-row-group !important;
-                }
+        
                 th, td {
                     border: 1px solid #000 !important;
                     padding: 8px !important;
@@ -577,12 +575,15 @@
                                 </div>
                             </form>
                         </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
-                                <i class="fas fa-check-double"></i> Confirmar Pagos
-                            </button>
-                        </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn btn-outline-primary" id="btn-imprimir-seleccionados" onclick="imprimirPagosSeleccionados()">
+                                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                                </button>
+                                <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
+                                    <i class="fas fa-check-double"></i> Confirmar Pagos
+                                </button>
+                            </div>
                     </div>
                 </div>
             </div>
@@ -1488,7 +1489,7 @@
 
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;">
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th>
@@ -1506,7 +1507,6 @@
                 </thead>
                 <tbody>`;
 
-            // Filas de datos
             pagos.forEach((pago, index) => {
                 const colorEstado =
                     pago.estado.includes('Pagado') ? '#f0fff0' :
@@ -1530,77 +1530,138 @@
                 </tr>`;
             });
 
-            html += `
-                </tbody>
-            `;
+            // Cerrar tabla principal
+            html += `</tbody></table>`;
 
-            // ✅ Totales por empresa o por general (ya no se repite por hoja)
-            if (esPorEmpresa) {
-                html += `
-                    <tbody class="totales" style="page-break-inside: avoid;">
-                        <!-- TOTAL GENERAL -->
-                        <tr style="background-color:#f0fff0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
-                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
-                            <td style="border-top:2px solid #000;"></td>
-                        </tr>
-                        <!-- TOTAL PAGADO -->
-                        <tr style="background-color:#f0f8ff;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                            <td></td>
-                        </tr>
-                        <!-- TOTAL A PAGAR -->
-                        <tr style="background-color:#fffdf0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                            <td></td>
-                        </tr>
-                        <!-- REGISTROS Y M³ -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
-                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                `;
-            } else {
-                html += `
-                    <tbody class="totales" style="page-break-before: avoid;">
-                        <!-- TOTAL GENERAL -->
-                        <tr style="background-color:#f0fff0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold; border-top:2px solid #000;">TOTAL GENERAL:</td>
-                            <td style="text-align:right; font-weight:bold; border-top:2px solid #000;">$${formatearNumero(totales.general)}</td>
-                            <td style="border-top:2px solid #000;"></td>
-                        </tr>
-                        <!-- TOTAL PAGADO -->
-                        <tr style="background-color:#f0f8ff;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
-                            <td></td>
-                        </tr>
-                        <!-- TOTAL A PAGAR -->
-                        <tr style="background-color:#fffdf0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
-                            <td></td>
-                        </tr>
-                        <!-- REGISTROS Y M³ -->
-                        <tr style="background-color:#f8f9fa;">
-                            <td colspan="5" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
-                            <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                            <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                `;
+            // Agregar tabla de totales CON LA MISMA ESTRUCTURA DE 11 COLUMNAS
+            html += `
+            <div style="margin-top:10px;">
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <!-- TOTAL GENERAL - 11 columnas exactas -->
+                    <tr style="background-color:#f0fff0;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                        <td></td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- TOTAL PAGADO - 11 columnas exactas -->
+                    <tr style="background-color:#f0f8ff;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                        <td></td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- TOTAL A PAGAR - 11 columnas exactas -->
+                    <tr style="background-color:#fffdf0;">
+                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                        <td></td>
+                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                        <td></td>
+                    </tr>
+                    <!-- REGISTROS Y M³ - 11 columnas exactas -->
+                    <tr style="background-color:#f8f9fa;">
+                        <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold;">${pagos.length}</td>
+                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td></td>
+                    </tr>
+                </table>
+            </div>`;
+
+            return html;
+        }
+        function imprimirPagosSeleccionados() {
+            if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
+                mostrarMensaje('No hay pagos seleccionados para imprimir', 'warning');
+                return;
             }
 
-            html += `</table>`;
-            return html;
+            // Obtener los datos de los pagos seleccionados
+            const pagosSeleccionados = todosLosPagos.filter(pago => 
+                window.pagosSeleccionadosMultiples.includes(pago.id)
+            );
+
+            if (pagosSeleccionados.length === 0) {
+                mostrarMensaje('No se encontraron los pagos seleccionados', 'danger');
+                return;
+            }
+
+            // Preparar e imprimir
+            prepararImpresionPagosSeleccionados(pagosSeleccionados);
+        }
+
+        // Función para preparar la impresión de pagos seleccionados
+        function prepararImpresionPagosSeleccionados(pagos) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            const html = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                </div>
+                <h2 style="text-align:center; background:#003366; color:white; padding:10px; border-radius:5px;">
+                    COMPROBANTE DE PAGOS SELECCIONADOS
+                </h2>
+                <div style="margin:15px 0; font-size:14px;">
+                    <strong>Fecha de generación:</strong> ${new Date().toLocaleDateString('es-MX')}<br>
+                    <strong>Total de pagos:</strong> ${pagos.length}<br>
+                    <strong>Estado:</strong> Pendiente de pago
+                </div>
+                ${generarTablaPagos(pagos, "PAGOS SELECCIONADOS PARA PAGO", false)}
+            `;
+
+            areaImpresion.innerHTML = html;
+
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - Comprobante de Pagos Seleccionados</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        @media print {
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        body { font-family: Arial, sans-serif; }
+                        h2 {
+                            background-color: #003366;
+                            color: white;
+                            padding: 10px;
+                            text-align: center;
+                            border-radius: 5px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                        }
+                        .total-row { 
+                            background-color: #f8f9fa; 
+                            font-weight: bold; 
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => ventanaImpresion.print(), 500);
         }
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
@@ -1959,35 +2020,35 @@
                 }
             }
 
-            function mostrarModalPagosMultiples() {
-                const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
-                
-                if (checkboxesSeleccionados.length === 0) {
-                    mostrarMensaje('Por favor seleccione al menos un pago', 'warning');
-                    return;
-                }
-                
-                const idsSeleccionados = Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-                const totalSeleccionado = calcularTotalSeleccionado(idsSeleccionados);
-                
-                const resumenHtml = `
-                    <div class="alert alert-info">
-                        <strong>Resumen de Pagos Seleccionados:</strong><br>
-                        - Cantidad: ${formatearNumero(idsSeleccionados.length)} pagos<br>
-                        - Monto total: $${formatearNumero(totalSeleccionado)}<br>
-                        - IDs: ${idsSeleccionados.join(', ')}
-                    </div>
-                `;
-                
-                document.getElementById('resumenPagosMultiples').innerHTML = resumenHtml;
-                document.getElementById('fechaPagoMultiples').value = new Date().toISOString().split('T')[0];
-                document.getElementById('referenciaPagoMultiples').value = '';
-                
-                window.pagosSeleccionadosMultiples = idsSeleccionados;
-                
-                const modal = new bootstrap.Modal(document.getElementById('modalPagosMultiples'));
-                modal.show();
+        function mostrarModalPagosMultiples() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked:not(:disabled)');
+            
+            if (checkboxesSeleccionados.length === 0) {
+                mostrarMensaje('Por favor seleccione al menos un pago', 'warning');
+                return;
             }
+            
+            const idsSeleccionados = Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+            const totalSeleccionado = calcularTotalSeleccionado(idsSeleccionados);
+            
+            const resumenHtml = `
+                <div class="alert alert-info">
+                    <strong>Resumen de Pagos Seleccionados:</strong><br>
+                    - Cantidad: ${formatearNumero(idsSeleccionados.length)} pagos<br>
+                    - Monto total: $${formatearNumero(totalSeleccionado)}<br>
+                    - IDs: ${idsSeleccionados.join(', ')}
+                </div>
+            `;
+            
+            document.getElementById('resumenPagosMultiples').innerHTML = resumenHtml;
+            document.getElementById('fechaPagoMultiples').value = new Date().toISOString().split('T')[0];
+            document.getElementById('referenciaPagoMultiples').value = '';
+            
+            window.pagosSeleccionadosMultiples = idsSeleccionados;
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalPagosMultiples'));
+            modal.show();
+        }
 
 
             function calcularTotalSeleccionado(ids) {
@@ -1999,55 +2060,65 @@
                 return total;
             }
             async function confirmarPagosMultiples() {
-            try {   
-                const token = localStorage.getItem('token');
-                const fechaPago = document.getElementById('fechaPagoMultiples').value;
+                try {   
+                    const token = localStorage.getItem('token');
+                    const fechaPago = document.getElementById('fechaPagoMultiples').value;
 
-                if (!fechaPago) {
-                    mostrarMensaje('La fecha de pago es obligatoria', 'danger');
-                    return;
+                    if (!fechaPago) {
+                        mostrarMensaje('La fecha de pago es obligatoria', 'danger');
+                        return;
+                    }
+
+                    if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
+                        mostrarMensaje('No hay pagos seleccionados', 'danger');
+                        return;
+                    }
+
+                    // Guardar los IDs para poder imprimirlos después
+                    const idsParaImprimir = [...window.pagosSeleccionadosMultiples];
+
+                    const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            pago_ids: window.pagosSeleccionadosMultiples,
+                            fecha_pago: fechaPago,
+                            referencia: document.getElementById('referenciaPagoMultiples').value
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
+                    }
+
+                    const result = await response.json();
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
+                    modal.hide();
+                    
+                    // Mostrar mensaje con opción de impresión
+                    const mensaje = `
+                        ${result.message}<br><br>
+                        <button class="btn btn-sm btn-outline-primary" onclick="imprimirComprobantePago('${idsParaImprimir.join(',')}')">
+                            <i class="fas fa-print"></i> Imprimir Comprobante
+                        </button>
+                    `;
+                    
+                    mostrarMensaje(mensaje, 'success');
+                    
+                    // Recargar datos pero mantener filtros
+                    await cargarPagos();
+                    aplicarFiltros();
+                    
+                } catch (error) {
+                    console.error('Error en pagos múltiples:', error);
+                    mostrarMensaje(error.message, 'danger');
                 }
-
-                if (!window.pagosSeleccionadosMultiples || window.pagosSeleccionadosMultiples.length === 0) {
-                    mostrarMensaje('No hay pagos seleccionados', 'danger');
-                    return;
-                }
-
-                const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        pago_ids: window.pagosSeleccionadosMultiples,
-                        fecha_pago: fechaPago,
-                        referencia: document.getElementById('referenciaPagoMultiples').value
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
-                }
-
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalPagosMultiples'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                
-                // Recargar datos pero mantener filtros
-                await cargarPagos();
-                aplicarFiltros(); // Re-aplicar los filtros después de recargar
-                
-            } catch (error) {
-                console.error('Error en pagos múltiples:', error);
-                mostrarMensaje(error.message, 'danger');
             }
-        }   
-
             function seleccionarTodosPagos(seleccionar) {
                 const checkboxes = document.querySelectorAll('.seleccion-pago:not(:disabled)');
                 checkboxes.forEach(cb => cb.checked = seleccionar);
@@ -2055,8 +2126,146 @@
             }
 
             // ====== FUNCIONES DE PAGOS INDIVIDUALES ======
-          
+          function generarTablaPagosComprobante(pagos) {
+            const total = pagos.reduce((sum, pago) => sum + (parseFloat(pago.monto) || 0), 0);
+            
+            let html = `
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <thead style="background:#003366;color:white;">
+                        <tr>
+                            <th>#</th>
+                            <th>Folio</th>
+                            <th>Operador</th>
+                            <th>Empresa</th>
+                            <th>Destino</th>
+                            <th>m³</th>
+                            <th style="text-align:right;">Monto</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            pagos.forEach((pago, index) => {
+                html += `
+                    <tr>
+                        <td style="text-align:center;">${index + 1}</td>
+                        <td>${escapeHtml(pago.folio)}</td>
+                        <td>${escapeHtml(pago.operador)}</td>
+                        <td>${escapeHtml(pago.empresa)}</td>
+                        <td>${escapeHtml(pago.destino)}</td>
+                        <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
+                        <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
+                        <td class="estado-pagado">PAGADO</td>
+                    </tr>
+                `;
+            });
+            
+            html += `
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="6" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(total)}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <div style="margin-top:20px; text-align:center; font-size:11px; color:#666;">
+                    Comprobante generado el ${new Date().toLocaleString('es-MX')}
+                </div>
+            `;
+            
+            return html;
+        }
+        function imprimirComprobantePago(idsString) {
+            const ids = idsString.split(',').map(id => parseInt(id));
+            const pagosPagados = todosLosPagos.filter(pago => ids.includes(pago.id));
+            
+            if (pagosPagados.length === 0) {
+                mostrarMensaje('No se encontraron los pagos procesados', 'warning');
+                return;
+            }
 
+            const areaImpresion = document.getElementById('areaImpresion');
+            const fechaPago = document.getElementById('fechaPagoMultiples')?.value || new Date().toISOString().split('T')[0];
+            const referencia = document.getElementById('referenciaPagoMultiples')?.value || 'N/A';
+            
+            const html = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                </div>
+                <h2 style="text-align:center; background:#003366; color:white; padding:10px; border-radius:5px;">
+                    COMPROBANTE DE PAGO REALIZADO
+                </h2>
+                <div style="margin:15px 0; font-size:14px; border:1px solid #ccc; padding:10px; border-radius:5px;">
+                    <strong>Fecha de pago:</strong> ${formatearFecha(fechaPago)}<br>
+                    <strong>Referencia:</strong> ${referencia}<br>
+                    <strong>Total de pagos procesados:</strong> ${pagosPagados.length}<br>
+                    <strong>Estado:</strong> <span style="color:green; font-weight:bold;">PAGADO</span>
+                </div>
+                ${generarTablaPagosComprobante(pagosPagados)}
+            `;
+
+            areaImpresion.innerHTML = html;
+
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - Comprobante de Pago Realizado</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        @media print {
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        body { font-family: Arial, sans-serif; }
+                        h2 {
+                            background-color: #003366;
+                            color: white;
+                            padding: 10px;
+                            text-align: center;
+                            border-radius: 5px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                        }
+                        .estado-pagado { 
+                            background-color: #d4edda; 
+                            color: #155724; 
+                            font-weight: bold;
+                            text-align: center;
+                        }
+                        .total-row { 
+                            background-color: #f8f9fa; 
+                            font-weight: bold; 
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => ventanaImpresion.print(), 500);
+        }
             async function confirmarPago() {
                 try {
                     const token = localStorage.getItem('token');
