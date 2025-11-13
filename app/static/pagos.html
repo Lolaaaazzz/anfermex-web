@@ -154,7 +154,16 @@
                     print-color-adjust: exact !important;
                     background-color: inherit !important;
                 }
-                
+                table, tr, td, thead, tbody, tfoot {
+                    page-break-inside: avoid !important;
+                }
+                .empresa-bloque {
+                    page-break-inside: avoid;
+                    margin-bottom: 25px;
+                }
+                .empresa-bloque.force-break {
+                    page-break-before: always;
+                }
                 /* Encabezado para cada página */
                 @page {
                     margin: 1cm;
@@ -1639,7 +1648,7 @@
                 });
 
                 html += `
-                    <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''}">
+                    <div class="empresa-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
                         <h2>EMPRESA: ${empresa}</h2>
                         ${generarTablaPagos(pagos, empresa, true)}
                     </div>
@@ -1657,21 +1666,29 @@
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.general)}</td>
-                            <td></td>
+                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.general)}</td>
+                            <td style="padding:8px;"></td>
                         </tr>
                         <!-- Fila: Total Pagado -->
                         <tr style="background-color:#f0f8ff;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pagado)}</td>
-                            <td></td>
+                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL PAGADO:</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.pagado)}</td>
+                            <td style="padding:8px;"></td>
                         </tr>
                         <!-- Fila: Total a Pagar -->
                         <tr style="background-color:#fffdf0;">
-                            <td colspan="9" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
-                            <td style="text-align:right; font-weight:bold;">$${formatearNumero(totalesGenerales.pendiente)}</td>
-                            <td></td>
+                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL A PAGAR:</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.pendiente)}</td>
+                            <td style="padding:8px;"></td>
+                        </tr>
+                        <!-- Fila: Registros y m³ -->
+                        <tr style="background-color:#f8f9fa;">
+                            <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                            <td style="padding:8px;"></td>
                         </tr>
                     </table>
                 </div>
@@ -1715,16 +1732,8 @@
                 return '<p>No hay registros para mostrar</p>';
             }
 
-            // Ordenar por folio antes de generar la tabla
-            const pagosOrdenados = [...pagos].sort((a, b) => {
-                const folioA = parseInt(a.folio) || 0;
-                const folioB = parseInt(b.folio) || 0;
-                return folioA - folioB;
-            });
-
-            // Resto del código de la función permanece igual...
             // Calcular totales
-            const totales = pagosOrdenados.reduce((acc, pago) => {
+            const totales = pagos.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 const m3 = parseFloat(pago.m3_descargados) || 0;
                 
@@ -1765,7 +1774,7 @@
                 </thead>
                 <tbody>`;
 
-            pagosOrdenados.forEach((pago, index) => {
+            pagos.forEach((pago, index) => {
                 const colorEstado =
                     pago.estado.includes('Pagado') ? '#f0fff0' :
                     pago.estado.includes('Expirado') ? '#ffe6e6' :
@@ -1788,45 +1797,36 @@
                 </tr>`;
             });
 
-            // Resto del código de la función permanece igual...
-            // Cerrar tabla principal
-            html += `</tbody></table>`;
-
-            // Agregar tabla de totales CON LA MISMA ESTRUCTURA DE 11 COLUMNAS
+            // 👇 AQUÍ VAN LOS TOTALES EN LA MISMA TABLA, COMO PARTE DEL TBODY
             html += `
-            <div style="margin-top:10px;">
-                <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <!-- TOTAL GENERAL - 11 columnas exactas -->
+                    <!-- FILAS DE TOTALES - PARTE DE LA MISMA TABLA -->
                     <tr style="background-color:#f0fff0;">
-                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL GENERAL:</td>
+                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
                         <td></td>
-                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.general)}</td>
+                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.general)}</td>
                         <td></td>
                     </tr>
-                    <!-- TOTAL PAGADO - 11 columnas exactas -->
                     <tr style="background-color:#f0f8ff;">
-                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL PAGADO:</td>
+                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL PAGADO:</td>
                         <td></td>
-                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pagado)}</td>
+                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.pagado)}</td>
                         <td></td>
                     </tr>
-                    <!-- TOTAL A PAGAR - 11 columnas exactas -->
                     <tr style="background-color:#fffdf0;">
-                        <td colspan="8" style="text-align:right; font-weight:bold;">TOTAL A PAGAR:</td>
+                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL A PAGAR:</td>
                         <td></td>
-                        <td style="text-align:right; font-weight:bold;">$${formatearNumero(totales.pendiente)}</td>
+                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.pendiente)}</td>
                         <td></td>
                     </tr>
-                    <!-- REGISTROS Y M³ - 11 columnas exactas -->
                     <tr style="background-color:#f8f9fa;">
-                        <td colspan="6" style="text-align:right; font-weight:bold;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold;">${pagosOrdenados.length}</td>
-                        <td style="text-align:right; font-weight:bold;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold;">${formatearNumero(totales.m3_total)} m³</td>
+                        <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                        <td style="text-align:center; font-weight:bold; padding:8px;">${pagos.length}</td>
+                        <td style="text-align:right; font-weight:bold; padding:8px;">Total m³:</td>
+                        <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
                         <td></td>
                     </tr>
-                </table>
-            </div>`;
+                </tbody>
+            </table>`;
 
             return html;
         }
@@ -2282,7 +2282,7 @@
             actualizarBotonesAcciones();
         }
 
-        function prepararImpresionPagosSeleccionados(pagos, titulo = "REPORTE DE PAGOS") {
+        function prepararImpresionPagosSeleccionados(pagos, titulo = "ELEMENTOS SELECCIONADOS") {
             const areaImpresion = document.getElementById('areaImpresion');
             
             const html = `
@@ -2440,7 +2440,7 @@
             ventanaImpresion.document.close();
             
             setTimeout(() => ventanaImpresion.print(), 500);
-        }          
+        }
 
             async function confirmarPago() {
                 try {
