@@ -133,44 +133,93 @@
                 margin: 0;
                 padding: 0;
             }
+
+           .container-fluid {
+                min-height: calc(100vh - 100px);
+                display: flex;
+                flex-direction: column;
+            }
+
+            .card {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .card-body {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                padding: 0 !important;
+            }
+
+            .table-responsive {
+                flex: 1;
+                overflow-x: auto;
+                max-height: none !important;
+            }
+
+            #tablaPagos {
+                min-width: 1200px;
+                width: 100%;
+                margin-bottom: 0;
+            }
+
+            /* Asegurar que la tabla ocupe todo el espacio disponible */
+            .table-responsive {
+                height: 100%;
+            }
+
+            /* Mejorar los filtros para que no se compriman */
+            .filter-row td {
+                vertical-align: top !important;
+                min-width: 100px;
+            }
+
+            /* Específico para el filtro de folios */
+            .filter-row td:nth-child(3) { /* Columna de folio */
+                min-width: 140px;
+            }
+
+            .filter-row td:nth-child(4) { /* Columna de operador */
+                min-width: 150px;
+            }
+
+            /* Para pantallas móviles */
             @media (max-width: 768px) {
+                .container-fluid {
+                    min-height: calc(100vh - 80px);
+                    padding-left: 10px;
+                    padding-right: 10px;
+                }
+                
                 .table-responsive {
                     border: 1px solid #dee2e6;
                     border-radius: 0.375rem;
-                    overflow-x: auto;
-
                 }
                 
-                /* Indicador visual de que se puede desplazar */
-                .table-responsive::after {
-                    content: "← Desplaza →";
-                    position: absolute;
-                    top: 50%;
-                    right: 10px;
-                    transform: translateY(-50%);
-                    background: rgba(0, 123, 255, 0.1);
-                    padding: 5px 10px;
-                    border-radius: 15px;
-                    font-size: 0.75rem;
-                    color: #0d6efd;
-                    pointer-events: none;
-                    opacity: 0.7;
+                /* Mejorar los inputs en móvil */
+                .filter-input {
+                    min-width: 60px !important;
                 }
                 
-                /* Mejorar la visibilidad de la barra de desplazamiento */
-                .table-responsive::-webkit-scrollbar {
-                    height: 8px;
-                }
-                
-                .table-responsive::-webkit-scrollbar-thumb {
-                    background: #0d6efd;
-                    border-radius: 4px;
-                }
-                
-                .table-responsive::-webkit-scrollbar-track {
-                    background: #f8f9fa;
+                #filter-folio-desde,
+                #filter-folio-hasta {
+                    min-width: 65px !important;
                 }
             }
+
+            /* Asegurar que no haya scroll vertical innecesario */
+            .table-responsive {
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+
+            /* Cuando hay muchos registros, permitir scroll vertical */
+            .table-responsive:has(+ #tabla-total) {
+                max-height: 70vh;
+                overflow-y: auto;
+}
             @media print {
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
