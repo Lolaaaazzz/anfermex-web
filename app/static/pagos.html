@@ -83,9 +83,8 @@
                 padding: 0.375rem 0.75rem;
             }
             .dropdown-menu-filter {
-                max-height: 300px;
-                overflow-y: auto;
-                width: 100%;
+                min-width: 300px !important;
+                max-height: 400px !important;
             }                      
 
             .dropdown-item:hover {
@@ -163,6 +162,35 @@
                 }
                 .empresa-bloque.force-break {
                     page-break-before: always;
+                }
+                .form-check {
+                    margin-bottom: 0.25rem;
+                }
+
+                .form-check-input {
+                    margin-right: 0.5rem;
+                }
+
+                .form-check-label {
+                    cursor: pointer;
+                    font-size: 0.85rem;
+                }
+
+                #search-operador, #search-empresa {
+                    font-size: 0.8rem;
+                }
+
+                /* Hacer los inputs de filtro de solo lectura visualmente distintos */
+                .filter-input[readonly] {
+                    background-color: #f8f9fa;
+                    cursor: pointer;
+                }
+
+                .filter-input[readonly]:focus {
+                    background-color: #fff;
+                    border-color: #86b7fe;
+                    outline: 0;
+                    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
                 }
                 /* Encabezado para cada página */
                 @page {
@@ -325,30 +353,6 @@
                                         </th>
                                     </tr>
                                 </thead>
-                                <!-- Fila de filtros -->
-                                <tbody class="filter-row no-print">
-                                    <tr>
-                                        <td><!-- Columna # --></td>
-                                        <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
-                                        <td>
-                                            <div class="row g-1">
-                                                <div class="col-6">
-                                                    <input type="number" 
-                                                        class="form-control form-control-sm filter-input" 
-                                                        placeholder="Desde" 
-                                                        id="filter-folio-desde"
-                                                        min="0">
-                                                </div>
-                                                <div class="col-6">
-                                                    <input type="number" 
-                                                        class="form-control form-control-sm filter-input" 
-                                                        placeholder="Hasta" 
-                                                        id="filter-folio-hasta"
-                                                        min="0">
-                                                </div>
-                                            </div>
-                                            <small class="text-muted">Rango de folios</small>
-                                        </td>      
                                         <td>
                                             <div class="dropdown-filter">
                                                 <input type="text" 
@@ -358,14 +362,30 @@
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
                                                     onfocus="cargarOperadores()"
-                                                    oninput="mostrarListaOperadores()">
-                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores">
-                                                    <div class="text-center text-muted">
-                                                        <small>Escriba para buscar operadores...</small>
+                                                    oninput="mostrarListaOperadores()"
+                                                    readonly>
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <h6 class="mb-0">Seleccionar Operadores</h6>
+                                                        <div>
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosOperadores(true)">Todos</button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosOperadores(false)">Ninguno</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mb-2">
+                                                        <input type="text" class="form-control form-control-sm" placeholder="Buscar operador..." id="search-operador" oninput="filtrarListaOperadores()">
+                                                    </div>
+                                                    <div id="lista-operadores" style="max-height: 200px; overflow-y: auto;">
+                                                        <div class="text-center text-muted">
+                                                            <small>Cargando operadores...</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top">
+                                                        <small class="text-muted" id="contador-operadores">0 seleccionados</small>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </td>                              
+                                        </td>
                                         <td>
                                             <div class="dropdown-filter">
                                                 <input type="text" 
@@ -375,10 +395,26 @@
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
                                                     onfocus="cargarEmpresas()"
-                                                    oninput="mostrarListaEmpresas()">
-                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas">
-                                                    <div class="text-center text-muted">
-                                                        <small>Escriba para buscar empresas...</small>
+                                                    oninput="mostrarListaEmpresas()"
+                                                    readonly>
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <h6 class="mb-0">Seleccionar Empresas</h6>
+                                                        <div>
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasEmpresas(true)">Todos</button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasEmpresas(false)">Ninguno</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mb-2">
+                                                        <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas()">
+                                                    </div>
+                                                    <div id="lista-empresas" style="max-height: 200px; overflow-y: auto;">
+                                                        <div class="text-center text-muted">
+                                                            <small>Cargando empresas...</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top">
+                                                        <small class="text-muted" id="contador-empresas">0 seleccionadas</small>
                                                     </div>
                                                 </div>
                                             </div>
