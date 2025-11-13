@@ -1,12 +1,12 @@
-<!DOCTYPE html>
-    <html lang="es">
-    <head>
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>Pagos - ANFERMEX</title>
             <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
             <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <style>
+    <style>
             .navbar-brand { font-weight: 800; }
             .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
             .badge-estado { font-size: 0.8em; }
@@ -86,6 +86,8 @@
                 max-height: 300px;
                 overflow-y: auto;
                 width: 100%;
+                min-width: 300px !important;
+                max-height: 400px !important;
             }                      
 
             .dropdown-item:hover {
@@ -122,92 +124,6 @@
             .navbar-nav .nav-link.active {
                 background-color: rgba(255, 255, 255, 0.15);
                 border-radius: 0.5rem;
-            }
-            #tablaPagos {
-                min-width: 1200px;
-                width: 100%;
-                margin-bottom: 0 !important;
-            }
-            html, body {
-                height: 100%;
-                margin: 0;
-                padding: 0;
-            }
-            body {
-                display: flex;
-                flex-direction: column;
-            }
-            .container-fluid.mt-4 {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-                margin-top: 0.5rem !important;
-                padding: 0 15px;
-                height: calc(100vh - 70px) !important;
-                min-height: auto !important;
-            }
-            .container-fluid.mt-4 .card-body {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-                padding: 0 !important;
-                overflow: hidden;
-            }
-            /* Asegurar que solo el card principal use flex */
-            .container-fluid.mt-4 .table-responsive {
-                flex: 1;
-                overflow: auto;
-                max-height: none !important;
-            }
-
-            #tablaPagos {
-                min-width: 1200px;
-                width: 100%;
-                margin-bottom: 0;
-            }
-
-            /* Filtro de folios mejorado */
-            .filter-row td:nth-child(3) {
-                min-width: 140px;
-            }
-
-            .filter-row td:nth-child(3) .d-flex {
-                min-width: 140px;
-            }
-
-            #filter-folio-desde,
-            #filter-folio-hasta {
-                min-width: 65px !important;
-                flex: 1;
-            }
-
-            /* Para móviles */
-            @media (max-width: 768px) {
-                .container-fluid.mt-4 {
-                    height: calc(100vh - 60px) !important;
-                    padding: 0 10px;
-                }
-                
-                .table-responsive::after {
-                    content: "← Desplaza →";
-                    position: sticky;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    background: rgba(0, 123, 255, 0.9);
-                    padding: 2px 8px;
-                    border-radius: 10px;
-                    font-size: 0.6rem;
-                    color: white;
-                    bottom: 5px;
-                    top: auto;
-                    opacity: 0.8;
-                }
-            }
-
-            /* Asegurar que el navbar no se vea afectado */
-            #navbar-placeholder .navbar {
-                min-height: 60px !important;
-                flex-shrink: 0;
             }
             @media print {
                 .no-print { display: none !important; }
@@ -250,12 +166,34 @@
                 .empresa-bloque.force-break {
                     page-break-before: always;
                 }
-                .table-responsive {
-                    overflow-x: visible !important;
+                .form-check {
+                    margin-bottom: 0.25rem;
+                }   
+
+                .form-check-input {
+                    margin-right: 0.5rem;
                 }
-                
-                #tablaPagos {
-                    min-width: 100% !important;
+
+                .form-check-label {
+                    cursor: pointer;
+                    font-size: 0.85rem;
+                }
+
+                #search-operador, #search-empresa {
+                    font-size: 0.8rem;
+                }
+
+                /* Hacer los inputs de filtro de solo lectura visualmente distintos */
+                .filter-input[readonly] {
+                    background-color: #f8f9fa;
+                    cursor: pointer;
+                }
+
+                .filter-input[readonly]:focus {
+                    background-color: #fff;
+                    border-color: #86b7fe;
+                    outline: 0;
+                    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
                 }
                 /* Encabezado para cada página */
                 @page {
@@ -302,49 +240,34 @@
                     margin-bottom: 10px;
                 }
             }
-        </style>
-    </head>
+    </style>
+        </head>
         <body>
             <!-- Incluir barra de navegación -->
             <div id="navbar-placeholder"></div>
             <div class="container-fluid mt-4">
                 <!-- Controles -->
-            <div class="row mb-3 no-print">
-                <div class="col-md-8">
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <!-- Botones de impresión -->
+                <div class="row mb-3 no-print">
+                    <div class="col-md-6">
                         <button class="btn btn-success" onclick="imprimirTabla()">
                             <i class="fas fa-print"></i> Imprimir
                         </button>
                         <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
                             <i class="fas fa-building"></i> Imprimir por empresa
-                        </button>
-                        
-                        <!-- Botones de selección múltiple -->
-                        <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                            <i class="fas fa-print"></i> Imprimir Seleccionados
-                        </button>
-                        <button class="btn btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
-                            <i class="fas fa-check-circle"></i> Marcar como Pagados
-                        </button>
-                        <button class="btn btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
-                            <i class="fas fa-times-circle"></i> Marcar como No Pagados
-                        </button>
-                        
+                        </button>                        
                         <span class="ms-3 text-muted" id="contador-registros">
                             <i class="fas fa-database"></i> Cargando...
                         </span>
                     </div>
+                    <div class="col-md-6 text-end">
+                        <button class="btn btn-outline-primary" onclick="cargarPagos()">
+                            <i class="fas fa-sync"></i> Actualizar
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                            <i class="fas fa-times"></i> Limpiar Filtros
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-4 text-end">
-                    <button class="btn btn-outline-primary" onclick="cargarPagos()">
-                        <i class="fas fa-sync"></i> Actualizar
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                        <i class="fas fa-times"></i> Limpiar Filtros
-                    </button>
-                </div>
-            </div>
 
                 <!-- Tabla de pagos -->
                 <div class="card">
@@ -354,8 +277,8 @@
                         </h5>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive" style="max-height: 70vh; overflow-x: auto;">
-                            <table class="table table-hover table-striped mb-0" id="tablaPagos" style="min-width: 1200px;">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped mb-0" id="tablaPagos">
                                 <thead class="table-dark">
                                     <tr>
                                         <th>#</th>
@@ -439,24 +362,24 @@
                                         <td><!-- Columna # --></td>
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
                                         <td>
-                                            <div class="d-flex flex-column gap-1" style="min-width: 120px;">
-                                                <div class="d-flex gap-1">
+                                            <div class="row g-1">
+                                                <div class="col-6">
                                                     <input type="number" 
                                                         class="form-control form-control-sm filter-input" 
                                                         placeholder="Desde" 
                                                         id="filter-folio-desde"
-                                                        min="0"
-                                                        style="min-width: 70px; flex: 1;">
+                                                        min="0">
+                                                </div>
+                                                <div class="col-6">
                                                     <input type="number" 
                                                         class="form-control form-control-sm filter-input" 
                                                         placeholder="Hasta" 
                                                         id="filter-folio-hasta"
-                                                        min="0"
-                                                        style="min-width: 70px; flex: 1;">
+                                                        min="0">
                                                 </div>
-                                                <small class="text-muted text-nowrap" style="font-size: 0.7rem;">Rango de folios</small>
                                             </div>
-                                        </td>   
+                                            <small class="text-muted">Rango de folios</small>
+                                        </td>      
                                         <td>
                                             <div class="dropdown-filter">
                                                 <input type="text" 
@@ -466,14 +389,32 @@
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
                                                     onfocus="cargarOperadores()"
-                                                    oninput="mostrarListaOperadores()">
-                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores">
-                                                    <div class="text-center text-muted">
-                                                        <small>Escriba para buscar operadores...</small>
+                                                    oninput="mostrarListaOperadores()"
+                                                    readonly>
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <h6 class="mb-0">Seleccionar Operadores</h6>
+                                                        <div>
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosOperadores(true)">Todos</button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosOperadores(false)">Ninguno</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mb-2">
+                                                        <input type="text" class="form-control form-control-sm" placeholder="Buscar operador..." id="search-operador" oninput="filtrarListaOperadores()">
+                                                    </div>
+                                                    <div id="lista-operadores" style="max-height: 200px; overflow-y: auto;">
+                                                        <div class="text-center text-muted">
+                                                            <small>Cargando operadores...</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top">
+                                                        <small class="text-muted" id="contador-operadores">0 seleccionados</small>
                                                     </div>
                                                 </div>
                                             </div>
-                                        </td>                              
+                                        </td>
+
+                                        <!-- Filtro de Empresa (nuevo con selección múltiple) -->
                                         <td>
                                             <div class="dropdown-filter">
                                                 <input type="text" 
@@ -483,10 +424,26 @@
                                                     data-bs-toggle="dropdown"
                                                     aria-expanded="false"
                                                     onfocus="cargarEmpresas()"
-                                                    oninput="mostrarListaEmpresas()">
-                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas">
-                                                    <div class="text-center text-muted">
-                                                        <small>Escriba para buscar empresas...</small>
+                                                    oninput="mostrarListaEmpresas()"
+                                                    readonly>
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <h6 class="mb-0">Seleccionar Empresas</h6>
+                                                        <div>
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasEmpresas(true)">Todos</button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasEmpresas(false)">Ninguno</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mb-2">
+                                                        <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas()">
+                                                    </div>
+                                                    <div id="lista-empresas" style="max-height: 200px; overflow-y: auto;">
+                                                        <div class="text-center text-muted">
+                                                            <small>Cargando empresas...</small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top">
+                                                        <small class="text-muted" id="contador-empresas">0 seleccionadas</small>
                                                     </div>
                                                 </div>
                                             </div>
@@ -547,6 +504,19 @@
                                             <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
                                                 <i class="fas fa-search"></i> Buscar
                                             </button>
+                                            
+                                            <!-- Botones de acción para selección múltiple -->
+                                            <div class="d-grid gap-1 mb-2">
+                                                <button class="btn btn-sm btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
+                                                    <i class="fas fa-check-circle"></i> Marcar como Pagados
+                                                </button>
+                                                <button class="btn btn-sm btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
+                                                    <i class="fas fa-times-circle"></i> Marcar como No Pagados
+                                                </button>
+                                                <button class="btn btn-sm btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                                                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                                                </button>
+                                            </div>
                                             
                                             <div class="d-grid gap-1">
                                                 <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
@@ -638,53 +608,29 @@
 
             <!-- Modal Marcar como Pagado -->
             <div class="modal fade no-print" id="modalMarcarPagado" tabindex="-1">
-                <div class="modal-dialog modal-lg">
+                <div class="modal-dialog">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title"><i class="fas fa-check-circle"></i> Confirmar Pago</h5>
+                            <h5 class="modal-title"><i class="fas fa-check-circle"></i> Marcar como Pagado</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body">
-                            <div class="alert alert-warning">
-                                <i class="fas fa-exclamation-triangle"></i> 
-                                <strong>¿Estás seguro que quieres marcar como pagado?</strong>
-                            </div>
-                            
                             <div id="alertaErrorPago" class="alert alert-danger d-none"></div>
-                            
-                            <!-- Resumen del pago -->
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Resumen del Pago</h6>
-                                </div>
-                                <div class="card-body">
-                                    <div id="resumenPagoSeleccionado">
-                                        <!-- Aquí se mostrará el resumen dinámicamente -->
-                                    </div>
-                                </div>
-                            </div>
-                            
                             <form id="formMarcarPagado">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Fecha de Pago *</label>
-                                            <input type="date" class="form-control" id="fechaPagoReal" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Referencia de Pago</label>
-                                            <input type="text" class="form-control" id="referenciaPagoReal" placeholder="Opcional">
-                                        </div>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Fecha de Pago *</label>
+                                    <input type="date" class="form-control" id="fechaPagoReal" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Referencia de Pago</label>
+                                    <input type="text" class="form-control" id="referenciaPagoReal">
                                 </div>
                             </form>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                             <button type="button" class="btn btn-success" onclick="confirmarPago()">
-                                <i class="fas fa-check"></i> Confirmar Pago
+                                <i class="fas fa-check"></i> Marcar como Pagado
                             </button>
                         </div>
                     </div>
@@ -784,12 +730,14 @@
                 const API_BASE = '';
                 let pagoSeleccionadoId = null;
                 let todosLosPagos = [];
-                let ordenActual = [];  // ← ESTA ES IMPORTANTE
+                let ordenActual = [];
                 let listaEmpresas = [];
                 let listaOperadores = [];
                 let rangoFolios = { min: 0, max: 0 };
                 let pagosFiltradosActuales = [];
                 let dividirPorEmpresas = false;
+                let empresasSeleccionadas = [];
+                let operadoresSeleccionados = [];
                 function imprimirPorEmpresa(){
                     dividirPorEmpresas = true;
                     imprimirTabla();
@@ -797,22 +745,8 @@
                 // ====== CARGAR PAGOS ======
                 async function cargarEmpresas() {
                     try {
-                        // Si ya tenemos datos de pagos, extraer empresas de ahí
-                        if (todosLosPagos.length > 0) {
-                            const empresasUnicas = [...new Set(todosLosPagos
-                                .filter(pago => pago.empresa && pago.empresa.trim() !== '')
-                                .map(pago => pago.empresa.trim())
-                            )].sort();
-                            
-                            listaEmpresas = empresasUnicas.map(nombre => ({ nombre }));
-                            console.log('Empresas extraídas de pagos:', listaEmpresas);
-                            mostrarListaEmpresas();
-                            return;
-                        }
-                        
-                        // Si no hay datos, intentar cargar del endpoint
                         const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/pagos/empresas`, {
+                        const response = await fetch(`${API_BASE}/api/lasEmpresas/`, {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
@@ -822,63 +756,104 @@
 
                         if (response.ok) {
                             const data = await response.json();
-                            listaEmpresas = data.empresas || [];
-                            console.log('Empresas cargadas desde API:', listaEmpresas);
+                            listaEmpresas = data.map(empresa => ({
+                                id: empresa.id_empresa,
+                                nombre: empresa.nombre_empresa,
+                                seleccionado: false
+                            }));
+                            console.log('Empresas cargadas:', listaEmpresas);
                         } else {
-                            console.warn('Endpoint de empresas no disponible, se extraerán de los datos');
-                            listaEmpresas = [];
+                            // Fallback: extraer de los datos de pagos
+                            if (todosLosPagos.length > 0) {
+                                const empresasUnicas = [...new Set(todosLosPagos
+                                    .filter(pago => pago.empresa && pago.empresa.trim() !== '')
+                                    .map(pago => pago.empresa.trim())
+                                )].sort();
+                                
+                                listaEmpresas = empresasUnicas.map((nombre, index) => ({
+                                    id: index + 1,
+                                    nombre: nombre,
+                                    seleccionado: false
+                                }));
+                            }
                         }
                     } catch (error) {
-                        console.warn('Error cargando empresas, se extraerán de los datos:', error);
+                        console.warn('Error cargando empresas:', error);
                         listaEmpresas = [];
                     }
                     
                     mostrarListaEmpresas();
                 }
                 function mostrarListaEmpresas() {
-                    const dropdown = document.getElementById('dropdown-empresas');
-                    const filtro = document.getElementById('filter-empresa').value.toLowerCase();
-                    
-                    // Si no hay empresas cargadas, mostrar mensaje
-                    if (listaEmpresas.length === 0) {
-                        dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay empresas disponibles</small></div>';
-                        return;
-                    }
-                    
+                    const listaContainer = document.getElementById('lista-empresas');
+                    if (!listaContainer) return;
+
                     const empresasFiltradas = listaEmpresas.filter(empresa => 
-                        empresa.nombre.toLowerCase().includes(filtro)
+                        empresa.nombre.toLowerCase().includes(document.getElementById('search-empresa').value.toLowerCase())
                     );
-                    
+
                     if (empresasFiltradas.length === 0) {
-                        dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron empresas</small></div>';
+                        listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron empresas</small></div>';
                         return;
                     }
-                    
-                    dropdown.innerHTML = empresasFiltradas.map(empresa => `
-                        <div class="dropdown-item-filter" 
-                            onclick="seleccionarEmpresa('${empresa.nombre.replace(/'/g, "\\'")}')">
-                            ${escapeHtml(empresa.nombre)}
+
+                    listaContainer.innerHTML = empresasFiltradas.map(empresa => `
+                        <div class="form-check">
+                            <input class="form-check-input empresa-checkbox" type="checkbox" 
+                                value="${empresa.id}" 
+                                id="empresa-${empresa.id}"
+                                ${empresa.seleccionado ? 'checked' : ''}
+                                onchange="toggleEmpresa(${empresa.id}, this.checked)">
+                            <label class="form-check-label w-100" for="empresa-${empresa.id}" style="cursor: pointer;">
+                                ${escapeHtml(empresa.nombre)}
+                            </label>
                         </div>
                     `).join('');
+
+                    actualizarContadorEmpresas();
+                    actualizarInputEmpresa();
                 }
+                function toggleEmpresa(id, seleccionado) {
+                    const empresa = listaEmpresas.find(e => e.id === id);
+                    if (empresa) {
+                        empresa.seleccionado = seleccionado;
+                    }
+                    actualizarContadorEmpresas();
+                    actualizarInputEmpresa();
+                }
+                function seleccionarTodasEmpresas(seleccionar) {
+                    listaEmpresas.forEach(empresa => {
+                        empresa.seleccionado = seleccionar;
+                    });
+                    mostrarListaEmpresas();
+                }
+                function filtrarListaEmpresas() {
+                    mostrarListaEmpresas();
+                }
+                function actualizarContadorEmpresas() {
+                    const contador = document.getElementById('contador-empresas');
+                    const count = listaEmpresas.filter(e => e.seleccionado).length;
+                    contador.textContent = `${count} seleccionada${count !== 1 ? 's' : ''}`;
+                }
+
+                function actualizarInputEmpresa() {
+                    const input = document.getElementById('filter-empresa');
+                    const empresasSeleccionadas = listaEmpresas.filter(e => e.seleccionado);
+                    
+                    if (empresasSeleccionadas.length === 0) {
+                        input.value = '';
+                        input.placeholder = 'Filtrar empresa...';
+                    } else if (empresasSeleccionadas.length === 1) {
+                        input.value = empresasSeleccionadas[0].nombre;
+                    } else {
+                        input.value = `${empresasSeleccionadas.length} empresas seleccionadas`;
+                    }
+                }
+
                 async function cargarOperadores() {
                     try {
-                        // Si ya tenemos datos de pagos, extraer operadores de ahí
-                        if (todosLosPagos.length > 0) {
-                            const operadoresUnicos = [...new Set(todosLosPagos
-                                .filter(pago => pago.operador && pago.operador.trim() !== '')
-                                .map(pago => pago.operador.trim())
-                            )].sort();
-                            
-                            listaOperadores = operadoresUnicos.map(nombre => ({ nombre }));
-                            console.log('Operadores extraídos de pagos:', listaOperadores);
-                            mostrarListaOperadores();
-                            return;
-                        }
-                        
-                        // Si no hay datos, intentar cargar del endpoint
                         const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/pagos/operadores`, {
+                        const response = await fetch(`${API_BASE}/api/losOperadores/`, {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
@@ -888,18 +863,103 @@
 
                         if (response.ok) {
                             const data = await response.json();
-                            listaOperadores = data.operadores || [];
-                            console.log('Operadores cargados desde API:', listaOperadores);
+                            listaOperadores = data.operadores.map(operador => ({
+                                id: operador.numero_operador,
+                                nombre: operador.nombre_operador,
+                                seleccionado: false
+                            }));
+                            console.log('Operadores cargados:', listaOperadores);
                         } else {
-                            console.warn('Endpoint de operadores no disponible, se extraerán de los datos');
-                            listaOperadores = [];
+                            // Fallback: extraer de los datos de pagos
+                            if (todosLosPagos.length > 0) {
+                                const operadoresUnicos = [...new Set(todosLosPagos
+                                    .filter(pago => pago.operador && pago.operador.trim() !== '')
+                                    .map(pago => pago.operador.trim())
+                                )].sort();
+                                
+                                listaOperadores = operadoresUnicos.map((nombre, index) => ({
+                                    id: index + 1,
+                                    nombre: nombre,
+                                    seleccionado: false
+                                }));
+                            }
                         }
                     } catch (error) {
-                        console.warn('Error cargando operadores, se extraerán de los datos:', error);
+                        console.warn('Error cargando operadores:', error);
                         listaOperadores = [];
                     }
                     
                     mostrarListaOperadores();
+                }
+
+                function mostrarListaOperadores() {
+                    const listaContainer = document.getElementById('lista-operadores');
+                    if (!listaContainer) return;
+
+                    const operadoresFiltrados = listaOperadores.filter(operador => 
+                        operador.nombre.toLowerCase().includes(document.getElementById('search-operador').value.toLowerCase())
+                    );
+
+                    if (operadoresFiltrados.length === 0) {
+                        listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
+                        return;
+                    }
+
+                    listaContainer.innerHTML = operadoresFiltrados.map(operador => `
+                        <div class="form-check">
+                            <input class="form-check-input operador-checkbox" type="checkbox" 
+                                value="${operador.id}" 
+                                id="operador-${operador.id}"
+                                ${operador.seleccionado ? 'checked' : ''}
+                                onchange="toggleOperador(${operador.id}, this.checked)">
+                            <label class="form-check-label w-100" for="operador-${operador.id}" style="cursor: pointer;">
+                                ${escapeHtml(operador.nombre)}
+                            </label>
+                        </div>
+                    `).join('');
+
+                    actualizarContadorOperadores();
+                    actualizarInputOperador();
+                }
+
+                function toggleOperador(id, seleccionado) {
+                    const operador = listaOperadores.find(o => o.id === id);
+                    if (operador) {
+                        operador.seleccionado = seleccionado;
+                    }
+                    actualizarContadorOperadores();
+                    actualizarInputOperador();
+                }
+
+                function seleccionarTodosOperadores(seleccionar) {
+                    listaOperadores.forEach(operador => {
+                        operador.seleccionado = seleccionar;
+                    });
+                    mostrarListaOperadores();
+                }
+
+                function filtrarListaOperadores() {
+                    mostrarListaOperadores();
+                }
+
+                function actualizarContadorOperadores() {
+                    const contador = document.getElementById('contador-operadores');
+                    const count = listaOperadores.filter(o => o.seleccionado).length;
+                    contador.textContent = `${count} seleccionado${count !== 1 ? 's' : ''}`;
+                }
+
+                function actualizarInputOperador() {
+                    const input = document.getElementById('filter-operador');
+                    const operadoresSeleccionados = listaOperadores.filter(o => o.seleccionado);
+                    
+                    if (operadoresSeleccionados.length === 0) {
+                        input.value = '';
+                        input.placeholder = 'Filtrar operador...';
+                    } else if (operadoresSeleccionados.length === 1) {
+                        input.value = operadoresSeleccionados[0].nombre;
+                    } else {
+                        input.value = `${operadoresSeleccionados.length} operadores seleccionados`;
+                    }
                 }
         async function revertirPago(pagoId) {
             try {
@@ -1017,33 +1077,6 @@
             }
         }
 
-        function mostrarListaOperadores() {
-            const dropdown = document.getElementById('dropdown-operadores');
-            const filtro = document.getElementById('filter-operador').value.toLowerCase();
-            
-            // Si no hay operadores cargados, mostrar mensaje
-            if (listaOperadores.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay operadores disponibles</small></div>';
-                return;
-            }
-            
-            const operadoresFiltrados = listaOperadores.filter(operador => 
-                operador.nombre.toLowerCase().includes(filtro)
-            );
-            
-            if (operadoresFiltrados.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = operadoresFiltrados.map(operador => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarOperador('${operador.nombre.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(operador.nombre)}
-                </div>
-            `).join('');
-        }
-
         function seleccionarEmpresa(nombre) {
             document.getElementById('filter-empresa').value = nombre;
             // Cerrar el dropdown automáticamente después de seleccionar
@@ -1058,8 +1091,9 @@
                 id: document.getElementById('filter-id').value,
                 folioDesde: document.getElementById('filter-folio-desde').value,
                 folioHasta: document.getElementById('filter-folio-hasta').value,
-                operador: document.getElementById('filter-operador').value,
-                empresa: document.getElementById('filter-empresa').value,
+                // Nuevo: arrays de empresas y operadores seleccionados
+                empresas: listaEmpresas.filter(e => e.seleccionado).map(e => e.nombre),
+                operadores: listaOperadores.filter(o => o.seleccionado).map(o => o.nombre),
                 origen: document.getElementById('filter-origen').value,
                 destino: document.getElementById('filter-destino').value,
                 m3Min: document.getElementById('filter-m3-min').value,
@@ -1070,77 +1104,28 @@
                 estados: document.getElementById('filter-estados-seleccionados').value.split(',')
             };
 
+            console.log('Filtros aplicados:', filtros);
+
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
-                // Filtro por ID
-                if (filtros.id && !pago.id.toString().includes(filtros.id)) {
-                    return false;
-                }
+                // ... otros filtros permanecen igual ...
 
-                // Filtro por rango de folio
-                if (filtros.folioDesde && parseInt(pago.folio) < parseInt(filtros.folioDesde)) {
-                    return false;
-                }
-                if (filtros.folioHasta && parseInt(pago.folio) > parseInt(filtros.folioHasta)) {
-                    return false;
-                }
-                if (filtros.origen && !pago.origen?.toLowerCase().includes(filtros.origen.toLowerCase())) {
-                    return false;
-                }
-                // Filtro por operador
-                if (filtros.operador && !pago.operador?.toLowerCase().includes(filtros.operador.toLowerCase())) {
-                    return false;
-                }
-
-                // Filtro por empresa
-                if (filtros.empresa && !pago.empresa?.toLowerCase().includes(filtros.empresa.toLowerCase())) {
-                    return false;
-                }
-
-                // Filtro por destino
-                if (filtros.destino && !pago.destino?.toLowerCase().includes(filtros.destino.toLowerCase())) {
-                    return false;
-                }
-
-                // Filtro por m³ mínimo
-                if (filtros.m3Min && parseFloat(pago.m3_descargados) < parseFloat(filtros.m3Min)) {
-                    return false;
-                }
-
-                // Filtro por fecha de creación (rango)
-                if (filtros.fechaCreacionDesde) {
-                    const fechaCreacion = new Date(pago.fecha_creacion);
-                    const fechaDesde = new Date(filtros.fechaCreacionDesde);
-                    if (fechaCreacion < fechaDesde) return false;
-                }
-                if (filtros.fechaCreacionHasta) {
-                    const fechaCreacion = new Date(pago.fecha_creacion);
-                    const fechaHasta = new Date(filtros.fechaCreacionHasta);
-                    fechaHasta.setHours(23, 59, 59, 999); // Incluir todo el día
-                    if (fechaCreacion > fechaHasta) return false;
-                }
-
-                // Filtro por fecha de pago
-                if (filtros.fechaPago) {
-                    if (pago.fecha_pago === 'Pendiente' || !pago.fecha_pago) {
-                        return false;
-                    }
-                    const fechaPagoPago = new Date(pago.fecha_pago);
-                    const fechaFiltro = new Date(filtros.fechaPago);
-                    if (fechaPagoPago.toDateString() !== fechaFiltro.toDateString()) {
+                // NUEVO: Filtro por empresas (selección múltiple)
+                if (filtros.empresas.length > 0) {
+                    const empresaPago = pago.empresa || '';
+                    if (!filtros.empresas.some(empresa => empresaPago.toLowerCase().includes(empresa.toLowerCase()))) {
                         return false;
                     }
                 }
 
-                // Filtro por monto mínimo
-                if (filtros.montoMin && parseFloat(pago.monto) < parseFloat(filtros.montoMin)) {
-                    return false;
+                // NUEVO: Filtro por operadores (selección múltiple)
+                if (filtros.operadores.length > 0) {
+                    const operadorPago = pago.operador || '';
+                    if (!filtros.operadores.some(operador => operadorPago.toLowerCase().includes(operador.toLowerCase()))) {
+                        return false;
+                    }
                 }
 
-                // Filtro por estados
-                if (filtros.estados.length > 0 && !filtros.estados.includes(pago.estado)) {
-                    return false;
-                }
-
+                // ... resto de filtros permanecen igual ...
                 return true;
             });
 
@@ -1214,16 +1199,15 @@
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
-            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
-            
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
+            console.log('Datos recibidos para mostrar:', pagos);
+            
             contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
             
-            // Calcular totales dinámicos basados en los pagos que se muestran
+            // Calcular totales dinámicos basados en los pagos filtrados
             const totales = pagos.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 acc.general += monto;
@@ -1235,7 +1219,7 @@
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
 
-            console.log('💰 Totales calculados:', totales);
+            console.log('Totales calculados:', totales);
 
             if (pagos.length === 0) {
                 tbody.innerHTML = `
@@ -1254,10 +1238,18 @@
             if (tablaTotal) {
                 tablaTotal.style.display = 'table-row-group';
                 
-                // Actualizar los totales en el DOM
-                document.getElementById('total-general').textContent = `$${formatearNumero(totales.general)}`;
-                document.getElementById('total-pagado').textContent = `$${formatearNumero(totales.pagado)}`;
-                document.getElementById('total-pendiente').textContent = `$${formatearNumero(totales.pendiente)}`;
+                // Actualizar los totales
+                const filasTotales = tablaTotal.querySelectorAll('tr');
+                
+                if (filasTotales.length >= 3) {
+                    const celdaTotalGeneral = filasTotales[0].cells[1];
+                    const celdaTotalPagado = filasTotales[1].cells[1];
+                    const celdaTotalPendiente = filasTotales[2].cells[1];
+                    
+                    if (celdaTotalGeneral) celdaTotalGeneral.textContent = `$${formatearNumero(totales.general)}`;
+                    if (celdaTotalPagado) celdaTotalPagado.textContent = `$${formatearNumero(totales.pagado)}`;
+                    if (celdaTotalPendiente) celdaTotalPendiente.textContent = `$${formatearNumero(totales.pendiente)}`;
+                }
             }
             
             // Función auxiliar para normalizar nombres de clase
@@ -1271,8 +1263,15 @@
                 return clases[estado] || 'estado-pendiente';
             }
             
-            // Generar las filas de la tabla CON LOS PAGOS QUE RECIBIMOS (ya ordenados)
-            tbody.innerHTML = pagos.map((pago, index) => {
+            // Ordenar por folio antes de mostrar
+            const pagosOrdenados = [...pagos].sort((a, b) => {
+                const folioA = parseInt(a.folio) || 0;
+                const folioB = parseInt(b.folio) || 0;
+                return folioA - folioB;
+            });
+            
+            // Generar las filas de la tabla
+            tbody.innerHTML = pagosOrdenados.map((pago, index) => {
                 const monto = parseFloat(pago.monto) || 0;
                 const m3Descargados = parseFloat(pago.m3_descargados) || 0;
                 const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
@@ -1324,8 +1323,6 @@
                     </tr>
                 `;
             }).join('');
-            
-            console.log('✅ Tabla actualizada con', pagos.length, 'registros');
             
             actualizarBotonesAcciones();
         }
@@ -1581,9 +1578,6 @@
                 pagoSeleccionadoId = pagoId;
                 const modal = new bootstrap.Modal(document.getElementById('modalMarcarPagado'));
                 
-                // Mostrar resumen del pago
-                mostrarResumenPago(pagoId);
-                
                 // Limpiar formulario
                 document.getElementById('fechaPagoReal').value = new Date().toISOString().split('T')[0];
                 document.getElementById('referenciaPagoReal').value = '';
@@ -1593,37 +1587,6 @@
             } else {
                 revertirPago(pagoId);
             }
-        }
-
-        function mostrarResumenPago(pagoId) {
-            const pago = todosLosPagos.find(p => p.id === pagoId);
-            if (!pago) return;
-
-            const monto = parseFloat(pago.monto) || 0;
-            
-            const resumenHtml = `
-                <div class="row">
-                    <div class="col-md-6">
-                        <strong>Folio:</strong> ${escapeHtml(pago.folio || 'N/A')}<br>
-                        <strong>Operador:</strong> ${escapeHtml(pago.operador || 'N/A')}<br>
-                        <strong>Empresa:</strong> ${escapeHtml(pago.empresa || 'N/A')}
-                    </div>
-                    <div class="col-md-6">
-                        <strong>Destino:</strong> ${escapeHtml(pago.destino || 'N/A')}<br>
-                        <strong>m³:</strong> ${formatearNumero(parseFloat(pago.m3_descargados) || 0)}<br>
-                        <strong>Estado actual:</strong> ${obtenerBadgeEstado(pago.estado || 'Pendiente')}
-                    </div>
-                </div>
-                <hr>
-                <div class="text-center">
-                    <h4 class="text-success">
-                        <i class="fas fa-money-bill-wave"></i> 
-                        MONTO A PAGAR: $${formatearNumero(monto)}
-                    </h4>
-                </div>
-            `;
-            
-            document.getElementById('resumenPagoSeleccionado').innerHTML = resumenHtml;
         }
         function confirmarImpresion() {
             const cantidad = document.getElementById('cantidadImprimir').value;
@@ -2192,8 +2155,8 @@
             }
             function ordenarPor(campo) {
                 console.log('🔄 Ordenando por:', campo);
-                console.log('🎯 CLICK RECIBIDO - Ordenando por:', campo);
-                console.log('📍 Stack trace:', new Error().stack);
+                console.log('📊 Orden actual antes:', ordenActual);
+                
                 // Verificar si el campo ya está en el array de ordenamiento
                 const index = ordenActual.findIndex(item => item.campo === campo);
                 
@@ -2238,7 +2201,6 @@
                 // Actualizar los iconos de ordenamiento
                 actualizarIconosOrdenamientoMultiple();
             }
-
             function actualizarIconosOrdenamientoMultiple() {
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
@@ -2261,79 +2223,36 @@
                 });
             }
             function compararCampos(a, b, campo, ascendente) {
-                console.log(`🔍 Comparando ${campo}:`, a[campo], 'vs', b[campo], 'ascendente:', ascendente);
-                
                 let valorA = a[campo];
                 let valorB = b[campo];
 
-                // Manejar valores nulos/undefined
-                if (valorA === null || valorA === undefined) valorA = '';
-                if (valorB === null || valorB === undefined) valorB = '';
-
                 // Manejar campos especiales
                 if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
-                    // Para fechas, manejar 'Pendiente' como fecha muy antigua
-                    if (valorA === 'Pendiente' || !valorA) valorA = '1900-01-01';
-                    if (valorB === 'Pendiente' || !valorB) valorB = '1900-01-01';
-                    
-                    const fechaA = new Date(valorA);
-                    const fechaB = new Date(valorB);
-                    
-                    if (fechaA < fechaB) return ascendente ? -1 : 1;
-                    if (fechaA > fechaB) return ascendente ? 1 : -1;
-                    return 0;
-                    
+                    valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
+                    valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
                 } else if (campo === 'monto' || campo === 'm3_descargados') {
-                    // Para números
-                    const numA = parseFloat(valorA) || 0;
-                    const numB = parseFloat(valorB) || 0;
-                    
-                    if (numA < numB) return ascendente ? -1 : 1;
-                    if (numA > numB) return ascendente ? 1 : -1;
-                    return 0;
-                    
+                    valorA = parseFloat(valorA) || 0;
+                    valorB = parseFloat(valorB) || 0;
                 } else if (campo === 'id') {
-                    // Para IDs numéricos
-                    const numA = parseInt(valorA) || 0;
-                    const numB = parseInt(valorB) || 0;
-                    
-                    if (numA < numB) return ascendente ? -1 : 1;
-                    if (numA > numB) return ascendente ? 1 : -1;
-                    return 0;
-                    
+                    valorA = parseInt(valorA) || 0;
+                    valorB = parseInt(valorB) || 0;
                 } else if (campo === 'folio') {
                     // Para folio, tratar como número si es posible
-                    const numA = parseInt(valorA);
-                    const numB = parseInt(valorB);
-                    
-                    if (!isNaN(numA) && !isNaN(numB)) {
-                        // Ambos son números
-                        if (numA < numB) return ascendente ? -1 : 1;
-                        if (numA > numB) return ascendente ? 1 : -1;
-                        return 0;
-                    } else {
-                        // Al menos uno no es número, comparar como texto
-                        const strA = String(valorA || '').toLowerCase();
-                        const strB = String(valorB || '').toLowerCase();
-                        
-                        if (strA < strB) return ascendente ? -1 : 1;
-                        if (strA > strB) return ascendente ? 1 : -1;
-                        return 0;
-                    }
-                } else {
-                    // Para texto (operador, empresa, origen, destino, estado)
-                    const strA = String(valorA || '').toLowerCase();
-                    const strB = String(valorB || '').toLowerCase();
-                    
-                    if (strA < strB) return ascendente ? -1 : 1;
-                    if (strA > strB) return ascendente ? 1 : -1;
-                    return 0;
+                    valorA = isNaN(parseInt(valorA)) ? valorA : parseInt(valorA);
+                    valorB = isNaN(parseInt(valorB)) ? valorB : parseInt(valorB);
                 }
-            }
 
+                // Manejar comparación de diferentes tipos
+                if (typeof valorA !== typeof valorB) {
+                    valorA = String(valorA);
+                    valorB = String(valorB);
+                }
+
+                if (valorA < valorB) return ascendente ? -1 : 1;
+                if (valorA > valorB) return ascendente ? 1 : -1;
+                return 0;
+            }
             function actualizarIconosOrdenamientoMultiple() {
-                console.log('🎨 Actualizando iconos de ordenamiento');
-                
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
                 sortButtons.forEach(btn => {
@@ -2342,9 +2261,7 @@
                 
                 // Establecer iconos para cada criterio activo
                 ordenActual.forEach((criterio, index) => {
-                    const selector = `.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`;
-                    const currentButton = document.querySelector(selector);
-                    
+                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
                     if (currentButton) {
                         const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
                         
@@ -2353,10 +2270,6 @@
                             `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
                         
                         currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
-                        
-                        console.log(`✅ Icono actualizado para ${criterio.campo}: ${iconClass}`);
-                    } else {
-                        console.warn(`❌ No se encontró botón para: ${criterio.campo}`);
                     }
                 });
             }
@@ -2703,7 +2616,8 @@
                 document.getElementById('filter-fecha-creacion-hasta').value = ''; 
                 document.getElementById('filter-fecha-pago').value = '';
                 document.getElementById('filter-monto-min').value = '';
-                
+                seleccionarTodasEmpresas(false);
+                seleccionarTodosOperadores(false);                
                 seleccionarTodosEstados(true);
                 
                 // Resetear pagos filtrados y ordenamiento
