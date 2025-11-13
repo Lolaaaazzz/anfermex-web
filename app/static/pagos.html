@@ -691,7 +691,7 @@
                 const API_BASE = '';
                 let pagoSeleccionadoId = null;
                 let todosLosPagos = [];
-                let ordenActual = [];
+                let ordenActual = [];  // ← ESTA ES IMPORTANTE
                 let listaEmpresas = [];
                 let listaOperadores = [];
                 let rangoFolios = { min: 0, max: 0 };
@@ -2118,6 +2118,7 @@
                 if (index !== -1) {
                     // Si el campo ya existe, cambiar su dirección
                     ordenActual[index].ascendente = !ordenActual[index].ascendente;
+                    console.log(`🔄 Cambiando dirección del campo ${campo} a:`, ordenActual[index].ascendente);
                 } else {
                     // Si el campo no existe, agregarlo al array
                     ordenActual.push({
@@ -2125,13 +2126,18 @@
                         ascendente: true
                     });
                     
-                    // Limitar a 3 criterios máximo
+                    console.log(`✅ Agregando nuevo campo ${campo} al ordenamiento`);
+                    
+                    // Limitar a 3 criterios máximo para evitar complejidad
                     if (ordenActual.length > 3) {
-                        ordenActual.shift(); // Remover el criterio más antiguo
+                        const removido = ordenActual.shift(); // Remover el criterio más antiguo
+                        console.log(`🗑️ Limite excedido, removiendo:`, removido);
                     }
                 }
 
-                // Ordenar los pagos filtrados actuales
+                console.log('📊 Orden actual después:', ordenActual);
+
+                // Ordenar los pagos filtrados actuales, no todosLosPagos
                 const pagosAOrdenar = pagosFiltradosActuales.length > 0 ? pagosFiltradosActuales : todosLosPagos;
                 
                 const pagosOrdenados = [...pagosAOrdenar].sort((a, b) => {
@@ -2142,12 +2148,15 @@
                             return resultado;
                         }
                     }
-                    return 0;
+                    return 0; // Si todos los criterios son iguales
                 });
 
                 mostrarPagos(pagosOrdenados);
+                
+                // Actualizar los iconos de ordenamiento
                 actualizarIconosOrdenamientoMultiple();
             }
+
             function actualizarIconosOrdenamientoMultiple() {
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
@@ -2170,45 +2179,79 @@
                 });
             }
             function compararCampos(a, b, campo, ascendente) {
+                console.log(`🔍 Comparando ${campo}:`, a[campo], 'vs', b[campo], 'ascendente:', ascendente);
+                
                 let valorA = a[campo];
                 let valorB = b[campo];
+
+                // Manejar valores nulos/undefined
+                if (valorA === null || valorA === undefined) valorA = '';
+                if (valorB === null || valorB === undefined) valorB = '';
 
                 // Manejar campos especiales
                 if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
                     // Para fechas, manejar 'Pendiente' como fecha muy antigua
-                    if (valorA === 'Pendiente' || !valorA) valorA = '1970-01-01';
-                    if (valorB === 'Pendiente' || !valorB) valorB = '1970-01-01';
-                    valorA = new Date(valorA);
-                    valorB = new Date(valorB);
+                    if (valorA === 'Pendiente' || !valorA) valorA = '1900-01-01';
+                    if (valorB === 'Pendiente' || !valorB) valorB = '1900-01-01';
+                    
+                    const fechaA = new Date(valorA);
+                    const fechaB = new Date(valorB);
+                    
+                    if (fechaA < fechaB) return ascendente ? -1 : 1;
+                    if (fechaA > fechaB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'monto' || campo === 'm3_descargados') {
-                    valorA = parseFloat(valorA) || 0;
-                    valorB = parseFloat(valorB) || 0;
+                    // Para números
+                    const numA = parseFloat(valorA) || 0;
+                    const numB = parseFloat(valorB) || 0;
+                    
+                    if (numA < numB) return ascendente ? -1 : 1;
+                    if (numA > numB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'id') {
-                    valorA = parseInt(valorA) || 0;
-                    valorB = parseInt(valorB) || 0;
+                    // Para IDs numéricos
+                    const numA = parseInt(valorA) || 0;
+                    const numB = parseInt(valorB) || 0;
+                    
+                    if (numA < numB) return ascendente ? -1 : 1;
+                    if (numA > numB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'folio') {
                     // Para folio, tratar como número si es posible
-                    valorA = isNaN(parseInt(valorA)) ? (valorA || '').toString().toLowerCase() : parseInt(valorA);
-                    valorB = isNaN(parseInt(valorB)) ? (valorB || '').toString().toLowerCase() : parseInt(valorB);
+                    const numA = parseInt(valorA);
+                    const numB = parseInt(valorB);
+                    
+                    if (!isNaN(numA) && !isNaN(numB)) {
+                        // Ambos son números
+                        if (numA < numB) return ascendente ? -1 : 1;
+                        if (numA > numB) return ascendente ? 1 : -1;
+                        return 0;
+                    } else {
+                        // Al menos uno no es número, comparar como texto
+                        const strA = String(valorA || '').toLowerCase();
+                        const strB = String(valorB || '').toLowerCase();
+                        
+                        if (strA < strB) return ascendente ? -1 : 1;
+                        if (strA > strB) return ascendente ? 1 : -1;
+                        return 0;
+                    }
                 } else {
-                    // Para texto, convertir a minúsculas para comparación case-insensitive
-                    valorA = (valorA || '').toString().toLowerCase();
-                    valorB = (valorB || '').toString().toLowerCase();
+                    // Para texto (operador, empresa, origen, destino, estado)
+                    const strA = String(valorA || '').toLowerCase();
+                    const strB = String(valorB || '').toLowerCase();
+                    
+                    if (strA < strB) return ascendente ? -1 : 1;
+                    if (strA > strB) return ascendente ? 1 : -1;
+                    return 0;
                 }
-
-                // Manejar valores nulos/undefined
-                if (valorA == null) valorA = '';
-                if (valorB == null) valorB = '';
-
-                let resultado = 0;
-                
-                if (valorA < valorB) resultado = -1;
-                else if (valorA > valorB) resultado = 1;
-                
-                // Aplicar dirección del ordenamiento
-                return ascendente ? resultado : -resultado;
             }
+
             function actualizarIconosOrdenamientoMultiple() {
+                console.log('🎨 Actualizando iconos de ordenamiento');
+                
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
                 sortButtons.forEach(btn => {
@@ -2217,7 +2260,9 @@
                 
                 // Establecer iconos para cada criterio activo
                 ordenActual.forEach((criterio, index) => {
-                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
+                    const selector = `.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`;
+                    const currentButton = document.querySelector(selector);
+                    
                     if (currentButton) {
                         const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
                         
@@ -2226,6 +2271,10 @@
                             `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
                         
                         currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
+                        
+                        console.log(`✅ Icono actualizado para ${criterio.campo}: ${iconClass}`);
+                    } else {
+                        console.warn(`❌ No se encontró botón para: ${criterio.campo}`);
                     }
                 });
             }
