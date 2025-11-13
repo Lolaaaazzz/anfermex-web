@@ -133,41 +133,38 @@
                 margin: 0;
                 padding: 0;
             }
-
-           .container-fluid {
-                min-height: calc(100vh - 100px);
+            .container-fluid.mt-4 {
+                min-height: calc(100vh - 120px);
                 display: flex;
                 flex-direction: column;
+                margin-top: 1rem !important;
+                padding-bottom: 0 !important;
             }
 
-            .card {
+            /* Asegurar que solo el card principal use flex */
+            .container-fluid.mt-4 .card {
                 flex: 1;
                 display: flex;
                 flex-direction: column;
+                margin-bottom: 0 !important;
             }
 
-            .card-body {
+            .container-fluid.mt-4 .card-body {
                 flex: 1;
                 display: flex;
                 flex-direction: column;
                 padding: 0 !important;
             }
 
-            .table-responsive {
+            .container-fluid.mt-4 .table-responsive {
                 flex: 1;
                 overflow-x: auto;
-                max-height: none !important;
             }
 
             #tablaPagos {
                 min-width: 1200px;
                 width: 100%;
                 margin-bottom: 0;
-            }
-
-            /* Asegurar que la tabla ocupe todo el espacio disponible */
-            .table-responsive {
-                height: 100%;
             }
 
             /* Mejorar los filtros para que no se compriman */
@@ -185,12 +182,24 @@
                 min-width: 150px;
             }
 
+            /* Filtro de folios específico */
+            .filter-row td:nth-child(3) .d-flex {
+                min-width: 140px;
+            }
+
+            #filter-folio-desde,
+            #filter-folio-hasta {
+                min-width: 65px !important;
+                flex: 1;
+            }
+
             /* Para pantallas móviles */
             @media (max-width: 768px) {
-                .container-fluid {
-                    min-height: calc(100vh - 80px);
+                .container-fluid.mt-4 {
+                    min-height: calc(100vh - 100px);
                     padding-left: 10px;
                     padding-right: 10px;
+                    margin-top: 0.5rem !important;
                 }
                 
                 .table-responsive {
@@ -198,28 +207,29 @@
                     border-radius: 0.375rem;
                 }
                 
-                /* Mejorar los inputs en móvil */
-                .filter-input {
-                    min-width: 60px !important;
-                }
-                
-                #filter-folio-desde,
-                #filter-folio-hasta {
-                    min-width: 65px !important;
+                /* Indicador de scroll */
+                .table-responsive::after {
+                    content: "← Desplaza →";
+                    position: absolute;
+                    bottom: 5px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: rgba(0, 123, 255, 0.9);
+                    padding: 3px 10px;
+                    border-radius: 15px;
+                    font-size: 0.7rem;
+                    color: white;
+                    pointer-events: none;
+                    opacity: 0.8;
+                    z-index: 1000;
                 }
             }
 
-            /* Asegurar que no haya scroll vertical innecesario */
-            .table-responsive {
-                overflow-x: auto;
-                overflow-y: hidden;
+            /* Asegurar que el navbar no se vea afectado */
+            #navbar-placeholder .container-fluid {
+                min-height: auto !important;
+                display: block !important;
             }
-
-            /* Cuando hay muchos registros, permitir scroll vertical */
-            .table-responsive:has(+ #tabla-total) {
-                max-height: 70vh;
-                overflow-y: auto;
-}
             @media print {
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
