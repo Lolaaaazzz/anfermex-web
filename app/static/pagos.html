@@ -1121,15 +1121,16 @@
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
+            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
+            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
+            
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
-            console.log('Datos recibidos para mostrar:', pagos);
-            
             contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
             
-            // Calcular totales dinámicos basados en los pagos filtrados
+            // Calcular totales dinámicos basados en los pagos que se muestran
             const totales = pagos.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 acc.general += monto;
@@ -1141,7 +1142,7 @@
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
 
-            console.log('Totales calculados:', totales);
+            console.log('💰 Totales calculados:', totales);
 
             if (pagos.length === 0) {
                 tbody.innerHTML = `
@@ -1160,19 +1161,81 @@
             if (tablaTotal) {
                 tablaTotal.style.display = 'table-row-group';
                 
-                // Actualizar los totales
-                const filasTotales = tablaTotal.querySelectorAll('tr');
-                
-                if (filasTotales.length >= 3) {
-                    const celdaTotalGeneral = filasTotales[0].cells[1];
-                    const celdaTotalPagado = filasTotales[1].cells[1];
-                    const celdaTotalPendiente = filasTotales[2].cells[1];
-                    
-                    if (celdaTotalGeneral) celdaTotalGeneral.textContent = `$${formatearNumero(totales.general)}`;
-                    if (celdaTotalPagado) celdaTotalPagado.textContent = `$${formatearNumero(totales.pagado)}`;
-                    if (celdaTotalPendiente) celdaTotalPendiente.textContent = `$${formatearNumero(totales.pendiente)}`;
-                }
+                // Actualizar los totales en el DOM
+                document.getElementById('total-general').textContent = `$${formatearNumero(totales.general)}`;
+                document.getElementById('total-pagado').textContent = `$${formatearNumero(totales.pagado)}`;
+                document.getElementById('total-pendiente').textContent = `$${formatearNumero(totales.pendiente)}`;
             }
+            
+            // Función auxiliar para normalizar nombres de clase
+            function obtenerClaseEstado(estado) {
+                const clases = {
+                    'Pendiente': 'estado-pendiente',
+                    'Pagado': 'estado-pagado',
+                    'Próximo a pagar': 'estado-proximo-a-pagar',
+                    'Expirado': 'estado-expirado'
+                };
+                return clases[estado] || 'estado-pendiente';
+            }
+            
+            // Generar las filas de la tabla CON LOS PAGOS QUE RECIBIMOS (ya ordenados)
+            tbody.innerHTML = pagos.map((pago, index) => {
+                const monto = parseFloat(pago.monto) || 0;
+                const m3Descargados = parseFloat(pago.m3_descargados) || 0;
+                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
+                const estado = pago.estado || 'Pendiente';
+                
+                return `
+                    <tr>
+                        <td class="fw-bold text-center">${index + 1}</td>
+                        <td><strong>#${pago.id || 'N/A'}</strong></td>
+                        <td>${escapeHtml(pago.folio || '')}</td>
+                        <td>${escapeHtml(pago.operador || '')}</td>
+                        <td>${escapeHtml(pago.empresa || '')}</td>
+                        <td>${escapeHtml(pago.origen || 'N/A')}</td>
+                        <td>${escapeHtml(pago.destino || 'N/A')}</td>
+                        <td class="m3-descargados">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="fw-bold">
+                                    ${formatearNumero(m3Descargados)} m³
+                                </span>
+                                <button class="btn btn-sm btn-outline-primary ms-2 no-print" 
+                                        onclick="abrirModalEditarM3(${pago.id})"
+                                        title="Editar m³ descargados"
+                                        ${estaPagado ? 'disabled' : ''}>
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td>${formatearFecha(pago.fecha_creacion)}</td>
+                        <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
+                            '<span class="text-muted">Pendiente</span>' : 
+                            formatearFecha(pago.fecha_pago)}</td>
+                        <td class="${estaPagado ? 'monto-pagado' : 'monto-pendiente'}">
+                            <span class="fw-bold">
+                                $${formatearNumero(monto)}
+                            </span>
+                        </td>
+                        <td class="${obtenerClaseEstado(estado)}">
+                            ${obtenerBadgeEstado(estado)}
+                        </td>
+                        <td class="no-print text-center">
+                            <!-- Checkbox para selección múltiple con tres opciones -->
+                            <div class="form-check">
+                                <input class="form-check-input seleccion-pago" type="checkbox" 
+                                    value="${pago.id}" 
+                                    data-estado-actual="${estaPagado ? 'pagado' : 'pendiente'}"
+                                    onchange="actualizarBotonesAcciones()">
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            console.log('✅ Tabla actualizada con', pagos.length, 'registros');
+            
+            actualizarBotonesAcciones();
+        }
             
             // Función auxiliar para normalizar nombres de clase
             function obtenerClaseEstado(estado) {
