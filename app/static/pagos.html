@@ -217,18 +217,33 @@
             <div class="container-fluid mt-4">
                 <!-- Controles -->
                 <div class="row mb-3 no-print">
-                    <div class="col-md-6">
-                        <button class="btn btn-success" onclick="imprimirTabla()">
-                            <i class="fas fa-print"></i> Imprimir
-                        </button>
-                        <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                            <i class="fas fa-building"></i> Imprimir por empresa
-                        </button>                        
-                        <span class="ms-3 text-muted" id="contador-registros">
-                            <i class="fas fa-database"></i> Cargando...
-                        </span>
+                    <div class="col-md-8">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <!-- Botones de impresión -->
+                            <button class="btn btn-success" onclick="imprimirTabla()">
+                                <i class="fas fa-print"></i> Imprimir
+                            </button>
+                            <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
+                                <i class="fas fa-building"></i> Imprimir por empresa
+                            </button>
+                            
+                            <!-- Botones de selección múltiple -->
+                            <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                                <i class="fas fa-print"></i> Imprimir Seleccionados
+                            </button>
+                            <button class="btn btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
+                                <i class="fas fa-check-circle"></i> Marcar como Pagados
+                            </button>
+                            <button class="btn btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
+                                <i class="fas fa-times-circle"></i> Marcar como No Pagados
+                            </button>
+                            
+                            <span class="ms-3 text-muted" id="contador-registros">
+                                <i class="fas fa-database"></i> Cargando...
+                            </span>
+                        </div>
                     </div>
-                    <div class="col-md-6 text-end">
+                    <div class="col-md-4 text-end">
                         <button class="btn btn-outline-primary" onclick="cargarPagos()">
                             <i class="fas fa-sync"></i> Actualizar
                         </button>
@@ -473,19 +488,6 @@
                                             <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
                                                 <i class="fas fa-search"></i> Buscar
                                             </button>
-                                            
-                                            <!-- Botones de acción para selección múltiple -->
-                                            <div class="d-grid gap-1 mb-2">
-                                                <button class="btn btn-sm btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
-                                                    <i class="fas fa-check-circle"></i> Marcar como Pagados
-                                                </button>
-                                                <button class="btn btn-sm btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
-                                                    <i class="fas fa-times-circle"></i> Marcar como No Pagados
-                                                </button>
-                                                <button class="btn btn-sm btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                                                    <i class="fas fa-print"></i> Imprimir Seleccionados
-                                                </button>
-                                            </div>
                                             
                                             <div class="d-grid gap-1">
                                                 <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
@@ -1168,15 +1170,16 @@
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
+            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
+            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
+            
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
-            console.log('Datos recibidos para mostrar:', pagos);
-            
             contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
             
-            // Calcular totales dinámicos basados en los pagos filtrados
+            // Calcular totales dinámicos basados en los pagos que se muestran
             const totales = pagos.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 acc.general += monto;
@@ -1188,7 +1191,7 @@
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
 
-            console.log('Totales calculados:', totales);
+            console.log('💰 Totales calculados:', totales);
 
             if (pagos.length === 0) {
                 tbody.innerHTML = `
@@ -1207,18 +1210,10 @@
             if (tablaTotal) {
                 tablaTotal.style.display = 'table-row-group';
                 
-                // Actualizar los totales
-                const filasTotales = tablaTotal.querySelectorAll('tr');
-                
-                if (filasTotales.length >= 3) {
-                    const celdaTotalGeneral = filasTotales[0].cells[1];
-                    const celdaTotalPagado = filasTotales[1].cells[1];
-                    const celdaTotalPendiente = filasTotales[2].cells[1];
-                    
-                    if (celdaTotalGeneral) celdaTotalGeneral.textContent = `$${formatearNumero(totales.general)}`;
-                    if (celdaTotalPagado) celdaTotalPagado.textContent = `$${formatearNumero(totales.pagado)}`;
-                    if (celdaTotalPendiente) celdaTotalPendiente.textContent = `$${formatearNumero(totales.pendiente)}`;
-                }
+                // Actualizar los totales en el DOM
+                document.getElementById('total-general').textContent = `$${formatearNumero(totales.general)}`;
+                document.getElementById('total-pagado').textContent = `$${formatearNumero(totales.pagado)}`;
+                document.getElementById('total-pendiente').textContent = `$${formatearNumero(totales.pendiente)}`;
             }
             
             // Función auxiliar para normalizar nombres de clase
@@ -1232,15 +1227,8 @@
                 return clases[estado] || 'estado-pendiente';
             }
             
-            // Ordenar por folio antes de mostrar
-            const pagosOrdenados = [...pagos].sort((a, b) => {
-                const folioA = parseInt(a.folio) || 0;
-                const folioB = parseInt(b.folio) || 0;
-                return folioA - folioB;
-            });
-            
-            // Generar las filas de la tabla
-            tbody.innerHTML = pagosOrdenados.map((pago, index) => {
+            // Generar las filas de la tabla CON LOS PAGOS QUE RECIBIMOS (ya ordenados)
+            tbody.innerHTML = pagos.map((pago, index) => {
                 const monto = parseFloat(pago.monto) || 0;
                 const m3Descargados = parseFloat(pago.m3_descargados) || 0;
                 const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
@@ -1292,6 +1280,8 @@
                     </tr>
                 `;
             }).join('');
+            
+            console.log('✅ Tabla actualizada con', pagos.length, 'registros');
             
             actualizarBotonesAcciones();
         }
@@ -2124,7 +2114,6 @@
             }
             function ordenarPor(campo) {
                 console.log('🔄 Ordenando por:', campo);
-                console.log('📊 Orden actual antes:', ordenActual);
                 
                 // Verificar si el campo ya está en el array de ordenamiento
                 const index = ordenActual.findIndex(item => item.campo === campo);
@@ -2170,58 +2159,81 @@
                 // Actualizar los iconos de ordenamiento
                 actualizarIconosOrdenamientoMultiple();
             }
-            function actualizarIconosOrdenamientoMultiple() {
-                // Resetear todos los iconos
-                const sortButtons = document.querySelectorAll('.sort-btn');
-                sortButtons.forEach(btn => {
-                    btn.innerHTML = '<i class="fas fa-sort"></i>';
-                });
-                
-                // Establecer iconos para cada criterio activo
-                ordenActual.forEach((criterio, index) => {
-                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
-                    if (currentButton) {
-                        const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
-                        
-                        // Agregar número de prioridad si hay múltiples criterios
-                        const priorityBadge = ordenActual.length > 1 ? 
-                            `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
-                        
-                        currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
-                    }
-                });
-            }
+
             function compararCampos(a, b, campo, ascendente) {
+                console.log(`🔍 Comparando ${campo}:`, a[campo], 'vs', b[campo], 'ascendente:', ascendente);
+                
                 let valorA = a[campo];
                 let valorB = b[campo];
 
+                // Manejar valores nulos/undefined
+                if (valorA === null || valorA === undefined) valorA = '';
+                if (valorB === null || valorB === undefined) valorB = '';
+
                 // Manejar campos especiales
                 if (campo === 'fecha_creacion' || campo === 'fecha_pago') {
-                    valorA = new Date(valorA === 'Pendiente' ? '1970-01-01' : valorA);
-                    valorB = new Date(valorB === 'Pendiente' ? '1970-01-01' : valorB);
+                    // Para fechas, manejar 'Pendiente' como fecha muy antigua
+                    if (valorA === 'Pendiente' || !valorA) valorA = '1900-01-01';
+                    if (valorB === 'Pendiente' || !valorB) valorB = '1900-01-01';
+                    
+                    const fechaA = new Date(valorA);
+                    const fechaB = new Date(valorB);
+                    
+                    if (fechaA < fechaB) return ascendente ? -1 : 1;
+                    if (fechaA > fechaB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'monto' || campo === 'm3_descargados') {
-                    valorA = parseFloat(valorA) || 0;
-                    valorB = parseFloat(valorB) || 0;
+                    // Para números
+                    const numA = parseFloat(valorA) || 0;
+                    const numB = parseFloat(valorB) || 0;
+                    
+                    if (numA < numB) return ascendente ? -1 : 1;
+                    if (numA > numB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'id') {
-                    valorA = parseInt(valorA) || 0;
-                    valorB = parseInt(valorB) || 0;
+                    // Para IDs numéricos
+                    const numA = parseInt(valorA) || 0;
+                    const numB = parseInt(valorB) || 0;
+                    
+                    if (numA < numB) return ascendente ? -1 : 1;
+                    if (numA > numB) return ascendente ? 1 : -1;
+                    return 0;
+                    
                 } else if (campo === 'folio') {
                     // Para folio, tratar como número si es posible
-                    valorA = isNaN(parseInt(valorA)) ? valorA : parseInt(valorA);
-                    valorB = isNaN(parseInt(valorB)) ? valorB : parseInt(valorB);
+                    const numA = parseInt(valorA);
+                    const numB = parseInt(valorB);
+                    
+                    if (!isNaN(numA) && !isNaN(numB)) {
+                        // Ambos son números
+                        if (numA < numB) return ascendente ? -1 : 1;
+                        if (numA > numB) return ascendente ? 1 : -1;
+                        return 0;
+                    } else {
+                        // Al menos uno no es número, comparar como texto
+                        const strA = String(valorA || '').toLowerCase();
+                        const strB = String(valorB || '').toLowerCase();
+                        
+                        if (strA < strB) return ascendente ? -1 : 1;
+                        if (strA > strB) return ascendente ? 1 : -1;
+                        return 0;
+                    }
+                } else {
+                    // Para texto (operador, empresa, origen, destino, estado)
+                    const strA = String(valorA || '').toLowerCase();
+                    const strB = String(valorB || '').toLowerCase();
+                    
+                    if (strA < strB) return ascendente ? -1 : 1;
+                    if (strA > strB) return ascendente ? 1 : -1;
+                    return 0;
                 }
-
-                // Manejar comparación de diferentes tipos
-                if (typeof valorA !== typeof valorB) {
-                    valorA = String(valorA);
-                    valorB = String(valorB);
-                }
-
-                if (valorA < valorB) return ascendente ? -1 : 1;
-                if (valorA > valorB) return ascendente ? 1 : -1;
-                return 0;
             }
+
             function actualizarIconosOrdenamientoMultiple() {
+                console.log('🎨 Actualizando iconos de ordenamiento');
+                
                 // Resetear todos los iconos
                 const sortButtons = document.querySelectorAll('.sort-btn');
                 sortButtons.forEach(btn => {
@@ -2230,7 +2242,9 @@
                 
                 // Establecer iconos para cada criterio activo
                 ordenActual.forEach((criterio, index) => {
-                    const currentButton = document.querySelector(`.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`);
+                    const selector = `.sort-btn[onclick="ordenarPor('${criterio.campo}')"]`;
+                    const currentButton = document.querySelector(selector);
+                    
                     if (currentButton) {
                         const iconClass = criterio.ascendente ? 'fa-sort-up' : 'fa-sort-down';
                         
@@ -2239,6 +2253,10 @@
                             `<sup class="badge bg-primary" style="font-size: 0.5em; margin-left: 1px;">${index + 1}</sup>` : '';
                         
                         currentButton.innerHTML = `<i class="fas ${iconClass}"></i>${priorityBadge}`;
+                        
+                        console.log(`✅ Icono actualizado para ${criterio.campo}: ${iconClass}`);
+                    } else {
+                        console.warn(`❌ No se encontró botón para: ${criterio.campo}`);
                     }
                 });
             }
