@@ -2111,7 +2111,8 @@
             }
             function ordenarPor(campo) {
                 console.log('🔄 Ordenando por:', campo);
-                
+                console.log('🎯 CLICK RECIBIDO - Ordenando por:', campo);
+                console.log('📍 Stack trace:', new Error().stack);
                 // Verificar si el campo ya está en el array de ordenamiento
                 const index = ordenActual.findIndex(item => item.campo === campo);
                 
