@@ -1,678 +1,228 @@
-        <!DOCTYPE html>
-        <html lang="es">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Pagos - ANFERMEX</title>
-            <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagos - ANFERMEX</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     <style>
-            .navbar-brand { font-weight: 800; }
-            .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
-            .badge-estado { font-size: 0.8em; }
-            .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
-            .filter-input { font-size: 0.85rem; }
-            .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
-            .sort-btn:hover { background-color: #e9ecef; }
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            /* Estados con colores TENUES */
-            .estado-pendiente {
-                background-color: #fffdf0 !important; /* Amarillo muy tenue */
-                color: #856404 !important;
-            }
+        body {
+            background-color: #f9f9f9;
+            overflow-x: hidden;
+        }
 
-            .estado-proximo-a-pagar {
-                background-color: #f0f8ff !important; /* Azul muy tenue */
-                color: #0c5460 !important;
-            }
+        .navbar-brand { font-weight: 800; }
+        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+        .table-responsive { overflow-x: auto; }
 
-            .estado-expirado {
-                background-color: #fff0f0 !important; /* Rojo muy tenue */
-                color: #721c24 !important;
-            }
+        /* Scroll horizontal fluido */
+        .table-responsive::-webkit-scrollbar {
+            height: 8px;
+        }
+        .table-responsive::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
 
-            .estado-pagado {
-                background-color: #f0fff0 !important; /* Verde muy tenue */
-                color: #155724 !important;
-            }
+        .btn, .form-control, .form-select {
+            font-size: 0.9rem;
+        }
 
-            /* Quitar color a m3 descargados */
-            .m3-descargados {
-                background-color: transparent !important;
-                color: #000000 !important;
+        /* Distribución vertical de botones en pantallas pequeñas */
+        @media (max-width: 768px) {
+            .botonera {
+                flex-direction: column;
+                align-items: stretch;
             }
-
-            /* Colores TENUES para los totales */
-            .total-general {
-                background-color: #f8fff8 !important; /* Verde muy tenue */
-                color: #155724 !important;
-                font-weight: bold !important;
-            }
-
-            .total-pagado {
-                background-color: #f0f8ff !important; /* Azul muy tenue */
-                color: #0c6d09 !important;
-                font-weight: bold !important;
-            }
-
-            .total-a-pagar {
-                background-color: #fff8f0 !important; /* Naranja muy tenue */
-                color: #000000 !important;
-                font-weight: bold !important;
-            }
-
-            /* Colores para montos individuales */
-            .monto-pagado {
-                background-color: #f8fcff !important;
-                color: #000000 !important;
-                font-weight: bold !important;
-            }
-            .dropdown-filter {
-                position: relative;
-            }
-            .dropdown-menu {
-                max-height: 300px;
-                overflow-y: auto;
-            }
-            .dropdown-item-filter {
-                cursor: pointer;
-                font-size: 0.85rem;
-                padding: 0.375rem 0.75rem;
-            }
-            .dropdown-menu-filter {
-                max-height: 300px;
-                overflow-y: auto;
+            .botonera .btn {
                 width: 100%;
-            }                      
+            }
+            .filter-row input, .filter-row select {
+                font-size: 0.8rem;
+            }
+            .filter-row small {
+                display: none;
+            }
+            .card-title {
+                font-size: 1rem;
+            }
+            .container-fluid {
+                padding: 0 8px;
+            }
+            .modal-dialog {
+                margin: 0.5rem;
+            }
+            .modal-content {
+                border-radius: 0.75rem;
+            }
+        }
 
-            .dropdown-item:hover {
-                background-color: #f8f9fa;
+        /* Ajustar tabla en pantallas muy pequeñas */
+        @media (max-width: 576px) {
+            table th, table td {
+                white-space: nowrap;
+                font-size: 0.75rem;
+                padding: 6px 8px !important;
             }
-            .dropdown-item-filter:hover {
-                background-color: #f8f9fa;
+            .table-responsive {
+                margin-bottom: 1rem;
             }
-            .dropdown-item:active {
-                background-color: #0d6efd;
-                color: white;
+            .btn, .form-control, .form-select {
+                font-size: 0.8rem;
             }
-            .dropdown-item-filter:active {
-                background-color: #0d6efd;
-                color: white;
+            .modal-body {
+                padding: 1rem;
             }
-            .monto-pendiente {
-                background-color: transparent !important;
-                color: #000000 !important;
-                font-weight: bold !important;
+            .modal-title {
+                font-size: 1rem;
             }
-            
-            /* Hacer las filas de totales un poco más altas */
-            #tabla-total tr td {
-                padding: 12px 8px !important;
-                font-size: 1.05em;
-            }
-            .navbar-nav .nav-link {
-                color: #fff !important;
-                transition: 0.2s;
-            }
-
-            .navbar-nav .nav-link:hover,
-            .navbar-nav .nav-link.active {
-                background-color: rgba(255, 255, 255, 0.15);
-                border-radius: 0.5rem;
-            }
-            @media print {
-                .no-print { display: none !important; }
-                .table { font-size: 12px; }
-                * {
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                }
-        
-                table {
-                    border-collapse: collapse !important;
-                    width: 100% !important;
-                }
-        
-                th, td {
-                    border: 1px solid #000 !important;
-                    padding: 8px !important;
-                }
-
-                /* Asegurar que los colores se vean en impresión */
-                .estado-pendiente,
-                .estado-proximo-a-pagar,
-                .estado-expirado,
-                .estado-pagado,
-                .total-general,
-                .total-pagado,
-                .total-a-pagar,
-                .monto-pagado {
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                    background-color: inherit !important;
-                }
-                table, tr, td, thead, tbody, tfoot {
-                    page-break-inside: avoid !important;
-                }
-                .empresa-bloque {
-                    page-break-inside: avoid;
-                    margin-bottom: 25px;
-                }
-                .empresa-bloque.force-break {
-                    page-break-before: always;
-                }
-                /* Encabezado para cada página */
-                @page {
-                    margin: 1cm;
-                    
-                    thead { display: table-header-group; }
-                    tfoot { display: table-footer-group; }
-
-                    /* Evita que se partan las tablas o títulos */
-                    .empresa-bloque {
-                        page-break-inside: avoid;
-                        margin-bottom: 25px;
-                    }
-
-                    h2 {
-                        page-break-before: auto;
-                        page-break-after: avoid;
-                    }
-
-                    /* Si el bloque siguiente no cabe, forzar salto de página */
-                    .empresa-bloque.force-break {
-                        page-break-before: always;
-                    }
-                    
-                    table, tr, td, thead, tbody, tfoot {
-                        page-break-inside: avoid !important;
-                    }                    
-                    .force-break {
-                        page-break-before: always;
-                    }                    
-                }
-                h2 {
-                    background-color: #003366;
-                    color: white;
-                    padding: 6px 10px;
-                    text-align: center;
-                    border-radius: 5px;
-                }
-                .header-image {
-                    position: running(header);
-                    width: 100%;
-                    height: 120px;
-                    object-fit: cover;
-                    margin-bottom: 10px;
-                }
-            }
+        }
     </style>
-        </head>
-        <body>
-            <!-- Incluir barra de navegación -->
-            <div id="navbar-placeholder"></div>
-            <div class="container-fluid mt-4">
-                <!-- Controles -->
-            <div class="row mb-3 no-print">
-                <div class="col-md-8">
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
-                        <!-- Botones de impresión -->
-                        <button class="btn btn-success" onclick="imprimirTabla()">
+</head>
+<body>
+
+    <div id="navbar-placeholder"></div>
+
+    <div class="container-fluid mt-4">
+        <!-- Controles -->
+        <div class="row mb-3 no-print">
+            <div class="col-12 d-flex flex-wrap gap-2 align-items-center botonera">
+                <button class="btn btn-success" onclick="imprimirTabla()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
+                    <i class="fas fa-building"></i> Imprimir por empresa
+                </button>
+                <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                </button>
+                <button class="btn btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
+                    <i class="fas fa-check-circle"></i> Marcar como Pagados
+                </button>
+                <button class="btn btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
+                    <i class="fas fa-times-circle"></i> Marcar como No Pagados
+                </button>
+                <button class="btn btn-outline-primary ms-auto" onclick="cargarPagos()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+                <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                    <i class="fas fa-times"></i> Limpiar Filtros
+                </button>
+                <span class="text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="card">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Historial de Pagos
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0" id="tablaPagos">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>ID</th>
+                                <th>Folio Viaje</th>
+                                <th>Operador</th>
+                                <th>Empresa</th>
+                                <th>Origen</th>
+                                <th>Destino</th>
+                                <th>m³ Descargados</th>
+                                <th>Fecha Registro</th>
+                                <th>Fecha Pago</th>
+                                <th>Monto</th>
+                                <th>Estado</th>
+                                <th class="no-print">Pagado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pagos-body">
+                            <tr>
+                                <td colspan="13" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modales -->
+        <div class="modal fade" id="modalImpresion" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Registros a imprimir:</label>
+                            <select class="form-select" id="cantidadImprimir">
+                                <option value="10">10 registros</option>
+                                <option value="20">20 registros</option>
+                                <option value="50">50 registros</option>
+                                <option value="all" selected>Todos los registros</option>
+                            </select>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
+                            <label class="form-check-label" for="incluirLogo">Incluir encabezado</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
                             <i class="fas fa-print"></i> Imprimir
                         </button>
-                        <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                            <i class="fas fa-building"></i> Imprimir por empresa
-                        </button>
-                        
-                        <!-- Botones de selección múltiple -->
-                        <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                            <i class="fas fa-print"></i> Imprimir Seleccionados
-                        </button>
-                        <button class="btn btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
-                            <i class="fas fa-check-circle"></i> Marcar como Pagados
-                        </button>
-                        <button class="btn btn-warning" onclick="marcarSeleccionadosComoNoPagados()" id="btn-marcar-no-pagados">
-                            <i class="fas fa-times-circle"></i> Marcar como No Pagados
-                        </button>
-                        
-                        <span class="ms-3 text-muted" id="contador-registros">
-                            <i class="fas fa-database"></i> Cargando...
-                        </span>
-                    </div>
-                </div>
-                <div class="col-md-4 text-end">
-                    <button class="btn btn-outline-primary" onclick="cargarPagos()">
-                        <i class="fas fa-sync"></i> Actualizar
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                        <i class="fas fa-times"></i> Limpiar Filtros
-                    </button>
-                </div>
-            </div>
-
-                <!-- Tabla de pagos -->
-            <div class="card">
-                <div class="card-header no-print">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-list"></i> Historial de Pagos
-                    </h5>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive-lg">
-                        <table class="table table-hover table-striped mb-0" id="tablaPagos">
-                            <thead class="table-dark d-none d-lg-table-header-group">
-                                <tr>
-                                    <th class="text-nowrap">#</th>
-                                    <th class="text-nowrap">
-                                        ID 
-                                        <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap">
-                                        Folio Viaje
-                                        <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap d-none d-md-table-cell">
-                                        Operador
-                                        <button class="sort-btn text-light" onclick="ordenarPor('operador')" title="Ordenar por Operador">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap d-none d-sm-table-cell">
-                                        Empresa
-                                        <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap d-none d-xl-table-cell">
-                                        Origen
-                                        <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>                                        
-                                    <th class="text-nowrap d-none d-lg-table-cell">
-                                        Destino
-                                        <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>                                
-                                    <th class="text-nowrap">
-                                        m³
-                                        <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')" title="Ordenar por m³">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap d-none d-md-table-cell">
-                                        Fecha Reg
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap">
-                                        Fecha Pago
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap">
-                                        Monto
-                                        <button class="sort-btn text-light" onclick="ordenarPor('monto')" title="Ordenar por Monto">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="text-nowrap">
-                                        Estado
-                                        <button class="sort-btn text-light" onclick="ordenarPor('estado')" title="Ordenar por Estado">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="no-print text-nowrap">
-                                        Acciones
-                                    </th>
-                                </tr>
-                            </thead>
-                            
-                            <!-- Fila de filtros -->
-                            <tbody class="filter-row no-print d-none d-lg-table-row">
-                                <tr>
-                                    <td><!-- Columna # --></td>
-                                    <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
-                                    <td>
-                                        <div class="row g-1">
-                                            <div class="col-6">
-                                                <input type="number" 
-                                                    class="form-control form-control-sm filter-input" 
-                                                    placeholder="Desde" 
-                                                    id="filter-folio-desde"
-                                                    min="0">
-                                            </div>
-                                            <div class="col-6">
-                                                <input type="number" 
-                                                    class="form-control form-control-sm filter-input" 
-                                                    placeholder="Hasta" 
-                                                    id="filter-folio-hasta"
-                                                    min="0">
-                                            </div>
-                                        </div>
-                                        <small class="text-muted">Rango de folios</small>
-                                    </td>      
-                                    <td class="d-none d-md-table-cell">
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar operador..." 
-                                                id="filter-operador"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarOperadores()"
-                                                oninput="mostrarListaOperadores()">
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores">
-                                                <div class="text-center text-muted">
-                                                    <small>Escriba para buscar operadores...</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>                              
-                                    <td class="d-none d-sm-table-cell">
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar empresa..." 
-                                                id="filter-empresa"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarEmpresas()"
-                                                oninput="mostrarListaEmpresas()">
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas">
-                                                <div class="text-center text-muted">
-                                                    <small>Escriba para buscar empresas...</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="d-none d-xl-table-cell">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar origen..." 
-                                            id="filter-origen">
-                                    </td>
-                                    <td class="d-none d-lg-table-cell"><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01"></td>
-                                    <td class="d-none d-md-table-cell">
-                                        <div class="row g-1">
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde">
-                                            </div>
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta">
-                                            </div>
-                                        </div>
-                                        <small class="text-muted">Fecha Registro</small>
-                                    </td>
-                                    <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="0.01"></td>
-                                    <td>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
-                                                Estados...
-                                            </button>
-                                            <div class="dropdown-menu p-2" style="min-width: 200px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked>
-                                                    <label class="form-check-label" for="estado-pendiente">Pendiente</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked>
-                                                    <label class="form-check-label" for="estado-pagado">Pagado</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked>
-                                                    <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked>
-                                                    <label class="form-check-label" for="estado-expirado">Expirado</label>
-                                                </div>
-                                                <hr class="my-1">
-                                                <button class="btn btn-sm btn-outline-primary w-100" onclick="seleccionarTodosEstados(true)">Todos</button>
-                                                <button class="btn btn-sm btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)">Ninguno</button>
-                                            </div>
-                                        </div>
-                                        <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
-                                    </td>
-                                    <td class="no-print">
-                                        <!-- BOTÓN BUSCAR NUEVO -->
-                                        <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
-                                            <i class="fas fa-search"></i> Buscar
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            
-                            <tbody id="pagos-body">
-                                <tr>
-                                    <td colspan="14" class="text-center">Cargando...</td>
-                                </tr>
-                            </tbody>
-                            
-                            <tfoot id="tabla-total" style="display: none;" class="d-none d-lg-table-row-group">
-                                <tr class="total-general">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL GENERAL:
-                                    </td>
-                                    <td class="fw-bold fs-6" id="total-general">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                                <tr class="total-pagado">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL PAGADO:
-                                    </td>
-                                    <td class="fw-bold fs-6" id="total-pagado">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                                <tr class="total-a-pagar">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL POR PAGAR:
-                                    </td>
-                                    <td class="fw-bold fs-6" id="total-pendiente">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                            </tfoot>
-                        </table>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Los modales se mantienen igual -->
-            <!-- Modal Imprimir -->
-            <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <!-- Modal Marcar como Pagado -->
+        <div class="modal fade" id="modalMarcarPagado" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-check-circle"></i> Confirmar Pago</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> ¿Estás seguro de que deseas marcar como pagado?
                         </div>
-                        <div class="modal-body">
+                        <form>
                             <div class="mb-3">
-                                <label class="form-label">Registros a imprimir:</label>
-                                <select class="form-select" id="cantidadImprimir">
-                                    <option value="10">10 registros</option>
-                                    <option value="20">20 registros</option>
-                                    <option value="50">50 registros</option>
-                                    <option value="all" selected>Todos los registros</option>
-                                </select>
+                                <label class="form-label">Fecha de Pago *</label>
+                                <input type="date" class="form-control" id="fechaPagoReal" required>
                             </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
-                                <label class="form-check-label" for="incluirLogo">
-                                    Incluir encabezado
-                                </label>
+                            <div class="mb-3">
+                                <label class="form-label">Referencia de Pago</label>
+                                <input type="text" class="form-control" id="referenciaPagoReal" placeholder="Opcional">
                             </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
-                                <i class="fas fa-print"></i> Imprimir
-                            </button>
-                        </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-success">
+                            <i class="fas fa-check"></i> Confirmar
+                        </button>
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Modal Marcar como Pagado -->
-            <div class="modal fade no-print" id="modalMarcarPagado" tabindex="-1">
-                <div class="modal-dialog modal-lg">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title"><i class="fas fa-check-circle"></i> Confirmar Pago</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="alert alert-warning">
-                                <i class="fas fa-exclamation-triangle"></i> 
-                                <strong>¿Estás seguro que quieres marcar como pagado?</strong>
-                            </div>
-                            
-                            <div id="alertaErrorPago" class="alert alert-danger d-none"></div>
-                            
-                            <!-- Resumen del pago -->
-                            <div class="card mb-3">
-                                <div class="card-header bg-light">
-                                    <h6 class="mb-0"><i class="fas fa-receipt"></i> Resumen del Pago</h6>
-                                </div>
-                                <div class="card-body">
-                                    <div id="resumenPagoSeleccionado">
-                                        <!-- Aquí se mostrará el resumen dinámicamente -->
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <form id="formMarcarPagado">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Fecha de Pago *</label>
-                                            <input type="date" class="form-control" id="fechaPagoReal" required>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Referencia de Pago</label>
-                                            <input type="text" class="form-control" id="referenciaPagoReal" placeholder="Opcional">
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-success" onclick="confirmarPago()">
-                                <i class="fas fa-check"></i> Confirmar Pago
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    </div>
 
-            <!-- Modal Pagos Múltiples -->
-            <div class="modal fade no-print" id="modalPagosMultiples" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Confirmar Pagos Múltiples</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div id="alertaErrorMultiples" class="alert alert-danger d-none"></div>
-                            <div id="resumenPagosMultiples"></div>
-                            <form id="formPagosMultiples">
-                                <div class="mb-3">
-                                    <label class="form-label">Fecha de Pago *</label>
-                                    <input type="date" class="form-control" id="fechaPagoMultiples" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Referencia de Pago (Opcional)</label>
-                                    <input type="text" class="form-control" id="referenciaPagoMultiples" placeholder="Referencia opcional">
-                                </div>
-                            </form>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-success" onclick="confirmarPagosMultiples()">
-                                <i class="fas fa-check-double"></i> Confirmar Pagos
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal fade no-print" id="modalEditarM3" tabindex="-1">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title"><i class="fas fa-cube"></i> Editar m³ Descargados</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <div id="alertaErrorM3" class="alert alert-danger d-none"></div>
-                            <form id="formEditarM3">
-                                <div class="mb-3">
-                                    <label class="form-label">Folio del Viaje</label>
-                                    <input type="text" class="form-control" id="folioEditarM3" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Operador</label>
-                                    <input type="text" class="form-control" id="operadorEditarM3" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Destino</label>
-                                    <input type="text" class="form-control" id="destinoEditarM3" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">m³ Descargados Actuales</label>
-                                    <input type="number" class="form-control" id="m3ActualEditarM3" readonly step="0.01">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Nuevos m³ Descargados *</label>
-                                    <input type="number" class="form-control" id="nuevosM3" required step="0.01" min="0">
-                                    <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Monto Actual</label>
-                                    <input type="text" class="form-control" id="montoActualEditarM3" readonly>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Nuevo Monto Estimado</label>
-                                    <input type="text" class="form-control" id="nuevoMontoEstimado" readonly>
-                                    <div class="form-text">El monto se recalculará automáticamente basado en los nuevos m³</div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                            <button type="button" class="btn btn-primary" onclick="confirmarActualizacionM3()">
-                                <i class="fas fa-save"></i> Actualizar m³ y Monto
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!-- Área oculta para impresión -->
-            <div id="areaImpresion" style="display: none;"></div>
-
-            <!-- Bootstrap JS -->
-            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
 
             <script>
                 // ====== CONFIGURACIÓN ======
