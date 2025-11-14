@@ -213,7 +213,8 @@
                 <div class="table-responsive">
                     <table class="table table-hover table-striped mb-0" id="tablaCargas">
                         <thead class="table-dark">
-                            <tr>                           
+                            <tr>           
+                                <th>#</th>                
                                 <th>
                                     ID
                                     <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
@@ -950,6 +951,7 @@
                     const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
                     return `
                         <tr>
+                            <td class="fw-bold text-center">${index + 1}</td>
                             <td class="fw-bold text-center">${carga.id_carga}</td>
                             <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
                             <td>${escapeHtml(fechaHora)}</td>
