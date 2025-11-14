@@ -181,6 +181,10 @@
                 <button class="btn btn-info" onclick="imprimirPorDestino()">
                     <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
                 </button>
+                <!-- NUEVO: Botones de selección múltiple -->
+                <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                </button>
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
@@ -195,13 +199,6 @@
                 <button class="btn btn-success btn-sm" onclick="mostrarModalNuevaCarga()">
                     <i class="fas fa-plus"></i> Nueva Carga
                 </button>
-
-            </div>
-            <div class="d-inline-block me-2">
-            <label for="select-contrato" class="form-label mb-0 small text-muted">Contrato</label>
-            <select id="select-contrato" class="form-select form-select-sm" onchange="onContratoChange()">
-                <option value="">-- Todos los contratos --</option>
-            </select>
             </div>
         </div>
 
@@ -217,6 +214,13 @@
                     <table class="table table-hover table-striped mb-0" id="tablaCargas">
                         <thead class="table-dark">
                             <tr>
+                                <th class="no-print">
+                                    <!-- Checkbox para selección múltiple -->
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="select-all-cargas" 
+                                            onchange="seleccionarTodasCargas(this.checked)">
+                                    </div>
+                                </th>                                
                                 <th>
                                     ID
                                     <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
@@ -283,7 +287,7 @@
                                         <i class="fas fa-sort"></i>
                                     </button>   
                                 </th>                                   
-                                <th class="no-print">Acciones</th>
+                                <th class="no-print">Acciones</th>  
                             </tr>
                         </thead>
                         <!-- Fila de filtros -->
@@ -403,6 +407,14 @@
                                     <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
                                         <i class="fas fa-search"></i> Buscar
                                     </button>
+                                    <div class="d-grid gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasCargas(true)">
+                                            <i class="fas fa-check-square"></i> Todos
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasCargas(false)">
+                                            <i class="fas fa-times-circle"></i> Ninguno
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -940,39 +952,48 @@
             }
             
             tbody.innerHTML = cargas.map((carga, index) => {
-                const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
-                return `
-                    <tr>
-                        <td class="fw-bold text-center">${carga.id_carga}</td>
-                        <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                        <td>${escapeHtml(fechaHora)}</td>
-                        <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                        <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
-                        <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
-                        <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
-                        <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                        <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                        <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
-                        <td>
-                            <span class="badge rounded-pill ${carga.estado_carga === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
-                                ${escapeHtml(carga.estado_carga || 'Pendiente')}
-                            </span>
-                        </td>
-                        <td class="no-print">
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
-                                        title="Editar carga completa">
-                                    <i class="fas fa-edit"></i> Editar
-                                </button>
-                                <button class="btn btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
-                                        title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                    const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
+                    return `
+                        <tr>
+                            <td class="fw-bold text-center">${carga.id_carga}</td>
+                            <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
+                            <td>${escapeHtml(fechaHora)}</td>
+                            <td>${escapeHtml(carga.nombre_operador || '')}</td>
+                            <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                            <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                            <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
+                            <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
+                            <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
+                            <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                            <td>
+                                <span class="badge rounded-pill ${carga.estado_carga === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
+                                    ${escapeHtml(carga.estado_carga || 'Pendiente')}
+                                </span>
+                            </td>
+                            <td class="no-print">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
+                                            title="Editar carga completa">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                    <button class="btn btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
+                                            title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="no-print text-center">
+                                <div class="form-check">
+                                    <input class="form-check-input seleccion-carga" type="checkbox" 
+                                        value="${carga.id_carga}" 
+                                        onchange="actualizarBotonesAccionesCargas()">
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1081,7 +1102,197 @@
             cargasFiltradasActuales = [...todasLasCargas];
             mostrarCargas(cargasFiltradasActuales);
         }
+        function seleccionarTodasCargas(seleccionar) {
+            const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
+            checkboxes.forEach(cb => cb.checked = seleccionar);
+            actualizarBotonesAccionesCargas();
+        }
 
+        function obtenerIdsSeleccionadosCargas() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
+            return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+        }
+
+        function actualizarBotonesAccionesCargas() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
+            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
+            
+            if (checkboxesSeleccionados.length === 0) {
+                btnImprimir.disabled = true;
+                btnImprimir.classList.remove('btn-info');
+                btnImprimir.classList.add('btn-secondary');
+                return;
+            }
+            
+            btnImprimir.disabled = false;
+            btnImprimir.classList.remove('btn-secondary');
+            btnImprimir.classList.add('btn-info');
+            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
+            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
+        }
+
+        function imprimirSeleccionados() {
+            const idsSeleccionados = obtenerIdsSeleccionadosCargas();
+            
+            if (idsSeleccionados.length === 0) {
+                mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+                return;
+            }
+            
+            const cargasSeleccionadas = todasLasCargas.filter(carga => 
+                idsSeleccionados.includes(carga.id_carga)
+            );
+            
+            if (cargasSeleccionadas.length === 0) {
+                mostrarMensaje('No se encontraron las cargas seleccionadas', 'danger');
+                return;
+            }
+            
+            prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
+        }
+
+        function prepararImpresionCargasSeleccionadas(cargas, titulo = "CARGAS SELECCIONADAS") {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            const html = `
+                <div style="text-align:center; margin-bottom:15px;">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                </div>
+                ${generarTablaCargasCompleta(cargas, titulo)}
+            `;
+
+            areaImpresion.innerHTML = html;
+
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - ${titulo}</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        @media print {
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        body { font-family: Arial, sans-serif; }
+                        h2 {
+                            background-color: #003366;
+                            color: white;
+                            padding: 10px;
+                            text-align: center;
+                            border-radius: 5px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                        }
+                        .total-row { 
+                            background-color: #f8f9fa; 
+                            font-weight: bold; 
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => ventanaImpresion.print(), 500);
+        }
+
+        function generarTablaCargasCompleta(cargas, titulo = "") {
+            if (!cargas || cargas.length === 0) {
+                return '<p>No hay registros para mostrar</p>';
+            }
+
+            // Calcular totales
+            const totales = cargas.reduce((acc, carga) => {
+                const m3 = parseFloat(carga.total_m3_cargados) || 0;
+                acc.m3_total += m3;
+                acc.registros += 1;
+                return acc;
+            }, { 
+                m3_total: 0,
+                registros: 0
+            });
+
+            let html = `
+            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+                ${titulo}
+            </h2>
+            <table border="1" cellpadding="6" cellspacing="0"
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
+                <thead style="background:#003366;color:white;">
+                    <tr>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Operador</th>
+                        <th>Tracto</th>
+                        <th>Góndola 1</th>
+                        <th>Góndola 2</th>
+                        <th style="text-align:center;">m³ Cargados</th>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            // Filas de datos
+            cargas.forEach((carga, index) => {
+                const colorEstado =
+                    carga.estado_carga.includes('Descargada') ? '#f0fff0' :
+                    carga.estado_carga.includes('Pendiente') ? '#fffdf0' : '#ffffff';
+
+                html += `
+                <tr>
+                    <td style="text-align:center;">${index + 1}</td>
+                    <td><strong>${carga.id_carga}</strong></td>
+                    <td style="font-weight:bold;">${escapeHtml(carga.folio || '')}</td>
+                    <td>${escapeHtml(formatearFecha(carga.fecha_carga))}</td>
+                    <td>${escapeHtml(carga.nombre_operador || '')}</td>
+                    <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                    <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                    <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(carga.total_m3_cargados)} m³</td>
+                    <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
+                    <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(carga.estado_carga || 'Pendiente')}</td>
+                </tr>`;
+            });
+
+            // Totales
+            html += `
+                </tbody>
+                <!-- FILA DE TOTALES -->
+                <tr style="background-color:#fffdf0;">
+                    <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
+                    <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
+                    <td></td>
+                </tr>
+            </table>`;
+
+            return html;
+        }
         // ====== FUNCIONES PARA NUEVA CARGA ======
         async function mostrarModalNuevaCarga() {
             // Mostrar el modal inmediatamente
