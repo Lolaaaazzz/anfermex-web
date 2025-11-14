@@ -2045,24 +2045,20 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 11) {
-                    // Extraer el estado del badge
-                    const estadoBadge = celdas[10].querySelector('.badge');
-                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
-                    
+                if (celdas.length >= 12) {
                     cargasAImprimir.push({
-                        id: celdas[0].textContent.trim(),
-                        folio: celdas[1].textContent.trim(),
-                        fecha: celdas[2].textContent.trim(),
-                        operador: celdas[3].textContent.trim(),
-                        empresa: celdas[3].getAttribute('data-empresa') || "SIN EMPRESA", // Necesitaríamos agregar este atributo
-                        tracto: celdas[4].textContent.trim(),
-                        g1: celdas[5].textContent.trim(),
-                        g2: celdas[6].textContent.trim(),
-                        m3: parseFloat(celdas[7].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        origen: celdas[8].textContent.trim(),
-                        destino: celdas[9].textContent.trim(),
-                        estado: estado
+                        // ✅ EMPEZAR DESDE ÍNDICE 1 (saltar el checkbox)
+                        id: celdas[1].textContent.trim(),                
+                        folio: celdas[2].textContent.trim(),           
+                        fecha: celdas[3].textContent.trim(),                 
+                        operador: celdas[4].textContent.trim(),       
+                        tracto: celdas[5].textContent.trim(),               
+                        g1: celdas[6].textContent.trim(),                  
+                        g2: celdas[7].textContent.trim(),                  
+                        m3: parseFloat(celdas[8].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        origen: celdas[9].textContent.trim(),               
+                        destino: celdas[10].textContent.trim(),              
+                        estado: celdas[11].querySelector('.badge')?.textContent.trim() || 'Pendiente' 
                     });
                 }
             });
@@ -2243,7 +2239,7 @@
                     <div style="margin-top: 15px;">
                         <table border="1" cellpadding="4" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:10px;">
                             <tr style="background-color: #f8f9fa;">
-                                <td colspan="7" style="padding:4px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
+                                <td colspan="5" style="padding:4px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
                                 <td style="padding:4px; font-weight:bold; text-align:center;">${cargas.length}</td>
                             </tr>
                             <tr style="background-color: #e9ecef;">
