@@ -213,14 +213,7 @@
                 <div class="table-responsive">
                     <table class="table table-hover table-striped mb-0" id="tablaCargas">
                         <thead class="table-dark">
-                            <tr>
-                                <th class="no-print">
-                                    <!-- Checkbox para selección múltiple -->
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="select-all-cargas" 
-                                            onchange="seleccionarTodasCargas(this.checked)">
-                                    </div>
-                                </th>                                
+                            <tr>                           
                                 <th>
                                     ID
                                     <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
@@ -288,6 +281,13 @@
                                     </button>   
                                 </th>                                   
                                 <th class="no-print">Acciones</th>  
+                                <th class="no-print">
+                                    <!-- Checkbox para selección múltiple -->
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="select-all-cargas" 
+                                            onchange="seleccionarTodasCargas(this.checked)">
+                                    </div>
+                                </th>
                             </tr>
                         </thead>
                         <!-- Fila de filtros -->
