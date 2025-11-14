@@ -662,8 +662,6 @@
         }
         async function diagnosticarProblema() {
             const token = localStorage.getItem('token');
-            console.log('🔍 DIAGNÓSTICO INICIADO');
-            console.log('Token presente:', !!token);
             
             if (token) {
                 try {
@@ -673,9 +671,6 @@
                     const ahora = Date.now();
                     const expirado = ahora >= exp;
                     
-                    console.log('Token expira:', new Date(exp).toLocaleString());
-                    console.log('Token expirado:', expirado);
-                    console.log('Tiempo restante:', Math.round((exp - ahora) / 1000 / 60), 'minutos');
                 } catch (e) {
                     console.log('Error decodificando token:', e);
                 }
@@ -1653,11 +1648,9 @@
 
                 if (camposFaltantes.length > 0) {
                 const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
-                console.error("Campos faltantes:", camposFaltantes);
                 throw new Error(mensajeError);
                 }
 
-                console.log('Enviando datos de carga:', formData);
 
                 const response = await fetch(`${API_BASE}/api/lascargas/`, {
                     method: 'POST',
@@ -1732,7 +1725,6 @@
 
         function actualizarIndicadorOrdenamiento(campo) {
             // Puedes implementar esto para mostrar visualmente el ordenamiento
-            console.log(`Ordenando por: ${campo}`);
         }
 
         function confirmarImpresion() {
@@ -1834,7 +1826,6 @@
                     )].sort();
                     
                     listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
-                    console.log('Operadores extraídos de cargas:', listaOperadoresFiltro);
                     mostrarListaOperadoresFiltro();
                     return;
                 }
@@ -1844,7 +1835,6 @@
                     listaOperadoresFiltro = listaOperadores.map(op => ({
                         nombre: `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`
                     }));
-                    console.log('Operadores cargados desde datos precargados:', listaOperadoresFiltro);
                     mostrarListaOperadoresFiltro();
                     return;
                 }
@@ -1924,7 +1914,6 @@
                     )].sort();
                     
                     listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
-                    console.log('Destinos extraídos de cargas:', listaDestinosFiltro);
                     mostrarListaDestinosFiltro();
                     return;
                 }
@@ -1938,7 +1927,6 @@
                     listaDestinosFiltro = destinos.map(destino => ({
                         nombre: destino.lugares_nombre
                     }));
-                    console.log('Destinos cargados desde datos precargados:', listaDestinosFiltro);
                     mostrarListaDestinosFiltro();
                     return;
                 }
@@ -1972,8 +1960,6 @@
             
             listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
             
-            console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
-            console.log('Datos extraídos para filtros - Destinos:', listaDestinosFiltro);
         }
         function seleccionarDestinoFiltro(nombre) {
             document.getElementById('filter-destino').value = nombre;
@@ -2051,7 +2037,6 @@
                         selectDestino.appendChild(optionDestino);
                     });
 
-                    console.log("Selects cargados correctamente:", lugares.length, "lugares disponibles");
                 }
 
             } catch (error) {
