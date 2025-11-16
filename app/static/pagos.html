@@ -781,6 +781,7 @@
                     if (empresa) {
                         empresa.seleccionado = seleccionado;
                         empresa.nombre = nombre; // 🔥 IMPORTANTE: aquí guardamos el nombre real
+                        console.log(`Empresa ${seleccionado ? 'seleccionada' : 'deseleccionada'}:`, empresa.nombre);
                     }
 
                     actualizarContadorEmpresas();
@@ -1079,18 +1080,23 @@
                 if (!isNaN(folioHasta) && pago.folio > folioHasta) return false;
                 if (filtros.empresas.length > 0) {
                     const empresaPago = (pago.empresa || '').trim().toLowerCase();
-                    if (!filtros.empresas.some(empresa => 
-                        empresa.trim().toLowerCase() === empresaPago
-                    )) {
+                    const encontroEmpresa = filtros.empresas.some(empresaFiltro => 
+                        empresaPago.includes(empresaFiltro.trim().toLowerCase()) ||
+                        empresaFiltro.trim().toLowerCase().includes(empresaPago)
+                    );
+                    if (!encontroEmpresa) {
                         return false;
                     }
                 }
 
+                // ✅ FILTRO POR OPERADORES CORREGIDO - COMPARACIÓN FLEXIBLE
                 if (filtros.operadores.length > 0) {
                     const operadorPago = (pago.operador || '').trim().toLowerCase();
-                    if (!filtros.operadores.some(operador => 
-                        operador.trim().toLowerCase() === operadorPago
-                    )) {
+                    const encontroOperador = filtros.operadores.some(operadorFiltro => 
+                        operadorPago.includes(operadorFiltro.trim().toLowerCase()) ||
+                        operadorFiltro.trim().toLowerCase().includes(operadorPago)
+                    );
+                    if (!encontroOperador) {
                         return false;
                     }
                 }
