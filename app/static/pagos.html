@@ -345,22 +345,10 @@
                                     <tr>
                                         <td><!-- Columna # --></td>
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
-                                        <td style="min-width:140px;">
-                                            <div class="row g-1">
-                                                <div class="col-6">
-                                                    <input type="number"
-                                                        class="form-control form-control-sm filter-input"
-                                                        placeholder="Desde"
-                                                        id="filter-folio-desde"
-                                                        min="0">
-                                                </div>
-                                                <div class="col-6">
-                                                    <input type="number"
-                                                        class="form-control form-control-sm filter-input"
-                                                        placeholder="Hasta"
-                                                        id="filter-folio-hasta"
-                                                        min="0">
-                                                </div>
+                                        <td>
+                                            <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
+                                                <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde">
+                                                <input type="number" class="form-control form-control-sm" placeholder="Hasta" id="filter-folio-hasta">
                                             </div>
                                             <small class="text-muted">Rango de folios</small>
                                         </td>      
