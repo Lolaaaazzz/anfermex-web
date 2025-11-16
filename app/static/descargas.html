@@ -240,10 +240,8 @@
                                         </button>
                                     </th>
                                     <th class="no-print">Acciones</th>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="select-all-descargas" 
-                                            onchange="seleccionarTodasDescargas(this.checked)">
-                                    </div>
+                                    <th class="no-print">Seleccionar</th>
+
                                 </tr>
                             </thead>
                             <tbody class="filter-row no-print">
@@ -333,6 +331,11 @@
                                             placeholder="Ticket G2..." id="filter-ticket-g2">
                                     </td>
                                     <td class="no-print">
+                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                            <i class="fas fa-search"></i> Buscar
+                                        </button>
+                                    </td>
+                                    <td class="no-print">
                                         <div class="d-grid gap-1">
                                             <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
                                                 <i class="fas fa-check-square"></i> Todos
@@ -341,11 +344,6 @@
                                                 <i class="fas fa-times-circle"></i> Ninguno
                                             </button>
                                         </div>
-                                    </td>
-                                    <td class="no-print">
-                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                            <i class="fas fa-search"></i> Buscar
-                                        </button>
                                     </td>
                                 </tr>
                             </tbody>
