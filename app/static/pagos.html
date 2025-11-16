@@ -1062,8 +1062,8 @@
                 folioHasta: folioHasta ? Number(folioHasta) : null,
                 empresas: listaEmpresas.filter(e => e.seleccionado).map(e => e.nombre),
                 operadores: listaOperadores.filter(o => o.seleccionado).map(o => o.nombre),
-                origen: document.getElementById('filter-origen').value.toLowerCase(),
-                destino: document.getElementById('filter-destino').value.toLowerCase(),
+                origen: document.getElementById('filter-origen').value,
+                destino: document.getElementById('filter-destino').value,
                 m3Min: document.getElementById('filter-m3-min').value,
                 fechaCreacionDesde: document.getElementById('filter-fecha-creacion-desde').value,
                 fechaCreacionHasta: document.getElementById('filter-fecha-creacion-hasta').value,
@@ -1076,97 +1076,104 @@
 
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
                 // 1. FILTRO POR ID
-                if (filtros.id && !pago.id.toString().includes(filtros.id)) {
+                if (filtros.id && !(pago.id?.toString() || '').includes(filtros.id)) {
                     return false;
                 }
                 
                 // 2. FILTRO POR RANGO DE FOLIOS (CORREGIDO)
                 const folioPago = parseInt(pago.folio) || 0;
                 
-                // Si hay "desde" y el folio del pago es menor, excluir
                 if (filtros.folioDesde !== null && folioPago < filtros.folioDesde) {
                     return false;
                 }
                 
-                // Si hay "hasta" y el folio del pago es mayor, excluir
                 if (filtros.folioHasta !== null && folioPago > filtros.folioHasta) {
                     return false;
                 }
                 
-                // 3. FILTRO POR EMPRESAS (MÚLTIPLES) - CORREGIDO
+                // 3. FILTRO POR EMPRESAS (MÚLTIPLES) - CORREGIDO Y SEGURO
                 if (filtros.empresas.length > 0) {
                     const empresaPago = (pago.empresa || '').toLowerCase().trim();
-                    const encontroEmpresa = filtros.empresas.some(empresaFiltro => 
-                        empresaPago.includes(empresaFiltro.toLowerCase().trim())
-                    );
+                    const encontroEmpresa = filtros.empresas.some(empresaFiltro => {
+                        const empresaFiltroClean = (empresaFiltro || '').toLowerCase().trim();
+                        return empresaPago.includes(empresaFiltroClean);
+                    });
                     
                     if (!encontroEmpresa) {
                         return false;
                     }
                 }
 
-                // 4. FILTRO POR OPERADORES (MÚLTIPLES) - CORREGIDO
+                // 4. FILTRO POR OPERADORES (MÚLTIPLES) - CORREGIDO Y SEGURO
                 if (filtros.operadores.length > 0) {
                     const operadorPago = (pago.operador || '').toLowerCase().trim();
-                    const encontroOperador = filtros.operadores.some(operadorFiltro => 
-                        operadorPago.includes(operadorFiltro.toLowerCase().trim())
-                    );
+                    const encontroOperador = filtros.operadores.some(operadorFiltro => {
+                        const operadorFiltroClean = (operadorFiltro || '').toLowerCase().trim();
+                        return operadorPago.includes(operadorFiltroClean);
+                    });
                     
                     if (!encontroOperador) {
                         return false;
                     }
                 }
 
-                // 5. FILTRO POR ORIGEN (COINCIDENCIA DE TEXTO)
-                if (filtros.origen && !(pago.origen || '').toLowerCase().includes(filtros.origen)) {
-                    return false;
+                // 5. FILTRO POR ORIGEN (COINCIDENCIA DE TEXTO) - SEGURO
+                if (filtros.origen) {
+                    const origenPago = (pago.origen || '').toLowerCase();
+                    const origenFiltro = (filtros.origen || '').toLowerCase();
+                    if (!origenPago.includes(origenFiltro)) {
+                        return false;
+                    }
                 }
                 
-                // 6. FILTRO POR DESTINO (COINCIDENCIA DE TEXTO)
-                if (filtros.destino && !(pago.destino || '').toLowerCase().includes(filtros.destino)) {
-                    return false;
+                // 6. FILTRO POR DESTINO (COINCIDENCIA DE TEXTO) - SEGURO
+                if (filtros.destino) {
+                    const destinoPago = (pago.destino || '').toLowerCase();
+                    const destinoFiltro = (filtros.destino || '').toLowerCase();
+                    if (!destinoPago.includes(destinoFiltro)) {
+                        return false;
+                    }
                 }
                 
-                // 7. FILTRO POR M³ MÍNIMO
+                // 7. FILTRO POR M³ MÍNIMO - SEGURO
                 if (filtros.m3Min) {
                     const m3Pago = parseFloat(pago.m3_descargados) || 0;
-                    const m3MinFiltro = parseFloat(filtros.m3Min);
+                    const m3MinFiltro = parseFloat(filtros.m3Min) || 0;
                     if (m3Pago < m3MinFiltro) {
                         return false;
                     }
                 }
                 
-                // 8. FILTRO POR FECHA DE CREACIÓN
-                if (filtros.fechaCreacionDesde && pago.fecha_creacion < filtros.fechaCreacionDesde) {
+                // 8. FILTRO POR FECHA DE CREACIÓN - SEGURO
+                if (filtros.fechaCreacionDesde && (pago.fecha_creacion || '') < filtros.fechaCreacionDesde) {
                     return false;
                 }
-                if (filtros.fechaCreacionHasta && pago.fecha_creacion > filtros.fechaCreacionHasta) {
+                if (filtros.fechaCreacionHasta && (pago.fecha_creacion || '') > filtros.fechaCreacionHasta) {
                     return false;
                 }
                 
-                // 9. FILTRO POR FECHA DE PAGO
+                // 9. FILTRO POR FECHA DE PAGO - SEGURO
                 if (filtros.fechaPago) {
-                    // Si el pago está pendiente, excluir cuando se filtra por fecha específica
-                    if (pago.fecha_pago === 'Pendiente' || !pago.fecha_pago) {
+                    const fechaPagoPago = pago.fecha_pago || '';
+                    if (fechaPagoPago === 'Pendiente' || !fechaPagoPago) {
                         return false;
                     }
-                    // Comparar solo la parte de la fecha (sin hora)
-                    if (pago.fecha_pago.split('T')[0] !== filtros.fechaPago) {
+                    if (fechaPagoPago.split('T')[0] !== filtros.fechaPago) {
                         return false;
                     }
                 }
                 
-                // 10. FILTRO POR MONTO MÍNIMO
+                // 10. FILTRO POR MONTO MÍNIMO - SEGURO
                 if (filtros.montoMin) {
                     const montoPago = parseFloat(pago.monto) || 0;
-                    const montoMinFiltro = parseFloat(filtros.montoMin);
+                    const montoMinFiltro = parseFloat(filtros.montoMin) || 0;
                     if (montoPago < montoMinFiltro) {
                         return false;
                     }
                 }
                 
-                // 11. FILTRO POR ESTADOS
-                if (filtros.estados.length > 0 && !filtros.estados.includes(pago.estado)) {
+                // 11. FILTRO POR ESTADOS - SEGURO
+                if (filtros.estados.length > 0 && !filtros.estados.includes(pago.estado || '')) {
                     return false;
                 }
                 
@@ -1181,7 +1188,6 @@
             
             mostrarPagos(pagosFiltradosActuales);
         }
-
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
@@ -2691,9 +2697,7 @@
                 actualizarIconosOrdenamientoMultiple();
                 
                 // Mostrar todos los pagos sin filtrar
-                mostrarPagos(todosLosPagos);
-                
-                console.log('🧹 Filtros limpiados - Mostrando todos los registros');
+                mostrarPagos(todosLosPagos); 
             }
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
