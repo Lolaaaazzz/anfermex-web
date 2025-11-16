@@ -345,19 +345,19 @@
                                     <tr>
                                         <td><!-- Columna # --></td>
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
-                                        <td style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
+                                        <td>
                                             <div class="row g-1">
                                                 <div class="col-6">
-                                                    <input type="number"
-                                                        class="form-control form-control-sm filter-input"
-                                                        placeholder="Desde"
+                                                    <input type="number" 
+                                                        class="form-control form-control-sm filter-input" 
+                                                        placeholder="Desde" 
                                                         id="filter-folio-desde"
                                                         min="0">
                                                 </div>
                                                 <div class="col-6">
-                                                    <input type="number"
-                                                        class="form-control form-control-sm filter-input"
-                                                        placeholder="Hasta"
+                                                    <input type="number" 
+                                                        class="form-control form-control-sm filter-input" 
+                                                        placeholder="Hasta" 
                                                         id="filter-folio-hasta"
                                                         min="0">
                                                 </div>
@@ -1058,11 +1058,11 @@
             }
         }
         function aplicarFiltros() {
+
             const filtros = {
                 id: document.getElementById('filter-id').value,
-                folioDesde: document.getElementById('filter-folio-desde').value,
-                folioHasta: document.getElementById('filter-folio-hasta').value,
-                // Nuevo: arrays de empresas y operadores seleccionados
+                folioDesde,
+                folioHasta,
                 empresas: listaEmpresas.filter(e => e.seleccionado).map(e => e.nombre),
                 operadores: listaOperadores.filter(o => o.seleccionado).map(o => o.nombre),
                 origen: document.getElementById('filter-origen').value,
@@ -1078,9 +1078,9 @@
             console.log('Filtros aplicados:', filtros);
 
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
-                // ... otros filtros permanecen igual ...
-
-                // NUEVO: Filtro por empresas (selección múltiple)
+                
+                if (!isNaN(folioDesde) && pago.folio < folioDesde) return false;
+                if (!isNaN(folioHasta) && pago.folio > folioHasta) return false;
                 if (filtros.empresas.length > 0) {
                     const empresaPago = pago.empresa || '';
                     if (!filtros.empresas.some(empresa => empresaPago.toLowerCase().includes(empresa.toLowerCase()))) {
