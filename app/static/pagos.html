@@ -779,6 +779,9 @@
                     }
                     actualizarContadorEmpresas();
                     actualizarInputEmpresa();
+
+                    aplicarFiltros();
+
                 }
                 function seleccionarTodasEmpresas(seleccionar) {
                     listaEmpresas.forEach(empresa => {
@@ -888,6 +891,9 @@
                     }
                     actualizarContadorOperadores();
                     actualizarInputOperador();
+                    
+                    aplicarFiltros();
+
                 }
 
                 function seleccionarTodosOperadores(seleccionar) {
@@ -923,11 +929,10 @@
         async function revertirPago(pagoId) {
             try {
                 const token = localStorage.getItem('token');
-                const confirmar = confirm('¿Estás seguro de que quieres revertir este pago a pendiente?');
-                
+                const confirmar = confirm('¿Revertir este pago a pendiente?');
+
                 if (!confirmar) {
-                    // Si cancela, volver a marcar el checkbox
-                    const checkbox = document.querySelector(`.pago-switch[data-pago-id="${pagoId}"]`);
+                    const checkbox = document.querySelector(`.seleccion-pago[value="${pagoId}"]`);
                     if (checkbox) checkbox.checked = true;
                     return;
                 }
@@ -945,19 +950,17 @@
                     throw new Error(errorData.detail || 'Error al revertir pago');
                 }
 
-                mostrarMensaje('Pago revertido a pendiente correctamente', 'success');
-                
-                // Recargar datos pero mantener filtros
+                mostrarMensaje('Pago revertido correctamente', 'success');
+
                 await cargarPagos();
                 aplicarFiltros();
-                
+
             } catch (error) {
-                console.error('❌ Error revirtiendo pago:', error);
-                
-                // Revertir visualmente el checkbox
-                const checkbox = document.querySelector(`.pago-switch[data-pago-id="${pagoId}"]`);
+                console.error('❌ Error:', error);
+
+                const checkbox = document.querySelector(`.seleccion-pago[value="${pagoId}"]`);
                 if (checkbox) checkbox.checked = true;
-                
+
                 mostrarMensaje(error.message, 'danger');
             }
         }
@@ -1279,68 +1282,40 @@
             const btnMarcarPagados = document.getElementById('btn-marcar-pagados');
             const btnMarcarNoPagados = document.getElementById('btn-marcar-no-pagados');
             const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
-            
+
             if (checkboxesSeleccionados.length === 0) {
-                // Deshabilitar todos los botones si no hay selección
                 btnMarcarPagados.disabled = true;
                 btnMarcarNoPagados.disabled = true;
                 btnImprimir.disabled = true;
-                
-                btnMarcarPagados.classList.remove('btn-success');
+
                 btnMarcarPagados.classList.add('btn-secondary');
-                btnMarcarNoPagados.classList.remove('btn-warning');
                 btnMarcarNoPagados.classList.add('btn-secondary');
-                btnImprimir.classList.remove('btn-info');
                 btnImprimir.classList.add('btn-secondary');
-                
                 return;
             }
-            
-            // Habilitar todos los botones
+
             btnMarcarPagados.disabled = false;
             btnMarcarNoPagados.disabled = false;
             btnImprimir.disabled = false;
-            
-            // Analizar los estados de los elementos seleccionados
+
             let tienePendientes = false;
             let tienePagados = false;
-            
+
             checkboxesSeleccionados.forEach(checkbox => {
-                const estadoActual = checkbox.getAttribute('data-estado-actual');
-                if (estadoActual === 'pendiente') {
-                    tienePendientes = true;
-                } else if (estadoActual === 'pagado') {
-                    tienePagados = true;
-                }
+                const estado = checkbox.getAttribute('data-estado-actual');
+                if (estado === 'pendiente') tienePendientes = true;
+                if (estado === 'pagado') tienePagados = true;
             });
-            
-            // Configurar botón "Marcar como Pagados"
-            if (tienePendientes) {
-                btnMarcarPagados.classList.remove('btn-secondary');
-                btnMarcarPagados.classList.add('btn-success');
-                btnMarcarPagados.title = 'Marcar los elementos pendientes como pagados';
-            } else {
-                btnMarcarPagados.classList.remove('btn-success');
-                btnMarcarPagados.classList.add('btn-secondary');
-                btnMarcarPagados.title = 'No hay elementos pendientes para marcar como pagados';
-            }
-            
-            // Configurar botón "Marcar como No Pagados"
-            if (tienePagados) {
-                btnMarcarNoPagados.classList.remove('btn-secondary');
-                btnMarcarNoPagados.classList.add('btn-warning');
-                btnMarcarNoPagados.title = 'Marcar los elementos pagados como no pagados';
-            } else {
-                btnMarcarNoPagados.classList.remove('btn-warning');
-                btnMarcarNoPagados.classList.add('btn-secondary');
-                btnMarcarNoPagados.title = 'No hay elementos pagados para marcar como no pagados';
-            }
-            
-            // Configurar botón "Imprimir"
+
+            btnMarcarPagados.classList.toggle('btn-success', tienePendientes);
+            btnMarcarPagados.classList.toggle('btn-secondary', !tienePendientes);
+
+            btnMarcarNoPagados.classList.toggle('btn-warning', tienePagados);
+            btnMarcarNoPagados.classList.toggle('btn-secondary', !tienePagados);
+
             btnImprimir.classList.remove('btn-secondary');
             btnImprimir.classList.add('btn-info');
-            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
-            
+
             btnMarcarPagados.innerHTML = `<i class="fas fa-check-circle"></i> Marcar Pagados (${checkboxesSeleccionados.length})`;
             btnMarcarNoPagados.innerHTML = `<i class="fas fa-times-circle"></i> Marcar No Pagados (${checkboxesSeleccionados.length})`;
             btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
@@ -1351,27 +1326,27 @@
         }
         async function marcarSeleccionadosComoPagados() {
             const idsSeleccionados = obtenerIdsSeleccionados();
-            
+
             if (idsSeleccionados.length === 0) {
                 mostrarMensaje('No hay elementos seleccionados', 'warning');
                 return;
             }
-            
-            // Filtrar solo los que están pendientes (no pagados)
+
             const idsParaPagar = idsSeleccionados.filter(id => {
                 const checkbox = document.querySelector(`.seleccion-pago[value="${id}"]`);
                 return checkbox && checkbox.getAttribute('data-estado-actual') === 'pendiente';
             });
-            
+
             if (idsParaPagar.length === 0) {
-                mostrarMensaje('Todos los elementos seleccionados ya están pagados', 'info');
+                mostrarMensaje('Todos los seleccionados ya están pagados', 'info');
                 return;
             }
-            
+
             try {
                 const token = localStorage.getItem('token');
+
                 const fechaPago = new Date().toISOString().split('T')[0];
-                
+
                 const response = await fetch(`${API_BASE}/api/pagos/pagos-multiples`, {
                     method: 'PUT',
                     headers: {
@@ -1390,24 +1365,13 @@
                     throw new Error(errorData.detail || 'Error al procesar pagos múltiples');
                 }
 
-                const result = await response.json();
-                
-                // Mostrar mensaje de éxito con opción de impresión
-                const mensaje = `
-                    ${result.message}<br><br>
-                    <button class="btn btn-sm btn-outline-primary" onclick="imprimirComprobantePago('${idsParaPagar.join(',')}')">
-                        <i class="fas fa-print"></i> Imprimir Comprobante de Pago
-                    </button>
-                `;
-                
-                mostrarMensaje(mensaje, 'success');
-                
-                // Recargar datos
+                mostrarMensaje(`Pagos marcados correctamente (${idsParaPagar.length})`, 'success');
+
                 await cargarPagos();
                 aplicarFiltros();
-                
+
             } catch (error) {
-                console.error('Error marcando pagos como pagados:', error);
+                console.error('❌ Error:', error);
                 mostrarMensaje(error.message, 'danger');
             }
         }
@@ -1625,7 +1589,7 @@
                     const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
                     
                     // Extraer si está pagado del switch
-                    const estaPagado = celdas[12].querySelector('.pago-switch')?.checked || false;
+                    const estaPagado = celdas[12].querySelector('.seleccion-pago')?.checked || false;
                     
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
