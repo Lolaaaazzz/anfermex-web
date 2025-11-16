@@ -1078,21 +1078,23 @@
                 if (!isNaN(folioDesde) && pago.folio < folioDesde) return false;
                 if (!isNaN(folioHasta) && pago.folio > folioHasta) return false;
                 if (filtros.empresas.length > 0) {
-                    const empresaPago = pago.empresa || '';
-                    if (!filtros.empresas.some(empresa => empresaPago.toLowerCase().includes(empresa.toLowerCase()))) {
+                    const empresaPago = (pago.empresa || '').trim().toLowerCase();
+                    if (!filtros.empresas.some(empresa => 
+                        empresa.trim().toLowerCase() === empresaPago
+                    )) {
                         return false;
                     }
                 }
 
-                // NUEVO: Filtro por operadores (selección múltiple)
                 if (filtros.operadores.length > 0) {
-                    const operadorPago = pago.operador || '';
-                    if (!filtros.operadores.some(operador => operadorPago.toLowerCase().includes(operador.toLowerCase()))) {
+                    const operadorPago = (pago.operador || '').trim().toLowerCase();
+                    if (!filtros.operadores.some(operador => 
+                        operador.trim().toLowerCase() === operadorPago
+                    )) {
                         return false;
                     }
                 }
 
-                // ... resto de filtros permanecen igual ...
                 return true;
             });
 
