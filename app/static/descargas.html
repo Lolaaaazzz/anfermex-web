@@ -117,7 +117,10 @@
                     </button>
                     <button class="btn btn-warning" onclick="imprimirPorDestino()">
                         <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
-                    </button>                    
+                    </button>
+                    <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                        <i class="fas fa-print"></i> Imprimir Seleccionados
+                    </button>
                     <span class="ms-3 text-muted" id="contador-registros">
                         <i class="fas fa-database"></i> Cargando...
                     </span>
@@ -139,7 +142,7 @@
                 <div class="card-header no-print">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-list"></i> Historial de Descargas
-                    </h5>
+                    </h5>   
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -237,6 +240,10 @@
                                         </button>
                                     </th>
                                     <th class="no-print">Acciones</th>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="select-all-descargas" 
+                                            onchange="seleccionarTodasDescargas(this.checked)">
+                                    </div>
                                 </tr>
                             </thead>
                             <tbody class="filter-row no-print">
@@ -329,6 +336,14 @@
                                             <i class="fas fa-search"></i> Buscar
                                         </button>
                                     </td>
+                                    <div class="d-grid gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
+                                            <i class="fas fa-check-square"></i> Todos
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
+                                            <i class="fas fa-times-circle"></i> Ninguno
+                                        </button>
+                                    </div>
                                 </tr>
                             </tbody>
                             <tbody id="descargas-body">
@@ -641,10 +656,18 @@
                                     </button>
                                 </div>
                             </td>
+                            <td class="no-print text-center">
+                                <div class="form-check">
+                                    <input class="form-check-input seleccion-descarga" type="checkbox" 
+                                        value="${descarga.id_descarga}" 
+                                        onchange="actualizarBotonesAccionesCargas()">
+                                </div>
+                            </td>
                         </tr>
                     `;
                 }).join('');
-                
+                actualizarBotonesAccionesDescargas();
+
                 // Mostrar totales si están disponibles
                 if (descargas.total_m3_descargados !== undefined && descargas.total_diferencia !== undefined) {
                     console.log('📊 Totales:', {
@@ -784,7 +807,202 @@
                 
                 console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
             }
+function seleccionarTodasDescargas(seleccionar) {
+    const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
+    checkboxes.forEach(cb => cb.checked = seleccionar);
+    actualizarBotonesAccionesCargas();
+}
 
+function obtenerIdsSeleccionadosDescargas() {
+    const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
+    return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+}
+
+function actualizarBotonesAccionesDescargas() {
+    const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
+    const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
+    
+    if (checkboxesSeleccionados.length === 0) {
+        btnImprimir.disabled = true;
+        btnImprimir.classList.remove('btn-info');
+        btnImprimir.classList.add('btn-secondary');
+        return;
+    }
+    
+    btnImprimir.disabled = false;
+    btnImprimir.classList.remove('btn-secondary');
+    btnImprimir.classList.add('btn-info');
+    btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
+    btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
+}
+
+function imprimirSeleccionados() {
+    const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+    
+    if (idsSeleccionados.length === 0) {
+        mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+        return;
+    }
+    
+    const descargasSeleccionadas = todasLasCargas.filter(descarga => 
+        idsSeleccionados.includes(descarga.id_descarga)
+    );
+    
+    if (descargasSeleccionadas.length === 0) {
+        mostrarMensaje('No se encontraron las descargas seleccionadas', 'danger');
+        return;
+    }
+    
+    prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, "DESCARGAS SELECCIONADAS");
+}
+
+function prepararImpresionDescargasSeleccionadas(cargas, titulo = "DESCARGAS SELECCIONADAS") {
+    const areaImpresion = document.getElementById('areaImpresion');
+    
+    const html = `
+        <div style="text-align:center; margin-bottom:15px;">
+            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+        </div>
+        ${generarTablaDescargasCompleta(cargas, titulo)}
+    `;
+
+    areaImpresion.innerHTML = html;
+
+    const ventanaImpresion = window.open('', '_blank');
+    ventanaImpresion.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>ANFERMEX - ${titulo}</title>
+            <style>
+                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                @media print {
+                    @page { margin: 1cm; }
+                    thead { display: table-header-group; }
+                    tfoot { display: table-footer-group; }
+                }
+                body { font-family: Arial, sans-serif; }
+                h2 {
+                    background-color: #003366;
+                    color: white;
+                    padding: 10px;
+                    text-align: center;
+                    border-radius: 5px;
+                }
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    font-size: 12px;
+                    margin-bottom: 15px;
+                }
+                th, td { 
+                    border: 1px solid #000; 
+                    padding: 6px; 
+                    text-align: left;
+                }
+                th { 
+                    background-color: #003366; 
+                    color: white; 
+                }
+                .total-row { 
+                    background-color: #f8f9fa; 
+                    font-weight: bold; 
+                }
+            </style>
+        </head>
+        <body>
+            ${areaImpresion.innerHTML}
+        </body>
+        </html>
+    `);
+    ventanaImpresion.document.close();
+    
+    setTimeout(() => ventanaImpresion.print(), 500);
+}
+
+function generarTablaDescargasCompleta(descargas, titulo = "") {
+    if (!descargas || descargas.length === 0) {
+        return '<p>No hay registros para mostrar</p>';
+    }
+
+    // Calcular totales
+    const totales = descargas.reduce((acc, descarga) => {
+        const m3 = parseFloat(descarga.total_m3_descargados) || 0;
+        acc.m3_total += m3;
+        acc.registros += 1;
+        return acc;
+    }, { 
+        m3_total: 0,
+        registros: 0
+    });
+
+    let html = `
+    <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+        ${titulo}
+    </h2>
+    <table border="1" cellpadding="6" cellspacing="0"
+        style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
+        <thead style="background:#003366;color:white;">
+            <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Folio</th>
+                <th>Fecha</th>
+                <th>Operador</th>
+                <th>Tracto</th>
+                <th>Góndola 1</th>
+                <th>Góndola 2</th>
+                <th>Destino</th>
+                <th style="text-align:center;">m³ Cargados</th>
+                <th>m³ G1</th>
+                <th>m³ G2</th>
+                <th style="text-align:center;">Total Descargado</th>
+                <th>Diferencia</th>
+                <th>Ticket G1</th>
+                <th>Ticket G2</th>           
+            </tr>
+        </thead>
+        <tbody>`;
+
+    // Filas de datos
+    descargas.forEach((descarga, index) => {
+        html += `
+        <tr>
+            <td style="text-align:center;">${index + 1}</td>
+            <td><strong>${descarga.id_carga}</strong></td>
+            <td style="font-weight:bold;">${escapeHtml(descarga.folio || '')}</td>
+            <td>${escapeHtml(formatearFecha(descarga.fecha_carga))}</td>
+            <td>${escapeHtml(descarga.nombre_operador || '')}</td>
+            <td>${escapeHtml(descarga.placas_tractocamion || '')}</td>
+            <td>${escapeHtml(descarga.placas_gondola1 || '')}</td>
+            <td>${escapeHtml(descarga.placas_gondola2 || '')}</td>
+            <td>${escapeHtml(descarga.destino || '')}</td>
+            <td style="text-align:center; font-weight:bold;">${formatearNumero(parseFloat(descarga.m3_cargados) || 0)} m³</td>
+            <td style="font-weight:bold;">${formatearNumero(parseFloat(descarga.m3_descargados_g1) || 0)} m³</td>
+            <td style="font-weight:bold;">${formatearNumero(parseFloat(descarga.m3_descargados_g2) || 0)} m³</td>
+            <td style="text-align:center; font-weight:bold;">${formatearNumero(parseFloat(descarga.total_m3_descargados) || 0)} m³</td>
+            <td>${formatearNumero(parseFloat(descarga.diferencia) || 0)} m³</td>
+            <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
+            <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
+            <td style="text-align:center;
+        </tr>`;
+    });
+
+    // Totales
+    html += `
+        </tbody>
+        <!-- FILA DE TOTALES -->
+        <tr style="background-color:#fffdf0;">
+            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+            <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
+            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ descargados:</td>
+            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
+            <td></td>
+        </tr>
+    </table>`;
+
+    return html;
+}
             async function cargarOperadoresFiltro() {
                 try {
                     // Si ya tenemos datos de descargas, extraer operadores de ahí
@@ -879,7 +1097,6 @@
                 listaCargasDisponibles = data.cargas || [];
                 console.log('📦 Cargas disponibles:', listaCargasDisponibles);
                 
-                // Llenar select de folios de carga
                 const selectFolios = document.getElementById('nuevo-folio-carga');
                 selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
                     listaCargasDisponibles.map(carga => {
