@@ -773,18 +773,26 @@
                     actualizarInputEmpresa();
                 }
                 function toggleEmpresa(id, seleccionado) {
+                    const checkbox = document.getElementById(`empresa-${id}`);
+                    const nombre = checkbox.getAttribute('data-nombre');
+
                     const empresa = listaEmpresas.find(e => e.id === id);
                     if (empresa) {
                         empresa.seleccionado = seleccionado;
+                        empresa.nombre = nombre;
                     }
+
                     actualizarContadorEmpresas();
                     actualizarInputEmpresa();
+                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
                 }
+
                 function seleccionarTodasEmpresas(seleccionar) {
                     listaEmpresas.forEach(empresa => {
                         empresa.seleccionado = seleccionar;
                     });
                     mostrarListaEmpresas();
+                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
                 }
                 function filtrarListaEmpresas() {
                     mostrarListaEmpresas();
@@ -880,7 +888,6 @@
                     actualizarContadorOperadores();
                     actualizarInputOperador();
                 }
-
                 function toggleOperador(id, seleccionado) {
                     const operador = listaOperadores.find(o => o.id === id);
                     if (operador) {
@@ -888,15 +895,15 @@
                     }
                     actualizarContadorOperadores();
                     actualizarInputOperador();
+                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
                 }
-
                 function seleccionarTodosOperadores(seleccionar) {
                     listaOperadores.forEach(operador => {
                         operador.seleccionado = seleccionar;
                     });
                     mostrarListaOperadores();
+                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
                 }
-
                 function filtrarListaOperadores() {
                     mostrarListaOperadores();
                 }
@@ -1046,16 +1053,17 @@
             }
         }
         function aplicarFiltros() {
-            const folioDesde = Number(document.getElementById('filter-folio-desde').value);
-            const folioHasta = Number(document.getElementById('filter-folio-hasta').value);
+            const folioDesde = document.getElementById('filter-folio-desde').value;
+            const folioHasta = document.getElementById('filter-folio-hasta').value;
+            
             const filtros = {
                 id: document.getElementById('filter-id').value,
-                folioDesde,
-                folioHasta,
+                folioDesde: folioDesde ? Number(folioDesde) : null,
+                folioHasta: folioHasta ? Number(folioHasta) : null,
                 empresas: listaEmpresas.filter(e => e.seleccionado).map(e => e.nombre),
                 operadores: listaOperadores.filter(o => o.seleccionado).map(o => o.nombre),
-                origen: document.getElementById('filter-origen').value,
-                destino: document.getElementById('filter-destino').value,
+                origen: document.getElementById('filter-origen').value.toLowerCase(),
+                destino: document.getElementById('filter-destino').value.toLowerCase(),
                 m3Min: document.getElementById('filter-m3-min').value,
                 fechaCreacionDesde: document.getElementById('filter-fecha-creacion-desde').value,
                 fechaCreacionHasta: document.getElementById('filter-fecha-creacion-hasta').value,
@@ -1064,31 +1072,109 @@
                 estados: document.getElementById('filter-estados-seleccionados').value.split(',')
             };
 
-            console.log('Filtros aplicados:', filtros);
+            console.log('🔍 Filtros aplicados:', filtros);
 
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
+                // 1. FILTRO POR ID
+                if (filtros.id && !pago.id.toString().includes(filtros.id)) {
+                    return false;
+                }
                 
-                if (!isNaN(folioDesde) && pago.folio < folioDesde) return false;
-                if (!isNaN(folioHasta) && pago.folio > folioHasta) return false;
+                // 2. FILTRO POR RANGO DE FOLIOS (CORREGIDO)
+                const folioPago = parseInt(pago.folio) || 0;
+                
+                // Si hay "desde" y el folio del pago es menor, excluir
+                if (filtros.folioDesde !== null && folioPago < filtros.folioDesde) {
+                    return false;
+                }
+                
+                // Si hay "hasta" y el folio del pago es mayor, excluir
+                if (filtros.folioHasta !== null && folioPago > filtros.folioHasta) {
+                    return false;
+                }
+                
+                // 3. FILTRO POR EMPRESAS (MÚLTIPLES) - CORREGIDO
                 if (filtros.empresas.length > 0) {
-                    const empresaPago = pago.empresa || '';
-                    if (!filtros.empresas.some(empresa => empresaPago.toLowerCase().includes(empresa.toLowerCase()))) {
+                    const empresaPago = (pago.empresa || '').toLowerCase().trim();
+                    const encontroEmpresa = filtros.empresas.some(empresaFiltro => 
+                        empresaPago.includes(empresaFiltro.toLowerCase().trim())
+                    );
+                    
+                    if (!encontroEmpresa) {
                         return false;
                     }
                 }
 
-                // NUEVO: Filtro por operadores (selección múltiple)
+                // 4. FILTRO POR OPERADORES (MÚLTIPLES) - CORREGIDO
                 if (filtros.operadores.length > 0) {
-                    const operadorPago = pago.operador || '';
-                    if (!filtros.operadores.some(operador => operadorPago.toLowerCase().includes(operador.toLowerCase()))) {
+                    const operadorPago = (pago.operador || '').toLowerCase().trim();
+                    const encontroOperador = filtros.operadores.some(operadorFiltro => 
+                        operadorPago.includes(operadorFiltro.toLowerCase().trim())
+                    );
+                    
+                    if (!encontroOperador) {
                         return false;
                     }
                 }
 
-                // ... resto de filtros permanecen igual ...
+                // 5. FILTRO POR ORIGEN (COINCIDENCIA DE TEXTO)
+                if (filtros.origen && !(pago.origen || '').toLowerCase().includes(filtros.origen)) {
+                    return false;
+                }
+                
+                // 6. FILTRO POR DESTINO (COINCIDENCIA DE TEXTO)
+                if (filtros.destino && !(pago.destino || '').toLowerCase().includes(filtros.destino)) {
+                    return false;
+                }
+                
+                // 7. FILTRO POR M³ MÍNIMO
+                if (filtros.m3Min) {
+                    const m3Pago = parseFloat(pago.m3_descargados) || 0;
+                    const m3MinFiltro = parseFloat(filtros.m3Min);
+                    if (m3Pago < m3MinFiltro) {
+                        return false;
+                    }
+                }
+                
+                // 8. FILTRO POR FECHA DE CREACIÓN
+                if (filtros.fechaCreacionDesde && pago.fecha_creacion < filtros.fechaCreacionDesde) {
+                    return false;
+                }
+                if (filtros.fechaCreacionHasta && pago.fecha_creacion > filtros.fechaCreacionHasta) {
+                    return false;
+                }
+                
+                // 9. FILTRO POR FECHA DE PAGO
+                if (filtros.fechaPago) {
+                    // Si el pago está pendiente, excluir cuando se filtra por fecha específica
+                    if (pago.fecha_pago === 'Pendiente' || !pago.fecha_pago) {
+                        return false;
+                    }
+                    // Comparar solo la parte de la fecha (sin hora)
+                    if (pago.fecha_pago.split('T')[0] !== filtros.fechaPago) {
+                        return false;
+                    }
+                }
+                
+                // 10. FILTRO POR MONTO MÍNIMO
+                if (filtros.montoMin) {
+                    const montoPago = parseFloat(pago.monto) || 0;
+                    const montoMinFiltro = parseFloat(filtros.montoMin);
+                    if (montoPago < montoMinFiltro) {
+                        return false;
+                    }
+                }
+                
+                // 11. FILTRO POR ESTADOS
+                if (filtros.estados.length > 0 && !filtros.estados.includes(pago.estado)) {
+                    return false;
+                }
+                
                 return true;
             });
 
+            console.log('✅ Filtro completado:', pagosFiltradosActuales.length, 'registros encontrados');
+            
             // Resetear ordenamiento cuando se aplican nuevos filtros
             ordenActual = [];
             actualizarIconosOrdenamientoMultiple();
