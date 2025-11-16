@@ -2666,6 +2666,7 @@
             }
 
             function limpiarFiltros() {
+                // Limpiar inputs
                 document.getElementById('filter-id').value = '';
                 document.getElementById('filter-folio-desde').value = '';
                 document.getElementById('filter-folio-hasta').value = '';
@@ -2678,22 +2679,22 @@
                 document.getElementById('filter-fecha-creacion-hasta').value = ''; 
                 document.getElementById('filter-fecha-pago').value = '';
                 document.getElementById('filter-monto-min').value = '';
+                
+                // Limpiar selecciones múltiples
                 seleccionarTodasEmpresas(false);
                 seleccionarTodosOperadores(false);                
                 seleccionarTodosEstados(true);
                 
                 // Resetear pagos filtrados y ordenamiento
                 pagosFiltradosActuales = [];
-                limpiarOrdenamiento(); // ✅ Usar la nueva función
+                ordenActual = [];
+                actualizarIconosOrdenamientoMultiple();
                 
                 // Mostrar todos los pagos sin filtrar
                 mostrarPagos(todosLosPagos);
                 
-                // Actualizar contador
-                const contador = document.getElementById('contador-registros');
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(todosLosPagos.length)} registros`;
+                console.log('🧹 Filtros limpiados - Mostrando todos los registros');
             }
-
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
                 try {
