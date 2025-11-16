@@ -804,122 +804,146 @@
                     aplicarFiltros();
                 }
 
-                function seleccionarTodasEmpresas(seleccionar) {
-                    listaEmpresas.forEach(empresa => {
-                        empresa.seleccionado = seleccionar;
-                    });
-                    mostrarListaEmpresas();
-                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
-                }
-                function filtrarListaEmpresas() {
-                    mostrarListaEmpresas();
-                }
-                function actualizarContadorEmpresas() {
-                    const contador = document.getElementById('contador-empresas');
-                    const count = listaEmpresas.filter(e => e.seleccionado).length;
-                    contador.textContent = `${count} seleccionada${count !== 1 ? 's' : ''}`;
-                }
+            function seleccionarTodasEmpresas(seleccionar) {
+                listaEmpresas.forEach(empresa => {
+                    empresa.seleccionado = seleccionar;
+                });
+                mostrarListaEmpresas();
+                aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
+            }
+            function filtrarListaEmpresas() {
+                mostrarListaEmpresas();
+            }
+            function actualizarContadorEmpresas() {
+                const contador = document.getElementById('contador-empresas');
+                const count = listaEmpresas.filter(e => e.seleccionado).length;
+                contador.textContent = `${count} seleccionada${count !== 1 ? 's' : ''}`;
+            }
 
-                function actualizarInputEmpresa() {
-                    const input = document.getElementById('filter-empresa');
-                    const empresasSeleccionadas = listaEmpresas.filter(e => e.seleccionado);
+            function actualizarInputEmpresa() {
+                const input = document.getElementById('filter-empresa');
+                const empresasSeleccionadas = listaEmpresas.filter(e => e.seleccionado);
                     
-                    if (empresasSeleccionadas.length === 0) {
-                        input.value = '';
-                        input.placeholder = 'Filtrar empresa...';
-                    } else if (empresasSeleccionadas.length === 1) {
-                        input.value = empresasSeleccionadas[0].nombre;
-                    } else {
-                        input.value = `${empresasSeleccionadas.length} empresas seleccionadas`;
-                    }
+                if (empresasSeleccionadas.length === 0) {
+                    input.value = '';
+                    input.placeholder = 'Filtrar empresa...';
+                } else if (empresasSeleccionadas.length === 1) {
+                    input.value = empresasSeleccionadas[0].nombre;
+                } else {
+                    input.value = `${empresasSeleccionadas.length} empresas seleccionadas`;
                 }
+            }
 
-                async function cargarOperadores() {
-                    try {
-                        const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/losOperadores/`, {
-                            method: 'GET',
-                            headers: {
-                                'Authorization': 'Bearer ' + token,
-                                'Content-Type': 'application/json'
-                            }
-                        });
+            async function cargarOperadores() {
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await fetch(`${API_BASE}/api/losOperadores/`, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        }
+                    });
 
-                        if (response.ok) {
-                            const data = await response.json();
-                            listaOperadores = data.operadores.map(operador => ({
+                    if (response.ok) {
+                        const data = await response.json();
+                        // ✅ FILTRAR OPERADORES QUE NO TENGAN NOMBRE VÁLIDO
+                        listaOperadores = data.operadores
+                            .filter(operador => operador.nombre_operador && operador.nombre_operador.trim() !== '')
+                            .map(operador => ({
                                 id: operador.numero_operador,
-                                nombre: operador.nombre_operador,
+                                nombre: operador.nombre_operador.trim(),
                                 seleccionado: false
                             }));
-                            console.log('Operadores cargados:', listaOperadores);
-                        } else {
-                            // Fallback: extraer de los datos de pagos
-                            if (todosLosPagos.length > 0) {
-                                const operadoresUnicos = [...new Set(todosLosPagos
-                                    .filter(pago => pago.operador && pago.operador.trim() !== '')
-                                    .map(pago => pago.operador.trim())
-                                )].sort();
-                                
-                                listaOperadores = operadoresUnicos.map((nombre, index) => ({
-                                    id: index + 1,
-                                    nombre: nombre,
-                                    seleccionado: false
-                                }));
-                            }
+                        console.log('✅ Operadores cargados y filtrados:', listaOperadores);
+                    } else {
+                        // Fallback: extraer de los datos de pagos
+                        if (todosLosPagos.length > 0) {
+                            const operadoresUnicos = [...new Set(todosLosPagos
+                                .filter(pago => pago.operador && pago.operador.trim() !== '')
+                                .map(pago => pago.operador.trim())
+                            )].sort();
+                            
+                            listaOperadores = operadoresUnicos.map((nombre, index) => ({
+                                id: index + 1,
+                                nombre: nombre,
+                                seleccionado: false
+                            }));
                         }
-                    } catch (error) {
-                        console.warn('Error cargando operadores:', error);
-                        listaOperadores = [];
                     }
-                    
-                    mostrarListaOperadores();
+                } catch (error) {
+                    console.warn('Error cargando operadores:', error);
+                    listaOperadores = [];
+                }
+                
+                mostrarListaOperadores();
+            }
+
+            function mostrarListaOperadores() {
+                const listaContainer = document.getElementById('lista-operadores');
+                if (!listaContainer) return;
+
+                // ✅ FILTRAR OPERADORES VÁLIDOS
+                const operadoresValidos = listaOperadores.filter(operador => 
+                    operador.nombre && operador.nombre.trim() !== '' && operador.nombre !== 'null'
+                );
+
+                const operadoresFiltrados = operadoresValidos.filter(operador => 
+                    operador.nombre.toLowerCase().includes(document.getElementById('search-operador').value.toLowerCase())
+                );
+
+                if (operadoresFiltrados.length === 0) {
+                    listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
+                    return;
                 }
 
-                function mostrarListaOperadores() {
-                    const listaContainer = document.getElementById('lista-operadores');
-                    if (!listaContainer) return;
+                listaContainer.innerHTML = operadoresFiltrados.map(operador => `
+                    <div class="form-check">
+                        <input class="form-check-input operador-checkbox" type="checkbox" 
+                            value="${operador.id}" 
+                            id="operador-${operador.id}"
+                            data-nombre="${escapeHtml(operador.nombre)}"
+                            ${operador.seleccionado ? 'checked' : ''}
+                            onchange="toggleOperador(${operador.id}, this.checked)">
+                        <label class="form-check-label w-100" for="operador-${operador.id}" style="cursor: pointer;">
+                            ${escapeHtml(operador.nombre)}
+                        </label>
+                    </div>
+                `).join('');
 
-                    const operadoresFiltrados = listaOperadores.filter(operador => 
-                        operador.nombre.toLowerCase().includes(document.getElementById('search-operador').value.toLowerCase())
-                    );
+                actualizarContadorOperadores();
+                actualizarInputOperador();
+}
+                function toggleOperador(id, seleccionado) {
+                    const checkbox = document.getElementById(`operador-${id}`);
+                    const nombre = checkbox ? checkbox.textContent.trim() : '';
 
-                    if (operadoresFiltrados.length === 0) {
-                        listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
+                    // ✅ VALIDAR QUE EL NOMBRE NO SEA NULL
+                    if (!nombre || nombre === 'null') {
+                        console.error('❌ Error: Nombre de operador es null o inválido');
                         return;
                     }
 
-                    listaContainer.innerHTML = operadoresFiltrados.map(operador => `
-                        <div class="form-check">
-                            <input class="form-check-input operador-checkbox" type="checkbox" 
-                                value="${operador.id}" 
-                                id="operador-${operador.id}"
-                                ${operador.seleccionado ? 'checked' : ''}
-                                onchange="toggleOperador(${operador.id}, this.checked)">
-                            <label class="form-check-label w-100" for="operador-${operador.id}" style="cursor: pointer;">
-                                ${escapeHtml(operador.nombre)}
-                            </label>
-                        </div>
-                    `).join('');
-
-                    actualizarContadorOperadores();
-                    actualizarInputOperador();
-                }
-                function toggleOperador(id, seleccionado) {
                     const operador = listaOperadores.find(o => o.id === id);
                     if (operador) {
                         operador.seleccionado = seleccionado;
+                        operador.nombre = nombre;
                     }
+
+                    console.log(`👤 Operador "${nombre}" → seleccionado: ${seleccionado}`);
+                    
                     actualizarContadorOperadores();
                     actualizarInputOperador();
-                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
+                    aplicarFiltros();
                 }
                 function seleccionarTodosOperadores(seleccionar) {
+                    console.log(`👤 ${seleccionar ? 'SELECCIONANDO' : 'DESELECCIONANDO'} TODOS LOS OPERADORES`);
+                    
                     listaOperadores.forEach(operador => {
                         operador.seleccionado = seleccionar;
                     });
                     mostrarListaOperadores();
-                    aplicarFiltros(); // ✅ FILTRAR AUTOMÁTICAMENTE
+                    aplicarFiltros();
                 }
                 function filtrarListaOperadores() {
                     mostrarListaOperadores();
