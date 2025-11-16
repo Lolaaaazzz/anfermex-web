@@ -1116,17 +1116,35 @@
             };
 
             console.log('🔍 ========== INICIANDO FILTRO ==========');
-            console.log('📋 Empresas seleccionadas (válidas):', filtros.empresas);
-            console.log('👤 Operadores seleccionados (válidos):', filtros.operadores);
+            console.log('📋 Todos los filtros:', filtros);
 
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
                 let pasaFiltro = true;
 
-                // 1. FILTRO POR EMPRESAS - VERSIÓN SEGURA
+                // 1. FILTRO POR ID
+                if (filtros.id && pasaFiltro) {
+                    const idPago = (pago.id?.toString() || '');
+                    if (!idPago.includes(filtros.id)) {
+                        pasaFiltro = false;
+                    }
+                }
+
+                // 2. FILTRO POR RANGO DE FOLIOS
+                if (pasaFiltro) {
+                    const folioPago = parseInt(pago.folio) || 0;
+                    
+                    if (filtros.folioDesde !== null && folioPago < filtros.folioDesde) {
+                        pasaFiltro = false;
+                    }
+                    if (filtros.folioHasta !== null && folioPago > filtros.folioHasta) {
+                        pasaFiltro = false;
+                    }
+                }
+
+                // 3. FILTRO POR EMPRESAS
                 if (filtros.empresas.length > 0 && pasaFiltro) {
                     const empresaPago = (pago.empresa || '').trim().toLowerCase();
                     
-                    // Solo filtrar si el pago tiene empresa
                     if (!empresaPago) {
                         pasaFiltro = false;
                     } else {
@@ -1141,11 +1159,10 @@
                     }
                 }
 
-                // 2. FILTRO POR OPERADORES - VERSIÓN SEGURA
+                // 4. FILTRO POR OPERADORES
                 if (filtros.operadores.length > 0 && pasaFiltro) {
                     const operadorPago = (pago.operador || '').trim().toLowerCase();
                     
-                    // Solo filtrar si el pago tiene operador
                     if (!operadorPago) {
                         pasaFiltro = false;
                     } else {
@@ -1154,11 +1171,77 @@
                             return operadorPago === operadorFiltroClean;
                         });
                         
-                        if (!encontroOperador) pasaFiltro = false;
+                        if (!encontroOperador) {
+                            pasaFiltro = false;
+                        }
                     }
                 }
 
-                // ... (otros filtros permanecen igual)
+                // 5. FILTRO POR ORIGEN
+                if (filtros.origen && pasaFiltro) {
+                    const origenPago = (pago.origen || '').toLowerCase();
+                    const origenFiltro = (filtros.origen || '').toLowerCase();
+                    if (!origenPago.includes(origenFiltro)) {
+                        pasaFiltro = false;
+                    }
+                }
+                
+                // 6. FILTRO POR DESTINO
+                if (filtros.destino && pasaFiltro) {
+                    const destinoPago = (pago.destino || '').toLowerCase();
+                    const destinoFiltro = (filtros.destino || '').toLowerCase();
+                    if (!destinoPago.includes(destinoFiltro)) {
+                        pasaFiltro = false;
+                    }
+                }
+                
+                // 7. FILTRO POR M³ MÍNIMO
+                if (filtros.m3Min && pasaFiltro) {
+                    const m3Pago = parseFloat(pago.m3_descargados) || 0;
+                    const m3MinFiltro = parseFloat(filtros.m3Min) || 0;
+                    if (m3Pago < m3MinFiltro) {
+                        pasaFiltro = false;
+                    }
+                }
+                
+                // 8. FILTRO POR FECHA DE CREACIÓN
+                if (pasaFiltro) {
+                    if (filtros.fechaCreacionDesde && (pago.fecha_creacion || '') < filtros.fechaCreacionDesde) {
+                        pasaFiltro = false;
+                    }
+                    if (filtros.fechaCreacionHasta && (pago.fecha_creacion || '') > filtros.fechaCreacionHasta) {
+                        pasaFiltro = false;
+                    }
+                }
+                
+                // 9. FILTRO POR FECHA DE PAGO
+                if (filtros.fechaPago && pasaFiltro) {
+                    const fechaPagoPago = pago.fecha_pago || '';
+                    if (fechaPagoPago === 'Pendiente' || !fechaPagoPago) {
+                        pasaFiltro = false;
+                    } else {
+                        if (fechaPagoPago.split('T')[0] !== filtros.fechaPago) {
+                            pasaFiltro = false;
+                        }
+                    }
+                }
+                
+                // 10. FILTRO POR MONTO MÍNIMO
+                if (filtros.montoMin && pasaFiltro) {
+                    const montoPago = parseFloat(pago.monto) || 0;
+                    const montoMinFiltro = parseFloat(filtros.montoMin) || 0;
+                    if (montoPago < montoMinFiltro) {
+                        pasaFiltro = false;
+                    }
+                }
+                
+                // 11. FILTRO POR ESTADOS - ¡ESTE ES EL QUE NO FUNCIONABA!
+                if (filtros.estados.length > 0 && pasaFiltro) {
+                    const estadoPago = pago.estado || '';
+                    if (!filtros.estados.includes(estadoPago)) {
+                        pasaFiltro = false;
+                    }
+                }
 
                 return pasaFiltro;
             });
@@ -2122,27 +2205,30 @@
         }
 
             // ====== FUNCIONES DE FILTROS Y ORDENAMIENTO ======
-            function actualizarFiltroEstados() {
-                const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
-                const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
-                
-                document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
-                
-                const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
-                if (estadosSeleccionados.length === 4) {
-                    botonEstados.textContent = 'Todos los estados';
-                } else if (estadosSeleccionados.length === 0) {
-                    botonEstados.textContent = 'Ningún estado';
-                } else {
-                    botonEstados.textContent = `${estadosSeleccionados.length} estados`;
-                }        
+        function actualizarFiltroEstados() {
+            const checkboxes = document.querySelectorAll('.estado-checkbox:checked');
+            const estadosSeleccionados = Array.from(checkboxes).map(cb => cb.value);
+            
+            document.getElementById('filter-estados-seleccionados').value = estadosSeleccionados.join(',');
+            
+            const botonEstados = document.querySelector('[data-bs-toggle="dropdown"]');
+            if (estadosSeleccionados.length === 4) {
+                botonEstados.textContent = 'Todos los estados';
+            } else if (estadosSeleccionados.length === 0) {
+                botonEstados.textContent = 'Ningún estado';
+            } else {
+                botonEstados.textContent = `${estadosSeleccionados.length} estados`;
             }
+            
+            // Aplicar filtros automáticamente cuando cambian los estados
+            aplicarFiltros();
+        }
 
-            function seleccionarTodosEstados(seleccionar) {
-                const checkboxes = document.querySelectorAll('.estado-checkbox');
-                checkboxes.forEach(cb => cb.checked = seleccionar);
-                actualizarFiltroEstados();
-            }
+        function seleccionarTodosEstados(seleccionar) {
+            const checkboxes = document.querySelectorAll('.estado-checkbox');
+            checkboxes.forEach(cb => cb.checked = seleccionar);
+            actualizarFiltroEstados();
+        }
 
             function formatearNumero(numero) {
                 return new Intl.NumberFormat('es-MX', {
