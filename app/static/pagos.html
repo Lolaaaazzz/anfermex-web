@@ -1046,7 +1046,8 @@
             }
         }
         function aplicarFiltros() {
-
+            const folioDesde = Number(document.getElementById('filter-folio-desde').value);
+            const folioHasta = Number(document.getElementById('filter-folio-hasta').value);
             const filtros = {
                 id: document.getElementById('filter-id').value,
                 folioDesde,
