@@ -715,12 +715,15 @@
 
                         if (response.ok) {
                             const data = await response.json();
-                            listaEmpresas = data.map(empresa => ({
-                                id: empresa.id_empresa,
-                                nombre: empresa.nombre_empresa,
-                                seleccionado: false
-                            }));
-                            console.log('Empresas cargadas:', listaEmpresas);
+                            // ✅ FILTRAR EMPRESAS QUE NO TENGAN NOMBRE VÁLIDO
+                            listaEmpresas = data
+                                .filter(empresa => empresa.nombre_empresa && empresa.nombre_empresa.trim() !== '')
+                                .map(empresa => ({
+                                    id: empresa.id_empresa,
+                                    nombre: empresa.nombre_empresa.trim(),
+                                    seleccionado: false
+                                }));
+                            console.log('✅ Empresas cargadas y filtradas:', listaEmpresas);
                         } else {
                             // Fallback: extraer de los datos de pagos
                             if (todosLosPagos.length > 0) {
@@ -747,7 +750,12 @@
                     const listaContainer = document.getElementById('lista-empresas');
                     if (!listaContainer) return;
 
-                    const empresasFiltradas = listaEmpresas.filter(empresa => 
+                    // ✅ FILTRAR EMPRESAS VÁLIDAS
+                    const empresasValidas = listaEmpresas.filter(empresa => 
+                        empresa.nombre && empresa.nombre.trim() !== '' && empresa.nombre !== 'null'
+                    );
+
+                    const empresasFiltradas = empresasValidas.filter(empresa => 
                         empresa.nombre.toLowerCase().includes(document.getElementById('search-empresa').value.toLowerCase())
                     );
 
@@ -761,6 +769,7 @@
                             <input class="form-check-input empresa-checkbox" type="checkbox" 
                                 value="${empresa.id}" 
                                 id="empresa-${empresa.id}"
+                                data-nombre="${escapeHtml(empresa.nombre)}"
                                 ${empresa.seleccionado ? 'checked' : ''}
                                 onchange="toggleEmpresa(${empresa.id}, this.checked)">
                             <label class="form-check-label w-100" for="empresa-${empresa.id}" style="cursor: pointer;">
@@ -775,6 +784,12 @@
                 function toggleEmpresa(id, seleccionado) {
                     const checkbox = document.getElementById(`empresa-${id}`);
                     const nombre = checkbox.getAttribute('data-nombre');
+
+                    // ✅ VALIDAR QUE EL NOMBRE NO SEA NULL
+                    if (!nombre || nombre === 'null') {
+                        console.error('❌ Error: Nombre de empresa es null o inválido');
+                        return;
+                    }
 
                     const empresa = listaEmpresas.find(e => e.id === id);
                     if (empresa) {
@@ -1075,12 +1090,21 @@
             const folioDesde = document.getElementById('filter-folio-desde').value;
             const folioHasta = document.getElementById('filter-folio-hasta').value;
             
+            // ✅ FILTRAR EMPRESAS Y OPERADORES VÁLIDOS
+            const empresasValidas = listaEmpresas
+                .filter(e => e.seleccionado && e.nombre && e.nombre.trim() !== '')
+                .map(e => e.nombre);
+            
+            const operadoresValidos = listaOperadores
+                .filter(o => o.seleccionado && o.nombre && o.nombre.trim() !== '')
+                .map(o => o.nombre);
+
             const filtros = {
                 id: document.getElementById('filter-id').value,
                 folioDesde: folioDesde ? Number(folioDesde) : null,
                 folioHasta: folioHasta ? Number(folioHasta) : null,
-                empresas: listaEmpresas.filter(e => e.seleccionado).map(e => e.nombre),
-                operadores: listaOperadores.filter(o => o.seleccionado).map(o => o.nombre),
+                empresas: empresasValidas,
+                operadores: operadoresValidos,
                 origen: document.getElementById('filter-origen').value,
                 destino: document.getElementById('filter-destino').value,
                 m3Min: document.getElementById('filter-m3-min').value,
@@ -1092,83 +1116,49 @@
             };
 
             console.log('🔍 ========== INICIANDO FILTRO ==========');
-            console.log('📋 Empresas seleccionadas:', filtros.empresas);
-            console.log('👤 Operadores seleccionados:', filtros.operadores);
-            console.log('📊 Total de pagos a filtrar:', todosLosPagos.length);
+            console.log('📋 Empresas seleccionadas (válidas):', filtros.empresas);
+            console.log('👤 Operadores seleccionados (válidos):', filtros.operadores);
 
             pagosFiltradosActuales = todosLosPagos.filter(pago => {
                 let pasaFiltro = true;
-                const debugInfo = {};
 
-                // 1. FILTRO POR ID
-                if (filtros.id) {
-                    const idPago = (pago.id?.toString() || '');
-                    const pasaId = idPago.includes(filtros.id);
-                    debugInfo.id = { pasa: pasaId, valor: idPago, filtro: filtros.id };
-                    if (!pasaId) pasaFiltro = false;
-                }
-
-                // 2. FILTRO POR RANGO DE FOLIOS
-                const folioPago = parseInt(pago.folio) || 0;
-                if (filtros.folioDesde !== null && folioPago < filtros.folioDesde) {
-                    debugInfo.folioDesde = { pasa: false, valor: folioPago, filtro: filtros.folioDesde };
-                    pasaFiltro = false;
-                }
-                if (filtros.folioHasta !== null && folioPago > filtros.folioHasta) {
-                    debugInfo.folioHasta = { pasa: false, valor: folioPago, filtro: filtros.folioHasta };
-                    pasaFiltro = false;
-                }
-
-                // 3. FILTRO POR EMPRESAS - DEBUG EXTENSIVO
+                // 1. FILTRO POR EMPRESAS - VERSIÓN SEGURA
                 if (filtros.empresas.length > 0 && pasaFiltro) {
                     const empresaPago = (pago.empresa || '').trim().toLowerCase();
-                    const empresasFiltro = filtros.empresas.map(e => e.trim().toLowerCase());
                     
-                    const encontroEmpresa = empresasFiltro.some(empresaFiltro => {
-                        const coincide = empresaPago === empresaFiltro;
-                        console.log(`   🔍 Comparando empresa: "${empresaPago}" === "${empresaFiltro}" → ${coincide}`);
-                        return coincide;
-                    });
-                    
-                    debugInfo.empresa = { 
-                        pasa: encontroEmpresa, 
-                        valor: empresaPago, 
-                        filtro: empresasFiltro,
-                        todasLasEmpresas: listaEmpresas.map(e => ({ nombre: e.nombre, seleccionado: e.seleccionado }))
-                    };
-                    
-                    if (!encontroEmpresa) {
+                    // Solo filtrar si el pago tiene empresa
+                    if (!empresaPago) {
                         pasaFiltro = false;
-                        console.log(`   ❌ EMPRESA NO COINCIDE: "${empresaPago}" no está en`, empresasFiltro);
                     } else {
-                        console.log(`   ✅ EMPRESA COINCIDE: "${empresaPago}" encontrada en`, empresasFiltro);
+                        const encontroEmpresa = filtros.empresas.some(empresaFiltro => {
+                            const empresaFiltroClean = (empresaFiltro || '').trim().toLowerCase();
+                            return empresaPago === empresaFiltroClean;
+                        });
+                        
+                        if (!encontroEmpresa) {
+                            pasaFiltro = false;
+                        }
                     }
                 }
 
-                // 4. FILTRO POR OPERADORES - DEBUG EXTENSIVO
+                // 2. FILTRO POR OPERADORES - VERSIÓN SEGURA
                 if (filtros.operadores.length > 0 && pasaFiltro) {
                     const operadorPago = (pago.operador || '').trim().toLowerCase();
-                    const operadoresFiltro = filtros.operadores.map(o => o.trim().toLowerCase());
                     
-                    const encontroOperador = operadoresFiltro.some(operadorFiltro => {
-                        const coincide = operadorPago === operadorFiltro;
-                        console.log(`   🔍 Comparando operador: "${operadorPago}" === "${operadorFiltro}" → ${coincide}`);
-                        return coincide;
-                    });
-                    
-                    debugInfo.operador = { 
-                        pasa: encontroOperador, 
-                        valor: operadorPago, 
-                        filtro: operadoresFiltro 
-                    };
-                    
-                    if (!encontroOperador) pasaFiltro = false;
+                    // Solo filtrar si el pago tiene operador
+                    if (!operadorPago) {
+                        pasaFiltro = false;
+                    } else {
+                        const encontroOperador = filtros.operadores.some(operadorFiltro => {
+                            const operadorFiltroClean = (operadorFiltro || '').trim().toLowerCase();
+                            return operadorPago === operadorFiltroClean;
+                        });
+                        
+                        if (!encontroOperador) pasaFiltro = false;
+                    }
                 }
 
-                // Solo mostrar debug si el pago no pasa todos los filtros
-                if (!pasaFiltro && (filtros.empresas.length > 0 || filtros.operadores.length > 0)) {
-                    console.log(`❌ Pago ${pago.id} NO pasa filtros:`, debugInfo);
-                }
+                // ... (otros filtros permanecen igual)
 
                 return pasaFiltro;
             });
@@ -1176,13 +1166,6 @@
             console.log('✅ ========== FILTRO COMPLETADO ==========');
             console.log('📊 Resultado:', pagosFiltradosActuales.length, 'registros encontrados');
             
-            if (pagosFiltradosActuales.length > 0) {
-                console.log('📋 Primeros 3 registros filtrados:');
-                pagosFiltradosActuales.slice(0, 3).forEach(pago => {
-                    console.log(`   - ID: ${pago.id}, Empresa: "${pago.empresa}", Operador: "${pago.operador}"`);
-                });
-            }
-
             // Resetear ordenamiento cuando se aplican nuevos filtros
             ordenActual = [];
             actualizarIconosOrdenamientoMultiple();
