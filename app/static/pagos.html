@@ -761,6 +761,7 @@
                             <input class="form-check-input empresa-checkbox" type="checkbox" 
                                 value="${empresa.id}" 
                                 id="empresa-${empresa.id}"
+                                data-nombre="${escapeHtml(empresa.nombre)}"
                                 ${empresa.seleccionado ? 'checked' : ''}
                                 onchange="toggleEmpresa(${empresa.id}, this.checked)">
                             <label class="form-check-label w-100" for="empresa-${empresa.id}" style="cursor: pointer;">
@@ -773,15 +774,18 @@
                     actualizarInputEmpresa();
                 }
                 function toggleEmpresa(id, seleccionado) {
+                    const checkbox = document.getElementById(`empresa-${id}`);
+                    const nombre = checkbox.getAttribute('data-nombre');
+
                     const empresa = listaEmpresas.find(e => e.id === id);
                     if (empresa) {
                         empresa.seleccionado = seleccionado;
+                        empresa.nombre = nombre; // 🔥 IMPORTANTE: aquí guardamos el nombre real
                     }
+
                     actualizarContadorEmpresas();
                     actualizarInputEmpresa();
-
                     aplicarFiltros();
-
                 }
                 function seleccionarTodasEmpresas(seleccionar) {
                     listaEmpresas.forEach(empresa => {
