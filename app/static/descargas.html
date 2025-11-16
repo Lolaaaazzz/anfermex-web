@@ -288,6 +288,7 @@
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Placas tracto..." id="filter-placas-tracto">
                                     </td>
+                                    <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Placas G1..." id="filter-placas-g1">
                                     </td>
@@ -332,18 +333,20 @@
                                             placeholder="Ticket G2..." id="filter-ticket-g2">
                                     </td>
                                     <td class="no-print">
+                                        <div class="d-grid gap-1">
+                                            <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
+                                                <i class="fas fa-check-square"></i> Todos
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
+                                                <i class="fas fa-times-circle"></i> Ninguno
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td class="no-print">
                                         <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
                                             <i class="fas fa-search"></i> Buscar
                                         </button>
                                     </td>
-                                    <div class="d-grid gap-1">
-                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
-                                            <i class="fas fa-check-square"></i> Todos
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
-                                            <i class="fas fa-times-circle"></i> Ninguno
-                                        </button>
-                                    </div>
                                 </tr>
                             </tbody>
                             <tbody id="descargas-body">
@@ -660,7 +663,7 @@
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-descarga" type="checkbox" 
                                         value="${descarga.id_descarga}" 
-                                        onchange="actualizarBotonesAccionesCargas()">
+                                        onchange="actualizarBotonesAccionesDescargas()">
                                 </div>
                             </td>
                         </tr>
@@ -810,7 +813,7 @@
 function seleccionarTodasDescargas(seleccionar) {
     const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
     checkboxes.forEach(cb => cb.checked = seleccionar);
-    actualizarBotonesAccionesCargas();
+    actualizarBotonesAccionesDescargas();
 }
 
 function obtenerIdsSeleccionadosDescargas() {
