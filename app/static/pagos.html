@@ -746,63 +746,68 @@
                     
                     mostrarListaEmpresas();
                 }
-                function mostrarListaEmpresas() {
-                    const listaContainer = document.getElementById('lista-empresas');
-                    if (!listaContainer) return;
+            function mostrarListaEmpresas() {
+                const listaContainer = document.getElementById('lista-empresas');
+                if (!listaContainer) return;
 
-                    // ✅ FILTRAR EMPRESAS VÁLIDAS
-                    const empresasValidas = listaEmpresas.filter(empresa => 
-                        empresa.nombre && empresa.nombre.trim() !== '' && empresa.nombre !== 'null'
-                    );
+                // ✅ FILTRAR EMPRESAS VÁLIDAS
+                const empresasValidas = listaEmpresas.filter(empresa => 
+                    empresa.nombre && empresa.nombre.trim() !== '' && empresa.nombre !== 'null'
+                );
 
-                    const empresasFiltradas = empresasValidas.filter(empresa => 
-                        empresa.nombre.toLowerCase().includes(document.getElementById('search-empresa').value.toLowerCase())
-                    );
+                const empresasFiltradas = empresasValidas.filter(empresa => 
+                    empresa.nombre.toLowerCase().includes(document.getElementById('search-empresa').value.toLowerCase())
+                );
 
-                    if (empresasFiltradas.length === 0) {
-                        listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron empresas</small></div>';
-                        return;
-                    }
-
-                    listaContainer.innerHTML = empresasFiltradas.map(empresa => `
-                        <div class="form-check">
-                            <input class="form-check-input empresa-checkbox" type="checkbox" 
-                                value="${empresa.id}" 
-                                id="empresa-${empresa.id}"
-                                data-nombre="${escapeHtml(empresa.nombre)}"
-                                ${empresa.seleccionado ? 'checked' : ''}
-                                onchange="toggleEmpresa(${empresa.id}, this.checked)">
-                            <label class="form-check-label w-100" for="empresa-${empresa.id}" style="cursor: pointer;">
-                                ${escapeHtml(empresa.nombre)}
-                            </label>
-                        </div>
-                    `).join('');
-
-                    actualizarContadorEmpresas();
-                    actualizarInputEmpresa();
+                if (empresasFiltradas.length === 0) {
+                    listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron empresas</small></div>';
+                    return;
                 }
-                function toggleEmpresa(id, seleccionado) {
-                    const checkbox = document.getElementById(`empresa-${id}`);
-                    const nombre = checkbox.getAttribute('data-nombre');
 
-                    // ✅ VALIDAR QUE EL NOMBRE NO SEA NULL
-                    if (!nombre || nombre === 'null') {
-                        console.error('❌ Error: Nombre de empresa es null o inválido');
-                        return;
-                    }
+                // ✅ MANTENER EL ESTADO ACTUAL DE SELECCIÓN
+                listaContainer.innerHTML = empresasFiltradas.map(empresa => `
+                    <div class="form-check">
+                        <input class="form-check-input empresa-checkbox" type="checkbox" 
+                            value="${empresa.id}" 
+                            id="empresa-${empresa.id}"
+                            data-nombre="${escapeHtml(empresa.nombre)}"
+                            ${empresa.seleccionado ? 'checked' : ''}
+                            onchange="toggleEmpresa(${empresa.id}, this.checked)">
+                        <label class="form-check-label w-100" for="empresa-${empresa.id}" style="cursor: pointer;">
+                            ${escapeHtml(empresa.nombre)}
+                        </label>
+                    </div>
+                `).join('');
 
-                    const empresa = listaEmpresas.find(e => e.id === id);
-                    if (empresa) {
-                        empresa.seleccionado = seleccionado;
-                        empresa.nombre = nombre;
-                    }
+                actualizarContadorEmpresas();
+                actualizarInputEmpresa();
+            }
 
-                    console.log(`🏢 Empresa "${nombre}" → seleccionado: ${seleccionado}`);
-                    
-                    actualizarContadorEmpresas();
-                    actualizarInputEmpresa();
-                    aplicarFiltros();
+            function toggleEmpresa(id, seleccionado) {
+                const checkbox = document.getElementById(`empresa-${id}`);
+                const nombre = checkbox ? checkbox.getAttribute('data-nombre') : '';
+
+                if (!nombre || nombre === 'null') {
+                    console.error('❌ Error: Nombre de empresa es null o inválido');
+                    checkbox.checked = false;
+                    return;
                 }
+
+                const empresa = listaEmpresas.find(e => e.id === id);
+                if (empresa) {
+                    empresa.seleccionado = seleccionado;
+                    // NO actualizar empresa.nombre aquí para no sobreescribir
+                }
+
+                console.log(`🏢 Empresa "${nombre}" → seleccionado: ${seleccionado}`);
+                
+                actualizarContadorEmpresas();
+                actualizarInputEmpresa();
+                aplicarFiltros();
+                
+                // ✅ NO llamar a mostrarListaEmpresas() aquí
+            }
+
 
             function seleccionarTodasEmpresas(seleccionar) {
                 listaEmpresas.forEach(empresa => {
@@ -897,6 +902,7 @@
                     return;
                 }
 
+                // ✅ MANTENER EL ESTADO ACTUAL DE SELECCIÓN
                 listaContainer.innerHTML = operadoresFiltrados.map(operador => `
                     <div class="form-check">
                         <input class="form-check-input operador-checkbox" type="checkbox" 
@@ -913,29 +919,31 @@
 
                 actualizarContadorOperadores();
                 actualizarInputOperador();
-}
-                function toggleOperador(id, seleccionado) {
-                    const checkbox = document.getElementById(`operador-${id}`);
-                    const nombre = checkbox ? checkbox.textContent.trim() : '';
+            }
+            function toggleOperador(id, seleccionado) {
+                const checkbox = document.getElementById(`operador-${id}`);
+                const nombre = checkbox ? checkbox.getAttribute('data-nombre') : '';
 
-                    // ✅ VALIDAR QUE EL NOMBRE NO SEA NULL
-                    if (!nombre || nombre === 'null') {
-                        console.error('❌ Error: Nombre de operador es null o inválido');
-                        return;
-                    }
-
-                    const operador = listaOperadores.find(o => o.id === id);
-                    if (operador) {
-                        operador.seleccionado = seleccionado;
-                        operador.nombre = nombre;
-                    }
-
-                    console.log(`👤 Operador "${nombre}" → seleccionado: ${seleccionado}`);
-                    
-                    actualizarContadorOperadores();
-                    actualizarInputOperador();
-                    aplicarFiltros();
+                if (!nombre || nombre === 'null') {
+                    console.error('❌ Error: Nombre de operador es null o inválido');
+                    checkbox.checked = false;
+                    return;
                 }
+
+                const operador = listaOperadores.find(o => o.id === id);
+                if (operador) {
+                    operador.seleccionado = seleccionado;
+                    // NO actualizar operador.nombre aquí para no sobreescribir
+                }
+
+                console.log(`👤 Operador "${nombre}" → seleccionado: ${seleccionado}`);
+                
+                actualizarContadorOperadores();
+                actualizarInputOperador();
+                aplicarFiltros();
+                
+                // ✅ NO llamar a mostrarListaOperadores() aquí
+            }
                 function seleccionarTodosOperadores(seleccionar) {
                     console.log(`👤 ${seleccionar ? 'SELECCIONANDO' : 'DESELECCIONANDO'} TODOS LOS OPERADORES`);
                     
@@ -1794,6 +1802,37 @@
             }
 
             setTimeout(() => ventanaImpresion.print(), 800);
+        }
+        function inicializarDropdowns() {
+            const dropdownEmpresas = document.getElementById('filter-empresa');
+            const dropdownOperadores = document.getElementById('filter-operador');
+            
+            if (dropdownEmpresas) {
+                // Prevenir que el dropdown se cierre al hacer click dentro
+                dropdownEmpresas.addEventListener('show.bs.dropdown', function () {
+                    console.log('🏢 Dropdown empresas abierto');
+                    // No recargar la lista automáticamente, mantener el estado actual
+                });
+                
+                dropdownEmpresas.addEventListener('hide.bs.dropdown', function () {
+                    console.log('🏢 Dropdown empresas cerrado');
+                    // Limpiar la búsqueda pero mantener las selecciones
+                    document.getElementById('search-empresa').value = '';
+                });
+            }
+            
+            if (dropdownOperadores) {
+                dropdownOperadores.addEventListener('show.bs.dropdown', function () {
+                    console.log('👤 Dropdown operadores abierto');
+                    // No recargar la lista automáticamente, mantener el estado actual
+                });
+                
+                dropdownOperadores.addEventListener('hide.bs.dropdown', function () {
+                    console.log('👤 Dropdown operadores cerrado');
+                    // Limpiar la búsqueda pero mantener las selecciones
+                    document.getElementById('search-operador').value = '';
+                });
+            }
         }
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
             const areaImpresion = document.getElementById('areaImpresion');
@@ -2914,6 +2953,7 @@
                     cargarOperadores();
                 }
             }, 1000);
+            inicializarDropdowns();
         });
     </script>
     </body>
