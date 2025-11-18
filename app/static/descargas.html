@@ -390,8 +390,23 @@
                                         <input type="text" class="form-control" id="nuevo-operador-info" readonly>
                                         <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Tracto</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-tracto-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
+                                    </div>
                                 </div>
                                 <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 1</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-g1-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Placas Góndola 2</label>
+                                        <input type="text" class="form-control" id="nuevo-placas-g2-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
+                                    </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Cargados (Mina) *</label>
                                         <input type="number" class="form-control" id="nuevo-m3-mina" 
@@ -1111,6 +1126,9 @@
                                     data-operador="${carga.id_operador || ''}" 
                                     data-m3="${carga.total_m3_cargados || '0'}"
                                     data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
+                                    data-placas-tracto="${escapeHtml(carga.placas_tractocamion || '')}"
+                                    data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
+                                    data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
                                     data-empresa="${carga.id_empresa || ''}">
                                 ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
@@ -1240,12 +1258,18 @@
                     const operadorId = selectedOption.getAttribute('data-operador');
                     const m3Cargados = selectedOption.getAttribute('data-m3');
                     const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
+                    const placasTracto = selectedOption.getAttribute('data-placas-tracto');
+                    const placasG1 = selectedOption.getAttribute('data-placas-g1');
+                    const placasG2 = selectedOption.getAttribute('data-placas-g2');
                     const idEmpresa = selectedOption.getAttribute('data-empresa');
                     
                     console.log('📊 Datos extraídos:', {
                         operadorId: operadorId,
                         m3Cargados: m3Cargados,
                         nombreOperador: nombreOperador,
+                        placasTracto: placasTracto,
+                        placasG1: placasG1,
+                        placasG2: placasG2,
                         idEmpresa: idEmpresa
                     });
                     
@@ -1263,6 +1287,25 @@
                         console.log('✅ m³ Mina autocompletado:', m3Cargados);
                     }
                     
+                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS (NUEVO)
+                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
+                    if (placasTractoInfo && placasTracto) {
+                        placasTractoInfo.value = placasTracto;
+                        console.log('✅ Placas tracto autocompletadas:', placasTracto);
+                    }
+                    
+                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
+                    if (placasG1Info && placasG1) {
+                        placasG1Info.value = placasG1;
+                        console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
+                    }
+                    
+                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
+                    if (placasG2Info && placasG2) {
+                        placasG2Info.value = placasG2;
+                        console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
+                    }
+                    
                     console.log('🏢 Empresa vinculada:', idEmpresa);
                     
                 } else {
@@ -1270,6 +1313,9 @@
                     // Limpiar campos si no hay selección válida
                     document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
+                    document.getElementById('nuevo-placas-tracto-info').value = '';
+                    document.getElementById('nuevo-placas-g1-info').value = '';
+                    document.getElementById('nuevo-placas-g2-info').value = '';
                 }
             });
             
