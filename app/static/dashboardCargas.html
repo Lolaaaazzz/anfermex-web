@@ -2254,13 +2254,12 @@
                         folio: celdas[2].textContent.trim(),
                         fecha: celdas[3].textContent.trim(),
                         operador: celdas[4].textContent.trim(),
-                        empresa: celdas[5].getAttribute('data-empresa') || "SIN EMPRESA", // Necesitaríamos agregar este atributo
-                        tracto: celdas[6].textContent.trim(),
-                        g1: celdas[7].textContent.trim(),
-                        g2: celdas[8].textContent.trim(),
-                        m3: parseFloat(celdas[9].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        origen: celdas[10].textContent.trim(),
-                        destino: celdas[11].textContent.trim(),
+                        tracto: celdas[5].textContent.trim(),
+                        g1: celdas[6].textContent.trim(),
+                        g2: celdas[7].textContent.trim(),
+                        m3: parseFloat(celdas[8].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        origen: celdas[9].textContent.trim(),
+                        destino: celdas[10].textContent.trim(),
                         estado: estado
                     });
                 }
