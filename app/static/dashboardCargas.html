@@ -2379,12 +2379,12 @@
                         <tr style="background:#003366;color:white;">
                             <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
                         </tr>
-                        <tr style="background-color:#fffdf0;">
+                        <tr style="background-color:#FFE12E;">
                             <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                             <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
                             <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
                             <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
-                            <td style="padding:8px;"></td>
+                            <td colspan="3" style="padding:8px;"></td>
                         </tr>
                     </table>
                 </div>
@@ -2454,12 +2454,12 @@
             html += `
                 </tbody>
                 <!-- FILA DE TOTALES - PARTE DE LA MISMA TABLA -->
-                <tr style="background-color:#fffdf0;">
+                <tr style="background-color:#FFE12E;">
                     <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${cargas.length}</td>
                     <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
-                    <td style="padding:8px;"></td>
+                    <td colspan="3" style="padding:8px;"></td>
                 </tr>
             </table>`;
 
