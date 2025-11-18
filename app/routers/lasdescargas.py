@@ -268,7 +268,6 @@ def listar_descargas(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
@@ -283,7 +282,10 @@ def listar_cargas_sin_descarga(
                 c.nombre_operador,
                 c.total_m3_cargados,
                 c.fecha_carga,
-                c.destino
+                c.destino,
+                c.placas_tractocamion,  
+                c.placas_gondola1,       
+                c.placas_gondola2        
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             WHERE d.id_descarga IS NULL
@@ -300,14 +302,17 @@ def listar_cargas_sin_descarga(
                     "nombre_operador": carga.nombre_operador,
                     "total_m3_cargados": float(carga.total_m3_cargados),
                     "fecha_carga": str(carga.fecha_carga),
-                    "destino": carga.destino
+                    "destino": carga.destino,
+                    "placas_tractocamion": carga.placas_tractocamion,  
+                    "placas_gondola1": carga.placas_gondola1,        
+                    "placas_gondola2": carga.placas_gondola2        
                 }
                 for carga in cargas
             ]
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+    
 @router.get("/operadores")
 def listar_operadores(
     db: Session = Depends(get_db),
