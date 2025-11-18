@@ -117,10 +117,7 @@
                     </button>
                     <button class="btn btn-warning" onclick="imprimirPorDestino()">
                         <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
-                    </button>
-                    <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                        <i class="fas fa-print"></i> Imprimir Seleccionados
-                    </button>
+                    </button>                    
                     <span class="ms-3 text-muted" id="contador-registros">
                         <i class="fas fa-database"></i> Cargando...
                     </span>
@@ -142,7 +139,7 @@
                 <div class="card-header no-print">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-list"></i> Historial de Descargas
-                    </h5>   
+                    </h5>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -240,8 +237,6 @@
                                         </button>
                                     </th>
                                     <th class="no-print">Acciones</th>
-                                    <th class="no-print">Seleccionar</th>
-
                                 </tr>
                             </thead>
                             <tbody class="filter-row no-print">
@@ -286,7 +281,6 @@
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Placas tracto..." id="filter-placas-tracto">
                                     </td>
-                                    <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Placas G1..." id="filter-placas-g1">
                                     </td>
@@ -335,16 +329,6 @@
                                             <i class="fas fa-search"></i> Buscar
                                         </button>
                                     </td>
-                                    <td class="no-print">
-                                        <div class="d-grid gap-1">
-                                            <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
-                                                <i class="fas fa-check-square"></i> Todos
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
-                                                <i class="fas fa-times-circle"></i> Ninguno
-                                            </button>
-                                        </div>
-                                    </td>
                                 </tr>
                             </tbody>
                             <tbody id="descargas-body">
@@ -390,23 +374,8 @@
                                         <input type="text" class="form-control" id="nuevo-operador-info" readonly>
                                         <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Tracto</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-tracto-info" readonly>
-                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
-                                    </div>
                                 </div>
                                 <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 1</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-g1-info" readonly>
-                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 2</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-g2-info" readonly>
-                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
-                                    </div>
                                     <div class="mb-3">
                                         <label class="form-label">m³ Cargados (Mina) *</label>
                                         <input type="number" class="form-control" id="nuevo-m3-mina" 
@@ -672,18 +641,10 @@
                                     </button>
                                 </div>
                             </td>
-                            <td class="no-print text-center">
-                                <div class="form-check">
-                                    <input class="form-check-input seleccion-descarga" type="checkbox" 
-                                        value="${descarga.id_descarga}" 
-                                        onchange="actualizarBotonesAccionesDescargas()">
-                                </div>
-                            </td>
                         </tr>
                     `;
                 }).join('');
-                actualizarBotonesAccionesDescargas();
-
+                
                 // Mostrar totales si están disponibles
                 if (descargas.total_m3_descargados !== undefined && descargas.total_diferencia !== undefined) {
                     console.log('📊 Totales:', {
@@ -823,206 +784,7 @@
                 
                 console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
             }
-        function seleccionarTodasDescargas(seleccionar) {
-            const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
-            checkboxes.forEach(cb => cb.checked = seleccionar);
-            actualizarBotonesAccionesDescargas();
-        }
 
-        function obtenerIdsSeleccionadosDescargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
-            return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-        }
-
-        function actualizarBotonesAccionesDescargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
-            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
-            
-            if (checkboxesSeleccionados.length === 0) {
-                btnImprimir.disabled = true;
-                btnImprimir.classList.remove('btn-info');
-                btnImprimir.classList.add('btn-secondary');
-                return;
-            }
-            
-            btnImprimir.disabled = false;
-            btnImprimir.classList.remove('btn-secondary');
-            btnImprimir.classList.add('btn-info');
-            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
-            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
-        }
-
-        function imprimirSeleccionados() {
-            const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
-            
-            if (idsSeleccionados.length === 0) {
-                mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
-                return;
-            }
-            
-            const descargasSeleccionadas = todasLasDescargas.filter(descarga => 
-                idsSeleccionados.includes(descarga.id_descarga)
-            );
-            
-            if (descargasSeleccionadas.length === 0) {
-                mostrarMensaje('No se encontraron las descargas seleccionadas', 'danger');
-                return;
-            }
-            
-            prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, "DESCARGAS SELECCIONADAS");
-        }
-
-        function prepararImpresionDescargasSeleccionadas(cargas, titulo = "DESCARGAS SELECCIONADAS") {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            const html = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                </div>
-                ${generarTablaDescargasCompleta(cargas, titulo)}
-            `;
-
-            areaImpresion.innerHTML = html;
-
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - ${titulo}</title>
-                    <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        body { font-family: Arial, sans-serif; }
-                        h2 {
-                            background-color: #003366;
-                            color: white;
-                            padding: 10px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 12px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 6px; 
-                            text-align: left;
-                        }
-                        th { 
-                            background-color: #003366; 
-                            color: white; 
-                        }
-                        .total-row { 
-                            background-color: #f8f9fa; 
-                            font-weight: bold; 
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => ventanaImpresion.print(), 500);
-        }
-
-        function generarTablaDescargasCompleta(descargas, titulo = "") {
-            if (!descargas || descargas.length === 0) {
-                return '<p>No hay registros para mostrar</p>';
-            }
-
-            // Calcular totales
-            const totales = descargas.reduce((acc, descarga) => {
-                const m3 = parseFloat(descarga.total_m3_descargados) || 0;
-                acc.m3_total += m3;
-                acc.registros += 1;
-                return acc;
-            }, { 
-                m3_total: 0,
-                registros: 0
-            });
-
-            let html = `
-            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
-                ${titulo}
-            </h2>
-
-            <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                
-                <thead style="background:#003366;color:white;">
-                    <tr>
-                        <th>#</th>
-                        <th>ID</th>
-                        <th>Folio</th>
-                        <th>Fecha</th>
-                        <th>Operador</th>
-                        <th>Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>Góndola 2</th>
-                        <th>Destino</th>
-                        <th style="text-align:center;">m³ Cargados</th>
-                        <th>m³ G1</th>
-                        <th>m³ G2</th>
-                        <th style="text-align:center;">Total Descargado</th>
-                        <th>Diferencia</th>
-                        <th>Ticket G1</th>
-                        <th>Ticket G2</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-            `;
-
-            // Filas de datos
-            descargas.forEach((d, index) => {
-                html += `
-                <tr>
-                    <td style="text-align:center;">${index + 1}</td>
-                    <td><strong>${d.id_carga}</strong></td>
-                    <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
-                    <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
-                    <td>${escapeHtml(d.nombre_operador || '')}</td>
-                    <td>${escapeHtml(d.placas_tractocamion || '')}</td>
-                    <td>${escapeHtml(d.placas_gondola1 || '')}</td>
-                    <td>${escapeHtml(d.placas_gondola2 || '')}</td>
-                    <td>${escapeHtml(d.destino || '')}</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_cargados) || 0)} m³</td>
-                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
-                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.total_m3_descargados) || 0)} m³</td>
-                    <td>${formatearNumero(parseFloat(d.diferencia) || 0)} m³</td>
-                    <td>${escapeHtml(d.ticket_g1 || '')}</td>
-                    <td>${escapeHtml(d.ticket_g2 || '')}</td>
-                </tr>`;
-            });
-
-            // Totales con el mismo formato que cargas
-            html += `
-                </tbody>
-
-                <!-- FILA DE TOTALES -->
-                <tr style="background-color:#E6C21E;">
-                    <td colspan="7" style="text-align:right; font-weight:bold; padding:8px;">total::</td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
-
-                    <td style="text-align:right; font-weight:bold; padding:8px;">m³ descargados: ${formatearNumero(totales.m3_total)}</td>
-                    <td colspan="5"></td>
-                </tr>
-            </table>`;
-
-            return html;
-        }
             async function cargarOperadoresFiltro() {
                 try {
                     // Si ya tenemos datos de descargas, extraer operadores de ahí
@@ -1117,6 +879,7 @@
                 listaCargasDisponibles = data.cargas || [];
                 console.log('📦 Cargas disponibles:', listaCargasDisponibles);
                 
+                // Llenar select de folios de carga
                 const selectFolios = document.getElementById('nuevo-folio-carga');
                 selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
                     listaCargasDisponibles.map(carga => {
@@ -1126,9 +889,6 @@
                                     data-operador="${carga.id_operador || ''}" 
                                     data-m3="${carga.total_m3_cargados || '0'}"
                                     data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
-                                    data-placas-tracto="${escapeHtml(carga.placas_tractocamion || '')}"
-                                    data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
-                                    data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
                                     data-empresa="${carga.id_empresa || ''}">
                                 ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
@@ -1258,18 +1018,12 @@
                     const operadorId = selectedOption.getAttribute('data-operador');
                     const m3Cargados = selectedOption.getAttribute('data-m3');
                     const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
-                    const placasTracto = selectedOption.getAttribute('data-placas-tracto');
-                    const placasG1 = selectedOption.getAttribute('data-placas-g1');
-                    const placasG2 = selectedOption.getAttribute('data-placas-g2');
                     const idEmpresa = selectedOption.getAttribute('data-empresa');
                     
                     console.log('📊 Datos extraídos:', {
                         operadorId: operadorId,
                         m3Cargados: m3Cargados,
                         nombreOperador: nombreOperador,
-                        placasTracto: placasTracto,
-                        placasG1: placasG1,
-                        placasG2: placasG2,
                         idEmpresa: idEmpresa
                     });
                     
@@ -1287,25 +1041,6 @@
                         console.log('✅ m³ Mina autocompletado:', m3Cargados);
                     }
                     
-                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS (NUEVO)
-                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
-                    if (placasTractoInfo && placasTracto) {
-                        placasTractoInfo.value = placasTracto;
-                        console.log('✅ Placas tracto autocompletadas:', placasTracto);
-                    }
-                    
-                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
-                    if (placasG1Info && placasG1) {
-                        placasG1Info.value = placasG1;
-                        console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
-                    }
-                    
-                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
-                    if (placasG2Info && placasG2) {
-                        placasG2Info.value = placasG2;
-                        console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
-                    }
-                    
                     console.log('🏢 Empresa vinculada:', idEmpresa);
                     
                 } else {
@@ -1313,9 +1048,6 @@
                     // Limpiar campos si no hay selección válida
                     document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
-                    document.getElementById('nuevo-placas-tracto-info').value = '';
-                    document.getElementById('nuevo-placas-g1-info').value = '';
-                    document.getElementById('nuevo-placas-g2-info').value = '';
                 }
             });
             
