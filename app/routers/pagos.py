@@ -57,6 +57,8 @@ def listar_pagos(
     user: dict = Depends(get_current_user)
 ):
     try:
+        db.execute(text("SELECT NOW()")).fetchone()
+        print("BASE ACTUAL:", db.execute(text("SELECT DATABASE()")).fetchone())
         print("🔍 DEBUG: Iniciando listar_pagos")
         
         # ✅ QUERY ACTUALIZADO - Incluir origen
@@ -139,6 +141,7 @@ def listar_pagos(
             "total_pagado": 0,
             "total_pendiente": 0
         }
+
 @router.put("/{pago_id}/pagar")
 def marcar_como_pagado(
     pago_id: int,
