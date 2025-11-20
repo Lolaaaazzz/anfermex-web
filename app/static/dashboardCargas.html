@@ -1149,7 +1149,7 @@
             prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresionCargasSeleccionadas(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
@@ -2282,7 +2282,7 @@
             }
         }
 
-        function prepararImpresionCargasSeleccionadas(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             const filasVisibles = document.querySelectorAll('#cargas-body tr');
             let cargasAImprimir = [];
