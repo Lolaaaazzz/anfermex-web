@@ -1146,10 +1146,10 @@
                 return;
             }
             
-            prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
+            prepararImpresionCargasSeleccionadas(cargasSeleccionadas,);
         }
 
-        function prepararImpresionCargasSeleccionadas(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
@@ -2282,117 +2282,33 @@
             }
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresionCargasSeleccionadas(cargas, titulo = "CARGAS SELECCIONADAS") {
             const areaImpresion = document.getElementById('areaImpresion');
-            const filasVisibles = document.querySelectorAll('#cargas-body tr');
-            let cargasAImprimir = [];
 
-            filasVisibles.forEach(fila => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 11) {
-                    // Extraer el estado del badge
-                    const estadoBadge = celdas[10].querySelector('.badge');
-                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
-                    
-                    cargasAImprimir.push({
-                        id: celdas[1].textContent.trim(),
-                        folio: celdas[2].textContent.trim(),
-                        fecha: celdas[3].textContent.trim(),
-                        operador: celdas[4].textContent.trim(),
-                        tracto: celdas[5].textContent.trim(),
-                        g1: celdas[6].textContent.trim(),
-                        g2: celdas[7].textContent.trim(),
-                        m3: parseFloat(celdas[8].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        origen: celdas[9].textContent.trim(),
-                        destino: celdas[10].textContent.trim(),
-                        estado: estado
-                    });
-                }
-            });
+            const cargasFormateadas = cargas.map(carga => ({
+                id: carga.id_carga,
+                folio: carga.folio || '',
+                fecha: formatearFecha(carga.fecha_carga),
+                operador: carga.nombre_operador || '',
+                tracto: carga.placas_tractocamion || '',
+                g1: carga.placas_gondola1 || '',
+                g2: carga.placas_gondola2 || '',
+                m3: parseFloat(carga.total_m3_cargados) || 0,
+                origen: carga.origen_nombre || 'N/A',
+                destino: carga.destino_nombre || carga.destino || '',
+                estado: carga.estado_carga || 'Pendiente'
+            }));
 
-            if (cantidad !== 'all') {
-                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
-            }
-
-            // === IMPRESIÓN GENERAL ===
-            if (modo === 'general') {
-                areaImpresion.innerHTML = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS", 'general')}
-                `;
-                return;
-            }
-
-            // === AGRUPAR POR EMPRESA O DESTINO ===
-            const grupos = {};
-            const campoAgrupacion = modo === 'empresa' ? 'empresa' : 'destino';
-
-            cargasAImprimir.forEach(carga => {
-                const clave = carga[campoAgrupacion] || "SIN CLASIFICAR";
-                if (!grupos[clave]) grupos[clave] = [];
-                grupos[clave].push(carga);
-            });
-
-            let html = `
+            areaImpresion.innerHTML = `
                 <div style="text-align:center; margin-bottom:15px;">
-                    ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    <img src="assets/anfermex_mineria.jpg" 
+                        style="width:100%; height:100px; object-fit:cover;">
                 </div>
-                <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
+                ${generarTablaCargas(cargasFormateadas, titulo, "seleccionados")}
             `;
 
-            // Calcular totales generales
-            const totalesGenerales = {
-                m3_total: 0,
-                registros: 0
-            };
-
-            let primeraEmpresa = true;
-            for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
-                const numRegistros = cargas.length;
-                const necesitaSalto = !primeraEmpresa && numRegistros < 4;
-                primeraEmpresa = false;
-
-                // Acumular para totales generales
-                cargas.forEach(carga => {
-                    totalesGenerales.m3_total += carga.m3;
-                    totalesGenerales.registros += 1;
-                });
-
-                const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
-                
-                html += `
-                    <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
-                        <h2>${tituloGrupo}</h2>
-                        ${generarTablaCargas(cargas, tituloGrupo, modo)}
-                    </div>
-                `;
-            }
-
-            html += `</div>`;
-
-            // Totales generales de todas las empresas/destinos SOLO al final
-            html += `
-                <div style="margin-top:30px; page-break-before: avoid;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                        <tr style="background:#003366;color:white;">
-                            <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
-                        </tr>
-                        <tr style="background-color:#FFE12E;">
-                            <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
-                            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
-                            <td colspan="3" style="padding:8px;"></td>
-                        </tr>
-                    </table>
-                </div>
-            `;
-
-            areaImpresion.innerHTML = html;
+            window.print();
         }
-
         function generarTablaCargas(cargas, titulo = "", modo = 'general') {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
