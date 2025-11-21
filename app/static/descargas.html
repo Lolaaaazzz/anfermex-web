@@ -1023,13 +1023,13 @@
 
                 <!-- FILA DE TOTALES -->
                 <tr style="background-color:#FCFC03;">
-                    <td colspan="9" style="text-align:right; font-weight:bold; padding:8px;">TOTALES:</td>
+                    <td colspan="9" style="text-align:right; font-weight:bold; padding:5px;">TOTALES:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g1_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g2_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros} registros</td>
-                    <td colspan="2"></td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_cargados_total - totales.m3_descargados_total)} m³</td>
+                    <td colspan="2" style="text-align:center; font-weight:bold; padding:5px;"></td>
                 </tr>
             </table>`;
 
