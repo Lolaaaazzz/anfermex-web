@@ -1146,7 +1146,7 @@
                 return;
             }
             
-            prepararImpresionCargasSeleccionadas(cargasSeleccionadas,);
+            prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
         }
 
         function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
@@ -2282,7 +2282,7 @@
             }
         }
 
-        function prepararImpresionCargasSeleccionadas(cargas, titulo = "CARGAS SELECCIONADAS") {
+        function prepararImpresionCargasSeleccionadas(cargas, titulo) {
             const areaImpresion = document.getElementById('areaImpresion');
 
             const html = `
