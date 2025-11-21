@@ -16,10 +16,11 @@ class DescargaOut(BaseModel):
     id_carga: int
     folio: str
     fecha_descarga: str
+    fecha_carga: str  # NUEVO CAMPO
     hora_descarga: Optional[str] = None
     nombre_operador: str
-    placas_tractocamion: Optional[str] = None  # NUEVO CAMPO
-    placas_gondola1: Optional[str] = None  # CAMBIADO: de placas_tractocamion a placas_gondola1
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
     placas_gondola2: Optional[str] = None
     m3_cargados: float
     m3_descargados_g1: float
@@ -29,7 +30,7 @@ class DescargaOut(BaseModel):
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
     destino: str
-
+    
 class DescargaCreate(BaseModel):
     id_carga: int
     fecha_descarga: str
@@ -181,7 +182,6 @@ def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: floa
         print(f"Error actualizando pagos_historial: {str(e)}")
 
 # ====== Endpoints ======
-
 @router.get("/", response_model=DescargasList)
 def listar_descargas(
     db: Session = Depends(get_db),
@@ -196,6 +196,7 @@ def listar_descargas(
                 c.folio,
                 d.fecha_descarga,
                 d.hora_descarga,
+                c.fecha_carga,  -- NUEVO: Incluir fecha de carga
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
                 o.placas_tractocamion,                              -- PLACAS TRACTO
                 COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,  -- PLACAS GÓNDOLA 1
@@ -238,6 +239,7 @@ def listar_descargas(
                 "id_carga": descarga.id_carga,
                 "folio": descarga.folio,
                 "fecha_descarga": str(descarga.fecha_descarga),
+                "fecha_carga": str(descarga.fecha_carga),  # NUEVO: Incluir fecha de carga
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
                 "nombre_operador": nombre_operador_limpio,
                 "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS TRACTO
