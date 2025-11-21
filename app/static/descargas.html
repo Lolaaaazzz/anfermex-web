@@ -943,12 +943,22 @@
 
             // Calcular totales
             const totales = descargas.reduce((acc, descarga) => {
-                const m3 = parseFloat(descarga.total_m3_descargados) || 0;
-                acc.m3_total += m3;
+                const m3Cargados = parseFloat(descarga.m3_cargados) || 0;
+                const m3G1 = parseFloat(descarga.m3_descargados_g1) || 0;
+                const m3G2 = parseFloat(descarga.m3_descargados_g2) || 0;
+                const totalDescargado = parseFloat(descarga.total_m3_descargados) || 0;
+                
+                acc.m3_cargados_total += m3Cargados;
+                acc.m3_g1_total += m3G1;
+                acc.m3_g2_total += m3G2;
+                acc.m3_descargados_total += totalDescargado;
                 acc.registros += 1;
                 return acc;
             }, { 
-                m3_total: 0,
+                m3_cargados_total: 0,
+                m3_g1_total: 0,
+                m3_g2_total: 0,
+                m3_descargados_total: 0,
                 registros: 0
             });
 
@@ -1007,17 +1017,19 @@
                 </tr>`;
             });
 
-            // Totales con el mismo formato que cargas
+            // Totales con columnas separadas para cada m³
             html += `
                 </tbody>
 
                 <!-- FILA DE TOTALES -->
-                <tr style="background-color:#E6C21E;">
-                    <td colspan="10" style="text-align:right; font-weight:bold; padding:8px;">totales::</td>
+                <tr style="background-color:#FCFC03;">
+                    <td colspan="9" style="text-align:right; font-weight:bold; padding:8px;">TOTALES:</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g1_total)} m³</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g2_total)} m³</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros} registros</td>
                     <td colspan="2"></td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
-                    <td style="text-align:right; font-weight:bold; padding:8px;">m³ descargados: ${formatearNumero(totales.m3_total)}</td>
-                    <td colspan="4"></td>
                 </tr>
             </table>`;
 
@@ -1684,7 +1696,7 @@
                 </tbody>
 
                 <!-- FILA DE TOTALES -->
-                <tr style="background-color:#E6C21E;">
+                <tr style="background-color:#FCFC03;">
                     <td colspan="11" style="text-align:right; font-weight:bold; padding:8px;">total::</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
                     <td style="text-align:right; font-weight:bold; padding:8px;">m³ descargados: ${formatearNumero(totales.m3_total)}</td>
