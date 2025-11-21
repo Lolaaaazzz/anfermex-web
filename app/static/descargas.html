@@ -872,14 +872,14 @@
             prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, "DESCARGAS SELECCIONADAS");
         }
 
-        function prepararImpresionDescargasSeleccionadas(cargas, titulo = "DESCARGAS SELECCIONADAS") {
+        function prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, titulo = "DESCARGAS SELECCIONADAS") {
             const areaImpresion = document.getElementById('areaImpresion');
             
             const html = `
                 <div style="text-align:center; margin-bottom:15px;">
                     <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                 </div>
-                ${generarTablaImpresion(cargas, titulo)}
+                ${generarTablaImpresiona(descargasSeleccionadas, titulo)}
             `;
 
             areaImpresion.innerHTML = html;
@@ -935,7 +935,6 @@
             
             setTimeout(() => ventanaImpresion.print(), 500);
         }
-
         function generarTablaImpresion(descargas, titulo = "") {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
@@ -994,14 +993,14 @@
                 <tbody>
             `;
 
-            // Filas de datos
+            // Filas de datos - ✅ USANDO DATOS ORIGINALES
             descargas.forEach((d, index) => {
                 html += `
                 <tr>
                     <td style="text-align:center;">${index + 1}</td>
-                    <td><strong>${d.id_carga}</strong></td>
+                    <td><strong>${d.id_descarga}</strong></td>
                     <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
-                    <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
+                    <td>${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
                     <td>${escapeHtml(d.nombre_operador || '')}</td>
                     <td>${escapeHtml(d.placas_tractocamion || '')}</td>
                     <td>${escapeHtml(d.placas_gondola1 || '')}</td>
@@ -1496,38 +1495,32 @@
 
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
             const areaImpresion = document.getElementById('areaImpresion');
-            const filasVisibles = document.querySelectorAll('#descargas-body tr');
-            let descargasAImprimir = [];
-
-            filasVisibles.forEach(fila => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 16) {
-                    descargasAImprimir.push({
-                        id_descarga: celdas[0].textContent,
-                        folio: celdas[1].querySelector('strong')?.textContent || celdas[1].textContent,
-                        fecha_descarga: celdas[2].textContent,
-                        nombre_operador: celdas[3].textContent,
-                        placas_tractocamion: celdas[4].textContent,
-                        placas_gondola1: celdas[5].textContent,
-                        placas_gondola2: celdas[6].textContent,
-                        destino: celdas[7].textContent.trim() || "SIN DESTINO",
-                        m3_cargados: parseFloat(celdas[8].textContent) || 0,
-                        m3_g1: parseFloat(celdas[9].textContent) || 0,
-                        m3_g2: parseFloat(celdas[10].textContent) || 0,
-                        total_m3: parseFloat(celdas[11].textContent) || 0,
-                        diferencia: parseFloat(celdas[12].textContent) || 0,
-                        ticket_g1: celdas[13].textContent,
-                        ticket_g2: celdas[14].textContent
-                    });
-                }
-            });
-
-            if (cantidad !== 'all') descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
+            
+            // ✅ CORRECCIÓN: Usar los datos originales en lugar de extraer del DOM
+            let descargasAImprimir = [...todasLasDescargas];
+            
+            // Aplicar filtros actuales si existen
+            const filasVisibles = document.querySelectorAll('#descargas-body tr:not(.text-center)');
+            if (filasVisibles.length > 0 && filasVisibles.length < todasLasDescargas.length) {
+                // Si hay filtros aplicados, usar solo las descargas visibles
+                const idsVisibles = Array.from(filasVisibles).map(fila => {
+                    const primeraCelda = fila.querySelector('td:first-child');
+                    return primeraCelda ? parseInt(primeraCelda.textContent) : null;
+                }).filter(id => id !== null);
+                
+                descargasAImprimir = todasLasDescargas.filter(descarga => 
+                    idsVisibles.includes(descarga.id_descarga)
+                );
+            }
+            
+            if (cantidad !== 'all') {
+                descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
+            }
 
             let html = `<div style="font-family:Arial,sans-serif;">`;
 
             if (!dividirPorEmpresa) {
-                // IMPRESIÓN GENERAL - CORREGIDO
+                // IMPRESIÓN GENERAL - CORREGIDA
                 if (incluirLogo) {
                     html += `
                         <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
@@ -1537,26 +1530,19 @@
                     `;
                 }
                 
-                html += generarTablaImpresion(descargasAImprimir, false, null, true);
-                
-                // Agregar totales para impresión general
-                const totalGeneral = descargasAImprimir.reduce((acc, d) => {
-                    acc.cargados += d.m3_cargados;
-                    acc.descargados += d.total_m3;
-                    acc.diferencia += d.diferencia;
-                    return acc;
-                }, { cargados: 0, descargados: 0, diferencia: 0 });
+                html += generarTablaImpresion(descargasAImprimir, "REPORTE GENERAL DE DESCARGAS");
                 
                 html += `</div>`;
                 areaImpresion.innerHTML = html;
-                return; // IMPORTANTE: Salir de la función aquí
+                return;
             }
 
-            // === AGRUPAR POR DESTINO (código existente) ===
+            // === AGRUPAR POR DESTINO ===
             const grupos = {};
             descargasAImprimir.forEach(d => {
-                if (!grupos[d.destino]) grupos[d.destino] = [];
-                grupos[d.destino].push(d);
+                const destino = d.destino || "SIN DESTINO";
+                if (!grupos[destino]) grupos[destino] = [];
+                grupos[destino].push(d);
             });
 
             if (incluirLogo) {
@@ -1569,14 +1555,14 @@
             }
 
             for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2>DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros, false, null, true);
+                html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
+                html += generarTablaImpresion(registros, `DESTINO: ${destino}`);
                 
-                // ✅ TOTALES POR DESTINO EN UNA SOLA FILA
+                // ✅ TOTALES POR DESTINO
                 const totalesDestino = registros.reduce((a, d) => ({
-                    cargados: a.cargados + d.m3_cargados,
-                    descargados: a.descargados + d.total_m3,
-                    diferencia: a.diferencia + d.diferencia
+                    cargados: a.cargados + (parseFloat(d.m3_cargados) || 0),
+                    descargados: a.descargados + (parseFloat(d.total_m3_descargados) || 0),
+                    diferencia: a.diferencia + (parseFloat(d.diferencia) || 0)
                 }), { cargados: 0, descargados: 0, diferencia: 0 });
 
                 html += `
@@ -1606,15 +1592,6 @@
                     </div>
                 `;
             }
-
-            // Total general
-            const totalGeneral = descargasAImprimir.reduce((acc, d) => {
-                acc.cargados += d.m3_cargados;
-                acc.descargados += d.total_m3;
-                acc.diferencia += d.diferencia;
-                return acc;
-            }, { cargados: 0, descargados: 0, diferencia: 0 });
-
 
             areaImpresion.innerHTML = html;
         }
