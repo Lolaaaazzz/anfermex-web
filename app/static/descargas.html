@@ -1672,67 +1672,90 @@
 
         // Helper que genera una tabla imprimible
         function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
-            let html = '';
-
-            // Solo incluir encabezado si no es modo parcial
-            if (!modoParcial && titulo) {
-                html += `
-                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
-                        <h2 style="color: #666; margin: 5px 0;">${titulo}</h2>
-                    </div>
-                `;
+            if (!descargas || descargas.length === 0) {
+                return '<p>No hay registros para mostrar</p>';
             }
 
-            html += `
-            <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+            // Calcular totales
+            const totales = descargas.reduce((acc, descarga) => {
+                const m3 = parseFloat(descarga.total_m3_descargados) || 0;
+                acc.m3_total += m3;
+                acc.registros += 1;
+                return acc;
+            }, { 
+                m3_total: 0,
+                registros: 0
+            });
+
+            let html = `
+            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+                ${titulo}
+            </h2>
+
+            <table border="1" cellpadding="6" cellspacing="0"
+                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
+                
                 <thead style="background:#003366;color:white;">
                     <tr>
+                        <th>#</th>
                         <th>ID</th>
                         <th>Folio</th>
                         <th>Fecha</th>
                         <th>Operador</th>
-                        <th>Placas Tracto</th>    <!-- PLACAS TRACTO -->
-                        <th>Placas G1</th>        <!-- PLACAS GÓNDOLA 1 -->
-                        <th>Placas G2</th>        <!-- PLACAS GÓNDOLA 2 -->
+                        <th>Tracto</th>
+                        <th>Góndola 1</th>
+                        <th>Góndola 2</th>
                         <th>Destino</th>
-                        <th>m³ Mina</th>
+                        <th style="text-align:center;">m³ Cargados</th>
                         <th>m³ G1</th>
                         <th>m³ G2</th>
-                        <th>TOTAL Desc</th>
-                        <th>DIF</th>
+                        <th style="text-align:center;">Total Descargado</th>
+                        <th>Diferencia</th>
                         <th>Ticket G1</th>
                         <th>Ticket G2</th>
                     </tr>
                 </thead>
-                <tbody>`;
 
-            descargas.forEach(d => {
-                const colorDif = d.diferencia > 0 ? "#d4edda" : d.diferencia < 0 ? "#f8d7da" : "#e2e3e5";
+                <tbody>
+            `;
+
+            // Filas de datos
+            descargas.forEach((d, index) => {
                 html += `
                 <tr>
-                    <td>${d.id_descarga}</td>
-                    <td>${escapeHtml(d.folio)}</td>
-                    <td>${escapeHtml(d.fecha_descarga)}</td>
-                    <td>${escapeHtml(d.nombre_operador)}</td>
-                    <td>${escapeHtml(d.placas_tractocamion)}</td>    <!-- PLACAS TRACTO -->
-                    <td>${escapeHtml(d.placas_gondola1)}</td>         <!-- PLACAS GÓNDOLA 1 -->
-                    <td>${escapeHtml(d.placas_gondola2)}</td>         <!-- PLACAS GÓNDOLA 2 -->
-                    <td>${escapeHtml(d.destino)}</td>
-                    <td style="text-align:center;">${formatearNumero(d.m3_cargados)} m³</td>
-                    <td style="text-align:center;">${formatearNumero(d.m3_g1)} m³</td>
-                    <td style="text-align:center;">${formatearNumero(d.m3_g2)} m³</td>
-                    <td style="text-align:center;color:#0000ff;">${formatearNumero(d.total_m3)} m³</td>
-                    <td style="text-align:center;background:${colorDif};">${formatearNumero(d.diferencia)} m³</td>
-                    <td>${escapeHtml(d.ticket_g1)}</td>
-                    <td>${escapeHtml(d.ticket_g2)}</td>
+                    <td style="text-align:center;">${index + 1}</td>
+                    <td><strong>${d.id_carga}</strong></td>
+                    <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
+                    <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
+                    <td>${escapeHtml(d.nombre_operador || '')}</td>
+                    <td>${escapeHtml(d.placas_tractocamion || '')}</td>
+                    <td>${escapeHtml(d.placas_gondola1 || '')}</td>
+                    <td>${escapeHtml(d.placas_gondola2 || '')}</td>
+                    <td>${escapeHtml(d.destino || '')}</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_cargados) || 0)} m³</td>
+                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
+                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.total_m3_descargados) || 0)} m³</td>
+                    <td>${formatearNumero(parseFloat(d.diferencia) || 0)} m³</td>
+                    <td>${escapeHtml(d.ticket_g1 || '')}</td>
+                    <td>${escapeHtml(d.ticket_g2 || '')}</td>
                 </tr>`;
             });
 
+            // Totales con el mismo formato que cargas
             html += `
                 </tbody>
+
+                <!-- FILA DE TOTALES -->
+                <tr style="background-color:#E6C21E;">
+                    <td colspan="7" style="text-align:right; font-weight:bold; padding:8px;">total::</td>
+                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
+
+                    <td style="text-align:right; font-weight:bold; padding:8px;">m³ descargados: ${formatearNumero(totales.m3_total)}</td>
+                    <td colspan="5"></td>
+                </tr>
             </table>`;
-            
+
             return html;
         }
             // ====== FUNCIONES HELPER ======
