@@ -879,7 +879,7 @@
                 <div style="text-align:center; margin-bottom:15px;">
                     <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                 </div>
-                ${generarTablaDescargasCompleta(cargas, titulo)}
+                ${generarTablaImpresion(cargas, titulo)}
             `;
 
             areaImpresion.innerHTML = html;
@@ -936,7 +936,7 @@
             setTimeout(() => ventanaImpresion.print(), 500);
         }
 
-        function generarTablaDescargasCompleta(descargas, titulo = "") {
+        function generarTablaImpresion(descargas, titulo = "") {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
@@ -1022,7 +1022,7 @@
                 </tbody>
 
                 <!-- FILA DE TOTALES -->
-                <tr style="background-color:#FCFC03;">
+                <tr style="background-color:#E8E825;">
                     <td colspan="9" style="text-align:right; font-weight:bold; padding:5px;">TOTALES:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g1_total)} m³</td>
@@ -1617,94 +1617,6 @@
 
 
             areaImpresion.innerHTML = html;
-        }
-
-        // Helper que genera una tabla imprimible
-        function generarTablaImpresion(descargas, incluirLogo, titulo = null, modoParcial = false) {
-            if (!descargas || descargas.length === 0) {
-                return '<p>No hay registros para mostrar</p>';
-            }
-
-            // Calcular totales
-            const totales = descargas.reduce((acc, descarga) => {
-                const m3 = parseFloat(descarga.total_m3_descargados) || 0;
-                acc.m3_total += m3;
-                acc.registros += 1;
-                return acc;
-            }, { 
-                m3_total: 0,
-                registros: 0
-            });
-
-            let html = `
-            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
-                ${titulo}
-            </h2>
-
-            <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                
-                <thead style="background:#003366;color:white;">
-                    <tr>
-                        <th>#</th>
-                        <th>ID</th>
-                        <th>Folio</th>
-                        <th>Fecha</th>
-                        <th>Operador</th>
-                        <th>Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>Góndola 2</th>
-                        <th>Destino</th>
-                        <th style="text-align:center;">m³ Cargados</th>
-                        <th>m³ G1</th>
-                        <th>m³ G2</th>
-                        <th style="text-align:center;">Total Descargado</th>
-                        <th>Diferencia</th>
-                        <th>Ticket G1</th>
-                        <th>Ticket G2</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-            `;
-
-            // Filas de datos
-            descargas.forEach((d, index) => {
-                html += `
-                <tr>
-                    <td style="text-align:center;">${index + 1}</td>
-                    <td><strong>${d.id_carga}</strong></td>
-                    <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
-                    <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
-                    <td>${escapeHtml(d.nombre_operador || '')}</td>
-                    <td>${escapeHtml(d.placas_tractocamion || '')}</td>
-                    <td>${escapeHtml(d.placas_gondola1 || '')}</td>
-                    <td>${escapeHtml(d.placas_gondola2 || '')}</td>
-                    <td>${escapeHtml(d.destino || '')}</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_cargados) || 0)} m³</td>
-                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
-                    <td style="font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.total_m3_descargados) || 0)} m³</td>
-                    <td>${formatearNumero(parseFloat(d.diferencia) || 0)} m³</td>
-                    <td>${escapeHtml(d.ticket_g1 || '')}</td>
-                    <td>${escapeHtml(d.ticket_g2 || '')}</td>
-                </tr>`;
-            });
-
-            // Totales con el mismo formato que cargas
-            html += `
-                </tbody>
-
-                <!-- FILA DE TOTALES -->
-                <tr style="background-color:#FCFC03;">
-                    <td colspan="11" style="text-align:right; font-weight:bold; padding:8px;">total::</td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
-                    <td style="text-align:right; font-weight:bold; padding:8px;">m³ descargados: ${formatearNumero(totales.m3_total)}</td>
-                    <td colspan="4"></td>
-                </tr>
-            </table>`;
-
-            return html;
         }
             // ====== FUNCIONES HELPER ======
             function formatearNumero(numero) {
