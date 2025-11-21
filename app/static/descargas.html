@@ -910,7 +910,7 @@
                 <div style="text-align:center; margin-bottom:15px;">
                     <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                 </div>
-                ${generarTablaImpresion(descargasSeleccionadas, titulo)}
+                ${generarTablaImpresion(descargasSeleccionadas,0, titulo)}
             `;
 
             areaImpresion.innerHTML = html;
@@ -1563,7 +1563,7 @@
                     `;
                 }
                 
-                html += generarTablaImpresion(descargasAImprimir, "REPORTE GENERAL DE DESCARGAS");
+                html += generarTablaImpresion(descargasAImprimir,0, "REPORTE GENERAL DE DESCARGAS");
                 
                 html += `</div>`;
                 areaImpresion.innerHTML = html;
@@ -1589,7 +1589,7 @@
 
             for (const [destino, registros] of Object.entries(grupos)) {
                 html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros, `DESTINO: ${destino}`);
+                html += generarTablaImpresion(registros,0, `DESTINO: ${destino}`);
                 
                 // ✅ TOTALES POR DESTINO
                 const totalesDestino = registros.reduce((a, d) => ({
@@ -1770,6 +1770,7 @@
             }
         }
 
+        // FUNCIÓN NUEVA: Ajustar fecha para problemas de zona horaria
         function ajustarFechaZonaHoraria(fechaString) {
             if (!fechaString) return fechaString;
             
