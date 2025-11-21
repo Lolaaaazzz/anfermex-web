@@ -162,7 +162,13 @@
                                         </button>
                                     </th>
                                     <th>
-                                        Fecha
+                                        Fecha Carga
+                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>                                    
+                                    <th>
+                                        Fecha descarga
                                         <button class="sort-btn text-light" onclick="ordenarPor('fecha_descarga')">
                                             <i class="fas fa-sort"></i>
                                         </button>
@@ -255,6 +261,15 @@
                                                 placeholder="Hasta" id="filter-folio-hasta" min="0">
                                         </div>
                                         <small class="text-muted">Rango folios</small>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <input type="date" class="form-control form-control-sm mb-1 filter-input" 
+                                                placeholder="Desde" id="filter-fecha-carga-desde">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-fecha-carga-hasta">
+                                        </div>
+                                        <small class="text-muted">Fecha carga</small>
                                     </td>
                                     <td>
                                         <div class="d-flex flex-column">
@@ -647,6 +662,7 @@
                         <tr>
                             <td class="fw-bold text-center">${descarga.id_descarga}</td>
                             <td><strong>${escapeHtml(descarga.folio || '')}</strong></td>
+                            <td>${escapeHtml(formatearFecha(descarga.fecha_carga))}</td>
                             <td>${escapeHtml(formatearFecha(descarga.fecha_descarga))}</td>
                             <td>${escapeHtml(descarga.nombre_operador || '')}</td>
                             <td>${escapeHtml(descarga.placas_tractocamion || '')}</td>
@@ -722,11 +738,13 @@
             function aplicarFiltros() {
                 const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
                 const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
+                const filtroFechaCargaDesde = document.getElementById('filter-fecha-carga-desde').value;
+                const filtroFechaCargaHasta = document.getElementById('filter-fecha-carga-hasta').value;
                 const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
                 const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
                 const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
                 const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-                const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();  // NUEVO
+                const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
                 const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
                 const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
                 const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value;
@@ -749,13 +767,22 @@
                         cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                     }
 
-                    // Filtro por rango de fecha
-                    let cumpleRangoFecha = true;
+                    // Filtro por rango de fecha de descarga
+                    let cumpleRangoFechaDescarga = true;
                     if (filtroFechaDesde) {
-                        cumpleRangoFecha = cumpleRangoFecha && descarga.fecha_descarga >= filtroFechaDesde;
+                        cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga >= filtroFechaDesde;
                     }
                     if (filtroFechaHasta) {
-                        cumpleRangoFecha = cumpleRangoFecha && descarga.fecha_descarga <= filtroFechaHasta;
+                        cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
+                    }
+
+                    // Filtro por rango de fecha de carga (NUEVO)
+                    let cumpleRangoFechaCarga = true;
+                    if (filtroFechaCargaDesde && descarga.fecha_carga) {
+                        cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga >= filtroFechaCargaDesde;
+                    }
+                    if (filtroFechaCargaHasta && descarga.fecha_carga) {
+                        cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga <= filtroFechaCargaHasta;
                     }
 
                     // Calcular total y diferencia para filtros
@@ -770,7 +797,8 @@
 
                     return (
                         cumpleRangoFolio &&
-                        cumpleRangoFecha &&
+                        cumpleRangoFechaDescarga &&
+                        cumpleRangoFechaCarga &&
                         (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
                         (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
                         (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
@@ -794,6 +822,8 @@
                 document.getElementById('filter-folio-hasta').value = '';
                 document.getElementById('filter-fecha-desde').value = '';
                 document.getElementById('filter-fecha-hasta').value = '';
+                document.getElementById('filter-fecha-carga-desde').value = '';
+                document.getElementById('filter-fecha-carga-hasta').value = '';
                 document.getElementById('filter-operador').value = '';
                 document.getElementById('filter-placas-tracto').value = '';
                 document.getElementById('filter-placas-g1').value = '';
@@ -809,20 +839,21 @@
                 mostrarDescargas(todasLasDescargas);
             }
 
+
             // ====== FUNCIONES PARA AUTOCOMPLETADO DE FILTROS ======
-            function extraerDatosDeDescargasParaFiltros() {
-                if (todasLasDescargas.length === 0) return;
-                
-                // Extraer operadores
-                const operadoresUnicos = [...new Set(todasLasDescargas
-                    .filter(descarga => descarga.nombre_operador && descarga.nombre_operador.trim() !== '')
-                    .map(descarga => descarga.nombre_operador.trim())
-                )].sort();
-                
-                listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
-                
-                console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
-            }
+        function extraerDatosDeDescargasParaFiltros() {
+            if (todasLasDescargas.length === 0) return;
+            
+            // Extraer operadores
+            const operadoresUnicos = [...new Set(todasLasDescargas
+                .filter(descarga => descarga.nombre_operador && descarga.nombre_operador.trim() !== '')
+                .map(descarga => descarga.nombre_operador.trim())
+            )].sort();
+            
+            listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
+            
+            console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
+        }
         function seleccionarTodasDescargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
@@ -935,7 +966,7 @@
             
             setTimeout(() => ventanaImpresion.print(), 500);
         }
-        function generarTablaImpresion(descargas, titulo = "") {
+        function generarTablaImpresion(descargas, inicioNumeracion = 0, titulo = "") {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
@@ -974,7 +1005,8 @@
                         <th>#</th>
                         <th>ID</th>
                         <th>Folio</th>
-                        <th>Fecha</th>
+                        <th>Fecha Carga</th>
+                        <th>Fecha Descarga</th>
                         <th>Operador</th>
                         <th>Tracto</th>
                         <th>Góndola 1</th>
@@ -993,13 +1025,14 @@
                 <tbody>
             `;
 
-            // Filas de datos - ✅ USANDO DATOS ORIGINALES
+            // Filas de datos
             descargas.forEach((d, index) => {
                 html += `
                 <tr>
-                    <td style="text-align:center;">${index + 1}</td>
+                    <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
                     <td><strong>${d.id_descarga}</strong></td>
                     <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
+                    <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
                     <td>${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
                     <td>${escapeHtml(d.nombre_operador || '')}</td>
                     <td>${escapeHtml(d.placas_tractocamion || '')}</td>
@@ -1022,7 +1055,7 @@
 
                 <!-- FILA DE TOTALES -->
                 <tr style="background-color:#E8E825;">
-                    <td colspan="9" style="text-align:right; font-weight:bold; padding:5px;">TOTALES:</td>
+                    <td colspan="10" style="text-align:right; font-weight:bold; padding:5px;">TOTALES:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g1_total)} m³</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_g2_total)} m³</td>
@@ -1425,7 +1458,7 @@
                     let valorA = a[campo];
                     let valorB = b[campo];
 
-                    if (campo === 'fecha_descarga') {
+                    if (campo === 'fecha_descarga' || campo === 'fecha_carga') {
                         valorA = new Date(valorA);
                         valorB = new Date(valorB);
                     } else if (campo === 'folio') {
