@@ -205,16 +205,8 @@ def actualizar_carga(
             params["destino"] = carga.destino
             
         if carga.total_m3_cargados is not None:
-            # Actualizar los m3 en descargas
-            update_descarga_fields.append("m3_cargados = :m3_cargados")
-            update_descarga_fields.append("m3_descargados = :m3_descargados")
-            update_descarga_fields.append("m3_descargados_g1 = :m3_descargados_g1")
-            update_descarga_fields.append("m3_descargados_g2 = :m3_descargados_g2")
-            
-            descarga_params["m3_cargados"] = float(carga.total_m3_cargados)
-            descarga_params["m3_descargados"] = float(carga.total_m3_cargados)
-            descarga_params["m3_descargados_g1"] = float(carga.total_m3_cargados)
-            descarga_params["m3_descargados_g2"] = float(carga.total_m3_cargados)
+            update_fields.append("total_m3_cargados = :total_m3_cargados")
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)
             
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
@@ -260,6 +252,10 @@ def actualizar_carga(
                     if carga.destino_id is not None:
                         update_descarga_fields.append("destino_id = :destino_id")
                         descarga_params["destino_id"] = carga.destino_id
+                    
+                     if carga.total_m3_cargados is not None:
+                        update_descarga_fields.append("m3_descargados = :m3_descargados")
+                        descarga_params["m3_descargados"] = float(carga.total_m3_cargados)
                     
                     # Actualizar origen en descargas  
                     if carga.origen_id is not None:
