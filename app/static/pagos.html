@@ -446,6 +446,19 @@
                                             </div>
                                             <small class="text-muted">Fecha Registro</small>
                                         </td>
+                                        <td>
+                                        <div class="row g-1">
+                                                <div class="col-6">
+                                                    <input type="date" class="form-control form-control-sm filter-input" 
+                                                        placeholder="Desde" id="filter-fecha-carga-desde">
+                                                </div>
+                                                <div class="col-6">
+                                                    <input type="date" class="form-control form-control-sm filter-input" 
+                                                        placeholder="Hasta" id="filter-fecha-carga-hasta">
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">Fecha Carga</small>
+                                        </td>
                                         <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
                                         <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="0.01"></td>
                                         <td>
@@ -1878,7 +1891,7 @@
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         fecha_creacion: celdas[8].textContent.trim(),
                         fecha_carga: celdas[9].textContent.trim(),
-                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
+                        monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         estado: estado,
                         esta_pagado: estaPagado
                     });
