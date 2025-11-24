@@ -2041,7 +2041,7 @@
                         <th>Origen</th>
                         <th>Destino</th>
                         <th>m³</th>
-                        <th>Fecha Pago</th>
+                        <th>Fecha Registro</th>
                         <th style="text-align:right;">Monto</th>
                         <th>Estado</th>
                     </tr>
@@ -2065,7 +2065,7 @@
                     <td>${escapeHtml(pago.origen || 'N/A')}</td>
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
-                    <td style="text-align:center;">${escapeHtml(pago.fecha_pago)}</td>
+                    <td style="text-align:center;">${escapeHtml(pago.fecha_creacion)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
                 </tr>`;
