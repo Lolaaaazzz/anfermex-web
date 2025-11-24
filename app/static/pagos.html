@@ -2342,14 +2342,27 @@
                 return div.innerHTML;
             }
 
-            function formatearFecha(fecha) {
-                if (!fecha || fecha === 'Pendiente') return fecha;
-                try {
-                    return new Date(fecha).toLocaleDateString('es-MX');
-                } catch {
-                    return fecha;
+        function formatearFecha(fecha) {
+            if (!fecha || fecha === 'Pendiente' || fecha === '') return fecha;
+            
+            try {
+                // Si la fecha ya está en formato local (contiene T), usar directamente
+                if (fecha.includes('T')) {
+                    const date = new Date(fecha);
+                    // Ajustar para compensar la zona horaria
+                    const fechaAjustada = new Date(date.getTime() + (date.getTimezoneOffset() * 60000));
+                    return fechaAjustada.toLocaleDateString('es-MX');
                 }
+                
+                // Si es solo fecha (YYYY-MM-DD), usar directamente
+                const date = new Date(fecha + 'T00:00:00');
+                return date.toLocaleDateString('es-MX');
+                
+            } catch (error) {
+                console.warn('Error formateando fecha:', fecha, error);
+                return fecha;
             }
+        }
 
             function obtenerBadgeEstado(estado) {
                 const estados = {
