@@ -1857,7 +1857,7 @@
                         origen: celdas[5].textContent.trim() || "N/A",
                         destino: celdas[6].textContent.trim(),
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        fecha_pago: celdas[9].textContent.trim(),
+                        fecha_creacion: celdas[8].textContent.trim(),
                         monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         estado: estado,
                         esta_pagado: estaPagado
