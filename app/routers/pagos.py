@@ -17,6 +17,7 @@ class PagoOut(BaseModel):
     operador: str
     empresa: str
     fecha_creacion: str
+    fecha_carga: str 
     fecha_pago: Optional[str] = None
     monto: float
     estado: str
@@ -50,7 +51,6 @@ class PagosList(BaseModel):
     total_pagado: float
     total_pendiente: float
 # ====== Endpoints ======
-
 @router.get("/", response_model=PagosList)
 def listar_pagos(
     db: Session = Depends(get_db),
@@ -61,7 +61,7 @@ def listar_pagos(
         print("BASE ACTUAL:", db.execute(text("SELECT DATABASE()")).fetchone())
         print("🔍 DEBUG: Iniciando listar_pagos")
         
-        # ✅ QUERY ACTUALIZADO - Incluir origen
+        # ✅ QUERY ACTUALIZADO - Incluir fecha_carga
         query = text("""
             SELECT 
                 ph.id,
@@ -69,21 +69,22 @@ def listar_pagos(
                 COALESCE(o.nombre_operador, 'N/A') as operador, 
                 COALESCE(emp.nombre_empresa, 'N/A') as empresa,
                 ph.fecha_creacion,
+                c.fecha_carga,  -- ✅ NUEVO: Fecha de carga
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
-                COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,  -- Prioriza lugares, luego destino directo
-                COALESCE(lo.lugares_nombre, 'N/A') as origen               -- Origen desde lugares
+                COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,
+                COALESCE(lo.lugares_nombre, 'N/A') as origen
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
-            LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id      -- Origen desde lugares
-            LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id     -- Destino desde lugares
+            LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id
+            LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id
             ORDER BY ph.fecha_creacion DESC
         """)
         
@@ -111,13 +112,14 @@ def listar_pagos(
                 "operador": pago.operador,
                 "empresa": pago.empresa,
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
+                "fecha_carga": str(pago.fecha_carga) if pago.fecha_carga else "",  # ✅ NUEVO
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
                 "monto": monto,
                 "estado": pago.estado or "pendiente",
                 "esta_pagado": esta_pagado,
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
                 "destino": pago.destino or "N/A",
-                "origen": pago.origen or "N/A",  # ✅ NUEVO: Campo origen
+                "origen": pago.origen or "N/A",
                 "numero_fila": index
             })
         
