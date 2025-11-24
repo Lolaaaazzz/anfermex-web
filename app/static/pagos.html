@@ -315,6 +315,12 @@
                                             </button>
                                         </th>
                                         <th>
+                                            Fecha Carga
+                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')" title="Ordenar por Fecha Carga">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>                                        
+                                        <th>
                                             Fecha Pago
                                             <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
                                                 <i class="fas fa-sort"></i>
@@ -1142,6 +1148,8 @@
                 m3Min: document.getElementById('filter-m3-min').value,
                 fechaCreacionDesde: document.getElementById('filter-fecha-creacion-desde').value,
                 fechaCreacionHasta: document.getElementById('filter-fecha-creacion-hasta').value,
+                fechaCargaDesde: document.getElementById('filter-fecha-carga-desde').value,  // ✅ NUEVO
+                fechaCargaHasta: document.getElementById('filter-fecha-carga-hasta').value,  // ✅ NUEVO
                 fechaPago: document.getElementById('filter-fecha-pago').value,
                 montoMin: document.getElementById('filter-monto-min').value,
                 estados: document.getElementById('filter-estados-seleccionados').value.split(',')
@@ -1245,8 +1253,18 @@
                         pasaFiltro = false;
                     }
                 }
+
+                // ✅ 9. NUEVO FILTRO POR FECHA DE CARGA
+                if (pasaFiltro) {
+                    if (filtros.fechaCargaDesde && (pago.fecha_carga || '') < filtros.fechaCargaDesde) {
+                        pasaFiltro = false;
+                    }
+                    if (filtros.fechaCargaHasta && (pago.fecha_carga || '') > filtros.fechaCargaHasta) {
+                        pasaFiltro = false;
+                    }
+                }
                 
-                // 9. FILTRO POR FECHA DE PAGO
+                // 10. FILTRO POR FECHA DE PAGO
                 if (filtros.fechaPago && pasaFiltro) {
                     const fechaPagoPago = pago.fecha_pago || '';
                     if (fechaPagoPago === 'Pendiente' || !fechaPagoPago) {
@@ -1258,7 +1276,7 @@
                     }
                 }
                 
-                // 10. FILTRO POR MONTO MÍNIMO
+                // 11. FILTRO POR MONTO MÍNIMO
                 if (filtros.montoMin && pasaFiltro) {
                     const montoPago = parseFloat(pago.monto) || 0;
                     const montoMinFiltro = parseFloat(filtros.montoMin) || 0;
@@ -1267,7 +1285,7 @@
                     }
                 }
                 
-                // 11. FILTRO POR ESTADOS - ¡ESTE ES EL QUE NO FUNCIONABA!
+                // 12. FILTRO POR ESTADOS
                 if (filtros.estados.length > 0 && pasaFiltro) {
                     const estadoPago = pago.estado || '';
                     if (!filtros.estados.includes(estadoPago)) {
@@ -1409,57 +1427,58 @@
             
             // Generar las filas de la tabla CON LOS PAGOS QUE RECIBIMOS (ya ordenados)
             tbody.innerHTML = pagos.map((pago, index) => {
-                const monto = parseFloat(pago.monto) || 0;
-                const m3Descargados = parseFloat(pago.m3_descargados) || 0;
-                const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
-                const estado = pago.estado || 'Pendiente';
-                
-                return `
-                    <tr>
-                        <td class="fw-bold text-center">${index + 1}</td>
-                        <td><strong>#${pago.id || 'N/A'}</strong></td>
-                        <td>${escapeHtml(pago.folio || '')}</td>
-                        <td>${escapeHtml(pago.operador || '')}</td>
-                        <td>${escapeHtml(pago.empresa || '')}</td>
-                        <td>${escapeHtml(pago.origen || 'N/A')}</td>
-                        <td>${escapeHtml(pago.destino || 'N/A')}</td>
-                        <td class="m3-descargados">
-                            <div class="d-flex align-items-center justify-content-between">
+                    const monto = parseFloat(pago.monto) || 0;
+                    const m3Descargados = parseFloat(pago.m3_descargados) || 0;
+                    const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
+                    const estado = pago.estado || 'Pendiente';
+                    
+                    return `
+                        <tr>
+                            <td class="fw-bold text-center">${index + 1}</td>
+                            <td><strong>#${pago.id || 'N/A'}</strong></td>
+                            <td>${escapeHtml(pago.folio || '')}</td>
+                            <td>${escapeHtml(pago.operador || '')}</td>
+                            <td>${escapeHtml(pago.empresa || '')}</td>
+                            <td>${escapeHtml(pago.origen || 'N/A')}</td>
+                            <td>${escapeHtml(pago.destino || 'N/A')}</td>
+                            <td class="m3-descargados">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span class="fw-bold">
+                                        ${formatearNumero(m3Descargados)} m³
+                                    </span>
+                                    <button class="btn btn-sm btn-outline-primary ms-2 no-print" 
+                                            onclick="abrirModalEditarM3(${pago.id})"
+                                            title="Editar m³ descargados"
+                                            ${estaPagado ? 'disabled' : ''}>
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>${formatearFecha(pago.fecha_creacion)}</td>
+                            <!-- ✅ NUEVA COLUMNA: Fecha Carga -->
+                            <td>${formatearFecha(pago.fecha_carga)}</td>
+                            <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
+                                '<span class="text-muted">Pendiente</span>' : 
+                                formatearFecha(pago.fecha_pago)}</td>
+                            <td class="${estaPagado ? 'monto-pagado' : 'monto-pendiente'}">
                                 <span class="fw-bold">
-                                    ${formatearNumero(m3Descargados)} m³
+                                    $${formatearNumero(monto)}
                                 </span>
-                                <button class="btn btn-sm btn-outline-primary ms-2 no-print" 
-                                        onclick="abrirModalEditarM3(${pago.id})"
-                                        title="Editar m³ descargados"
-                                        ${estaPagado ? 'disabled' : ''}>
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                            </div>
-                        </td>
-                        <td>${formatearFecha(pago.fecha_creacion)}</td>
-                        <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
-                            '<span class="text-muted">Pendiente</span>' : 
-                            formatearFecha(pago.fecha_pago)}</td>
-                        <td class="${estaPagado ? 'monto-pagado' : 'monto-pendiente'}">
-                            <span class="fw-bold">
-                                $${formatearNumero(monto)}
-                            </span>
-                        </td>
-                        <td class="${obtenerClaseEstado(estado)}">
-                            ${obtenerBadgeEstado(estado)}
-                        </td>
-                        <td class="no-print text-center">
-                            <!-- Checkbox para selección múltiple con tres opciones -->
-                            <div class="form-check">
-                                <input class="form-check-input seleccion-pago" type="checkbox" 
-                                    value="${pago.id}" 
-                                    data-estado-actual="${estaPagado ? 'pagado' : 'pendiente'}"
-                                    onchange="actualizarBotonesAcciones()">
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                            </td>
+                            <td class="${obtenerClaseEstado(estado)}">
+                                ${obtenerBadgeEstado(estado)}
+                            </td>
+                            <td class="no-print text-center">
+                                <div class="form-check">
+                                    <input class="form-check-input seleccion-pago" type="checkbox" 
+                                        value="${pago.id}" 
+                                        data-estado-actual="${estaPagado ? 'pagado' : 'pendiente'}"
+                                        onchange="actualizarBotonesAcciones()">
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
             
             console.log('✅ Tabla actualizada con', pagos.length, 'registros');
             
@@ -1858,6 +1877,7 @@
                         destino: celdas[6].textContent.trim(),
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         fecha_creacion: celdas[8].textContent.trim(),
+                        fecha_carga: celdas[9].textContent.trim(),
                         monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         estado: estado,
                         esta_pagado: estaPagado
@@ -1940,19 +1960,19 @@
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
-                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
+                            <td colspan="10" style="text-align:right; font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
                             <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.general)}</td>
                             <td style="padding:8px;"></td>
                         </tr>
                         <!-- Fila: Total Pagado -->
                         <tr style="background-color:#f0f8ff;">
-                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL PAGADO:</td>
+                            <td colspan="10" style="text-align:right; font-weight:bold; padding:8px;">TOTAL PAGADO:</td>
                             <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.pagado)}</td>
                             <td style="padding:8px;"></td>
                         </tr>
                         <!-- Fila: Total a Pagar -->
                         <tr style="background-color:#fffdf0;">
-                            <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL A PAGAR:</td>
+                            <td colspan="10" style="text-align:right; font-weight:bold; padding:8px;">TOTAL A PAGAR:</td>
                             <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totalesGenerales.pendiente)}</td>
                             <td style="padding:8px;"></td>
                         </tr>
@@ -2042,6 +2062,7 @@
                         <th>Destino</th>
                         <th>m³</th>
                         <th>Fecha Registro</th>
+                        <th>Fecha Carga</th>
                         <th style="text-align:right;">Monto</th>
                         <th>Estado</th>
                     </tr>
@@ -2066,6 +2087,7 @@
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(pago.fecha_creacion)}</td>
+                    <td style="text-align:center;">${escapeHtml(pago.fecha_carga)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
                 </tr>`;
@@ -2809,6 +2831,8 @@
                 document.getElementById('filter-id').value = '';
                 document.getElementById('filter-folio-desde').value = '';
                 document.getElementById('filter-folio-hasta').value = '';
+                document.getElementById('filter-fecha-carga-desde').value = '';
+                document.getElementById('filter-fecha-carga-hasta').value = '';
                 document.getElementById('filter-operador').value = '';
                 document.getElementById('filter-empresa').value = '';
                 document.getElementById('filter-origen').value = '';
@@ -2887,10 +2911,6 @@
                     container.remove();
                 });
             }
-
-
-            // ====== FUNCIONES DE IMPRESIÓN ======
-
 
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
