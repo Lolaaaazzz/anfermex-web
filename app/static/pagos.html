@@ -2081,14 +2081,12 @@
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th>
-                        <th>ID</th>
                         <th>Folio</th>
                         <th>Operador</th>
                         <th>Empresa</th>
                         <th>Origen</th>
                         <th>Destino</th>
                         <th>m³</th>
-                        <th>Fecha Registro</th>
                         <th>Fecha Carga</th>
                         <th style="text-align:right;">Monto</th>
                         <th>Estado</th>
@@ -2122,37 +2120,32 @@
 
             // 👇 AQUÍ VAN LOS TOTALES EN LA MISMA TABLA, COMO PARTE DEL TBODY
             html += `
-                    <!-- FILAS DE TOTALES - PARTE DE LA MISMA TABLA -->
-                    <tr style="background-color:#f0fff0;">
-                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
-                        <td></td>
-                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.general)}</td>
-                        <td></td>
-                    </tr>
-                    <tr style="background-color:#f0f8ff;">
-                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL PAGADO:</td>
-                        <td></td>
-                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.pagado)}</td>
-                        <td></td>
-                    </tr>
-                    <tr style="background-color:#fffdf0;">
-                        <td colspan="8" style="text-align:right; font-weight:bold; padding:8px;">TOTAL A PAGAR:</td>
-                        <td></td>
-                        <td style="text-align:right; font-weight:bold; padding:8px;">$${formatearNumero(totales.pendiente)}</td>
-                        <td></td>
-                    </tr>
-                    <tr style="background-color:#f8f9fa;">
-                        <td colspan="5" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                        <td style="text-align:center; font-weight:bold; padding:8px;">${pagos.length}</td>
-                        <td style="text-align:right; font-weight:bold; padding:8px;">Total m³:</td>
-                        <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
-                        <td></td>
-                    </tr>
-                </tbody>
-            </table>`;
+                <!-- NUEVA TABLA DE TOTALES -->
 
-            return html;
-        }
+                <tr style="background-color:#d2b48c;"> <!-- café intermedio -->
+                    <td colspan="5" style="font-weight:bold; padding:8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Total de m³:</td>
+                    <td style="font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
+                    <td></td>
+                </tr>
+
+                <tr style="background-color:#d2b48c;"> <!-- café intermedio -->
+                    <td colspan="5" style="font-weight:bold; padding:8px;">TOTAL GENERAL:</td>
+                    <td style="font-weight:bold; padding:8px;">$${formatearNumero(totales.general)}</td>
+                    <td></td>
+                </tr>
+
+                <tr style="background-color:#ccffcc;"> <!-- verde claro -->
+                    <td colspan="7" style="font-weight:bold; padding:8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;TOTAL PAGADO:</td>
+                    <td style="font-weight:bold; padding:8px;">$${formatearNumero(totales.pagado)}</td>
+                    <td></td>
+                </tr>
+
+                <tr style="background-color:#ffff66;"> <!-- amarillo chillón -->
+                    <td colspan="7" style="font-weight:bold; padding:8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;TOTAL A PAGAR:</td>
+                    <td style="font-weight:bold; padding:8px;">$${formatearNumero(totales.pendiente)}</td>
+                    <td></td>
+                </tr>
+            `;
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
             const montoActual = parseFloat(pago.monto) || 0;
