@@ -1873,14 +1873,26 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 14) { // ✅ Cambiado a 14 porque ahora hay más columnas
-                    // Extraer el estado del badge (forma correcta)
-                    const estadoBadge = celdas[11].querySelector('.badge');
-                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
-                    
-                    // ✅ CORREGIDO: Extraer si está pagado del checkbox con data-estado-actual
-                    const checkbox = celdas[13].querySelector('.seleccion-pago'); // ✅ Columna 13 (última)
+                if (celdas.length >= 14) {
+                    // ✅ CORREGIDO: Extraer datos REALES del pago, no del badge visual
+                    const checkbox = celdas[13].querySelector('.seleccion-pago');
                     const estaPagado = checkbox ? checkbox.getAttribute('data-estado-actual') === 'pagado' : false;
+                    
+                    // ✅ DETERMINAR ESTADO BASADO EN DATOS REALES
+                    let estado = 'Pendiente';
+                    if (estaPagado) {
+                        estado = 'Pagado';
+                    } else {
+                        // Si no está pagado, verificar la fecha de pago
+                        const fechaPagoCelda = celdas[10].textContent.trim();
+                        if (fechaPagoCelda === 'Pendiente' || !fechaPagoCelda) {
+                            estado = 'Pendiente';
+                        } else {
+                            // Aquí podrías agregar lógica para "Próximo a pagar" o "Expirado"
+                            // basado en la fecha actual vs fecha límite
+                            estado = 'Pendiente'; // Por defecto
+                        }
+                    }
                     
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
@@ -1892,10 +1904,10 @@
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         fecha_creacion: celdas[8].textContent.trim(),
                         fecha_carga: celdas[9].textContent.trim(),
-                        fecha_pago: celdas[10].textContent.trim(), // ✅ Agregado fecha_pago
+                        fecha_pago: celdas[10].textContent.trim(),
                         monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
-                        estado: estado,
-                        esta_pagado: estaPagado
+                        estado: estado, // ✅ ESTADO CORRECTO
+                        esta_pagado: estaPagado // ✅ ESTADO DE PAGO CORRECTO
                     });
                 }
             });
