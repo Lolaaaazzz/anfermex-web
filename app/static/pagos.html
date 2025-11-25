@@ -1873,13 +1873,26 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 13) {
-                    // Extraer el estado del badge
-                    const estadoBadge = celdas[11].querySelector('.badge');
-                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
+                if (celdas.length >= 14) {
+                    // ✅ CORREGIDO: Extraer datos REALES del pago, no del badge visual
+                    const checkbox = celdas[13].querySelector('.seleccion-pago');
+                    const estaPagado = checkbox ? checkbox.getAttribute('data-estado-actual') === 'pagado' : false;
                     
-                    // Extraer si está pagado del switch
-                    const estaPagado = celdas[12].querySelector('.pago-switch')?.checked || false;
+                    // ✅ DETERMINAR ESTADO BASADO EN DATOS REALES
+                    let estado = 'Pendiente';
+                    if (estaPagado) {
+                        estado = 'Pagado';
+                    } else {
+                        // Si no está pagado, verificar la fecha de pago
+                        const fechaPagoCelda = celdas[10].textContent.trim();
+                        if (fechaPagoCelda === 'Pendiente' || !fechaPagoCelda) {
+                            estado = 'Pendiente';
+                        } else {
+                            // Aquí podrías agregar lógica para "Próximo a pagar" o "Expirado"
+                            // basado en la fecha actual vs fecha límite
+                            estado = 'Pendiente'; // Por defecto
+                        }
+                    }
                     
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
@@ -1889,11 +1902,11 @@
                         origen: celdas[5].textContent.trim() || "N/A",
                         destino: celdas[6].textContent.trim(),
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        fecha_creacion: celdas[8].textContent.trim(),
                         fecha_carga: celdas[9].textContent.trim(),
+                        fecha_pago: celdas[10].textContent.trim(),
                         monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
-                        estado: estado,
-                        esta_pagado: estaPagado
+                        estado: estado, // ✅ ESTADO CORRECTO
+                        esta_pagado: estaPagado // ✅ ESTADO DE PAGO CORRECTO
                     });
                 }
             });
@@ -2067,14 +2080,12 @@
                 <thead style="background:#003366;color:white;">
                     <tr>
                         <th>#</th>
-                        <th>ID</th>
                         <th>Folio</th>
                         <th>Operador</th>
                         <th>Empresa</th>
                         <th>Origen</th>
                         <th>Destino</th>
                         <th>m³</th>
-                        <th>Fecha Registro</th>
                         <th>Fecha Carga</th>
                         <th style="text-align:right;">Monto</th>
                         <th>Estado</th>
@@ -2092,14 +2103,12 @@
                 html += `
                 <tr>
                     <td style="text-align:center;">${index + 1}</td>
-                    <td><strong>#${pago.id}</strong></td>
                     <td>${escapeHtml(pago.folio)}</td>
                     <td>${escapeHtml(pago.operador)}</td>
                     <td>${escapeHtml(pago.empresa)}</td>
                     <td>${escapeHtml(pago.origen || 'N/A')}</td>
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
-                    <td style="text-align:center;">${escapeHtml(pago.fecha_creacion)}</td>
                     <td style="text-align:center;">${escapeHtml(pago.fecha_carga)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
