@@ -1873,13 +1873,14 @@
 
             filasVisibles.forEach(fila => {
                 const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 13) {
-                    // Extraer el estado del badge
+                if (celdas.length >= 14) { // ✅ Cambiado a 14 porque ahora hay más columnas
+                    // Extraer el estado del badge (forma correcta)
                     const estadoBadge = celdas[11].querySelector('.badge');
                     const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
                     
-                    // Extraer si está pagado del switch
-                    const estaPagado = celdas[12].querySelector('.pago-switch')?.checked || false;
+                    // ✅ CORREGIDO: Extraer si está pagado del checkbox con data-estado-actual
+                    const checkbox = celdas[13].querySelector('.seleccion-pago'); // ✅ Columna 13 (última)
+                    const estaPagado = checkbox ? checkbox.getAttribute('data-estado-actual') === 'pagado' : false;
                     
                     pagosAImprimir.push({
                         id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
@@ -1891,6 +1892,7 @@
                         m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         fecha_creacion: celdas[8].textContent.trim(),
                         fecha_carga: celdas[9].textContent.trim(),
+                        fecha_pago: celdas[10].textContent.trim(), // ✅ Agregado fecha_pago
                         monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         estado: estado,
                         esta_pagado: estaPagado
@@ -1969,7 +1971,7 @@
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
                         <tr style="background:#003366;color:white;">
-                            <th colspan="11">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
+                            <th colspan="12">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
                         </tr>
                         <!-- Fila: Total General -->
                         <tr style="background-color:#f0fff0;">
