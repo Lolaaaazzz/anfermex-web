@@ -2106,7 +2106,6 @@
                     <td style="text-align:center;">${index + 1}</td>
                     <td>${escapeHtml(pago.folio)}</td>
                     <td>${escapeHtml(pago.operador)}</td>
-                    <td>${escapeHtml(pago.empresa)}</td>
                     <td>${escapeHtml(pago.origen || 'N/A')}</td>
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
@@ -2144,6 +2143,7 @@
                     <td></td>
                 </tr>
             `;
+        }
         function calcularNuevoMontoEstimado(pago) {
             const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
             const montoActual = parseFloat(pago.monto) || 0;
