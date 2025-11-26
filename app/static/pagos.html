@@ -1649,9 +1649,39 @@
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
         function inicializarDropdownsDocumentos() {
-            // Cerrar dropdowns al hacer click fuera
+            // Inicializar el dropdown principal de Bootstrap
+            const dropdownGenerarDocumento = document.getElementById('dropdownGenerarDocumento');
+            if (dropdownGenerarDocumento) {
+                new bootstrap.Dropdown(dropdownGenerarDocumento);
+            }
+            
+            // Manejar el hover para los submenús
+            const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
+            
+            dropdownSubmenus.forEach(submenu => {
+                submenu.addEventListener('mouseenter', function() {
+                    const submenuContent = this.querySelector('.dropdown-submenu-content');
+                    if (submenuContent) {
+                        submenuContent.style.display = 'block';
+                    }
+                });
+                
+                submenu.addEventListener('mouseleave', function() {
+                    const submenuContent = this.querySelector('.dropdown-submenu-content');
+                    if (submenuContent) {
+                        // Pequeño delay para permitir mover el mouse al submenú
+                        setTimeout(() => {
+                            if (!submenuContent.matches(':hover')) {
+                                submenuContent.style.display = 'none';
+                            }
+                        }, 100);
+                    }
+                });
+            });
+            
+            // Cerrar submenús al hacer click fuera
             document.addEventListener('click', function(e) {
-                if (!e.target.matches('.dropdown-submenu *')) {
+                if (!e.target.closest('.dropdown-submenu')) {
                     document.querySelectorAll('.dropdown-submenu-content').forEach(menu => {
                         menu.style.display = 'none';
                     });
