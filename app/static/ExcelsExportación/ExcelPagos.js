@@ -36,26 +36,26 @@ class ExcelExporter {
     }
 
     async exportPagosPorEmpresas() {
-        const empresasSeleccionadas = this.getEmpresasSeleccionadas();
-        
-        if (empresasSeleccionadas.length === 0) {
-            this.showMessage('No hay empresas seleccionadas para exportar', 'warning');
-            return false;
-        }
-
         try {
-            // Filtrar por empresas seleccionadas
             const table = document.getElementById('tablaPagos');
-            const filteredRows = this.filterByEmpresas(table, empresasSeleccionadas);
-            const tableData = this.extractDataFromRows(filteredRows);
+            const empresasData = this.agruparPorEmpresas(table);
+            
+            if (Object.keys(empresasData).length === 0) {
+                this.showMessage('No hay datos para exportar', 'warning');
+                return false;
+            }
+
+            // Preparar datos para Excel
+            const tableData = this.prepararDatosConSubtotales(empresasData);
             
             // Generar y descargar Excel
             await this.generateExcelFile(
                 tableData, 
                 `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`,
                 { 
-                    title: `Pagos por Empresas (${empresasSeleccionadas.length} empresas)`,
-                    filters: this.getCurrentFilters()
+                    title: 'Pagos Agrupados por Empresas',
+                    filters: this.getCurrentFilters(),
+                    conSubtotales: true
                 }
             );
             
@@ -65,6 +65,138 @@ class ExcelExporter {
             this.showMessage(`Error al exportar: ${error.message}`, 'danger');
             return false;
         }
+    }
+    agruparPorEmpresas(table) {
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        const empresas = {};
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            // Saltar la primera fila si son encabezados
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            const cells = row.querySelectorAll('td');
+            if (cells[4]) { // Columna Empresa (índice 4)
+                const empresa = this.cleanText(cells[4].textContent);
+                const empresaKey = empresa || 'SIN EMPRESA';
+                
+                if (!empresas[empresaKey]) {
+                    empresas[empresaKey] = {
+                        nombre: empresaKey,
+                        filas: [],
+                        totalM3: 0,
+                        totalMonto: 0
+                    };
+                }
+                
+                // Extraer datos de la fila
+                const filaData = this.extraerFilaData(cells);
+                empresas[empresaKey].filas.push(filaData);
+                
+                // Acumular totales
+                empresas[empresaKey].totalM3 += filaData.m3;
+                empresas[empresaKey].totalMonto += filaData.monto;
+            }
+        });
+        
+        return empresas;
+    }
+    extraerFilaData(cells) {
+        return {
+            // Datos para mostrar en la tabla
+            displayData: [
+                this.extractCellContent(cells[0]),  // #
+                this.extractCellContent(cells[2]),  // Folio
+                this.extractCellContent(cells[3]),  // Operador
+                this.extractCellContent(cells[4]),  // Empresa
+                this.extractCellContent(cells[5]),  // Origen
+                this.extractCellContent(cells[6]),  // Destino
+                this.extractCellContent(cells[7]),  // m3
+                this.extractCellContent(cells[9]),  // Fecha carga
+                this.extractCellContent(cells[11]), // Monto
+                this.extractCellContent(cells[12])  // Estado
+            ],
+            // Datos numéricos para cálculos
+            m3: this.parseNumber(this.extractCellContent(cells[7])),
+            monto: this.parseNumber(this.extractCellContent(cells[11]))
+        };
+    }
+    prepararDatosConSubtotales(empresasData) {
+      const data = {
+          headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+          rows: [],
+          totals: []
+      };
+
+      let contadorFila = 1;
+      let totalGeneralM3 = 0;
+      let totalGeneralMonto = 0;
+
+      // Ordenar empresas alfabéticamente
+      const empresasOrdenadas = Object.keys(empresasData).sort();
+      
+      empresasOrdenadas.forEach(empresaKey => {
+          const empresa = empresasData[empresaKey];
+          
+          // Agregar fila de encabezado de empresa
+          data.rows.push([
+              contadorFila++,
+              '', '', // Folio y Operador vacíos
+              `EMPRESA: ${empresa.nombre}`,
+              '', '', '', '', '', '' // Columnas restantes vacías
+          ]);
+          
+          // Agregar todas las filas de la empresa
+          empresa.filas.forEach(fila => {
+              data.rows.push([
+                  contadorFila++,
+                  ...fila.displayData.slice(1) // Saltar el # que ya tenemos
+              ]);
+          });
+          
+          // Agregar subtotales de la empresa
+          data.rows.push(this.crearFilaSubtotal(empresa, contadorFila++));
+          
+          // Línea separadora
+          data.rows.push(['', '', '', '', '', '', '', '', '', '']);
+          
+          // Acumular totales generales
+          totalGeneralM3 += empresa.totalM3;
+          totalGeneralMonto += empresa.totalMonto;
+      });
+      
+      // Agregar totales generales al final
+      data.totals = this.crearFilasTotalesGenerales(totalGeneralM3, totalGeneralMonto);
+      
+      return data;
+    }
+    crearFilaSubtotal(empresa, numeroFila) {
+        return [
+            numeroFila,
+            '', '', '', // Folio, Operador, Empresa vacíos
+            '', // Origen vacío
+            'Total de M3:', // Columna 6 (Destino)
+            this.formatearNumero(empresa.totalM3), // Columna 7 (m3)
+            '', // Fecha carga vacía
+            'TOTAL GENERAL:', // Columna 9 (Monto)
+            this.formatearNumero(empresa.totalMonto) // Columna 10 (Estado - pero usamos para el monto)
+        ];
+    }
+    crearFilasTotalesGenerales(totalM3, totalMonto) {
+        return [
+            [
+                '', '', '', '', '', // Columnas 1-5 vacías
+                'TOTAL GENERAL M3:', // Columna 6
+                this.formatearNumero(totalM3), // Columna 7
+                '', // Columna 8 vacía
+                'TOTAL GENERAL:', // Columna 9
+                this.formatearNumero(totalMonto) // Columna 10
+            ]
+        ];
     }
     filterSelectedRows(table, selectedIds) {
         const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
@@ -393,9 +525,12 @@ class ExcelExporter {
         );
     }
 
-    /**
-     * Exporta solo los pagos seleccionados
-     */
+    formatearNumero(numero) {
+        return new Intl.NumberFormat('es-MX', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(numero);
+    }
     async exportPagosSeleccionados() {
         const selectedIds = this.getSelectedPagosIds();
         
@@ -521,3 +656,4 @@ window.generarExcelGeneral = generarExcelGeneral;
 window.generarExcelSeleccionados = generarExcelSeleccionados;
 window.generarExcelPorEmpresas = generarExcelPorEmpresas;
 window.exportarTablaAExcel = exportarTablaAExcel;
+
