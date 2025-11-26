@@ -308,18 +308,30 @@ class ExcelExporter {
             return false;
         }
 
-        // ✅ FILTRAR SOLO LOS PAGOS SELECCIONADOS
-        const table = document.getElementById('tablaPagos');
-        const filteredRows = this.filterSelectedRows(table, selectedIds);
-        
-        const success = await this.exportFilteredData(
-            filteredRows, 
-            `Pagos_Seleccionados_${this.getCurrentDate()}.xlsx`,
-            `Pagos Seleccionados (${selectedIds.length} registros)`
-        );
-        
-        return success;
+        try {
+            // Filtrar solo los pagos seleccionados
+            const table = document.getElementById('tablaPagos');
+            const filteredRows = this.filterSelectedRows(table, selectedIds);
+            const tableData = this.extractDataFromRows(filteredRows);
+            
+            // Generar y descargar Excel
+            await this.generateExcelFile(
+                tableData, 
+                `Pagos_Seleccionados_${this.getCurrentDate()}.xlsx`,
+                { 
+                    title: `Pagos Seleccionados (${selectedIds.length} registros)`,
+                    filters: this.getCurrentFilters()
+                }
+            );
+            
+            return true;
+        } catch (error) {
+            console.error('Error exportando seleccionados:', error);
+            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
+            return false;
+        }
     }
+
 
     /**
      * Exporta pagos agrupados por empresa
