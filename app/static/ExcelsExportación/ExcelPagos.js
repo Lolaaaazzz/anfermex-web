@@ -39,63 +39,46 @@ class ExcelExporter {
      * Extrae datos de la tabla HTML
      */
     extractTableData(table, options) {
-    const data = {
-        headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-        rows: [],
-        totals: []
-    };
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
 
-    // Obtener filas de datos (excluir fila de filtros)
-    const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
-    
-    dataRows.forEach(row => {
-        if (row.querySelector('tr')) {
-        return; // Skip esta fila
-        }
-        const cells = row.querySelectorAll('td');
-        const rowData = [];
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
         
-        // Solo obtener las columnas específicas que necesitas
-        // Índices: 0-based (columna 1 = índice 0, columna 3 = índice 2, etc.)
+        // ✅ ELIMINAR PRIMERA FILA SI TIENE ENCABEZADOS
+        let isFirstRow = true;
         
-        // Columna 1: "#" (índice 0)
-        if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
-        
-        // Columna 3: "Folio" (índice 2)
-        if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
-        
-        // Columna 4: "Operador" (índice 3)
-        if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
-        
-        // Columna 5: "Empresa" (índice 4)
-        if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
-        
-        // Columna 6: "Origen" (índice 5)
-        if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
-        
-        // Columna 7: "Destino" (índice 6)
-        if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
-        
-        // Columna 8: "m3" (índice 7)
-        if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
-        
-        // Columna 10: "Fecha de carga" (índice 9)
-        if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
-        
-        // Columna 12: "Monto" (índice 11)
-        if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
-        
-        // Columna 13: "Estado" (índice 12)
-        if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+        dataRows.forEach(row => {
+            // Saltar la primera fila completamente
+            if (isFirstRow) {
+                isFirstRow = false;
+                return; // Skip
+            }
+            
+            const cells = row.querySelectorAll('td');
+            const rowData = [];
+            
+            // Obtener solo las columnas que necesitas
+            if (cells[0]) rowData.push(this.extractCellContent(cells[0])); // #
+            if (cells[2]) rowData.push(this.extractCellContent(cells[2])); // Folio
+            if (cells[3]) rowData.push(this.extractCellContent(cells[3])); // Operador
+            if (cells[4]) rowData.push(this.extractCellContent(cells[4])); // Empresa
+            if (cells[5]) rowData.push(this.extractCellContent(cells[5])); // Origen
+            if (cells[6]) rowData.push(this.extractCellContent(cells[6])); // Destino
+            if (cells[7]) rowData.push(this.extractCellContent(cells[7])); // m3
+            if (cells[9]) rowData.push(this.extractCellContent(cells[9])); // Fecha carga
+            if (cells[11]) rowData.push(this.extractCellContent(cells[11])); // Monto
+            if (cells[12]) rowData.push(this.extractCellContent(cells[12])); // Estado
 
-        // Solo agregar filas que tengan datos válidos
-        if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
-            data.rows.push(rowData);
-        }
-    });
+            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+                data.rows.push(rowData);
+            }
+        });
 
-    return data;
-}
+        return data;
+    }
 
     /**
      * Extrae el contenido de una celda
