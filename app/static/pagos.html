@@ -250,9 +250,40 @@
                     float: right;
                     margin-top: 0.5em;
                 }
+                .submenu-container {
+                    position: absolute;
+                    z-index: 1060;
+                    display: none;
+                }
+                #submenuGeneral {
+                    top: 50px;
+                    left: 260px;
+                }
+                .submenu-container .dropdown-menu {
+                    display: block !important;
+                    position: static !important;
+                    transform: none !important;
+                }
+                #submenuEmpresas {
+                    top: 90px;
+                    left: 260px;
+                }
 
-                /* Mejoras visuales para los dropdowns */
+                #submenuSeleccionados {
+                    top: 130px;
+                    left: 260px;
+                }
+
+                /* Asegurar que los dropdowns se vean bien */
+                .dropdown-menu-dark {
+                    background-color: #343a40;
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 0.375rem;
+                    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+                }
+
                 .dropdown-menu-dark .dropdown-item {
+                    padding: 0.5rem 1rem;
                     color: #f8f9fa;
                     transition: all 0.2s ease;
                 }
@@ -261,11 +292,7 @@
                     background-color: #495057;
                     color: #fff;
                 }
-
-                .dropdown-menu-dark .dropdown-item.text-danger:hover {
-                    background-color: #dc3545;
-                    color: white;
-                }
+                /* Mejoras visuales para los dropdowns */
 
                 .dropdown-menu-dark .dropdown-item.text-success:hover {
                     background-color: #198754;
@@ -356,48 +383,24 @@
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
                                     <!-- Impresión General -->
-                                    <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
+                                    <li>
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuGeneral')">
                                             <i class="fas fa-print me-2"></i>Impresión General
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
-                                            <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                            </a></li>
-                                            <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                            </a></li>
-                                        </ul>
                                     </li>
                                     
                                     <!-- Impresión por Empresas -->
-                                    <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
+                                    <li>
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuEmpresas')">
                                             <i class="fas fa-building me-2"></i>Impresión por Empresas
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
-                                            <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                            </a></li>
-                                            <li><a class="dropdown-item" href="#" onclick="generarExcelPorEmpresas()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                            </a></li>
-                                        </ul>
                                     </li>
                                     
                                     <!-- Impresión Seleccionados -->
-                                    <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
+                                    <li>
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuSeleccionados')">
                                             <i class="fas fa-check-square me-2"></i>Impresión Seleccionados
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
-                                            <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                            </a></li>
-                                            <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                            </a></li>
-                                        </ul>
                                     </li>
                                     
                                     <!-- Separador -->
@@ -409,6 +412,43 @@
                                             <i class="fas fa-file-export me-2 text-info"></i>Exportación Rápida
                                         </a>
                                     </li>
+                                </ul>
+                            </div>
+
+                            <!-- Submenús independientes (fuera del dropdown principal) -->
+                            <!-- Submenú Impresión General -->
+                            <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
+                                </ul>
+                            </div>
+
+                            <!-- Submenú Impresión por Empresas -->
+                            <div class="dropdown submenu-container" id="submenuEmpresas" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelPorEmpresas()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
+                                </ul>
+                            </div>
+
+                            <!-- Submenú Impresión Seleccionados -->
+                            <div class="dropdown submenu-container" id="submenuSeleccionados" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
                                 </ul>
                             </div>
 
@@ -425,7 +465,6 @@
                             </span>
                         </div>
                     </div>
-
                 <!-- Tabla de pagos -->
                 <div class="card">
                     <div class="card-header no-print">
@@ -1992,13 +2031,13 @@
         function inicializarDropdownsDocumentos() {          
             // Cerrar todos los dropdowns al hacer click fuera
             document.addEventListener('click', function(e) {
-                if (!e.target.closest('.dropdown') && !e.target.closest('.dropend')) {
+                if (!e.target.closest('.dropdown') && !e.target.closest('.submenu-container')) {
                     closeAllSubmenus();
                 }
             });
             
             // Cerrar submenús al hacer click en una opción
-            document.querySelectorAll('.submenu .dropdown-item').forEach(item => {
+            document.querySelectorAll('.submenu-container .dropdown-item').forEach(item => {
                 item.addEventListener('click', function() {
                     closeAllSubmenus();
                 });
@@ -2037,37 +2076,33 @@
                 });
             }
         }
-        function toggleSubmenu(element) {
-            // Prevenir el comportamiento por defecto del enlace
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
+        function toggleSubmenu(event, submenuId) {
+            event.preventDefault();
+            event.stopPropagation();
             
-            console.log('🖱️ Click en submenú:', element.textContent.trim());
-            
-            // Cerrar otros submenús abiertos
+            // Cerrar todos los submenús primero
             closeAllSubmenus();
             
-            // Abrir el submenú actual
-            const submenu = element.nextElementSibling;
-            console.log('🔍 Buscando submenú:', submenu);
-            
-            if (submenu && submenu.classList.contains('submenu')) {
-                submenu.classList.add('show');
-                console.log('✅ Submenú abierto');
+            // Mostrar el submenú seleccionado
+            const submenu = document.getElementById(submenuId);
+            if (submenu) {
+                submenu.style.display = 'block';
                 
-                // Posicionar el submenú correctamente
-                positionSubmenu(submenu);
-            } else {
-                console.log('❌ Submenú no encontrado o no tiene clase "submenu"');
+                // Posicionamiento preciso
+                const triggerRect = event.target.getBoundingClientRect();
+                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
+                
+                submenu.style.position = 'absolute';
+                submenu.style.top = (triggerRect.top + scrollTop) + 'px';
+                submenu.style.left = (triggerRect.right + scrollLeft + 5) + 'px';
             }
         }
 
         function closeAllSubmenus() {
-            const submenus = document.querySelectorAll('.submenu.show');
+            const submenus = document.querySelectorAll('.submenu-container');
             submenus.forEach(submenu => {
-                submenu.classList.remove('show');
+                submenu.style.display = 'none';
             });
         }
 
