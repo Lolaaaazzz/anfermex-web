@@ -77,6 +77,9 @@
                 max-height: 300px;
                 overflow-y: auto;
             }
+            .dropend {
+                position: relative;
+            }
             .dropend .dropdown-menu {
                 top: 0;
                 left: 100%;
@@ -96,6 +99,27 @@
             }                      
             .dropend .dropdown-menu.show {
                 display: block; /* Mostrar cuando tenga clase show */
+            }
+            .dropend .submenu {
+                position: absolute;
+                top: 0;
+                left: 100%;
+                margin-top: 0;
+                margin-left: 0.125rem;
+                display: none;
+                min-width: 200px;
+                background-color: #343a40;
+                border: 1px solid rgba(255,255,255,0.1);
+                border-radius: 0.375rem;
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+                z-index: 1001;
+            }
+            .dropdown-menu-dark .dropdown-item:hover {
+                background-color: #495057;
+                color: #fff;
+            }
+            .dropend .submenu.show {
+                display: block;
             }
             .dropdown-menu .dropdown-item {
                 padding: 0.5rem 1rem;
@@ -130,6 +154,7 @@
             /* Flecha indicadora */
             .dropdown-toggle::after {
                 margin-left: 0.5em;
+                float: right;
             }
             .dropdown-menu-dark .dropdown-item.text-info:hover {
                 background-color: #0dcaf0;
@@ -1711,34 +1736,6 @@
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked');
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
-        function inicializarDropdownsDocumentos() {          
-            // Inicializar todos los dropdowns con Bootstrap
-            const dropdowns = document.querySelectorAll('.dropdown, .dropend');
-            dropdowns.forEach(dropdown => {
-                new bootstrap.Dropdown(dropdown);
-            });
-            
-            // Prevenir que el dropdown principal se cierre al hacer click en submenús
-            document.addEventListener('click', function(e) {
-                // Si se hace click fuera de cualquier dropdown, cerrarlos todos
-                if (!e.target.closest('.dropdown') && !e.target.closest('.dropend')) {
-                    const dropdownsAbiertos = document.querySelectorAll('.dropdown-menu.show');
-                    dropdownsAbiertos.forEach(menu => {
-                        menu.classList.remove('show');
-                    });
-                }
-                
-                // Si se hace click en un enlace de acción, cerrar todos los dropdowns
-                if (e.target.closest('.dropdown-item') && !e.target.classList.contains('dropdown-toggle')) {
-                    const dropdownsAbiertos = document.querySelectorAll('.dropdown-menu.show');
-                    dropdownsAbiertos.forEach(menu => {
-                        menu.classList.remove('show');
-                    });
-                }
-            });
-            
-            console.log('✅ Dropdowns de documentos inicializados');
-        }
         async function marcarSeleccionadosComoPagados() {
             const idsSeleccionados = obtenerIdsSeleccionados();
             
@@ -2002,6 +1999,23 @@
 
             setTimeout(() => ventanaImpresion.print(), 800);
         }
+        function inicializarDropdownsDocumentos() {          
+            // Cerrar todos los dropdowns al hacer click fuera
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.dropdown') && !e.target.closest('.dropend')) {
+                    closeAllSubmenus();
+                }
+            });
+            
+            // Cerrar submenús al hacer click en una opción
+            document.querySelectorAll('.submenu .dropdown-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    closeAllSubmenus();
+                });
+            });
+            
+            console.log('✅ Dropdowns de documentos inicializados');
+        }
         function inicializarDropdowns() {
             const dropdownEmpresas = document.getElementById('filter-empresa');
             const dropdownOperadores = document.getElementById('filter-operador');
@@ -2031,6 +2045,40 @@
                     // Limpiar la búsqueda pero mantener las selecciones
                     document.getElementById('search-operador').value = '';
                 });
+            }
+        }
+        function toggleSubmenu(element) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            // Cerrar otros submenús abiertos
+            closeAllSubmenus();
+            
+            // Abrir el submenú actual
+            const submenu = element.nextElementSibling;
+            if (submenu && submenu.classList.contains('submenu')) {
+                submenu.classList.add('show');
+                
+                // Posicionar el submenú correctamente
+                positionSubmenu(submenu);
+            }
+        }
+
+        function closeAllSubmenus() {
+            const submenus = document.querySelectorAll('.submenu.show');
+            submenus.forEach(submenu => {
+                submenu.classList.remove('show');
+            });
+        }
+
+        function positionSubmenu(submenu) {
+            const viewportHeight = window.innerHeight;
+            const submenuRect = submenu.getBoundingClientRect();
+            
+            // Si el submenú se sale por abajo, posicionarlo hacia arriba
+            if (submenuRect.bottom > viewportHeight) {
+                const overflow = submenuRect.bottom - viewportHeight;
+                submenu.style.top = `-${overflow + 10}px`;
             }
         }
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
