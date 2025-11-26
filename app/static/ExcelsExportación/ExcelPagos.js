@@ -35,9 +35,28 @@ class ExcelExporter {
         }
     }
 
-    /**
-     * Extrae datos de la tabla HTML
-     */
+    filterSelectedRows(table, selectedIds) {
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        const filteredRows = [];
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            // Saltar la primera fila si son encabezados
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            // Verificar si esta fila está seleccionada
+            const checkbox = row.querySelector('.seleccion-pago');
+            if (checkbox && checkbox.checked) {
+                filteredRows.push(row);
+            }
+        });
+        
+        return filteredRows;
+    }
     extractTableData(table, options) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
@@ -289,20 +308,15 @@ class ExcelExporter {
             return false;
         }
 
-        // Filtrar tabla para mostrar solo seleccionados temporalmente
-        this.highlightSelectedRows();
+        // ✅ FILTRAR SOLO LOS PAGOS SELECCIONADOS
+        const table = document.getElementById('tablaPagos');
+        const filteredRows = this.filterSelectedRows(table, selectedIds);
         
-        const success = await this.exportTableToExcel(
-            'tablaPagos', 
+        const success = await this.exportFilteredData(
+            filteredRows, 
             `Pagos_Seleccionados_${this.getCurrentDate()}.xlsx`,
-            { 
-                title: `Pagos Seleccionados (${selectedIds.length} registros)`,
-                filters: { ...this.getCurrentFilters(), seleccionados: selectedIds }
-            }
+            `Pagos Seleccionados (${selectedIds.length} registros)`
         );
-
-        // Restaurar vista original
-        this.restoreTableView();
         
         return success;
     }
