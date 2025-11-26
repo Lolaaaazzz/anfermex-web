@@ -927,6 +927,7 @@
                 let pagosFiltradosActuales = [];
                 let dividirPorEmpresas = false;
                 let empresasSeleccionadas = [];
+                let submenuAbierto = null;
                 let operadoresSeleccionados = [];
                 function imprimirPorEmpresa(){
                     dividirPorEmpresas = true;
@@ -2031,7 +2032,13 @@
         function inicializarDropdownsDocumentos() {          
             // Cerrar todos los dropdowns al hacer click fuera
             document.addEventListener('click', function(e) {
-                if (!e.target.closest('.dropdown') && !e.target.closest('.submenu-container')) {
+                const target = e.target;
+                
+                // Si el click NO fue en ningún elemento relacionado con dropdowns
+                if (!target.closest('.dropdown') && 
+                    !target.closest('.submenu-container') &&
+                    !target.closest('.dropdown-menu') &&
+                    !target.classList.contains('dropdown-toggle')) {
                     closeAllSubmenus();
                 }
             });
@@ -2039,11 +2046,24 @@
             // Cerrar submenús al hacer click en una opción
             document.querySelectorAll('.submenu-container .dropdown-item').forEach(item => {
                 item.addEventListener('click', function() {
-                    closeAllSubmenus();
+                    setTimeout(() => {
+                        closeAllSubmenus();
+                    }, 100);
                 });
             });
             
-            console.log('✅ Dropdowns de documentos inicializados');
+            // Cerrar submenús cuando se cierra el dropdown principal de Bootstrap
+            const dropdownPrincipal = document.getElementById('dropdownGenerarDocumento');
+            if (dropdownPrincipal) {
+                const bsDropdown = bootstrap.Dropdown.getInstance(dropdownPrincipal);
+                if (bsDropdown) {
+                    dropdownPrincipal.addEventListener('hide.bs.dropdown', function() {
+                        closeAllSubmenus();
+                    });
+                }
+            }
+            
+            console.log('✅ Dropdowns de documentos inicializados con toggle');
         }
         function inicializarDropdowns() {
             const dropdownEmpresas = document.getElementById('filter-empresa');
@@ -2080,23 +2100,22 @@
             event.preventDefault();
             event.stopPropagation();
             
+            const submenu = document.getElementById(submenuId);
+            if (!submenu) return;
+            
+            const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
+            
             // Cerrar todos los submenús primero
             closeAllSubmenus();
             
-            // Mostrar el submenú seleccionado
-            const submenu = document.getElementById(submenuId);
-            if (submenu) {
+            // Si no estaba abierto, abrirlo
+            if (!estaAbierto) {
                 submenu.style.display = 'block';
+                submenuAbierto = submenuId;
                 
-                // Posicionamiento preciso
-                const triggerRect = event.target.getBoundingClientRect();
-                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
+                // Posicionar el submenú
+                positionSubmenu(event.target, submenu);
                 
-                submenu.style.position = 'absolute';
-                submenu.style.top = (triggerRect.top + scrollTop) + 'px';
-                submenu.style.left = (triggerRect.right + scrollLeft + 5) + 'px';
-            }
         }
 
         function closeAllSubmenus() {
@@ -2104,17 +2123,29 @@
             submenus.forEach(submenu => {
                 submenu.style.display = 'none';
             });
+            submenuAbierto = null;
         }
 
-        function positionSubmenu(submenu) {
-            const viewportHeight = window.innerHeight;
-            const submenuRect = submenu.getBoundingClientRect();
+        function positionSubmenu(triggerElement, submenu) {
+            const triggerRect = triggerElement.getBoundingClientRect();
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
             
-            // Si el submenú se sale por abajo, posicionarlo hacia arriba
-            if (submenuRect.bottom > viewportHeight) {
-                const overflow = submenuRect.bottom - viewportHeight;
-                submenu.style.top = `-${overflow + 10}px`;
+            // Calcular posición
+            let top = triggerRect.top + scrollTop;
+            let left = triggerRect.right + scrollLeft + 5;
+            
+            // Ajustar si se sale de la pantalla por la derecha
+            const viewportWidth = window.innerWidth;
+            const submenuWidth = 200; // Ancho aproximado del submenú
+            
+            if (left + submenuWidth > viewportWidth) {
+                left = triggerRect.left + scrollLeft - submenuWidth - 5;
             }
+            
+            submenu.style.position = 'absolute';
+            submenu.style.top = top + 'px';
+            submenu.style.left = left + 'px';
         }
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresas = false) {
             const areaImpresion = document.getElementById('areaImpresion');
