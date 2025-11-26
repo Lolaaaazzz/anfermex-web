@@ -82,6 +82,7 @@
                 left: 100%;
                 margin-top: 0;
                 margin-left: 0.125rem;
+                display: none; 
             }
             .dropdown-item-filter {
                 cursor: pointer;
@@ -93,6 +94,9 @@
                 overflow-y: auto;
                 width: 100%;
             }                      
+            .dropend .dropdown-menu.show {
+                display: block; /* Mostrar cuando tenga clase show */
+            }
             .dropdown-menu .dropdown-item {
                 padding: 0.5rem 1rem;
             }
@@ -102,17 +106,44 @@
                 background-color: #dc3545;
                 color: white !important;
             }
-
+            .dropdown-menu-dark .dropdown-item .text-danger {
+                color: #dc3545 !important;
+            }
             .dropdown-menu-dark .dropdown-item.text-success:hover {
                 background-color: #198754;
                 color: white !important;
             }
+            .dropdown-menu-dark .dropdown-item .text-success {
+                color: #28a745 !important;
+            }
 
+            .dropdown-menu-dark .dropdown-item .text-info {
+                color: #17a2b8 !important;
+            }
+
+            .dropdown-menu-dark .dropdown-item:hover .text-danger,
+            .dropdown-menu-dark .dropdown-item:hover .text-success,
+            .dropdown-menu-dark .dropdown-item:hover .text-info {
+                color: white !important;
+            }
+
+            /* Flecha indicadora */
+            .dropdown-toggle::after {
+                margin-left: 0.5em;
+            }
             .dropdown-menu-dark .dropdown-item.text-info:hover {
                 background-color: #0dcaf0;
                 color: black !important;
             }
-
+            .dropdown-menu-dark .dropdown-item {
+                padding: 0.5rem 1rem;
+                color: #f8f9fa;
+                transition: all 0.2s ease;
+            }
+            .dropdown-menu-dark .dropdown-item:hover {
+                background-color: #495057;
+                color: #fff;
+            }
             /* Flecha indicadora en items con submenú */
             .dropdown-toggle::after {
                 margin-left: auto;
@@ -1681,15 +1712,32 @@
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
         function inicializarDropdownsDocumentos() {          
+            // Inicializar todos los dropdowns con Bootstrap
+            const dropdowns = document.querySelectorAll('.dropdown, .dropend');
+            dropdowns.forEach(dropdown => {
+                new bootstrap.Dropdown(dropdown);
+            });
+            
+            // Prevenir que el dropdown principal se cierre al hacer click en submenús
             document.addEventListener('click', function(e) {
+                // Si se hace click fuera de cualquier dropdown, cerrarlos todos
                 if (!e.target.closest('.dropdown') && !e.target.closest('.dropend')) {
-                    // Cerrar todos los dropdowns abiertos
-                    const dropdowns = document.querySelectorAll('.dropdown-menu.show, .dropend .dropdown-menu.show');
-                    dropdowns.forEach(menu => {
+                    const dropdownsAbiertos = document.querySelectorAll('.dropdown-menu.show');
+                    dropdownsAbiertos.forEach(menu => {
+                        menu.classList.remove('show');
+                    });
+                }
+                
+                // Si se hace click en un enlace de acción, cerrar todos los dropdowns
+                if (e.target.closest('.dropdown-item') && !e.target.classList.contains('dropdown-toggle')) {
+                    const dropdownsAbiertos = document.querySelectorAll('.dropdown-menu.show');
+                    dropdownsAbiertos.forEach(menu => {
                         menu.classList.remove('show');
                     });
                 }
             });
+            
+            console.log('✅ Dropdowns de documentos inicializados');
         }
         async function marcarSeleccionadosComoPagados() {
             const idsSeleccionados = obtenerIdsSeleccionados();
