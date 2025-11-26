@@ -35,6 +35,37 @@ class ExcelExporter {
         }
     }
 
+    async exportPagosPorEmpresas() {
+        const empresasSeleccionadas = this.getEmpresasSeleccionadas();
+        
+        if (empresasSeleccionadas.length === 0) {
+            this.showMessage('No hay empresas seleccionadas para exportar', 'warning');
+            return false;
+        }
+
+        try {
+            // Filtrar por empresas seleccionadas
+            const table = document.getElementById('tablaPagos');
+            const filteredRows = this.filterByEmpresas(table, empresasSeleccionadas);
+            const tableData = this.extractDataFromRows(filteredRows);
+            
+            // Generar y descargar Excel
+            await this.generateExcelFile(
+                tableData, 
+                `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`,
+                { 
+                    title: `Pagos por Empresas (${empresasSeleccionadas.length} empresas)`,
+                    filters: this.getCurrentFilters()
+                }
+            );
+            
+            return true;
+        } catch (error) {
+            console.error('Error exportando por empresas:', error);
+            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
+            return false;
+        }
+    }
     filterSelectedRows(table, selectedIds) {
         const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
         const filteredRows = [];
@@ -57,6 +88,36 @@ class ExcelExporter {
         
         return filteredRows;
     }
+    extractDataFromRows(rows) {
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
+
+        rows.forEach((row, index) => {
+            const cells = row.querySelectorAll('td');
+            const rowData = [];
+            
+            // Obtener solo las columnas que necesitas
+            if (cells[0]) rowData.push(this.extractCellContent(cells[0])); // #
+            if (cells[2]) rowData.push(this.extractCellContent(cells[2])); // Folio
+            if (cells[3]) rowData.push(this.extractCellContent(cells[3])); // Operador
+            if (cells[4]) rowData.push(this.extractCellContent(cells[4])); // Empresa
+            if (cells[5]) rowData.push(this.extractCellContent(cells[5])); // Origen
+            if (cells[6]) rowData.push(this.extractCellContent(cells[6])); // Destino
+            if (cells[7]) rowData.push(this.extractCellContent(cells[7])); // m3
+            if (cells[9]) rowData.push(this.extractCellContent(cells[9])); // Fecha carga
+            if (cells[11]) rowData.push(this.extractCellContent(cells[11])); // Monto
+            if (cells[12]) rowData.push(this.extractCellContent(cells[12])); // Estado
+
+            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+                data.rows.push(rowData);
+            }
+        });
+
+        return data;
+    }
     extractTableData(table, options) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
@@ -66,14 +127,13 @@ class ExcelExporter {
 
         const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
         
-        // ✅ ELIMINAR PRIMERA FILA SI TIENE ENCABEZADOS
         let isFirstRow = true;
         
         dataRows.forEach(row => {
-            // Saltar la primera fila completamente
+            // Saltar la primera fila si son encabezados
             if (isFirstRow) {
                 isFirstRow = false;
-                return; // Skip
+                return;
             }
             
             const cells = row.querySelectorAll('td');
@@ -98,10 +158,46 @@ class ExcelExporter {
 
         return data;
     }
+    filterByEmpresas(table, empresasSeleccionadas) {
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        const filteredRows = [];
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            // Saltar la primera fila si son encabezados
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            const cells = row.querySelectorAll('td');
+            // Columna 5: Empresa (índice 4)
+            if (cells[4]) {
+                const empresa = this.cleanText(cells[4].textContent);
+                if (empresasSeleccionadas.includes(empresa)) {
+                    filteredRows.push(row);
+                }
+            }
+        });
+        
+        return filteredRows;
+    }
 
-    /**
-     * Extrae el contenido de una celda
-     */
+    getEmpresasSeleccionadas() {
+        const empresasSeleccionadas = [];
+        
+        // Buscar checkboxes de empresas seleccionadas
+        const checkboxes = document.querySelectorAll('.empresa-checkbox:checked');
+        checkboxes.forEach(checkbox => {
+            const nombre = checkbox.getAttribute('data-nombre');
+            if (nombre) {
+                empresasSeleccionadas.push(nombre);
+            }
+        });
+        
+        return empresasSeleccionadas;
+    }
     extractCellContent(cell) {
         // Para columna "#" (índice 0) - Número de fila
         if (cell.cellIndex === 0) {
