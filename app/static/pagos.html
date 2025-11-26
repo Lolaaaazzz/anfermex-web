@@ -1594,7 +1594,6 @@
                 // Deshabilitar todos los botones si no hay selección
                 btnMarcarPagados.disabled = true;
                 btnMarcarNoPagados.disabled = true;
-                btnImprimir.disabled = true;
                 
                 btnMarcarPagados.classList.remove('btn-success');
                 btnMarcarPagados.classList.add('btn-secondary');
@@ -1606,7 +1605,6 @@
             // Habilitar todos los botones
             btnMarcarPagados.disabled = false;
             btnMarcarNoPagados.disabled = false;
-            btnImprimir.disabled = false;
             
             // Analizar los estados de los elementos seleccionados
             let tienePendientes = false;
@@ -1645,7 +1643,6 @@
                         
             btnMarcarPagados.innerHTML = `<i class="fas fa-check-circle"></i> Marcar Pagados (${checkboxesSeleccionados.length})`;
             btnMarcarNoPagados.innerHTML = `<i class="fas fa-times-circle"></i> Marcar No Pagados (${checkboxesSeleccionados.length})`;
-            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
         }
         function obtenerIdsSeleccionados() {
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked');
