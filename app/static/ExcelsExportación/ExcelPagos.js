@@ -39,95 +39,102 @@ class ExcelExporter {
      * Extrae datos de la tabla HTML
      */
     extractTableData(table, options) {
-        const data = {
-            headers: [],
-            rows: [],
-            totals: []
-        };
+    const data = {
+        headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+        rows: [],
+        totals: []
+    };
 
-        // Obtener encabezados (excluir columnas de acciones)
-        const headerRow = table.querySelector('thead tr');
-        if (headerRow) {
-            const headerCells = headerRow.querySelectorAll('th');
-            headerCells.forEach(cell => {
-                // Excluir columnas de acciones y checkboxes
-                if (!cell.classList.contains('no-print') && 
-                    !cell.querySelector('.sort-btn') &&
-                    !cell.textContent.includes('Seleccionar')) {
-                    const text = this.cleanText(cell.textContent);
-                    if (text) data.headers.push(text);
-                }
-            });
+    // Obtener filas de datos (excluir fila de filtros)
+    const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+    
+    dataRows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        const rowData = [];
+        
+        // Solo obtener las columnas específicas que necesitas
+        // Índices: 0-based (columna 1 = índice 0, columna 3 = índice 2, etc.)
+        
+        // Columna 1: "#" (índice 0)
+        if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
+        
+        // Columna 3: "Folio" (índice 2)
+        if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
+        
+        // Columna 4: "Operador" (índice 3)
+        if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
+        
+        // Columna 5: "Empresa" (índice 4)
+        if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
+        
+        // Columna 6: "Origen" (índice 5)
+        if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
+        
+        // Columna 7: "Destino" (índice 6)
+        if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
+        
+        // Columna 8: "m3" (índice 7)
+        if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+        
+        // Columna 10: "Fecha de carga" (índice 9)
+        if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+        
+        // Columna 12: "Monto" (índice 11)
+        if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
+        
+        // Columna 13: "Estado" (índice 12)
+        if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+
+        // Solo agregar filas que tengan datos válidos
+        if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+            data.rows.push(rowData);
         }
+    });
 
-        // Obtener filas de datos (excluir fila de filtros)
-        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
-        dataRows.forEach(row => {
-            const rowData = [];
-            const cells = row.querySelectorAll('td');
-            
-            cells.forEach((cell, index) => {
-                // Excluir columnas de acciones y checkboxes
-                if (!cell.classList.contains('no-print') && 
-                    !cell.querySelector('.seleccion-pago') &&
-                    !cell.querySelector('.btn')) {
-                    const text = this.extractCellContent(cell);
-                    if (text !== null) rowData.push(text);
-                }
-            });
-
-            // Solo agregar filas que tengan datos válidos
-            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
-                data.rows.push(rowData);
-            }
-        });
-
-        // Obtener totales si existen
-        const totalRows = table.querySelectorAll('tfoot tr');
-        totalRows.forEach(row => {
-            const totalData = [];
-            const cells = row.querySelectorAll('td');
-            
-            cells.forEach(cell => {
-                if (!cell.classList.contains('no-print')) {
-                    totalData.push(this.cleanText(cell.textContent));
-                }
-            });
-            
-            if (totalData.length > 0) {
-                data.totals.push(totalData);
-            }
-        });
-
-        return data;
-    }
+    return data;
+}
 
     /**
      * Extrae el contenido de una celda
      */
     extractCellContent(cell) {
-        // Si tiene un badge de estado, extraer el texto del badge
-        const badge = cell.querySelector('.badge-estado');
-        if (badge) {
-            return this.cleanText(badge.textContent);
+        // Para columna "#" (índice 0) - Número de fila
+        if (cell.cellIndex === 0) {
+            return this.cleanText(cell.textContent);
         }
-
-        // Si tiene un monto con formato, extraer el número
-        const montoElement = cell.querySelector('.fw-bold');
-        if (montoElement && (cell.classList.contains('monto-pagado') || cell.classList.contains('monto-pendiente'))) {
-            return this.cleanText(montoElement.textContent);
+        
+        // Para columna "m3" (índice 7) - Extraer solo el número
+        if (cell.cellIndex === 7) {
+            const m3Element = cell.querySelector('.fw-bold');
+            if (m3Element) {
+                const m3Text = m3Element.textContent.replace(' m³', '').trim();
+                return this.parseNumber(m3Text);
+            }
+            return this.parseNumber(cell.textContent);
         }
-
-        // Si tiene m³, extraer el valor numérico
-        const m3Element = cell.querySelector('.fw-bold');
-        if (m3Element && cell.classList.contains('m3-descargados')) {
-            const m3Text = m3Element.textContent.replace(' m³', '').trim();
-            return this.parseNumber(m3Text);
+        
+        // Para columna "Monto" (índice 11) - Extraer solo el número
+        if (cell.cellIndex === 11) {
+            const montoElement = cell.querySelector('.fw-bold');
+            if (montoElement) {
+                return this.parseNumber(montoElement.textContent);
+            }
+            return this.parseNumber(cell.textContent);
         }
-
-        // Para celdas normales
+        
+        // Para columna "Estado" (índice 12) - Extraer texto del badge
+        if (cell.cellIndex === 12) {
+            const badge = cell.querySelector('.badge-estado');
+            if (badge) {
+                return this.cleanText(badge.textContent);
+            }
+            return this.cleanText(cell.textContent);
+        }
+        
+        // Para las demás columnas - Texto normal
         return this.cleanText(cell.textContent);
     }
+
 
     /**
      * Limpia y normaliza texto
