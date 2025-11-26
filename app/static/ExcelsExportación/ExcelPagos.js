@@ -49,6 +49,9 @@ class ExcelExporter {
     const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
     
     dataRows.forEach(row => {
+        if (row.querySelector('th')) {
+        return; // Skip esta fila
+        }
         const cells = row.querySelectorAll('td');
         const rowData = [];
         
