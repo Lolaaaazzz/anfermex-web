@@ -2029,42 +2029,7 @@
 
             setTimeout(() => ventanaImpresion.print(), 800);
         }
-        function inicializarDropdownsDocumentos() {          
-            // Cerrar todos los dropdowns al hacer click fuera
-            document.addEventListener('click', function(e) {
-                const target = e.target;
-                
-                // Si el click NO fue en ningún elemento relacionado con dropdowns
-                if (!target.closest('.dropdown') && 
-                    !target.closest('.submenu-container') &&
-                    !target.closest('.dropdown-menu') &&
-                    !target.classList.contains('dropdown-toggle')) {
-                    closeAllSubmenus();
-                }
-            });
-            
-            // Cerrar submenús al hacer click en una opción
-            document.querySelectorAll('.submenu-container .dropdown-item').forEach(item => {
-                item.addEventListener('click', function() {
-                    setTimeout(() => {
-                        closeAllSubmenus();
-                    }, 100);
-                });
-            });
-            
-            // Cerrar submenús cuando se cierra el dropdown principal de Bootstrap
-            const dropdownPrincipal = document.getElementById('dropdownGenerarDocumento');
-            if (dropdownPrincipal) {
-                const bsDropdown = bootstrap.Dropdown.getInstance(dropdownPrincipal);
-                if (bsDropdown) {
-                    dropdownPrincipal.addEventListener('hide.bs.dropdown', function() {
-                        closeAllSubmenus();
-                    });
-                }
-            }
-            
-            console.log('✅ Dropdowns de documentos inicializados con toggle');
-        }
+YY
         function inicializarDropdowns() {
             const dropdownEmpresas = document.getElementById('filter-empresa');
             const dropdownOperadores = document.getElementById('filter-operador');
@@ -2115,7 +2080,7 @@
                 
                 // Posicionar el submenú
                 positionSubmenu(event.target, submenu);
-                
+            }
         }
 
         function closeAllSubmenus() {
