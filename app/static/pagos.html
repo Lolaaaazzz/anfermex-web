@@ -77,6 +77,12 @@
                 max-height: 300px;
                 overflow-y: auto;
             }
+            .dropend .dropdown-menu {
+                top: 0;
+                left: 100%;
+                margin-top: 0;
+                margin-left: 0.125rem;
+            }
             .dropdown-item-filter {
                 cursor: pointer;
                 font-size: 0.85rem;
@@ -87,7 +93,30 @@
                 overflow-y: auto;
                 width: 100%;
             }                      
+            .dropdown-menu .dropdown-item {
+                padding: 0.5rem 1rem;
+            }
 
+            /* Mejorar la visibilidad de los iconos */
+            .dropdown-menu-dark .dropdown-item.text-danger:hover {
+                background-color: #dc3545;
+                color: white !important;
+            }
+
+            .dropdown-menu-dark .dropdown-item.text-success:hover {
+                background-color: #198754;
+                color: white !important;
+            }
+
+            .dropdown-menu-dark .dropdown-item.text-info:hover {
+                background-color: #0dcaf0;
+                color: black !important;
+            }
+
+            /* Flecha indicadora en items con submenú */
+            .dropdown-toggle::after {
+                margin-left: auto;
+            }
             .dropdown-item:hover {
                 background-color: #f8f9fa;
             }
@@ -271,11 +300,12 @@
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
                                     <!-- Impresión General -->
-                                    <li class="dropdown-submenu">
-                                        <a class="dropdown-item dropdown-toggle" href="#">
+                                    <li class="dropend">
+                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
+                                        aria-expanded="false">
                                             <i class="fas fa-print me-2"></i>Impresión General
                                         </a>
-                                        <ul class="dropdown-menu dropdown-submenu-content">
+                                        <ul class="dropdown-menu dropdown-menu-dark">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -286,11 +316,12 @@
                                     </li>
                                     
                                     <!-- Impresión por Empresas -->
-                                    <li class="dropdown-submenu">
-                                        <a class="dropdown-item dropdown-toggle" href="#">
+                                    <li class="dropend">
+                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
+                                        aria-expanded="false">
                                             <i class="fas fa-building me-2"></i>Impresión por Empresas
                                         </a>
-                                        <ul class="dropdown-menu dropdown-submenu-content">
+                                        <ul class="dropdown-menu dropdown-menu-dark">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -301,11 +332,12 @@
                                     </li>
                                     
                                     <!-- Impresión Seleccionados -->
-                                    <li class="dropdown-submenu">
-                                        <a class="dropdown-item dropdown-toggle" href="#">
+                                    <li class="dropend">
+                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
+                                        aria-expanded="false">
                                             <i class="fas fa-check-square me-2"></i>Impresión Seleccionados
                                         </a>
-                                        <ul class="dropdown-menu dropdown-submenu-content">
+                                        <ul class="dropdown-menu dropdown-menu-dark">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -327,7 +359,7 @@
                                 </ul>
                             </div>
 
-                            <!-- Botones de selección múltiple (se mantienen) -->
+                            <!-- Botones de selección múltiple -->
                             <button class="btn btn-success" onclick="marcarSeleccionadosComoPagados()" id="btn-marcar-pagados">
                                 <i class="fas fa-check-circle"></i> Marcar como Pagados
                             </button>
@@ -1648,42 +1680,13 @@
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-pago:checked');
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
-        function inicializarDropdownsDocumentos() {
-            // Inicializar el dropdown principal de Bootstrap
-            const dropdownGenerarDocumento = document.getElementById('dropdownGenerarDocumento');
-            if (dropdownGenerarDocumento) {
-                new bootstrap.Dropdown(dropdownGenerarDocumento);
-            }
-            
-            // Manejar el hover para los submenús
-            const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
-            
-            dropdownSubmenus.forEach(submenu => {
-                submenu.addEventListener('mouseenter', function() {
-                    const submenuContent = this.querySelector('.dropdown-submenu-content');
-                    if (submenuContent) {
-                        submenuContent.style.display = 'block';
-                    }
-                });
-                
-                submenu.addEventListener('mouseleave', function() {
-                    const submenuContent = this.querySelector('.dropdown-submenu-content');
-                    if (submenuContent) {
-                        // Pequeño delay para permitir mover el mouse al submenú
-                        setTimeout(() => {
-                            if (!submenuContent.matches(':hover')) {
-                                submenuContent.style.display = 'none';
-                            }
-                        }, 100);
-                    }
-                });
-            });
-            
-            // Cerrar submenús al hacer click fuera
+        function inicializarDropdownsDocumentos() {          
             document.addEventListener('click', function(e) {
-                if (!e.target.closest('.dropdown-submenu')) {
-                    document.querySelectorAll('.dropdown-submenu-content').forEach(menu => {
-                        menu.style.display = 'none';
+                if (!e.target.closest('.dropdown') && !e.target.closest('.dropend')) {
+                    // Cerrar todos los dropdowns abiertos
+                    const dropdowns = document.querySelectorAll('.dropdown-menu.show, .dropend .dropdown-menu.show');
+                    dropdowns.forEach(menu => {
+                        menu.classList.remove('show');
                     });
                 }
             });
