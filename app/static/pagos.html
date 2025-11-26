@@ -357,11 +357,10 @@
                                 <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
                                     <!-- Impresión General -->
                                     <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
-                                        aria-expanded="false">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
                                             <i class="fas fa-print me-2"></i>Impresión General
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -373,11 +372,10 @@
                                     
                                     <!-- Impresión por Empresas -->
                                     <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
-                                        aria-expanded="false">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
                                             <i class="fas fa-building me-2"></i>Impresión por Empresas
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -389,11 +387,10 @@
                                     
                                     <!-- Impresión Seleccionados -->
                                     <li class="dropend">
-                                        <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown" 
-                                        aria-expanded="false">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(this)">
                                             <i class="fas fa-check-square me-2"></i>Impresión Seleccionados
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                        <ul class="dropdown-menu dropdown-menu-dark submenu">
                                             <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
                                                 <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                             </a></li>
@@ -977,7 +974,6 @@
                 actualizarContadorEmpresas();
                 actualizarInputEmpresa();
             }
-
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
                 const nombre = checkbox ? checkbox.getAttribute('data-nombre') : '';
@@ -1002,8 +998,6 @@
                 
                 // ✅ NO llamar a mostrarListaEmpresas() aquí
             }
-
-
             function seleccionarTodasEmpresas(seleccionar) {
                 listaEmpresas.forEach(empresa => {
                     empresa.seleccionado = seleccionar;
@@ -1033,7 +1027,6 @@
                     input.value = `${empresasSeleccionadas.length} empresas seleccionadas`;
                 }
             }
-
             async function cargarOperadores() {
                 try {
                     const token = localStorage.getItem('token');
@@ -1078,7 +1071,6 @@
                 
                 mostrarListaOperadores();
             }
-
             function mostrarListaOperadores() {
                 const listaContainer = document.getElementById('lista-operadores');
                 if (!listaContainer) return;
@@ -1151,13 +1143,11 @@
                 function filtrarListaOperadores() {
                     mostrarListaOperadores();
                 }
-
                 function actualizarContadorOperadores() {
                     const contador = document.getElementById('contador-operadores');
                     const count = listaOperadores.filter(o => o.seleccionado).length;
                     contador.textContent = `${count} seleccionado${count !== 1 ? 's' : ''}`;
                 }
-
                 function actualizarInputOperador() {
                     const input = document.getElementById('filter-operador');
                     const operadoresSeleccionados = listaOperadores.filter(o => o.seleccionado);
@@ -2048,19 +2038,29 @@
             }
         }
         function toggleSubmenu(element) {
-            event.preventDefault();
-            event.stopPropagation();
+            // Prevenir el comportamiento por defecto del enlace
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            
+            console.log('🖱️ Click en submenú:', element.textContent.trim());
             
             // Cerrar otros submenús abiertos
             closeAllSubmenus();
             
             // Abrir el submenú actual
             const submenu = element.nextElementSibling;
+            console.log('🔍 Buscando submenú:', submenu);
+            
             if (submenu && submenu.classList.contains('submenu')) {
                 submenu.classList.add('show');
+                console.log('✅ Submenú abierto');
                 
                 // Posicionar el submenú correctamente
                 positionSubmenu(submenu);
+            } else {
+                console.log('❌ Submenú no encontrado o no tiene clase "submenu"');
             }
         }
 
