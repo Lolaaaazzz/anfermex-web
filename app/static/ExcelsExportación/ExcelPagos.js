@@ -49,7 +49,7 @@ class ExcelExporter {
     const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
     
     dataRows.forEach(row => {
-        if (row.querySelector('th')) {
+        if (row.querySelector('tr')) {
         return; // Skip esta fila
         }
         const cells = row.querySelectorAll('td');
