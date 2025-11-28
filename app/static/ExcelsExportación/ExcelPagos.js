@@ -36,7 +36,7 @@ class ExcelExporter {
     }
 
     async exportPagosPorEmpresas() {
-        const table = document.querySelector('#pagos-table');
+        const table = document.querySelector('#pagos-body');
         if (!table) {
             console.error("No se encontró la tabla con ID 'pagos-table'");
             return;
