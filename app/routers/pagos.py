@@ -465,279 +465,133 @@ def pagar_multiple(
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 @router.post("/export/excel")
 async def exportar_pagos_excel(
-    request: ExcelExportRequest,
+    request: dict,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
     """
-    Exportar pagos a Excel con múltiples tablas en una sola hoja
+    Exportar pagos agrupados por empresa con tablas separadas.
+    La estructura esperada:
+    {
+      "title": "...",
+      "tables": [
+         { "empresa": "...", "headers": [...], "rows": [...] }
+      ],
+      "totals": [...]
+    }
     """
     try:
         import pandas as pd
         from io import BytesIO
         import xlsxwriter
-        
-        data = request.data
-        filename = request.filename
-        
-        print(f"🔍 Iniciando exportación Excel con múltiples tablas en una hoja: {filename}")
-        
-        # Crear archivo Excel en memoria
+        from fastapi.responses import StreamingResponse
+
+        filename = request.get("filename", "Pagos.xlsx")
+        tables = request.get("tables", [])
+        totals = request.get("totals", [])
+        title = request.get("title", "REPORTE DE PAGOS")
+
         output = BytesIO()
-        
+
         with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
             workbook = writer.book
-            
-            # ✅ CREAR UNA SOLA HOJA
-            worksheet = workbook.add_worksheet("Pagos por Empresas")
-            
-            # ✅ CONFIGURAR FORMATOS
+            worksheet = workbook.add_worksheet("Pagos")
+
+            # ===== Format Styles =====
             title_format = workbook.add_format({
-                'bold': True,
-                'font_size': 16,
-                'align': 'center',
-                'valign': 'vcenter',
-                'bottom': 2
+                "bold": True, "font_size": 16,
+                "align": "center", "valign": "vcenter"
             })
-            
-            empresa_title_format = workbook.add_format({
-                'bold': True,
-                'font_size': 12,
-                'bg_color': '#D9E1F2',  # Azul claro
-                'align': 'center',
-                'valign': 'vcenter',
-                'border': 1
+
+            empresa_format = workbook.add_format({
+                "bold": True, "font_size": 12,
+                "bg_color": "#D9E1F2",
+                "align": "center", "border": 1
             })
-            
-            # Formatos para celdas
-            text_format = workbook.add_format({'num_format': '@', 'align': 'left', 'border': 1})
-            number_format = workbook.add_format({'num_format': '#,##0.00', 'align': 'right', 'border': 1})
-            currency_format = workbook.add_format({'num_format': '"$"#,##0.00', 'align': 'right', 'border': 1})
-            general_format = workbook.add_format({'align': 'center', 'border': 1})
-            
-            # ✅ TÍTULO PRINCIPAL
-            worksheet.merge_range('A1:J1', data.get("title", "PAGOS AGRUPADOS POR EMPRESAS"), title_format)
-            
-            # ✅ ENCABEZADOS DE COLUMNAS (se repetirán para cada tabla)
-            headers = data["headers"]
-            for col, header in enumerate(headers):
-                header_format = workbook.add_format({
-                    'bold': True,
-                    'bg_color': '#4472C4',  # Azul corporativo
-                    'font_color': 'white',
-                    'border': 1,
-                    'align': 'center'
-                })
-                worksheet.write(1, col, header, header_format)
-            
-            # ✅ PROCESAR DATOS Y CREAR TABLAS SEPARADAS
-            current_row = 2  # Empezar después de los encabezados
-            table_count = 0
-            
-            empresa_actual = None
-            filas_empresa = []
-            
-            for row in data["rows"]:
-                # Buscar filas que indican nueva empresa
-                es_titulo_empresa = any("EMPRESA:" in str(cell) for cell in row if cell)
-                
-                if es_titulo_empresa:
-                    # ✅ PROCESAR EMPRESA ANTERIOR SI EXISTE
-                    if empresa_actual and filas_empresa:
-                        # Crear tabla para la empresa anterior
-                        start_row = current_row
-                        
-                        # Escribir título de empresa
-                        worksheet.merge_range(
-                            f'A{current_row}:J{current_row}', 
-                            f"📊 {empresa_actual}", 
-                            empresa_title_format
-                        )
-                        current_row += 1
-                        
-                        # Escribir encabezados para esta tabla
-                        for col, header in enumerate(headers):
-                            header_format = workbook.add_format({
-                                'bold': True,
-                                'bg_color': '#8FAADC',  # Azul más claro
-                                'border': 1,
-                                'align': 'center'
-                            })
-                            worksheet.write(current_row, col, header, header_format)
-                        
-                        current_row += 1
-                        
-                        # Escribir datos de la empresa
-                        start_data_row = current_row
-                        for fila in filas_empresa:
-                            for col, valor in enumerate(fila):
-                                # Aplicar formatos según tipo de columna
-                                if col == 1:  # Folio - texto
-                                    worksheet.write(current_row, col, valor, text_format)
-                                elif col == 6:  # m3 - número
-                                    worksheet.write_number(current_row, col, float(valor) if valor else 0, number_format)
-                                elif col == 8:  # Monto - moneda
-                                    worksheet.write_number(current_row, col, float(valor) if valor else 0, currency_format)
-                                else:  # General
-                                    worksheet.write(current_row, col, valor, general_format)
-                            current_row += 1
-                        
-                        # ✅ CREAR TABLA EXCEL PARA ESTA EMPRESA
-                        end_data_row = current_row - 1
-                        if end_data_row >= start_data_row:
-                            table_range = f'A{start_data_row}:J{end_data_row}'
-                            
-                            worksheet.add_table(table_range, {
-                                'columns': [{'header': header} for header in headers],
-                                'style': 'Table Style Medium 9',
-                                'name': f'TablaEmpresa{table_count}',
-                                'autofilter': True
-                            })
-                            
-                            table_count += 1
-                            print(f"✅ Tabla creada para: {empresa_actual} - {len(filas_empresa)} filas")
-                        
-                        # Espacio entre tablas
-                        current_row += 2
-                    
-                    # ✅ PREPARAR NUEVA EMPRESA
-                    empresa_cell = next((cell for cell in row if "EMPRESA:" in str(cell)), "")
-                    empresa_actual = str(empresa_cell).replace("EMPRESA:", "").replace("📊", "").strip()
-                    filas_empresa = []
-                    
-                elif any(cell for cell in row):  # Fila con datos reales
-                    # Ignorar filas de subtotal u otras especiales
-                    es_fila_especial = any(keyword in str(cell) for cell in row 
-                                         for keyword in ['SUBTOTAL', 'TOTAL', '======'])
-                    
-                    if not es_fila_especial:
-                        filas_empresa.append(row)
-            
-            # ✅ PROCESAR LA ÚLTIMA EMPRESA
-            if empresa_actual and filas_empresa:
-                # Crear tabla para la última empresa
+
+            header_format = workbook.add_format({
+                "bold": True, "bg_color": "#4472C4",
+                "font_color": "white",
+                "align": "center", "border": 1
+            })
+
+            sub_header_format = workbook.add_format({
+                "bold": True, "bg_color": "#8FAADC",
+                "align": "center", "border": 1
+            })
+
+            text_format = workbook.add_format({"num_format": "@", "border": 1})
+            number_format = workbook.add_format({"num_format": "#,##0.00", "border": 1, "align": "right"})
+            currency_format = workbook.add_format({"num_format": '"$"#,##0.00', "border": 1, "align": "right"})
+            general_format = workbook.add_format({"border": 1})
+
+            # ===== Title =====
+            worksheet.merge_range("A1:J1", title, title_format)
+
+            current_row = 2
+
+            # ===== Create Each Table =====
+            for i, table in enumerate(tables):
+                empresa = table["empresa"]
+                headers = table["headers"]
+                rows = table["rows"]
+
+                # Empresa title
+                worksheet.merge_range(f"A{current_row}:J{current_row}", f"📊 {empresa}", empresa_format)
+                current_row += 1
+
+                # Headers
+                for col, h in enumerate(headers):
+                    worksheet.write(current_row, col, h, sub_header_format)
+                current_row += 1
+
                 start_row = current_row
-                
-                # Escribir título de empresa
-                worksheet.merge_range(
-                    f'A{current_row}:J{current_row}', 
-                    f"📊 {empresa_actual}", 
-                    empresa_title_format
-                )
-                current_row += 1
-                
-                # Escribir encabezados
-                for col, header in enumerate(headers):
-                    header_format = workbook.add_format({
-                        'bold': True,
-                        'bg_color': '#8FAADC',
-                        'border': 1,
-                        'align': 'center'
-                    })
-                    worksheet.write(current_row, col, header, header_format)
-                
-                current_row += 1
-                
-                # Escribir datos
-                start_data_row = current_row
-                for fila in filas_empresa:
-                    for col, valor in enumerate(fila):
-                        if col == 1:  # Folio
-                            worksheet.write(current_row, col, valor, text_format)
+
+                # Rows
+                for row in rows:
+                    for col, value in enumerate(row):
+                        if col == 1:  # Folio (texto)
+                            worksheet.write(current_row, col, value, text_format)
                         elif col == 6:  # m3
-                            worksheet.write_number(current_row, col, float(valor) if valor else 0, number_format)
-                        elif col == 8:  # Monto
-                            worksheet.write_number(current_row, col, float(valor) if valor else 0, currency_format)
+                            worksheet.write_number(current_row, col, float(value), number_format)
+                        elif col == 8:  # Monto ($)
+                            worksheet.write_number(current_row, col, float(value), currency_format)
                         else:
-                            worksheet.write(current_row, col, valor, general_format)
+                            worksheet.write(current_row, col, value, general_format)
                     current_row += 1
-                
-                # Crear tabla
-                end_data_row = current_row - 1
-                if end_data_row >= start_data_row:
-                    table_range = f'A{start_data_row}:J{end_data_row}'
-                    
-                    worksheet.add_table(table_range, {
-                        'columns': [{'header': header} for header in headers],
-                        'style': 'Table Style Medium 9',
-                        'name': f'TablaEmpresa{table_count}',
-                        'autofilter': True
-                    })
-                    
-                    print(f"✅ Última tabla creada para: {empresa_actual} - {len(filas_empresa)} filas")
-            
-            # ✅ AGREGAR TOTALES GENERALES
-            if data.get("totals"):
-                current_row += 2  # Espacio
-                
-                total_title_format = workbook.add_format({
-                    'bold': True,
-                    'font_size': 12,
-                    'bg_color': '#FFE699',  # Amarillo
-                    'border': 1,
-                    'align': 'center'
+
+                end_row = current_row - 1
+
+                # Convert range to table (like Insert → Table)
+                table_range = f"A{start_row}:J{end_row}"
+                worksheet.add_table(table_range, {
+                    "name": f"Tabla{i}",
+                    "style": "Table Style Medium 9",
+                    "columns": [{"header": h} for h in headers],
                 })
-                
-                worksheet.merge_range(f'A{current_row}:J{current_row}', "📈 TOTALES GENERALES", total_title_format)
+
+                current_row += 2
+
+            # ===== Totals Section =====
+            if totals:
+                worksheet.merge_range(f"A{current_row}:J{current_row}", "📈 TOTALES GENERALES", empresa_format)
                 current_row += 1
-                
-                for total_row in data["totals"]:
-                    for col, cell_value in enumerate(total_row):
-                        if cell_value:
-                            if 'TOTAL' in str(cell_value).upper():
-                                total_format = workbook.add_format({
-                                    'bold': True,
-                                    'font_color': '#FFFFFF',
-                                    'bg_color': '#7030A0',  # Morado
-                                    'border': 1,
-                                    'align': 'right'
-                                })
-                                worksheet.write(current_row, col, cell_value, total_format)
-                            else:
-                                try:
-                                    # Si es número
-                                    float_val = float(cell_value)
-                                    number_format = workbook.add_format({
-                                        'bold': True,
-                                        'num_format': '#,##0.00',
-                                        'border': 1,
-                                        'align': 'right'
-                                    })
-                                    worksheet.write_number(current_row, col, float_val, number_format)
-                                except (ValueError, TypeError):
-                                    # Si es texto
-                                    general_format = workbook.add_format({
-                                        'border': 1,
-                                        'align': 'left'
-                                    })
-                                    worksheet.write(current_row, col, cell_value, general_format)
+
+                for row in totals:
+                    for col, val in enumerate(row):
+                        if isinstance(val, (int, float)):
+                            worksheet.write_number(current_row, col, val, number_format)
+                        else:
+                            worksheet.write(current_row, col, val, header_format)
                     current_row += 1
-            
-            # ✅ AJUSTAR ANCHOS DE COLUMNA
-            column_widths = {
-                'A:A': 8,   # #
-                'B:B': 12,  # Folio
-                'C:C': 20,  # Operador
-                'D:D': 25,  # Empresa
-                'E:E': 15,  # Origen
-                'F:F': 15,  # Destino
-                'G:G': 10,  # m3
-                'H:H': 12,  # Fecha carga
-                'I:I': 15,  # Monto
-                'J:J': 12   # Estado
-            }
-            
-            for col, width in column_widths.items():
-                worksheet.set_column(col, width)
-            
-            # ✅ CONGELAR PANELES (solo título y encabezados principales)
-            worksheet.freeze_panes(2, 0)
-            
+
+            # Adjust column widths
+            widths = [8,12,20,25,15,15,10,12,15,12]
+            for idx, w in enumerate(widths):
+                worksheet.set_column(idx, idx, w)
+
         output.seek(0)
-        
-        print(f"✅ Excel creado exitosamente: {table_count} tablas en una hoja")
-        
-        from fastapi.responses import StreamingResponse
+
         return StreamingResponse(
             output,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -746,14 +600,13 @@ async def exportar_pagos_excel(
                 "Access-Control-Expose-Headers": "Content-Disposition"
             }
         )
-        
+
     except Exception as e:
-        print(f"❌ ERROR generando Excel: {str(e)}")
         import traceback
-        print(f"❌ TRACEBACK: {traceback.format_exc()}")
+        print(traceback.format_exc())
         raise HTTPException(
-            status_code=500, 
-            detail=f"Error generando archivo Excel: {str(e)}"
+            status_code=500,
+            detail=f"Error generando Excel: {e}"
         )
         
 # Endpoint para verificar salud
