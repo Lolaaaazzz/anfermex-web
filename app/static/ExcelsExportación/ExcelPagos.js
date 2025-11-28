@@ -68,9 +68,9 @@ class ExcelExporter {
                 totalGeneralM3 += fila.m3;
                 totalGeneralMonto += fila.monto;
 
-                if (estado && estado.toUpperCase().includes('PAGADO')) {
+                if (fila.estado.toUpperCase() === "PAGADO") {
                     totalPagado += fila.monto;
-                } else if (estado && estado.toUpperCase().includes('PENDIENTE')) {
+                } else if (fila.estado.toUpperCase() === "PENDIENTE") {
                     totalPendiente += fila.monto;
                 }
 
