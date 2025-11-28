@@ -1,238 +1,158 @@
 // ====== SCRIPT REUTILIZABLE PARA EXPORTAR TABLAS A EXCEL ======
 // Autor: ANFERMEX
-// Versión: 1.0
+// Versión: 2.0
 // Descripción: Exporta tablas HTML a archivos Excel reutilizable para múltiples dashboards
 
 class ExcelExporter {
     constructor() {
         this.API_BASE = ''; // Se puede configurar según sea necesario
+        this.loadSheetJS(); // Cargar SheetJS para exportación frontend
     }
 
     /**
-     * Exporta una tabla HTML a Excel
-     * @param {string} tableId - ID de la tabla a exportar
-     * @param {string} fileName - Nombre del archivo Excel
-     * @param {Object} options - Opciones adicionales
+     * Carga SheetJS dinámicamente para exportación frontend
      */
-        async exportPagosPorEmpresas() {
-            try {
-                const table = document.getElementById('tablaPagos');
-                if (!table) {
-                    throw new Error("No se encontró la tabla 'tablaPagos'");
-                }
-
-                // PASO 1: Extraer todos los datos de la tabla
-                const todosLosDatos = this.extraerTodosLosDatos(table);
-                
-                if (todosLosDatos.length === 0) {
-                    this.showMessage('No hay datos para exportar', 'warning');
-                    return false;
-                }
-
-                // PASO 2: Ordenar por empresa
-                const datosOrdenados = this.ordenarPorEmpresa(todosLosDatos);
-
-                // PASO 3: Preparar datos para Excel con subtotales
-                const tableData = this.prepararDatosConSubtotalesPorEmpresa(datosOrdenados);
-                
-                // PASO 4: Generar y descargar Excel
-                await this.generateExcelFile(
-                    tableData, 
-                    `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`,
-                    { 
-                        title: 'Pagos Agrupados por Empresas',
-                        filters: this.getCurrentFilters()
-                    }
-                );
-                
-                return true;
-            } catch (error) {
-                console.error('Error exportando por empresas:', error);
-                this.showMessage(`Error al exportar: ${error.message}`, 'danger');
-                return false;
-            }
-        }
-        ordenarPorEmpresa(datos) {
-            return datos.sort((a, b) => {
-                const empresaA = a.empresa || '';
-                const empresaB = b.empresa || '';
-                return empresaA.localeCompare(empresaB);
-            });
-        }
-        prepararDatosParaExcel(tableData) {
-            const allRows = [];
-            
-            // ✅ TÍTULO PRINCIPAL
-            allRows.push([tableData.title || "REPORTE DE PAGOS POR EMPRESAS"]);
-            allRows.push([]); // Línea vacía
-            
-            let currentEmpresa = null;
-            let tableCount = 0;
-            
-            // Procesar cada fila
-            for (const row of tableData.rows) {
-                // Detectar si es encabezado de empresa
-                const isEmpresaHeader = row[0] && row[0].includes("EMPRESA:");
-                
-                if (isEmpresaHeader) {
-                    // ✅ CERRAR TABLA ANTERIOR SI EXISTE
-                    if (currentEmpresa && tableCount > 0) {
-                        allRows.push([]); // Espacio entre tablas
-                    }
-                    
-                    // ✅ NUEVA EMPRESA - AGREGAR ENCABEZADO
-                    allRows.push([row[0]]); // "EMPRESA: CONSTRUCTORA MX"
-                    
-                    // ✅ AGREGAR ENCABEZADOS DE COLUMNAS
-                    allRows.push(tableData.headers);
-                    
-                    currentEmpresa = row[0];
-                    tableCount++;
-                    
-                } else if (row.some(cell => cell)) { // Fila con datos
-                    allRows.push(row);
-                }
-            }
-            
-            // ✅ AGREGAR TOTALES GENERALES
-            if (tableData.totals && tableData.totals.length > 0) {
-                allRows.push([]); // Espacio
-                allRows.push(["TOTALES GENERALES:"]);
-                tableData.totals.forEach(totalRow => {
-                    allRows.push(totalRow);
-                });
-            }
-            
-            return allRows;
-        }
-        prepararDatosConSaltosDeLinea(datosOrdenados) {
-            const data = {
-                headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-                rows: [],
-                totals: []
-            };
-
-            let empresaActual = null;
-            let contadorFila = 1;
-
-            datosOrdenados.forEach(fila => {
-                // Si cambió la empresa, agregar línea separadora
-                if (empresaActual !== fila.empresa) {
-                    if (empresaActual !== null) {
-                        // Agregar línea en blanco entre empresas
-                        data.rows.push(['', '', '', '', '', '', '', '', '', '']);
-                    }
-                    empresaActual = fila.empresa;
-                }
-
-                // Agregar la fila de datos
-                data.rows.push([
-                    contadorFila++,
-                    fila.folio,
-                    fila.operador,
-                    fila.empresa,
-                    fila.origen,
-                    fila.destino,
-                    fila.m3,
-                    fila.fechaCarga,
-                    fila.monto,
-                    fila.estado
-                ]);
-            });
-
-            return data;
-        }
-extraerTodosLosDatos(table) {
-    const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
-    const todosLosDatos = [];
-    
-    let isFirstRow = true;
-    
-    dataRows.forEach(row => {
-        // Saltar la primera fila si son encabezados
-        if (isFirstRow) {
-            isFirstRow = false;
+    loadSheetJS() {
+        if (window.XLSX) {
+            console.log('✅ SheetJS ya está cargado');
             return;
         }
-        
-        const cells = row.querySelectorAll('td');
-        if (cells.length >= 13) { // Verificar que tenga suficientes celdas
-            const filaData = {
-                numero: this.extractCellContent(cells[0]),     // #
-                folio: this.extractCellContent(cells[2]),      // Folio (✅ mantiene ceros)
-                operador: this.extractCellContent(cells[3]),   // Operador
-                empresa: this.extractCellContent(cells[4]),    // Empresa
-                origen: this.extractCellContent(cells[5]),     // Origen
-                destino: this.extractCellContent(cells[6]),    // Destino
-                m3: this.parseNumber(this.extractCellContent(cells[7])), // m3
-                fechaCarga: this.extractCellContent(cells[9]), // Fecha carga
-                monto: this.parseNumber(this.extractCellContent(cells[11])), // Monto
-                estado: this.extractCellContent(cells[12])     // Estado
-            };
-            
-            todosLosDatos.push(filaData);
+
+        // Verificar si ya existe el script
+        if (document.querySelector('script[src*="xlsx"]')) {
+            console.log('✅ SheetJS ya está en proceso de carga');
+            return;
         }
-    });
-    
-    return todosLosDatos;
-}
 
-    extraerFilaData(cells) {
-        return {
-            // Datos para mostrar en la tabla
-            displayData: [
-                this.extractCellContent(cells[0]),  // #
-                this.extractCellContent(cells[2]),  // Folio
-                this.extractCellContent(cells[3]),  // Operador
-                this.extractCellContent(cells[4]),  // Empresa
-                this.extractCellContent(cells[5]),  // Origen
-                this.extractCellContent(cells[6]),  // Destino
-                this.extractCellContent(cells[7]),  // m3
-                this.extractCellContent(cells[9]),  // Fecha carga
-                this.extractCellContent(cells[11]), // Monto
-                this.extractCellContent(cells[12])  // Estado
-            ],
-            // Datos numéricos para cálculos
-            m3: this.parseNumber(this.extractCellContent(cells[7])),
-            monto: this.parseNumber(this.extractCellContent(cells[11]))
-        };
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        script.onload = () => console.log('✅ SheetJS cargado correctamente');
+        script.onerror = () => console.error('❌ Error cargando SheetJS');
+        document.head.appendChild(script);
     }
-    prepararDatosConSubtotalesPorEmpresa(datosOrdenados) {
-        const data = {
-            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-            rows: [],
-            totals: [],
-            title: 'PAGOS AGRUPADOS POR EMPRESAS'
-        };
 
-        let empresaActual = null;
-        let contadorFila = 1;
-        let subtotalEmpresaActual = 0;
-        let totalGeneralM3 = 0;
-        let totalGeneralMonto = 0;
-        let subtotalEmpresaM3 = 0;
+    // ====== MÉTODOS NUEVOS PARA TABLAS SEPARADAS POR EMPRESA ======
 
-        datosOrdenados.forEach((fila, index) => {
-            if (empresaActual !== fila.empresa) {
-                if (empresaActual !== null) {
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-                    data.rows.push(['', '', '', '', '', '', '', '', '', '']);
-                }
-                
-                // ✅ ENCABEZADO DE EMPRESA
-                data.rows.push([
-                    `EMPRESA: ${fila.empresa}`,
-                    '', '', '', '', '', '', '', '', ''
-                ]);
-                
-                empresaActual = fila.empresa;
-                subtotalEmpresaActual = 0;
-                subtotalEmpresaM3 = 0;
+    /**
+     * Exporta pagos agrupados por empresas en tablas separadas (100% Frontend)
+     */
+    async exportPagosPorEmpresas() {
+        try {
+            const table = document.getElementById('tablaPagos');
+            if (!table) {
+                throw new Error("No se encontró la tabla 'tablaPagos'");
             }
 
-            data.rows.push([
-                contadorFila++,
-                fila.folio,   
+            // PASO 1: Extraer todos los datos de la tabla
+            const todosLosDatos = this.extraerTodosLosDatos(table);
+            
+            if (todosLosDatos.length === 0) {
+                this.showMessage('No hay datos para exportar', 'warning');
+                return false;
+            }
+
+            // PASO 2: Agrupar por empresa
+            const datosAgrupados = this.agruparPorEmpresa(todosLosDatos);
+            
+            // PASO 3: Generar Excel con múltiples tablas (FRONTEND)
+            this.generateExcelWithMultipleTablesFrontend(
+                datosAgrupados, 
+                `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`
+            );
+            
+            return true;
+        } catch (error) {
+            console.error('Error exportando por empresas:', error);
+            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
+            return false;
+        }
+    }
+
+    /**
+     * Agrupa datos por empresa
+     */
+    agruparPorEmpresa(datos) {
+        const agrupados = {};
+        
+        datos.forEach(fila => {
+            const empresa = fila.empresa || 'Sin Empresa';
+            
+            if (!agrupados[empresa]) {
+                agrupados[empresa] = {
+                    empresa: empresa,
+                    datos: [],
+                    subtotalM3: 0,
+                    subtotalMonto: 0,
+                    contador: 1
+                };
+            }
+            
+            agrupados[empresa].datos.push({
+                ...fila,
+                numero: agrupados[empresa].contador++
+            });
+            
+            agrupados[empresa].subtotalM3 += fila.m3;
+            agrupados[empresa].subtotalMonto += fila.monto;
+        });
+        
+        return agrupados;
+    }
+
+    /**
+     * Genera Excel con múltiples tablas (100% frontend con SheetJS)
+     */
+    generateExcelWithMultipleTablesFrontend(datosAgrupados, fileName) {
+        // Esperar a que SheetJS esté disponible
+        if (!window.XLSX) {
+            console.log('⏳ Esperando SheetJS...');
+            setTimeout(() => this.generateExcelWithMultipleTablesFrontend(datosAgrupados, fileName), 500);
+            return;
+        }
+
+        const XLSX = window.XLSX;
+        const workbook = XLSX.utils.book_new();
+        const empresas = Object.keys(datosAgrupados).sort();
+
+        console.log(`📊 Generando Excel con ${empresas.length} empresas`);
+
+        empresas.forEach((nombreEmpresa, index) => {
+            const empresaData = datosAgrupados[nombreEmpresa];
+            const worksheetData = this.prepararDatosParaWorksheet(empresaData, index + 1);
+            
+            // Crear worksheet
+            const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+            
+            // Agregar estilos básicos
+            this.applyWorksheetFormatting(worksheet, worksheetData.length);
+            
+            // Agregar worksheet al workbook
+            const sheetName = `Emp_${index + 1}`.substring(0, 31); // Excel limita a 31 chars
+            XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+        });
+
+        // Generar y descargar archivo
+        XLSX.writeFile(workbook, fileName);
+        this.showMessage(`✅ Excel generado con ${empresas.length} hojas separadas por empresa`, 'success');
+    }
+
+    /**
+     * Prepara datos para worksheet
+     */
+    prepararDatosParaWorksheet(empresaData, numeroTabla) {
+        const worksheetData = [];
+
+        // 1. TÍTULO
+        worksheetData.push([`TABLA ${numeroTabla}: ${empresaData.empresa}`]);
+
+        // 2. ENCABEZADOS
+        worksheetData.push(["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"]);
+
+        // 3. DATOS
+        empresaData.datos.forEach(fila => {
+            worksheetData.push([
+                fila.numero,
+                fila.folio,
                 fila.operador,
                 fila.empresa,
                 fila.origen,
@@ -242,341 +162,77 @@ extraerTodosLosDatos(table) {
                 fila.monto,
                 fila.estado
             ]);
-
-            subtotalEmpresaActual += fila.monto;
-            subtotalEmpresaM3 += fila.m3;
-            totalGeneralMonto += fila.monto;
-            totalGeneralM3 += fila.m3;
-
-            if (index === datosOrdenados.length - 1) {
-                data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-            }
         });
 
-        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
-        return data;
-    }
-
-    crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
-        return [
-            numeroFila,
-            '', '', '',
-            '', 
-            'SUBTOTAL m3:', 
-            this.formatearNumero(subtotalEmpresaM3),
+        // 4. SUBTOTALES
+        worksheetData.push([
+            '', '', '', '', '',
+            'SUBTOTAL m3:',
+            empresaData.subtotalM3,
             '',
             'SUBTOTAL EMPRESA:',
-            this.formatearNumero(subtotal)
-        ];
-    }
-    crearFilaTotalGeneral(totalGeneral, totalGeneralM3) {
-        return [
-            [
-                '', '', '', '', '', 
-                'TOTAL GENERAL m3:',
-                this.formatearNumero(totalGeneralM3), 
-                'TOTAL GENERAL:', 
-                this.formatearNumero(totalGeneral) 
-            ]
-        ];
-    }
-    filterSelectedRows(table, selectedIds) {
-        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
-        const filteredRows = [];
-        
-        let isFirstRow = true;
-        
-        dataRows.forEach(row => {
-            // Saltar la primera fila si son encabezados
-            if (isFirstRow) {
-                isFirstRow = false;
-                return;
-            }
-            
-            // Verificar si esta fila está seleccionada
-            const checkbox = row.querySelector('.seleccion-pago');
-            if (checkbox && checkbox.checked) {
-                filteredRows.push(row);
-            }
-        });
-        
-        return filteredRows;
-    }
-    extractDataFromRows(rows) {
-        const data = {
-            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-            rows: [],
-            totals: []
-        };
+            empresaData.subtotalMonto
+        ]);
 
-        rows.forEach((row, index) => {
-            const cells = row.querySelectorAll('td');
-            const rowData = [];
-            
-            // Obtener solo las columnas que necesitas
-            if (cells[0]) rowData.push(this.extractCellContent(cells[0])); // #
-            if (cells[2]) rowData.push(this.extractCellContent(cells[2])); // Folio
-            if (cells[3]) rowData.push(this.extractCellContent(cells[3])); // Operador
-            if (cells[4]) rowData.push(this.extractCellContent(cells[4])); // Empresa
-            if (cells[5]) rowData.push(this.extractCellContent(cells[5])); // Origen
-            if (cells[6]) rowData.push(this.extractCellContent(cells[6])); // Destino
-            if (cells[7]) rowData.push(this.extractCellContent(cells[7])); // m3
-            if (cells[9]) rowData.push(this.extractCellContent(cells[9])); // Fecha carga
-            if (cells[11]) rowData.push(this.extractCellContent(cells[11])); // Monto
-            if (cells[12]) rowData.push(this.extractCellContent(cells[12])); // Estado
-
-            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
-                data.rows.push(rowData);
-            }
-        });
-
-        return data;
-    }
-    extractTableData(table, options) {
-        const data = {
-            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-            rows: [],
-            totals: []
-        };
-
-        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
-        
-        let isFirstRow = true;
-        
-        dataRows.forEach(row => {
-            // Saltar la primera fila si son encabezados
-            if (isFirstRow) {
-                isFirstRow = false;
-                return;
-            }
-            
-            const cells = row.querySelectorAll('td');
-            const rowData = [];
-            
-            // Obtener solo las columnas que necesitas
-            if (cells[0]) rowData.push(this.extractCellContent(cells[0])); // #
-            if (cells[2]) rowData.push(this.extractCellContent(cells[2])); // Folio
-            if (cells[3]) rowData.push(this.extractCellContent(cells[3])); // Operador
-            if (cells[4]) rowData.push(this.extractCellContent(cells[4])); // Empresa
-            if (cells[5]) rowData.push(this.extractCellContent(cells[5])); // Origen
-            if (cells[6]) rowData.push(this.extractCellContent(cells[6])); // Destino
-            if (cells[7]) rowData.push(this.extractCellContent(cells[7])); // m3
-            if (cells[9]) rowData.push(this.extractCellContent(cells[9])); // Fecha carga
-            if (cells[11]) rowData.push(this.extractCellContent(cells[11])); // Monto
-            if (cells[12]) rowData.push(this.extractCellContent(cells[12])); // Estado
-
-            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
-                data.rows.push(rowData);
-            }
-        });
-
-        return data;
-    }
-    extractCellContent(cell) {
-        // Para columna "#" (índice 0) - Número de fila
-        if (cell.cellIndex === 0) {
-            return this.cleanText(cell.textContent);
-        }
-        
-        if (cell.cellIndex === 2) {
-            const folioText = this.cleanText(cell.textContent);
-            if (!folioText) return '';
-
-            if (/^0\d+$/.test(folioText)) {
-                return `="${folioText}"`;  // ← ESTA ES
-            }
-            return folioText;
-        }
-        
-        // Para columna "m3" (índice 7) - Extraer solo el número
-        if (cell.cellIndex === 7) {
-            const m3Element = cell.querySelector('.fw-bold');
-            if (m3Element) {
-                const m3Text = m3Element.textContent.replace(' m³', '').trim();
-                return this.parseNumber(m3Text);
-            }
-            return this.parseNumber(cell.textContent);
-        }
-        
-        // Para columna "Monto" (índice 11) - Extraer solo el número
-        if (cell.cellIndex === 11) {
-            const montoElement = cell.querySelector('.fw-bold');
-            if (montoElement) {
-                return this.parseNumber(montoElement.textContent);
-            }
-            return this.parseNumber(cell.textContent);
-        }
-        
-        // Para columna "Estado" (índice 12) - Extraer texto del badge
-        if (cell.cellIndex === 12) {
-            const badge = cell.querySelector('.badge-estado');
-            if (badge) {
-                return this.cleanText(badge.textContent);
-            }
-            return this.cleanText(cell.textContent);
-        }
-        
-        // Para las demás columnas - Texto normal
-        return this.cleanText(cell.textContent);
-    }
-
-
-    cleanText(text) {
-        if (!text) return '';
-        return text.replace(/\s+/g, ' ').trim();
-    }
-
-
-    parseNumber(text) {
-        // Si es null o undefined
-        if (text === null || text === undefined) return 0;
-
-        // Si ya es número, regresarlo
-        if (typeof text === "number") return text;
-
-        // Si es un objeto (DOM node, array, etc) → convertir a string seguro
-        if (typeof text !== "string") {
-            text = String(text);
-        }
-
-        // Limpiar formato numérico
-        text = text.replace(/[^0-9.]+/g, "").trim();
-
-        // Convertir a número
-        const num = parseFloat(text);
-
-        return isNaN(num) ? 0 : num;
-    }
-
-    isEmptyRow(rowData) {
-        return rowData.every(cell => 
-            cell === '' || 
-            cell === null || 
-            cell === undefined || 
-            cell === 'N/A' ||
-            cell === 'Cargando...'
-        );
+        return worksheetData;
     }
 
     /**
-     * Genera y descarga el archivo Excel
+     * Aplica formato básico al worksheet
      */
-    async generateExcelFile(tableData, fileName, options = {}) {
+    applyWorksheetFormatting(worksheet, dataLength) {
+        if (!worksheet['!ref']) return;
+
+        // Establecer anchos de columna aproximados
+        worksheet['!cols'] = [
+            { width: 8 },  // #
+            { width: 15 }, // Folio
+            { width: 20 }, // Operador
+            { width: 25 }, // Empresa
+            { width: 20 }, // Origen
+            { width: 20 }, // Destino
+            { width: 12 }, // m3
+            { width: 15 }, // Fecha carga
+            { width: 15 }, // Monto
+            { width: 15 }  // Estado
+        ];
+    }
+
+    // ====== MÉTODOS EXISTENTES (MANTENER COMPATIBILIDAD) ======
+
+    /**
+     * Exporta una tabla HTML a Excel (método original)
+     */
+    async exportTableToExcel(tableId, fileName, options = {}) {
         try {
-            // ✅ CREAR WORKBOOK
-            const wb = XLSX.utils.book_new();
+            const table = document.getElementById(tableId);
+            if (!table) {
+                throw new Error(`No se encontró la tabla '${tableId}'`);
+            }
+
+            const tableData = this.extractTableData(table, options);
             
-            // ✅ CREAR HOJA CON MÚLTIPLES TABLAS
-            const ws_data = this.prepararDatosParaExcel(tableData);
+            if (tableData.rows.length === 0) {
+                this.showMessage('No hay datos para exportar', 'warning');
+                return false;
+            }
+
+            await this.generateExcelFile(
+                tableData, 
+                fileName,
+                options
+            );
             
-            // ✅ CONVERTIR A HOJA DE TRABAJO
-            const ws = XLSX.utils.aoa_to_sheet(ws_data);
-            
-            // ✅ AGREGAR HOJA AL WORKBOOK
-            XLSX.utils.book_append_sheet(wb, ws, "Pagos por Empresas");
-            
-            // ✅ GENERAR Y DESCARGAR
-            XLSX.writeFile(wb, fileName);
-            
-            this.showMessage('✅ Archivo Excel generado correctamente', 'success');
             return true;
-            
         } catch (error) {
-            console.error('Error generando Excel:', error);
-            // Fallback a CSV
-            this.generateExcelFallback(tableData, fileName, options);
+            console.error('Error exportando tabla:', error);
+            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
             return false;
         }
     }
-    /**
-     * Fallback para generar Excel en el cliente
-     */
-    generateExcelFallback(tableData, fileName, options) {
-        // Crear contenido CSV como fallback
-        let csvContent = '';
-        
-        // Encabezados
-        csvContent += tableData.headers.join(',') + '\n';
-        
-        // Datos
-        tableData.rows.forEach(row => {
-            csvContent += row.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
-        });
-        
-        // Totales
-        if (tableData.totals.length > 0) {
-            csvContent += '\n';
-            tableData.totals.forEach(totalRow => {
-                csvContent += totalRow.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
-            });
-        }
-
-        // Descargar CSV
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        this.downloadBlob(blob, fileName.replace('.xlsx', '.csv'));
-        
-        this.showMessage('Archivo CSV generado como alternativa', 'info');
-    }
 
     /**
-     * Escapa valores para CSV
-     */
-    formatCSVValue(value) {
-        if (value === null || value === undefined) return '';
-
-        const stringValue = String(value);
-
-        // Mantener comilla simple que venga desde HTML
-        if (stringValue.startsWith("'")) {
-            return '"' + stringValue + '"';
-        }
-
-        // Si inicia con 0 → forzar como fórmula de texto
-        if (/^0\d+/.test(stringValue)) {
-            return '="' + stringValue + '"';
-        }
-
-        // Escapar campos que contienen coma, comillas o saltos
-        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-            return '"' + stringValue.replace(/"/g, '""') + '"';
-        }
-
-        // Si ya viene como fórmula de texto, respetarla
-        if (/^=\".*\"$/.test(stringValue)) {
-            return stringValue;
-        }
-
-        return stringValue;
-    }
-
-    /**
-     * Descarga un blob como archivo
-     */
-    downloadBlob(blob, fileName) {
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-    }
-
-    /**
-     * Muestra mensajes al usuario
-     */
-    showMessage(message, type) {
-        // Usar el sistema de mensajes existente o crear uno básico
-        if (typeof mostrarMensaje === 'function') {
-            mostrarMensaje(message, type);
-        } else {
-            alert(`${type.toUpperCase()}: ${message}`);
-        }
-    }
-
-    /**
-     * Método específico para el dashboard de pagos
+     * Exporta pagos generales
      */
     async exportPagosGeneral() {
         return await this.exportTableToExcel(
@@ -589,12 +245,9 @@ extraerTodosLosDatos(table) {
         );
     }
 
-    formatearNumero(numero) {
-        return new Intl.NumberFormat('es-MX', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(numero);
-    }
+    /**
+     * Exporta pagos seleccionados
+     */
     async exportPagosSeleccionados() {
         const selectedIds = this.getSelectedPagosIds();
         
@@ -604,12 +257,10 @@ extraerTodosLosDatos(table) {
         }
 
         try {
-            // Filtrar solo los pagos seleccionados
             const table = document.getElementById('tablaPagos');
             const filteredRows = this.filterSelectedRows(table, selectedIds);
             const tableData = this.extractDataFromRows(filteredRows);
             
-            // Generar y descargar Excel
             await this.generateExcelFile(
                 tableData, 
                 `Pagos_Seleccionados_${this.getCurrentDate()}.xlsx`,
@@ -627,49 +278,346 @@ extraerTodosLosDatos(table) {
         }
     }
 
+    // ====== MÉTODOS DE EXTRACCIÓN DE DATOS (EXISTENTES) ======
 
+    extraerTodosLosDatos(table) {
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        const todosLosDatos = [];
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 13) {
+                const filaData = {
+                    numero: this.extractCellContent(cells[0]),
+                    folio: this.extractCellContent(cells[2]),
+                    operador: this.extractCellContent(cells[3]),
+                    empresa: this.extractCellContent(cells[4]),
+                    origen: this.extractCellContent(cells[5]),
+                    destino: this.extractCellContent(cells[6]),
+                    m3: this.parseNumber(this.extractCellContent(cells[7])),
+                    fechaCarga: this.extractCellContent(cells[9]),
+                    monto: this.parseNumber(this.extractCellContent(cells[11])),
+                    estado: this.extractCellContent(cells[12])
+                };
+                
+                todosLosDatos.push(filaData);
+            }
+        });
+        
+        return todosLosDatos;
+    }
+
+    extractCellContent(cell) {
+        if (cell.cellIndex === 0) {
+            return this.cleanText(cell.textContent);
+        }
+        
+        if (cell.cellIndex === 2) {
+            const folioText = this.cleanText(cell.textContent);
+            if (!folioText) return '';
+            if (/^0\d+$/.test(folioText)) {
+                return `="${folioText}"`;
+            }
+            return folioText;
+        }
+        
+        if (cell.cellIndex === 7) {
+            const m3Element = cell.querySelector('.fw-bold');
+            if (m3Element) {
+                const m3Text = m3Element.textContent.replace(' m³', '').trim();
+                return this.parseNumber(m3Text);
+            }
+            return this.parseNumber(cell.textContent);
+        }
+        
+        if (cell.cellIndex === 11) {
+            const montoElement = cell.querySelector('.fw-bold');
+            if (montoElement) {
+                return this.parseNumber(montoElement.textContent);
+            }
+            return this.parseNumber(cell.textContent);
+        }
+        
+        if (cell.cellIndex === 12) {
+            const badge = cell.querySelector('.badge-estado');
+            if (badge) {
+                return this.cleanText(badge.textContent);
+            }
+            return this.cleanText(cell.textContent);
+        }
+        
+        return this.cleanText(cell.textContent);
+    }
+
+    extractTableData(table, options) {
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
+
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            const cells = row.querySelectorAll('td');
+            const rowData = [];
+            
+            if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
+            if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
+            if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
+            if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
+            if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
+            if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
+            if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+            if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+            if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
+            if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+
+            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+                data.rows.push(rowData);
+            }
+        });
+
+        return data;
+    }
+
+    filterSelectedRows(table, selectedIds) {
+        const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
+        const filteredRows = [];
+        
+        let isFirstRow = true;
+        
+        dataRows.forEach(row => {
+            if (isFirstRow) {
+                isFirstRow = false;
+                return;
+            }
+            
+            const checkbox = row.querySelector('.seleccion-pago');
+            if (checkbox && checkbox.checked) {
+                filteredRows.push(row);
+            }
+        });
+        
+        return filteredRows;
+    }
+
+    extractDataFromRows(rows) {
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
+
+        rows.forEach((row, index) => {
+            const cells = row.querySelectorAll('td');
+            const rowData = [];
+            
+            if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
+            if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
+            if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
+            if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
+            if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
+            if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
+            if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+            if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+            if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
+            if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+
+            if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+                data.rows.push(rowData);
+            }
+        });
+
+        return data;
+    }
+
+    // ====== MÉTODOS DE GENERACIÓN DE EXCEL (EXISTENTES) ======
+
+    async generateExcelFile(tableData, fileName, options = {}) {
+        const token = localStorage.getItem('token');
+        
+        const excelData = {
+            filename: fileName,
+            data: {
+                headers: tableData.headers,
+                rows: tableData.rows,
+                totals: tableData.totals,
+                title: options.title || 'Reporte de Pagos',
+                filters: options.filters || {},
+                tableConfig: {
+                    enableTableFormat: true,
+                    tableStyle: 'TableStyleMedium9',
+                    tableName: 'TablaPagos',
+                    autoFilter: true,
+                    columnFormats: {
+                        1: 'text',    
+                        6: 'number',  
+                        8: 'currency',
+                        0: 'general',
+                        2: 'general',
+                        3: 'general',
+                        4: 'general', 
+                        5: 'general', 
+                        7: 'date',    
+                        9: 'general'  
+                    }
+                }
+            }
+        };
+
+        try {
+            const response = await fetch(`${this.API_BASE}/api/pagos/export/excel`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(excelData)
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Error del servidor: ${response.status} - ${errorText}`);
+            }
+
+            const blob = await response.blob();
+            this.downloadBlob(blob, excelData.filename);
+            
+            this.showMessage('✅ Archivo Excel generado correctamente', 'success');
+            
+        } catch (error) {
+            console.error('Error exportando a Excel:', error);
+            // Fallback a CSV
+            this.generateExcelFallback(tableData, fileName, options);
+        }
+    }
+
+    generateExcelFallback(tableData, fileName, options) {
+        let csvContent = '';
+        
+        csvContent += tableData.headers.join(',') + '\n';
+        
+        tableData.rows.forEach(row => {
+            csvContent += row.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
+        });
+        
+        if (tableData.totals.length > 0) {
+            csvContent += '\n';
+            tableData.totals.forEach(totalRow => {
+                csvContent += totalRow.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
+            });
+        }
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        this.downloadBlob(blob, fileName.replace('.xlsx', '.csv'));
+        
+        this.showMessage('Archivo CSV generado como alternativa', 'info');
+    }
+
+    // ====== MÉTODOS UTILITARIOS (EXISTENTES) ======
+
+    cleanText(text) {
+        if (!text) return '';
+        return text.replace(/\s+/g, ' ').trim();
+    }
+
+    parseNumber(text) {
+        if (text === null || text === undefined) return 0;
+        if (typeof text === "number") return text;
+        if (typeof text !== "string") {
+            text = String(text);
+        }
+        text = text.replace(/[^0-9.]+/g, "").trim();
+        const num = parseFloat(text);
+        return isNaN(num) ? 0 : num;
+    }
+
+    isEmptyRow(rowData) {
+        return rowData.every(cell => 
+            cell === '' || 
+            cell === null || 
+            cell === undefined || 
+            cell === 'N/A' ||
+            cell === 'Cargando...'
+        );
+    }
+
+    formatCSVValue(value) {
+        if (value === null || value === undefined) return '';
+        const stringValue = String(value);
+
+        if (stringValue.startsWith("'")) {
+            return '"' + stringValue + '"';
+        }
+
+        if (/^0\d+/.test(stringValue)) {
+            return '="' + stringValue + '"';
+        }
+
+        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+            return '"' + stringValue.replace(/"/g, '""') + '"';
+        }
+
+        if (/^=\".*\"$/.test(stringValue)) {
+            return stringValue;
+        }
+
+        return stringValue;
+    }
+
+    downloadBlob(blob, fileName) {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+    }
+
+    showMessage(message, type) {
+        if (typeof mostrarMensaje === 'function') {
+            mostrarMensaje(message, type);
+        } else {
+            alert(`${type.toUpperCase()}: ${message}`);
+        }
+    }
+
+    formatearNumero(numero) {
+        return new Intl.NumberFormat('es-MX', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(numero);
+    }
 
     getSelectedPagosIds() {
         const checkboxes = document.querySelectorAll('.seleccion-pago:checked');
         return Array.from(checkboxes).map(cb => parseInt(cb.value));
     }
-    /**
-     * Resalta filas seleccionadas para exportación
-     */
-    highlightSelectedRows() {
-        const rows = document.querySelectorAll('#pagos-body tr');
-        rows.forEach(row => {
-            const checkbox = row.querySelector('.seleccion-pago');
-            if (checkbox && !checkbox.checked) {
-                row.style.display = 'none';
-            }
-        });
-    }
 
-    /**
-     * Restaura la vista original de la tabla
-     */
-    restoreTableView() {
-        const rows = document.querySelectorAll('#pagos-body tr');
-        rows.forEach(row => {
-            row.style.display = '';
-        });
-    }
-
-    /**
-     * Obtiene filtros actuales aplicados
-     */
     getCurrentFilters() {
-        // Implementar según los filtros de tu aplicación
         return {
             fecha: new Date().toISOString().split('T')[0],
             usuario: 'Sistema'
         };
     }
 
-    /**
-     * Obtiene fecha actual formateada
-     */
     getCurrentDate() {
         return new Date().toISOString().split('T')[0].replace(/-/g, '');
     }
@@ -705,4 +653,3 @@ window.generarExcelGeneral = generarExcelGeneral;
 window.generarExcelSeleccionados = generarExcelSeleccionados;
 window.generarExcelPorEmpresas = generarExcelPorEmpresas;
 window.exportarTablaAExcel = exportarTablaAExcel;
-
