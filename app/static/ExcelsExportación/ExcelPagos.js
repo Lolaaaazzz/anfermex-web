@@ -333,9 +333,10 @@ extraerTodosLosDatos(table) {
         // ✅ CORREGIDO: Para columna "Folio" (índice 2) - Forzar formato de texto
         if (cell.cellIndex === 2) {
             const folioText = this.cleanText(cell.textContent);
-            // Si el folio tiene ceros a la izquierda, agregar comilla simple
-            if (folioText && /^0\d+$/.test(folioText)) {
-                return "'" + folioText; // '0530 - Excel lo interpreta como texto
+            if (!folioText) return '';
+            // Si comienza con 0 y tiene más de 1 dígito, forzar texto usando fórmula ="0427"
+            if (/^0\d+$/.test(folioText)) {
+                return `="${folioText}"`; // FÓRMULA que Excel muestra como texto con ceros
             }
             return folioText;
         }
