@@ -325,21 +325,22 @@ extraerTodosLosDatos(table) {
         return data;
     }
     extractCellContent(cell) {
+        // Para columna "#" (índice 0) - Número de fila
         if (cell.cellIndex === 0) {
             return this.cleanText(cell.textContent);
         }
         
-        // ✅ CORREGIDO: Para columna "Folio" (índice 2) - Mantener ceros a la izquierda
+        // ✅ CORREGIDO: Para columna "Folio" (índice 2) - Forzar formato de texto
         if (cell.cellIndex === 2) {
-            // Extraer el texto exacto del folio
             const folioText = this.cleanText(cell.textContent);
-            // Si el folio es numérico pero tiene ceros a la izquierda, mantenerlos como texto
+            // Si el folio tiene ceros a la izquierda, agregar comilla simple
             if (folioText && /^0\d+$/.test(folioText)) {
-                return folioText; // Mantener como texto para preservar ceros
+                return "'" + folioText; // '0530 - Excel lo interpreta como texto
             }
             return folioText;
         }
         
+        // Para columna "m3" (índice 7) - Extraer solo el número
         if (cell.cellIndex === 7) {
             const m3Element = cell.querySelector('.fw-bold');
             if (m3Element) {
@@ -349,6 +350,7 @@ extraerTodosLosDatos(table) {
             return this.parseNumber(cell.textContent);
         }
         
+        // Para columna "Monto" (índice 11) - Extraer solo el número
         if (cell.cellIndex === 11) {
             const montoElement = cell.querySelector('.fw-bold');
             if (montoElement) {
@@ -357,6 +359,7 @@ extraerTodosLosDatos(table) {
             return this.parseNumber(cell.textContent);
         }
         
+        // Para columna "Estado" (índice 12) - Extraer texto del badge
         if (cell.cellIndex === 12) {
             const badge = cell.querySelector('.badge-estado');
             if (badge) {
@@ -365,6 +368,7 @@ extraerTodosLosDatos(table) {
             return this.cleanText(cell.textContent);
         }
         
+        // Para las demás columnas - Texto normal
         return this.cleanText(cell.textContent);
     }
 
