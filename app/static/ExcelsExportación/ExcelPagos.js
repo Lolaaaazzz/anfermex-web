@@ -155,7 +155,9 @@ extraerTodosLosDatos(table) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
             rows: [],
-            totals: []
+            totals: [],
+            // ✅ NUEVO: Metadatos para agrupación en tablas
+            tableGroups: []
         };
 
         let empresaActual = null;
@@ -164,30 +166,35 @@ extraerTodosLosDatos(table) {
         let totalGeneralM3 = 0;
         let totalGeneralMonto = 0;
         let subtotalEmpresaM3 = 0;
+        let grupoInicio = 0;
 
         datosOrdenados.forEach((fila, index) => {
-            // ✅ CORREGIDO: Si cambió la empresa, AGREGAR ENCABEZADO DE EMPRESA + HEADERS DE TABLA
+            // Si cambió la empresa
             if (empresaActual !== fila.empresa) {
                 // Si no es la primera empresa, agregar subtotal de la empresa anterior
                 if (empresaActual !== null) {
                     // Agregar fila de subtotal de la empresa anterior
                     data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
                     
+                    // ✅ Registrar grupo para formato de tabla
+                    data.tableGroups.push({
+                        empresa: empresaActual,
+                        startRow: grupoInicio,
+                        endRow: data.rows.length - 2, // -2 porque agregamos subtotal
+                        subtotal: subtotalEmpresaActual,
+                        totalM3: subtotalEmpresaM3
+                    });
+                    
+                    // Agregar línea en blanco entre empresas
                     data.rows.push(['', '', '', '', '', '', '', '', '', '']);
+                    
+                    // Reiniciar subtotal para la nueva empresa
+                    subtotalEmpresaActual = 0;
+                    subtotalEmpresaM3 = 0;
                 }
                 
-                data.rows.push([
-                    `EMPRESA: ${fila.empresa}`,
-                    '', '', '', '', '', '', '', '', ''  // 9 celdas vacías
-                ]);
-                
-                data.rows.push([
-                    '#', 'Folio', 'Operador', 'Empresa', 'Origen', 'Destino', 'm3', 'Fecha de carga', 'Monto', 'Estado'
-                ]);
-                
                 empresaActual = fila.empresa;
-                subtotalEmpresaActual = 0;
-                subtotalEmpresaM3 = 0;
+                grupoInicio = data.rows.length; // ✅ Marcar inicio del nuevo grupo
             }
 
             // Agregar la fila de datos
@@ -213,6 +220,15 @@ extraerTodosLosDatos(table) {
             // Si es la última fila, agregar subtotal de la última empresa
             if (index === datosOrdenados.length - 1) {
                 data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                
+                // ✅ Registrar el último grupo
+                data.tableGroups.push({
+                    empresa: empresaActual,
+                    startRow: grupoInicio,
+                    endRow: data.rows.length - 2,
+                    subtotal: subtotalEmpresaActual,
+                    totalM3: subtotalEmpresaM3
+                });
             }
         });
 
@@ -221,54 +237,7 @@ extraerTodosLosDatos(table) {
 
         return data;
     }
-    buildExcelPayload(rawItems, title = "PAGOS POR EMPRESAS") {
 
-        // Agrupar por empresa
-        const grupos = {};
-        rawItems.forEach((item, index) => {
-            const empresa = item.empresa || "SIN EMPRESA";
-
-            if (!grupos[empresa]) grupos[empresa] = [];
-
-            grupos[empresa].push([
-                index + 1,                   // #
-                item.folio || "",
-                item.operador || "",
-                item.empresa || "",
-                item.origen || "",
-                item.destino || "",
-                item.m3_descargados || 0,
-                item.fecha_carga || "",
-                item.monto || 0,
-                item.estado || ""
-            ]);
-        });
-
-        // Convertir a estructura tables[]
-        const tables = Object.keys(grupos).map(nombre => ({
-            empresa: nombre,
-            headers: HEADERS,
-            rows: grupos[nombre]
-        }));
-
-        // Calcular totales generales
-        const totalGeneral = rawItems.reduce((acc, x) => acc + (x.monto || 0), 0);
-        const totalPagado  = rawItems.filter(x => x.esta_pagado).reduce((acc, x) => acc + x.monto, 0);
-        const totalPendiente = totalGeneral - totalPagado;
-
-        const totals = [
-            ["TOTAL GENERAL:", "", "", "", "", "", "", "", totalGeneral, ""],
-            ["TOTAL PAGADO:", "", "", "", "", "", "", "", totalPagado, ""],
-            ["TOTAL PENDIENTE:", "", "", "", "", "", "", "", totalPendiente, ""]
-        ];
-
-        return {
-            title,
-            filename: "Pagos.xlsx",
-            tables,
-            totals
-        };
-    }
     crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
         return [
             numeroFila,
@@ -622,23 +591,15 @@ extraerTodosLosDatos(table) {
     /**
      * Método específico para el dashboard de pagos
      */
-    async  exportarGeneral(pagos) {
-        const payload = buildExcelPayload(pagos, "PAGOS TOTALES POR EMPRESA");
-
-        const response = await fetch("/api/pagos/export/excel", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-
-        const blob = await response.blob();
-
-        // Descargar archivo
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = payload.filename;
-        a.click();
+    async exportPagosGeneral() {
+        return await this.exportTableToExcel(
+            'tablaPagos', 
+            `Pagos_General_${this.getCurrentDate()}.xlsx`,
+            { 
+                title: 'Reporte General de Pagos',
+                filters: this.getCurrentFilters()
+            }
+        );
     }
 
     formatearNumero(numero) {
@@ -647,31 +608,39 @@ extraerTodosLosDatos(table) {
             maximumFractionDigits: 2
         }).format(numero);
     }
-    async exportarSeleccionados(selectedItems) {
+    async exportPagosSeleccionados() {
+        const selectedIds = this.getSelectedPagosIds();
+        
+        if (selectedIds.length === 0) {
+            this.showMessage('No hay pagos seleccionados para exportar', 'warning');
+            return false;
+        }
 
-    if (selectedItems.length === 0) {
-        alert("No seleccionaste ningún elemento.");
-        return;
+        try {
+            // Filtrar solo los pagos seleccionados
+            const table = document.getElementById('tablaPagos');
+            const filteredRows = this.filterSelectedRows(table, selectedIds);
+            const tableData = this.extractDataFromRows(filteredRows);
+            
+            // Generar y descargar Excel
+            await this.generateExcelFile(
+                tableData, 
+                `Pagos_Seleccionados_${this.getCurrentDate()}.xlsx`,
+                { 
+                    title: `Pagos Seleccionados (${selectedIds.length} registros)`,
+                    filters: this.getCurrentFilters()
+                }
+            );
+            
+            return true;
+        } catch (error) {
+            console.error('Error exportando seleccionados:', error);
+            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
+            return false;
+        }
     }
 
-    const payload = buildExcelPayload(
-        selectedItems,
-        "PAGOS SELECCIONADOS POR EMPRESA"
-    );
 
-    const response = await fetch("/api/pagos/export/excel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-    });
-
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = payload.filename;
-    a.click();
-    }
 
     getSelectedPagosIds() {
         const checkboxes = document.querySelectorAll('.seleccion-pago:checked');
