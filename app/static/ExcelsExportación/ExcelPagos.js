@@ -162,7 +162,7 @@ extraerTodosLosDatos(table) {
         let contadorFila = 1;
         let subtotalEmpresaActual = 0;
         let totalGeneralMonto = 0;
-
+        let subtotalEmpresaM3 = 0;
         datosOrdenados.forEach((fila, index) => {
             // Si cambió la empresa
             if (empresaActual !== fila.empresa) {
@@ -180,10 +180,9 @@ extraerTodosLosDatos(table) {
                 empresaActual = fila.empresa;
             }
 
-            // Agregar la fila de datos
             data.rows.push([
                 contadorFila++,
-                fila.folio,      // ✅ Ahora mantiene ceros a la izquierda
+                fila.folio,   
                 fila.operador,
                 fila.empresa,
                 fila.origen,
@@ -197,7 +196,9 @@ extraerTodosLosDatos(table) {
             // Acumular subtotal de la empresa actual
             subtotalEmpresaActual += fila.monto;
             totalGeneralMonto += fila.monto;
-
+            if(fila.estado === 'Pagado'){
+                subtotalEmpresaM3 += fila.m3;
+            }
             // Si es la última fila, agregar subtotal de la última empresa
             if (index === datosOrdenados.length - 1) {
                 data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++));
@@ -213,13 +214,12 @@ extraerTodosLosDatos(table) {
     crearFilaSubtotalEmpresa(subtotal, numeroFila) {
         return [
             numeroFila,
-            '', '', '', // Folio, Operador, Empresa vacíos
-            '', // Origen vacío
-            '', // Destino vacío
-            '', // m3 vacío
-            '', // Fecha carga vacía
-            'SUBTOTAL EMPRESA:', // Columna 9 (Monto)
-            this.formatearNumero(subtotal) // Columna 10 (Estado - pero usamos para el monto)
+            '', '', '',
+            '', 
+            'SUBTOTAL m3:',
+            this.formatearNumero(subtotalEmpresaM3)+'M3',
+            'SUBTOTAL EMPRESA:', 
+            this.formatearNumero(subtotal)
         ];
     }
     crearFilaTotalGeneral(totalGeneral) {
