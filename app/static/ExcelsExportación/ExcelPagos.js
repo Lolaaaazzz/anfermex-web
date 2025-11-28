@@ -161,6 +161,7 @@ extraerTodosLosDatos(table) {
         let empresaActual = null;
         let contadorFila = 1;
         let subtotalEmpresaActual = 0;
+        let totalGeneralM3 = 0;
         let totalGeneralMonto = 0;
         let subtotalEmpresaM3 = 0;
         datosOrdenados.forEach((fila, index) => {
@@ -195,7 +196,9 @@ extraerTodosLosDatos(table) {
 
             // Acumular subtotal de la empresa actual
             subtotalEmpresaActual += fila.monto;
+            subtotalEmpresaM3 += fila.m3;
             totalGeneralMonto += fila.monto;
+            totalGeneralM3 += fila.m3;
             if(fila.estado === 'Pagado'){
                 subtotalEmpresaM3 += fila.m3;
             }
@@ -206,7 +209,7 @@ extraerTodosLosDatos(table) {
         });
 
         // Agregar total general al final
-        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto);
+        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
 
         return data;
     }
@@ -222,13 +225,15 @@ extraerTodosLosDatos(table) {
             this.formatearNumero(subtotal)
         ];
     }
-    crearFilaTotalGeneral(totalGeneral) {
+    crearFilaTotalGeneral(totalGeneral, totalGeneralM3) {
         return [
             [
                 '', '', '', '', '', // Columnas 1-5 vacías
-                '', '', // m3 y Fecha carga vacías
-                'TOTAL GENERAL:', // Columna 9 (Monto)
-                this.formatearNumero(totalGeneral) // Columna 10
+                '', // m3 y Fecha carga vacías
+                'TOTAL GENERAL:', 
+                this.formatearNumero(totalGeneralM3)+'M3', 
+                '',
+                this.formatearNumero(totalGeneral) 
             ]
         ];
     }
