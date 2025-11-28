@@ -145,32 +145,25 @@
          */
         async generateExcelFile(tableData, fileName, options = {}) {
             try {
-                // Verificar si SheetJS está disponible
                 if (typeof XLSX === 'undefined') {
                     throw new Error('SheetJS no está disponible. Generando CSV como alternativa.');
                 }
 
                 const wb = XLSX.utils.book_new();
-                
-                // Preparar datos para la hoja
                 const excelData = this.prepararDatosParaExcel(tableData, options);
                 const ws = XLSX.utils.aoa_to_sheet(excelData);
-                await this.agregarImagenAlExcel(ws);
-
-                // Aplicar formato de tabla
+                
+                // ✅ Agregar imagen usando la nueva librería
+                await this.agregarImagenAlExcel(ws, wb);
+                
                 this.aplicarFormatoTabla(ws, tableData, excelData);
-                
-                // Agregar hoja al libro
                 XLSX.utils.book_append_sheet(wb, ws, "Pagos");
-                
-                // Generar y descargar archivo
                 XLSX.writeFile(wb, fileName);
                 
                 this.showMessage('✅ Archivo Excel generado correctamente', 'success');
                 
             } catch (error) {
                 console.error('Error generando Excel:', error);
-                // Fallback a CSV
                 this.generateCSV(tableData, fileName);
             }
         }
@@ -729,27 +722,38 @@
                 maximumFractionDigits: 2
             }).format(numero);
         }
-        async agregarImagenAlExcel(worksheet) {
+        async agregarImagenAlExcel(worksheet, workbook) {
             try {
                 const imgUrl = 'assets/anfermex_mineria.jpg';
                 const response = await fetch(imgUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`Error cargando imagen: ${response.status}`);
+                }
+                
                 const blob = await response.blob();
                 
                 return new Promise((resolve) => {
                     const reader = new FileReader();
-                    reader.onload = () => {
-                        if (worksheet['!images']) {
-                            worksheet['!images'].push({
-                                type: 'image',
-                                data: reader.result,
-                                position: {
-                                    type: 'absolute',
-                                    from: { col: 0, row: 0 },
-                                    to: { col: 9, row: 5 } // 10 columnas de ancho, 6 filas de alto
-                                }
-                            });
+                    reader.onload = function(e) {
+                        try {
+                            // Usar xlsx-spreadsheet para agregar imagen
+                            if (workbook.addImage) {
+                                workbook.addImage({
+                                    type: 'jpeg',
+                                    data: e.target.result,
+                                    position: {
+                                        type: 'absolute',
+                                        from: { col: 0, row: 0 },
+                                        to: { col: 9, row: 5 } // 10 columnas de ancho
+                                    }
+                                });
+                            }
+                            resolve();
+                        } catch (error) {
+                            console.warn('No se pudo agregar imagen:', error);
+                            resolve();
                         }
-                        resolve();
                     };
                     reader.readAsDataURL(blob);
                 });
