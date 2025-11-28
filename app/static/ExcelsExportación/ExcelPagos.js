@@ -170,7 +170,7 @@ extraerTodosLosDatos(table) {
                 // Si no es la primera empresa, agregar subtotal de la empresa anterior
                 if (empresaActual !== null) {
                     // Agregar fila de subtotal de la empresa anterior
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++));
+                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++,subtotalEmpresaM3));
                     
                     // Agregar línea en blanco entre empresas
                     data.rows.push(['', '', '', '', '', '', '', '', '', '']);
