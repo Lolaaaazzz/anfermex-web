@@ -214,7 +214,7 @@ extraerTodosLosDatos(table) {
         return data;
     }
 
-    crearFilaSubtotalEmpresa(subtotal, numeroFila) {
+    crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
         return [
             numeroFila,
             '', '', '',
