@@ -155,7 +155,9 @@ extraerTodosLosDatos(table) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
             rows: [],
-            totals: []
+            totals: [],
+            // ✅ NUEVO: Metadatos para agrupación en tablas
+            tableGroups: []
         };
 
         let empresaActual = null;
@@ -164,23 +166,38 @@ extraerTodosLosDatos(table) {
         let totalGeneralM3 = 0;
         let totalGeneralMonto = 0;
         let subtotalEmpresaM3 = 0;
+        let grupoInicio = 0;
+
         datosOrdenados.forEach((fila, index) => {
             // Si cambió la empresa
             if (empresaActual !== fila.empresa) {
                 // Si no es la primera empresa, agregar subtotal de la empresa anterior
                 if (empresaActual !== null) {
                     // Agregar fila de subtotal de la empresa anterior
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++,subtotalEmpresaM3));
+                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                    
+                    // ✅ Registrar grupo para formato de tabla
+                    data.tableGroups.push({
+                        empresa: empresaActual,
+                        startRow: grupoInicio,
+                        endRow: data.rows.length - 2, // -2 porque agregamos subtotal
+                        subtotal: subtotalEmpresaActual,
+                        totalM3: subtotalEmpresaM3
+                    });
                     
                     // Agregar línea en blanco entre empresas
                     data.rows.push(['', '', '', '', '', '', '', '', '', '']);
                     
                     // Reiniciar subtotal para la nueva empresa
                     subtotalEmpresaActual = 0;
+                    subtotalEmpresaM3 = 0;
                 }
+                
                 empresaActual = fila.empresa;
+                grupoInicio = data.rows.length; // ✅ Marcar inicio del nuevo grupo
             }
 
+            // Agregar la fila de datos
             data.rows.push([
                 contadorFila++,
                 fila.folio,   
@@ -199,12 +216,19 @@ extraerTodosLosDatos(table) {
             subtotalEmpresaM3 += fila.m3;
             totalGeneralMonto += fila.monto;
             totalGeneralM3 += fila.m3;
-            if(fila.estado === 'Pagado'){
-                subtotalEmpresaM3 += fila.m3;
-            }
+
             // Si es la última fila, agregar subtotal de la última empresa
             if (index === datosOrdenados.length - 1) {
-                data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++));
+                data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                
+                // ✅ Registrar el último grupo
+                data.tableGroups.push({
+                    empresa: empresaActual,
+                    startRow: grupoInicio,
+                    endRow: data.rows.length - 2,
+                    subtotal: subtotalEmpresaActual,
+                    totalM3: subtotalEmpresaM3
+                });
             }
         });
 
@@ -219,20 +243,20 @@ extraerTodosLosDatos(table) {
             numeroFila,
             '', '', '',
             '', 
-            'SUBTOTAL m3:',
-            this.formatearNumero(subtotalEmpresaM3)+'M3',
-            'SUBTOTAL EMPRESA:', 
+            'SUBTOTAL m3:', 
+            this.formatearNumero(subtotalEmpresaM3),
+            '',
+            'SUBTOTAL EMPRESA:',
             this.formatearNumero(subtotal)
         ];
     }
     crearFilaTotalGeneral(totalGeneral, totalGeneralM3) {
         return [
             [
-                '', '', '', '', '', // Columnas 1-5 vacías
-                '', // m3 y Fecha carga vacías
+                '', '', '', '', '', 
+                'TOTAL GENERAL m3:',
+                this.formatearNumero(totalGeneralM3), 
                 'TOTAL GENERAL:', 
-                this.formatearNumero(totalGeneralM3)+'M3', 
-                '',
                 this.formatearNumero(totalGeneral) 
             ]
         ];
@@ -418,7 +442,7 @@ extraerTodosLosDatos(table) {
     /**
      * Genera y descarga el archivo Excel
      */
-    async generateExcelFile(tableData, fileName, options) {
+    async generateExcelFile(tableData, fileName, options = {}) {
         const token = localStorage.getItem('token');
         
         const excelData = {
@@ -428,7 +452,27 @@ extraerTodosLosDatos(table) {
                 rows: tableData.rows,
                 totals: tableData.totals,
                 title: options.title || 'Reporte de Pagos',
-                filters: options.filters || {}
+                filters: options.filters || {},
+                // ✅ NUEVO: Configuración para formato de tabla
+                tableConfig: {
+                    enableTableFormat: true,
+                    tableStyle: 'TableStyleMedium9', // Estilo profesional
+                    tableName: 'TablaPagos',
+                    autoFilter: true, // Filtros automáticos
+                    // ✅ Especificar formatos de columna
+                    columnFormats: {
+                        1: 'text',    // Columna B (Folio) como texto
+                        6: 'number',  // Columna G (m3) como número
+                        8: 'currency', // Columna I (Monto) como moneda
+                        0: 'general', // Columna A (#) como general
+                        2: 'general', // Columna C (Operador)
+                        3: 'general', // Columna D (Empresa)
+                        4: 'general', // Columna E (Origen)
+                        5: 'general', // Columna F (Destino)
+                        7: 'date',    // Columna H (Fecha carga)
+                        9: 'general'  // Columna J (Estado)
+                    }
+                }
             }
         };
 
@@ -449,11 +493,11 @@ extraerTodosLosDatos(table) {
             const blob = await response.blob();
             this.downloadBlob(blob, excelData.filename);
             
-            this.showMessage('Archivo Excel generado correctamente', 'success');
+            this.showMessage('Archivo Excel con formato de tabla generado correctamente', 'success');
             
         } catch (error) {
-            // Fallback: generar Excel en el cliente si el servidor falla
-            console.warn('Usando fallback para Excel:', error);
+            // Fallback: CSV normal (no se pueden hacer tablas en CSV)
+            console.warn('Usando fallback CSV:', error);
             this.generateExcelFallback(tableData, fileName, options);
         }
     }
