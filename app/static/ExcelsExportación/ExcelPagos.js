@@ -36,35 +36,157 @@ class ExcelExporter {
     }
 
     async exportPagosPorEmpresas() {
-        try {
-            const table = document.getElementById('tablaPagos');
-            const empresasData = this.agruparPorEmpresas(table);
-            
-            if (Object.keys(empresasData).length === 0) {
-                this.showMessage('No hay datos para exportar', 'warning');
-                return false;
-            }
-
-            // Preparar datos para Excel
-            const tableData = this.prepararDatosConSubtotales(empresasData);
-            
-            // Generar y descargar Excel
-            await this.generateExcelFile(
-                tableData, 
-                `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`,
-                { 
-                    title: 'Pagos Agrupados por Empresas',
-                    filters: this.getCurrentFilters(),
-                    conSubtotales: true
-                }
-            );
-            
-            return true;
-        } catch (error) {
-            console.error('Error exportando por empresas:', error);
-            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
-            return false;
+        const table = document.querySelector('#pagos-table');
+        if (!table) {
+            console.error("No se encontró la tabla con ID 'pagos-table'");
+            return;
         }
+
+        // 1. Extraer encabezados
+        const headers = Array.from(table.querySelectorAll("thead th"))
+            .map(th => this.cleanText(th.textContent));
+
+        // 2. Agrupar empresas
+        const empresas = this.agruparPorEmpresas(table);
+
+        const excelRows = [];
+        let totalRegistros = 0;
+        let totalGeneralM3 = 0;
+        let totalGeneralMonto = 0;
+        let totalPagado = 0;
+        let totalPendiente = 0;
+
+        // Recorrer las empresas
+        for (const empresa in empresas) {
+            const grupo = empresas[empresa];
+
+            // Título de empresa
+            excelRows.push([empresa]);
+
+            grupo.filas.forEach(fila => {
+                totalRegistros++;
+                totalGeneralM3 += fila.m3;
+                totalGeneralMonto += fila.monto;
+
+                if (fila.estado.toUpperCase() === "PAGADO") {
+                    totalPagado += fila.monto;
+                } else if (fila.estado.toUpperCase() === "PENDIENTE") {
+                    totalPendiente += fila.monto;
+                }
+
+                excelRows.push([
+                    fila.folio,
+                    fila.fecha,
+                    fila.origen,
+                    fila.destino,
+                    fila.empresa,
+                    fila.economico,
+                    fila.chofer,
+                    fila.m3,
+                    fila.tipo,
+                    fila.tarifa,
+                    fila.estado,
+                    fila.monto
+                ]);
+            });
+
+            // Fila total por empresa
+            excelRows.push([
+                "", "", "", "", "TOTAL EMPRESA:", "",
+                "",
+                grupo.totalM3,
+                "",
+                "",
+                "",
+                grupo.totalMonto
+            ]);
+
+            excelRows.push([]); // línea separadora
+        }
+
+        // 3️⃣ Totales finales (con colores)
+        excelRows.push([
+            "TOTAL DE REGISTROS:",
+            totalRegistros,
+            "",
+            "",
+            "",
+            "",
+            "",
+            totalGeneralM3,
+            "",
+            "",
+            "",
+            totalGeneralMonto,
+            { fill: { bgColor: { rgb: "CDB491" } } } // café
+        ]);
+
+        excelRows.push([
+            "TOTAL M3 GENERAL:",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            totalGeneralM3,
+            "",
+            "",
+            "",
+            "",
+            { fill: { bgColor: { rgb: "C6EFCE" } } } // verde
+        ]);
+
+        excelRows.push([
+            "TOTAL GENERAL ($):",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            totalGeneralMonto,
+            { fill: { bgColor: { rgb: "FFF2CC" } } } // amarillo
+        ]);
+
+        excelRows.push([
+            "TOTAL PAGADO:",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            totalPagado,
+            { fill: { bgColor: { rgb: "FFF2CC" } } } // amarillo
+        ]);
+
+        excelRows.push([
+            "TOTAL PENDIENTE:",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            totalPendiente,
+            { fill: { bgColor: { rgb: "FFF2CC" } } } // amarillo
+        ]);
+
+        // 4. Enviar al backend o CSV
+        await this.enviarExcelBackend({ headers, rows: excelRows });
     }
     agruparPorEmpresas(table) {
         const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
@@ -564,22 +686,7 @@ class ExcelExporter {
     }
 
 
-    /**
-     * Exporta pagos agrupados por empresa
-     */
-    async exportPagosPorEmpresas() {
-        return await this.exportTableToExcel(
-            'tablaPagos', 
-            `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`,
-            { 
-                title: 'Pagos Agrupados por Empresas',
-                filters: { ...this.getCurrentFilters(), agrupar_por: 'empresa' }
-            }
-        );
-    }
-    /**
-     * Obtiene IDs de pagos seleccionados
-     */
+
     getSelectedPagosIds() {
         const checkboxes = document.querySelectorAll('.seleccion-pago:checked');
         return Array.from(checkboxes).map(cb => parseInt(cb.value));
