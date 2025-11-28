@@ -453,31 +453,30 @@ extraerTodosLosDatos(table) {
                 totals: tableData.totals,
                 title: options.title || 'Reporte de Pagos',
                 filters: options.filters || {},
-                // ✅ NUEVO: Configuración para formato de tabla
+                // ✅ NUEVA CONFIGURACIÓN PARA TABLAS
                 tableConfig: {
                     enableTableFormat: true,
-                    tableStyle: 'TableStyleMedium9', // Estilo profesional
+                    tableStyle: 'TableStyleMedium9',
                     tableName: 'TablaPagos',
-                    autoFilter: true, // Filtros automáticos
-                    // ✅ Especificar formatos de columna
+                    autoFilter: true,
                     columnFormats: {
-                        1: 'text',    // Columna B (Folio) como texto
-                        6: 'number',  // Columna G (m3) como número
-                        8: 'currency', // Columna I (Monto) como moneda
-                        0: 'general', // Columna A (#) como general
-                        2: 'general', // Columna C (Operador)
-                        3: 'general', // Columna D (Empresa)
-                        4: 'general', // Columna E (Origen)
-                        5: 'general', // Columna F (Destino)
-                        7: 'date',    // Columna H (Fecha carga)
-                        9: 'general'  // Columna J (Estado)
+                        1: 'text',    
+                        6: 'number',  
+                        8: 'currency',
+                        0: 'general',
+                        2: 'general',
+                        3: 'general',
+                        4: 'general', 
+                        5: 'general', 
+                        7: 'date',    
+                        9: 'general'  
                     }
                 }
             }
         };
 
         try {
-            const response = await fetch(`${this.API_BASE}/api/export/excel`, {
+            const response = await fetch(`${this.API_BASE}/api/pagos/export/excel`, {
                 method: 'POST',
                 headers: {
                     'Authorization': 'Bearer ' + token,
@@ -487,21 +486,21 @@ extraerTodosLosDatos(table) {
             });
 
             if (!response.ok) {
-                throw new Error('Error del servidor al generar Excel');
+                const errorText = await response.text();
+                throw new Error(`Error del servidor: ${response.status} - ${errorText}`);
             }
 
             const blob = await response.blob();
             this.downloadBlob(blob, excelData.filename);
             
-            this.showMessage('Archivo Excel con formato de tabla generado correctamente', 'success');
+            this.showMessage('✅ Archivo Excel con formato profesional generado correctamente', 'success');
             
         } catch (error) {
-            // Fallback: CSV normal (no se pueden hacer tablas en CSV)
-            console.warn('Usando fallback CSV:', error);
+            console.error('Error exportando a Excel:', error);
+            // Fallback a CSV
             this.generateExcelFallback(tableData, fileName, options);
         }
     }
-
     /**
      * Fallback para generar Excel en el cliente
      */
