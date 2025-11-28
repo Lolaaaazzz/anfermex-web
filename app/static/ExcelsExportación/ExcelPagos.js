@@ -470,14 +470,14 @@ extraerTodosLosDatos(table) {
         
         // Datos
         tableData.rows.forEach(row => {
-            csvContent += row.map(cell => this.escapeCsvValue(cell)).join(',') + '\n';
+            csvContent += row.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
         });
         
         // Totales
         if (tableData.totals.length > 0) {
             csvContent += '\n';
             tableData.totals.forEach(totalRow => {
-                csvContent += totalRow.map(cell => this.escapeCsvValue(cell)).join(',') + '\n';
+                csvContent += totalRow.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
             });
         }
 
