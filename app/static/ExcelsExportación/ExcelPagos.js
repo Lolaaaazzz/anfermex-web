@@ -344,9 +344,6 @@ class ExcelExporter {
                 
                 empresaActual = fila.empresa;
                 
-                // AGREGAR ENCABEZADO DE GRUPO CON NOMBRE DE EMPRESA
-                data.rows.push(this.crearFilaEncabezadoGrupo(empresaActual));
-                
                 // AGREGAR ENCABEZADOS DE COLUMNAS
                 data.rows.push(data.headers);
                 
@@ -390,20 +387,6 @@ class ExcelExporter {
         return data;
     }
 
-    /**
-     * NUEVO: Crea fila de encabezado para grupo de empresa
-     */
-    crearFilaEncabezadoGrupo(nombreEmpresa) {
-        return [
-            '', '', '',
-            `EMPRESA: ${nombreEmpresa}`,
-            '', '', '', '', '', ''
-        ];
-    }
-
-    /**
-     * NUEVO: Prepara datos continuos sin saltos innecesarios (para General y Seleccionados)
-     */
     prepararDatosContinuos(datos) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
