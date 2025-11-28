@@ -30,7 +30,21 @@ class PagoOut(BaseModel):
 class PagosList(BaseModel):
     items: List[PagoOut]
     total: int
+class ExcelExportRequest(BaseModel):
+    filename: str
+    data: dict
 
+class ColumnFormat(BaseModel):
+    column_index: int
+    format_type: str
+
+class TableConfig(BaseModel):
+    enableTableFormat: bool = True
+    tableStyle: str = "TableStyleMedium9"
+    tableName: str = "TablaPagos"
+    autoFilter: bool = True
+    columnFormats: Optional[dict] = None
+    
 class PagoUpdate(BaseModel):
     fecha_pago: str
     
