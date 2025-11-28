@@ -488,7 +488,14 @@ extraerTodosLosDatos(table) {
      */
     escapeCsvValue(value) {
         if (value === null || value === undefined) return '';
+        
         const stringValue = String(value);
+        
+        // ✅ Si es un folio que empieza con comilla simple, mantenerla
+        if (stringValue.startsWith("'")) {
+            return '"' + stringValue + '"'; // Forzar como texto en CSV
+        }
+        
         if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
             return '"' + stringValue.replace(/"/g, '""') + '"';
         }
