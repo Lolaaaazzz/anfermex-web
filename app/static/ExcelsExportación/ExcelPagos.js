@@ -330,13 +330,12 @@ extraerTodosLosDatos(table) {
             return this.cleanText(cell.textContent);
         }
         
-        // ✅ CORREGIDO: Para columna "Folio" (índice 2) - Forzar formato de texto
         if (cell.cellIndex === 2) {
             const folioText = this.cleanText(cell.textContent);
             if (!folioText) return '';
-            // Si comienza con 0 y tiene más de 1 dígito, forzar texto usando fórmula ="0427"
+
             if (/^0\d+$/.test(folioText)) {
-                return `="${folioText}"`; // FÓRMULA que Excel muestra como texto con ceros
+                return `="${folioText}"`;  // ← ESTA ES
             }
             return folioText;
         }
@@ -487,19 +486,31 @@ extraerTodosLosDatos(table) {
     /**
      * Escapa valores para CSV
      */
-    escapeCsvValue(value) {
+    formatCSVValue(value) {
         if (value === null || value === undefined) return '';
-        
+
         const stringValue = String(value);
-        
-        // ✅ Si es un folio que empieza con comilla simple, mantenerla
+
+        // Mantener comilla simple que venga desde HTML
         if (stringValue.startsWith("'")) {
-            return '"' + stringValue + '"'; // Forzar como texto en CSV
+            return '"' + stringValue + '"';
         }
-        
+
+        // Si inicia con 0 → forzar como fórmula de texto
+        if (/^0\d+/.test(stringValue)) {
+            return '="' + stringValue + '"';
+        }
+
+        // Escapar campos que contienen coma, comillas o saltos
         if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
             return '"' + stringValue.replace(/"/g, '""') + '"';
         }
+
+        // Si ya viene como fórmula de texto, respetarla
+        if (/^=\".*\"$/.test(stringValue)) {
+            return stringValue;
+        }
+
         return stringValue;
     }
 
