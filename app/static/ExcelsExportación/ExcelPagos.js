@@ -503,10 +503,24 @@ class ExcelExporter {
      * Parsea números del formato mexicano
      */
     parseNumber(text) {
-        if (!text) return 0;
-        // Remover formato de moneda y comas
-        const cleanText = text.replace('$', '').replace(/,/g, '').trim();
-        return parseFloat(cleanText) || 0;
+        // Si es null o undefined
+        if (text === null || text === undefined) return 0;
+
+        // Si ya es número, regresarlo
+        if (typeof text === "number") return text;
+
+        // Si es un objeto (DOM node, array, etc) → convertir a string seguro
+        if (typeof text !== "string") {
+            text = String(text);
+        }
+
+        // Limpiar formato numérico
+        text = text.replace(/[^0-9.]+/g, "").trim();
+
+        // Convertir a número
+        const num = parseFloat(text);
+
+        return isNaN(num) ? 0 : num;
     }
 
     /**
