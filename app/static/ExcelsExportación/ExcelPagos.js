@@ -59,6 +59,52 @@ class ExcelExporter {
                 return empresaA.localeCompare(empresaB);
             });
         }
+        prepararDatosParaExcel(tableData) {
+            const allRows = [];
+            
+            // ✅ TÍTULO PRINCIPAL
+            allRows.push([tableData.title || "REPORTE DE PAGOS POR EMPRESAS"]);
+            allRows.push([]); // Línea vacía
+            
+            let currentEmpresa = null;
+            let tableCount = 0;
+            
+            // Procesar cada fila
+            for (const row of tableData.rows) {
+                // Detectar si es encabezado de empresa
+                const isEmpresaHeader = row[0] && row[0].includes("EMPRESA:");
+                
+                if (isEmpresaHeader) {
+                    // ✅ CERRAR TABLA ANTERIOR SI EXISTE
+                    if (currentEmpresa && tableCount > 0) {
+                        allRows.push([]); // Espacio entre tablas
+                    }
+                    
+                    // ✅ NUEVA EMPRESA - AGREGAR ENCABEZADO
+                    allRows.push([row[0]]); // "EMPRESA: CONSTRUCTORA MX"
+                    
+                    // ✅ AGREGAR ENCABEZADOS DE COLUMNAS
+                    allRows.push(tableData.headers);
+                    
+                    currentEmpresa = row[0];
+                    tableCount++;
+                    
+                } else if (row.some(cell => cell)) { // Fila con datos
+                    allRows.push(row);
+                }
+            }
+            
+            // ✅ AGREGAR TOTALES GENERALES
+            if (tableData.totals && tableData.totals.length > 0) {
+                allRows.push([]); // Espacio
+                allRows.push(["TOTALES GENERALES:"]);
+                tableData.totals.forEach(totalRow => {
+                    allRows.push(totalRow);
+                });
+            }
+            
+            return allRows;
+        }
         prepararDatosConSaltosDeLinea(datosOrdenados) {
             const data = {
                 headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
@@ -156,8 +202,7 @@ extraerTodosLosDatos(table) {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
             rows: [],
             totals: [],
-            // ✅ NUEVO: Metadatos para agrupación en tablas
-            tableGroups: []
+            title: 'PAGOS AGRUPADOS POR EMPRESAS'
         };
 
         let empresaActual = null;
@@ -166,38 +211,25 @@ extraerTodosLosDatos(table) {
         let totalGeneralM3 = 0;
         let totalGeneralMonto = 0;
         let subtotalEmpresaM3 = 0;
-        let grupoInicio = 0;
 
         datosOrdenados.forEach((fila, index) => {
-            // Si cambió la empresa
             if (empresaActual !== fila.empresa) {
-                // Si no es la primera empresa, agregar subtotal de la empresa anterior
                 if (empresaActual !== null) {
-                    // Agregar fila de subtotal de la empresa anterior
                     data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-                    
-                    // ✅ Registrar grupo para formato de tabla
-                    data.tableGroups.push({
-                        empresa: empresaActual,
-                        startRow: grupoInicio,
-                        endRow: data.rows.length - 2, // -2 porque agregamos subtotal
-                        subtotal: subtotalEmpresaActual,
-                        totalM3: subtotalEmpresaM3
-                    });
-                    
-                    // Agregar línea en blanco entre empresas
                     data.rows.push(['', '', '', '', '', '', '', '', '', '']);
-                    
-                    // Reiniciar subtotal para la nueva empresa
-                    subtotalEmpresaActual = 0;
-                    subtotalEmpresaM3 = 0;
                 }
                 
+                // ✅ ENCABEZADO DE EMPRESA
+                data.rows.push([
+                    `EMPRESA: ${fila.empresa}`,
+                    '', '', '', '', '', '', '', '', ''
+                ]);
+                
                 empresaActual = fila.empresa;
-                grupoInicio = data.rows.length; // ✅ Marcar inicio del nuevo grupo
+                subtotalEmpresaActual = 0;
+                subtotalEmpresaM3 = 0;
             }
 
-            // Agregar la fila de datos
             data.rows.push([
                 contadorFila++,
                 fila.folio,   
@@ -211,30 +243,17 @@ extraerTodosLosDatos(table) {
                 fila.estado
             ]);
 
-            // Acumular subtotal de la empresa actual
             subtotalEmpresaActual += fila.monto;
             subtotalEmpresaM3 += fila.m3;
             totalGeneralMonto += fila.monto;
             totalGeneralM3 += fila.m3;
 
-            // Si es la última fila, agregar subtotal de la última empresa
             if (index === datosOrdenados.length - 1) {
                 data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-                
-                // ✅ Registrar el último grupo
-                data.tableGroups.push({
-                    empresa: empresaActual,
-                    startRow: grupoInicio,
-                    endRow: data.rows.length - 2,
-                    subtotal: subtotalEmpresaActual,
-                    totalM3: subtotalEmpresaM3
-                });
             }
         });
 
-        // Agregar total general al final
         data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
-
         return data;
     }
 
@@ -443,62 +462,30 @@ extraerTodosLosDatos(table) {
      * Genera y descarga el archivo Excel
      */
     async generateExcelFile(tableData, fileName, options = {}) {
-        const token = localStorage.getItem('token');
-        
-        const excelData = {
-            filename: fileName || 'reporte.xlsx',
-            data: {
-                headers: tableData.headers,
-                rows: tableData.rows,
-                totals: tableData.totals,
-                title: options.title || 'Reporte de Pagos',
-                filters: options.filters || {},
-                // ✅ NUEVA CONFIGURACIÓN PARA TABLAS
-                tableConfig: {
-                    enableTableFormat: true,
-                    tableStyle: 'TableStyleMedium9',
-                    tableName: 'TablaPagos',
-                    autoFilter: true,
-                    columnFormats: {
-                        1: 'text',    
-                        6: 'number',  
-                        8: 'currency',
-                        0: 'general',
-                        2: 'general',
-                        3: 'general',
-                        4: 'general', 
-                        5: 'general', 
-                        7: 'date',    
-                        9: 'general'  
-                    }
-                }
-            }
-        };
-
         try {
-            const response = await fetch(`${this.API_BASE}/api/pagos/export/excel`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + token,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(excelData)
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Error del servidor: ${response.status} - ${errorText}`);
-            }
-
-            const blob = await response.blob();
-            this.downloadBlob(blob, excelData.filename);
+            // ✅ CREAR WORKBOOK
+            const wb = XLSX.utils.book_new();
             
-            this.showMessage('✅ Archivo Excel con formato profesional generado correctamente', 'success');
+            // ✅ CREAR HOJA CON MÚLTIPLES TABLAS
+            const ws_data = this.prepararDatosParaExcel(tableData);
+            
+            // ✅ CONVERTIR A HOJA DE TRABAJO
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            
+            // ✅ AGREGAR HOJA AL WORKBOOK
+            XLSX.utils.book_append_sheet(wb, ws, "Pagos por Empresas");
+            
+            // ✅ GENERAR Y DESCARGAR
+            XLSX.writeFile(wb, fileName);
+            
+            this.showMessage('✅ Archivo Excel generado correctamente', 'success');
+            return true;
             
         } catch (error) {
-            console.error('Error exportando a Excel:', error);
+            console.error('Error generando Excel:', error);
             // Fallback a CSV
             this.generateExcelFallback(tableData, fileName, options);
+            return false;
         }
     }
     /**
