@@ -36,7 +36,7 @@ class ExcelExporter {
     }
 
     async exportPagosPorEmpresas() {
-        const table = document.querySelector('#pagos-body');
+        const table = document.getElementById('tablaPagos');
         if (!table) {
             console.error("No se encontró la tabla con ID 'pagos-table'");
             return;
@@ -68,9 +68,9 @@ class ExcelExporter {
                 totalGeneralM3 += fila.m3;
                 totalGeneralMonto += fila.monto;
 
-                if (fila.estado.toUpperCase() === "PAGADO") {
+                if (estado && estado.toUpperCase().includes('PAGADO')) {
                     totalPagado += fila.monto;
-                } else if (fila.estado.toUpperCase() === "PENDIENTE") {
+                } else if (estado && estado.toUpperCase().includes('PENDIENTE')) {
                     totalPendiente += fila.monto;
                 }
 
