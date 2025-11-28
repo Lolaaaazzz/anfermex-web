@@ -1,6 +1,6 @@
 // ====== SCRIPT REUTILIZABLE PARA EXPORTAR TABLAS A EXCEL ======
 // Autor: ANFERMEX
-// Versión: 2.0
+// Versión: 2.1
 // Descripción: Exporta tablas HTML a archivos Excel usando solo frontend
 
 class ExcelExporter {
@@ -35,7 +35,7 @@ class ExcelExporter {
     }
 
     /**
-     * Exporta pagos agrupados por empresas
+     * Exporta pagos agrupados por empresas CON ENCABEZADOS EN CADA GRUPO
      */
     async exportPagosPorEmpresas() {
         try {
@@ -52,7 +52,7 @@ class ExcelExporter {
             }
 
             const datosOrdenados = this.ordenarPorEmpresa(todosLosDatos);
-            const tableData = this.prepararDatosConSubtotalesPorEmpresa(datosOrdenados);
+            const tableData = this.prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados);
             
             await this.generateExcelFile(
                 tableData, 
@@ -72,7 +72,7 @@ class ExcelExporter {
     }
 
     /**
-     * Exporta pagos generales
+     * Exporta pagos generales SIN SALTOS INNECESARIOS
      */
     async exportPagosGeneral() {
         try {
@@ -88,7 +88,7 @@ class ExcelExporter {
                 return false;
             }
 
-            const tableData = this.prepararDatosConSaltosDeLinea(todosLosDatos);
+            const tableData = this.prepararDatosContinuos(todosLosDatos);
             
             await this.generateExcelFile(
                 tableData, 
@@ -108,7 +108,7 @@ class ExcelExporter {
     }
 
     /**
-     * Exporta pagos seleccionados
+     * Exporta pagos seleccionados SIN SALTOS INNECESARIOS
      */
     async exportPagosSeleccionados() {
         const selectedIds = this.getSelectedPagosIds();
@@ -183,20 +183,19 @@ class ExcelExporter {
         // Título (si existe)
         if (options.title) {
             excelData.push([options.title]);
-            excelData.push([]); // Línea en blanco
+            excelData.push([]); // Línea en blanco después del título
         }
         
-        // Encabezados
+        // SOLO ENCABEZADOS PRINCIPALES (no por cada grupo)
         excelData.push(tableData.headers);
         
-        // Datos
+        // Datos (ya vienen con sus encabezados de grupo si es necesario)
         tableData.rows.forEach(row => {
             excelData.push(row);
         });
         
         // Totales
         if (tableData.totals && tableData.totals.length > 0) {
-            excelData.push([]); // Línea en blanco
             tableData.totals.forEach(total => {
                 excelData.push(total);
             });
@@ -222,7 +221,7 @@ class ExcelExporter {
         
         const range = XLSX.utils.decode_range(ws['!ref']);
         
-        // Encontrar fila donde empiezan los encabezados
+        // Encontrar fila donde empiezan los encabezados principales
         let headerRow = 0;
         for (let r = range.s.r; r <= range.e.r; r++) {
             const cell = XLSX.utils.encode_cell({r: r, c: 0});
@@ -232,7 +231,7 @@ class ExcelExporter {
             }
         }
         
-        // Aplicar estilo a encabezados
+        // Aplicar estilo a encabezados principales
         for (let C = range.s.c; C <= range.e.c; ++C) {
             const address = XLSX.utils.encode_cell({r: headerRow, c: C});
             if (!ws[address]) continue;
@@ -260,6 +259,33 @@ class ExcelExporter {
                     right: { style: "thin", color: { rgb: "000000" } }
                 }
             };
+        }
+        
+        // Aplicar estilo a encabezados de grupo (filas que contienen nombres de empresa)
+        for (let r = range.s.r; r <= range.e.r; r++) {
+            const cell = XLSX.utils.encode_cell({r: r, c: 3}); // Columna Empresa (índice 3)
+            if (ws[cell] && ws[cell].v && typeof ws[cell].v === 'string' && 
+                ws[cell].v.includes('EMPRESA:')) {
+                
+                // Aplicar estilo diferente a encabezados de grupo
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const groupHeaderCell = XLSX.utils.encode_cell({r: r, c: C});
+                    if (!ws[groupHeaderCell]) continue;
+                    
+                    if (!ws[groupHeaderCell].s) ws[groupHeaderCell].s = {};
+                    ws[groupHeaderCell].s = {
+                        font: { 
+                            bold: true,
+                            color: { rgb: "FFFFFF" },
+                            sz: 12
+                        },
+                        fill: { 
+                            fgColor: { rgb: "70AD47" }, // Verde diferente
+                            patternType: "solid"
+                        }
+                    };
+                }
+            }
         }
         
         // Aplicar estilo a totales
@@ -291,6 +317,130 @@ class ExcelExporter {
     }
 
     /**
+     * NUEVO: Prepara datos con encabezados en cada grupo de empresa
+     */
+    prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
+
+        let empresaActual = null;
+        let contadorFila = 1;
+        let subtotalEmpresaActual = 0;
+        let totalGeneralM3 = 0;
+        let totalGeneralMonto = 0;
+        let subtotalEmpresaM3 = 0;
+
+        datosOrdenados.forEach((fila, index) => {
+            // Si cambió la empresa, agregar encabezado de grupo
+            if (empresaActual !== fila.empresa) {
+                // Si no es la primera empresa, agregar subtotal de la empresa anterior
+                if (empresaActual !== null) {
+                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                    data.rows.push([]); // Línea en blanco después del subtotal
+                }
+                
+                empresaActual = fila.empresa;
+                
+                // AGREGAR ENCABEZADO DE GRUPO CON NOMBRE DE EMPRESA
+                data.rows.push(this.crearFilaEncabezadoGrupo(empresaActual));
+                
+                // AGREGAR ENCABEZADOS DE COLUMNAS
+                data.rows.push(data.headers);
+                
+                // Reiniciar subtotal para la nueva empresa
+                subtotalEmpresaActual = 0;
+                subtotalEmpresaM3 = 0;
+            }
+
+            // Agregar la fila de datos
+            data.rows.push([
+                contadorFila++,
+                fila.folio,
+                fila.operador,
+                fila.empresa,
+                fila.origen,
+                fila.destino,
+                fila.m3,
+                fila.fechaCarga,
+                fila.monto,
+                fila.estado
+            ]);
+
+            // Acumular subtotal de la empresa actual
+            subtotalEmpresaActual += fila.monto;
+            subtotalEmpresaM3 += fila.m3;
+            totalGeneralMonto += fila.monto;
+            totalGeneralM3 += fila.m3;
+
+            // Si es la última fila, agregar subtotal de la última empresa
+            if (index === datosOrdenados.length - 1) {
+                data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+            }
+        });
+
+        // Agregar línea en blanco antes del total general
+        data.rows.push([]);
+        
+        // Agregar total general
+        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
+
+        return data;
+    }
+
+    /**
+     * NUEVO: Crea fila de encabezado para grupo de empresa
+     */
+    crearFilaEncabezadoGrupo(nombreEmpresa) {
+        return [
+            '', '', '',
+            `EMPRESA: ${nombreEmpresa}`,
+            '', '', '', '', '', ''
+        ];
+    }
+
+    /**
+     * NUEVO: Prepara datos continuos sin saltos innecesarios (para General y Seleccionados)
+     */
+    prepararDatosContinuos(datos) {
+        const data = {
+            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+            rows: [],
+            totals: []
+        };
+
+        let contadorFila = 1;
+        let totalGeneralMonto = 0;
+        let totalGeneralM3 = 0;
+
+        // Agregar todas las filas de forma continua
+        datos.forEach(fila => {
+            data.rows.push([
+                contadorFila++,
+                fila.folio,
+                fila.operador,
+                fila.empresa,
+                fila.origen,
+                fila.destino,
+                fila.m3,
+                fila.fechaCarga,
+                fila.monto,
+                fila.estado
+            ]);
+
+            totalGeneralMonto += fila.monto;
+            totalGeneralM3 += fila.m3;
+        });
+
+        // Agregar total general
+        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
+
+        return data;
+    }
+
+    /**
      * Genera CSV como fallback
      */
     generateCSV(tableData, fileName) {
@@ -306,7 +456,6 @@ class ExcelExporter {
         
         // Totales
         if (tableData.totals && tableData.totals.length > 0) {
-            csvContent += '\n';
             tableData.totals.forEach(totalRow => {
                 csvContent += totalRow.map(cell => this.formatCSVValue(cell)).join(',') + '\n';
             });
@@ -316,21 +465,6 @@ class ExcelExporter {
         this.downloadBlob(blob, fileName.replace('.xlsx', '.csv'));
         
         this.showMessage('📊 CSV generado como alternativa', 'info');
-    }
-
-    /**
-     * Descarga un blob como archivo
-     */
-    downloadBlob(blob, fileName) {
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
     }
 
     // ====== MÉTODOS DE EXTRACCIÓN DE DATOS (se mantienen igual) ======
@@ -419,115 +553,6 @@ class ExcelExporter {
         });
     }
 
-    prepararDatosConSubtotalesPorEmpresa(datosOrdenados) {
-        const data = {
-            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-            rows: [],
-            totals: [],
-            tableGroups: []
-        };
-
-        let empresaActual = null;
-        let contadorFila = 1;
-        let subtotalEmpresaActual = 0;
-        let totalGeneralM3 = 0;
-        let totalGeneralMonto = 0;
-        let subtotalEmpresaM3 = 0;
-        let grupoInicio = 0;
-
-        datosOrdenados.forEach((fila, index) => {
-            if (empresaActual !== fila.empresa) {
-                if (empresaActual !== null) {
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-                    
-                    data.tableGroups.push({
-                        empresa: empresaActual,
-                        startRow: grupoInicio,
-                        endRow: data.rows.length - 2,
-                        subtotal: subtotalEmpresaActual,
-                        totalM3: subtotalEmpresaM3
-                    });
-                    
-                    data.rows.push(['', '', '', '', '', '', '', '', '', '']);
-                    
-                    subtotalEmpresaActual = 0;
-                    subtotalEmpresaM3 = 0;
-                }
-                
-                empresaActual = fila.empresa;
-                grupoInicio = data.rows.length;
-            }
-
-            data.rows.push([
-                contadorFila++,
-                fila.folio,
-                fila.operador,
-                fila.empresa,
-                fila.origen,
-                fila.destino,
-                fila.m3,
-                fila.fechaCarga,
-                fila.monto,
-                fila.estado
-            ]);
-
-            subtotalEmpresaActual += fila.monto;
-            subtotalEmpresaM3 += fila.m3;
-            totalGeneralMonto += fila.monto;
-            totalGeneralM3 += fila.m3;
-
-            if (index === datosOrdenados.length - 1) {
-                data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
-                
-                data.tableGroups.push({
-                    empresa: empresaActual,
-                    startRow: grupoInicio,
-                    endRow: data.rows.length - 2,
-                    subtotal: subtotalEmpresaActual,
-                    totalM3: subtotalEmpresaM3
-                });
-            }
-        });
-
-        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
-        return data;
-    }
-
-    prepararDatosConSaltosDeLinea(datosOrdenados) {
-        const data = {
-            headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
-            rows: [],
-            totals: []
-        };
-
-        let empresaActual = null;
-        let contadorFila = 1;
-
-        datosOrdenados.forEach(fila => {
-            if (empresaActual !== fila.empresa) {
-                if (empresaActual !== null) {
-                    data.rows.push(['', '', '', '', '', '', '', '', '', '']);
-                }
-                empresaActual = fila.empresa;
-            }
-
-            data.rows.push([
-                contadorFila++,
-                fila.folio,
-                fila.operador,
-                fila.empresa,
-                fila.origen,
-                fila.destino,
-                fila.m3,
-                fila.fechaCarga,
-                fila.monto,
-                fila.estado
-            ]);
-        });
-
-        return data;
-    }
-
     crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
         return [
             numeroFila,
@@ -581,7 +606,11 @@ class ExcelExporter {
             totals: []
         };
 
-        rows.forEach((row, index) => {
+        let contadorFila = 1;
+        let totalGeneralMonto = 0;
+        let totalGeneralM3 = 0;
+
+        rows.forEach((row) => {
             const cells = row.querySelectorAll('td');
             const rowData = [];
             
@@ -591,15 +620,29 @@ class ExcelExporter {
             if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
             if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
             if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
-            if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+            if (cells[7]) {
+                const m3Value = this.parseNumber(this.extractCellContent(cells[7]));
+                rowData.push(m3Value);
+                totalGeneralM3 += m3Value;
+            }
             if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
-            if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
+            if (cells[11]) {
+                const montoValue = this.parseNumber(this.extractCellContent(cells[11]));
+                rowData.push(montoValue);
+                totalGeneralMonto += montoValue;
+            }
             if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+
+            // Insertar número de fila
+            rowData[0] = contadorFila++;
 
             if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
                 data.rows.push(rowData);
             }
         });
+
+        // Agregar total general para seleccionados también
+        data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
 
         return data;
     }
@@ -723,6 +766,21 @@ class ExcelExporter {
         } else {
             alert(`${type.toUpperCase()}: ${message}`);
         }
+    }
+
+    /**
+     * Descarga un blob como archivo
+     */
+    downloadBlob(blob, fileName) {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
     }
 }
 
