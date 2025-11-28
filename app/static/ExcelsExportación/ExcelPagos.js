@@ -37,41 +37,205 @@ class ExcelExporter {
      * Exporta pagos agrupados por empresas en tablas separadas (100% Frontend)
      */
     async exportPagosPorEmpresas() {
-        try {
-            const table = document.getElementById('tablaPagos');
-            if (!table) {
-                throw new Error("No se encontró la tabla 'tablaPagos'");
-            }
+            try {
+                const table = document.getElementById('tablaPagos');
+                if (!table) {
+                    throw new Error("No se encontró la tabla 'tablaPagos'");
+                }
 
-            // PASO 1: Extraer todos los datos de la tabla
-            const todosLosDatos = this.extraerTodosLosDatos(table);
-            
-            if (todosLosDatos.length === 0) {
-                this.showMessage('No hay datos para exportar', 'warning');
+                const todosLosDatos = this.extraerTodosLosDatos(table);
+                
+                if (todosLosDatos.length === 0) {
+                    this.showMessage('No hay datos para exportar', 'warning');
+                    return false;
+                }
+
+                const datosAgrupados = this.agruparPorEmpresa(todosLosDatos);
+                
+                // Intentar con ExcelJS primero (mejor formato)
+                if (window.ExcelJS) {
+                    await this.generateWithExcelJS(datosAgrupados, `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`);
+                } else {
+                    // Fallback a SheetJS
+                    this.generateWithSheetJS(datosAgrupados, `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`);
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Error exportando por empresas:', error);
+                this.showMessage(`Error al exportar: ${error.message}`, 'danger');
                 return false;
             }
-
-            // PASO 2: Agrupar por empresa
-            const datosAgrupados = this.agruparPorEmpresa(todosLosDatos);
-            
-            // PASO 3: Generar Excel con múltiples tablas (FRONTEND)
-            this.generateExcelWithMultipleTablesFrontend(
-                datosAgrupados, 
-                `Pagos_Por_Empresas_${this.getCurrentDate()}.xlsx`
-            );
-            
-            return true;
-        } catch (error) {
-            console.error('Error exportando por empresas:', error);
-            this.showMessage(`Error al exportar: ${error.message}`, 'danger');
-            return false;
         }
+
+ async generateWithExcelJS(datosAgrupados, fileName) {
+        const ExcelJS = window.ExcelJS;
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'ANFERMEX';
+        workbook.created = new Date();
+
+        const empresas = Object.keys(datosAgrupados).sort();
+
+        for (const [index, nombreEmpresa] of empresas.entries()) {
+            const empresaData = datosAgrupados[nombreEmpresa];
+            const worksheet = workbook.addWorksheet(`Empresa_${index + 1}`);
+
+            // CONFIGURAR COLUMNAS
+            worksheet.columns = [
+                { header: '#', width: 8 },
+                { header: 'Folio', width: 15 },
+                { header: 'Operador', width: 20 },
+                { header: 'Empresa', width: 25 },
+                { header: 'Origen', width: 20 },
+                { header: 'Destino', width: 20 },
+                { header: 'm3', width: 12 },
+                { header: 'Fecha de carga', width: 15 },
+                { header: 'Monto', width: 15 },
+                { header: 'Estado', width: 15 }
+            ];
+
+            // TÍTULO
+            const titleRow = worksheet.getRow(1);
+            titleRow.getCell(1).value = `TABLA ${index + 1}: ${empresaData.empresa}`;
+            titleRow.getCell(1).font = { bold: true, size: 14, color: { argb: 'FF2F5496' } };
+            titleRow.getCell(1).fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FFDDEBF7' }
+            };
+            worksheet.mergeCells(`A1:J1`);
+
+            // ENCABEZADOS
+            const headerRow = worksheet.getRow(3);
+            headerRow.values = ['#', 'Folio', 'Operador', 'Empresa', 'Origen', 'Destino', 'm3', 'Fecha de carga', 'Monto', 'Estado'];
+            headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+            headerRow.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF2F5496' }
+            };
+            headerRow.alignment = { horizontal: 'center' };
+
+            // DATOS
+            let currentRow = 4;
+            empresaData.datos.forEach(fila => {
+                const row = worksheet.getRow(currentRow);
+                row.values = [
+                    fila.numero,
+                    fila.folio,
+                    fila.operador,
+                    fila.empresa,
+                    fila.origen,
+                    fila.destino,
+                    fila.m3,
+                    fila.fechaCarga,
+                    fila.monto,
+                    fila.estado
+                ];
+                
+                // Formato numérico
+                row.getCell(7).numFmt = '#,##0.00';
+                row.getCell(9).numFmt = '"$"#,##0.00';
+                
+                currentRow++;
+            });
+
+            // SUBTOTALES
+            const subtotalRow = worksheet.getRow(currentRow);
+            subtotalRow.values = [
+                '', '', '', '', '',
+                'SUBTOTAL m3:',
+                empresaData.subtotalM3,
+                '',
+                'SUBTOTAL EMPRESA:',
+                empresaData.subtotalMonto
+            ];
+            subtotalRow.font = { bold: true };
+            subtotalRow.getCell(7).numFmt = '#,##0.00';
+            subtotalRow.getCell(9).numFmt = '"$"#,##0.00';
+
+            // ✅ AGREGAR TABLA REAL CON FILTROS
+            const dataEndRow = currentRow - 1; // -1 porque currentRow ya está en subtotales
+            if (dataEndRow >= 4) { // Solo si hay datos
+                worksheet.addTable({
+                    name: `Tabla${index + 1}_${empresaData.empresa.replace(/\s+/g, '')}`,
+                    ref: `A3:J${dataEndRow}`,
+                    headerRow: true,
+                    totalsRow: false,
+                    style: {
+                        theme: 'TableStyleMedium9',
+                        showRowStripes: true,
+                    },
+                    columns: [
+                        { name: '#' },
+                        { name: 'Folio' },
+                        { name: 'Operador' },
+                        { name: 'Empresa' },
+                        { name: 'Origen' },
+                        { name: 'Destino' },
+                        { name: 'm3' },
+                        { name: 'Fecha de carga' },
+                        { name: 'Monto' },
+                        { name: 'Estado' }
+                    ],
+                    filters: {
+                        firstColumn: false,
+                        lastColumn: false
+                    }
+                });
+            }
+        }
+
+        // GENERAR Y DESCARGAR
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        this.downloadBlob(blob, fileName);
+        
+        this.showMessage(`✅ Excel generado con ${empresas.length} hojas y TABLAS CON FILTROS`, 'success');
     }
 
     /**
-     * Agrupa datos por empresa
+     * Fallback con SheetJS (sin tablas)
      */
-    agruparPorEmpresa(datos) {
+    generateWithSheetJS(datosAgrupados, fileName) {
+        if (!window.XLSX) {
+            setTimeout(() => this.generateWithSheetJS(datosAgrupados, fileName), 500);
+            return;
+        }
+
+        const XLSX = window.XLSX;
+        const workbook = XLSX.utils.book_new();
+        const empresas = Object.keys(datosAgrupados).sort();
+
+        empresas.forEach((nombreEmpresa, index) => {
+            const empresaData = datosAgrupados[nombreEmpresa];
+            const worksheetData = this.prepararDatosParaWorksheet(empresaData, index + 1);
+            const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+            
+            // Intentar formato básico
+            if (worksheet['!ref']) {
+                const range = XLSX.utils.decode_range(worksheet['!ref']);
+                
+                // Encabezados en azul
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const headerCell = XLSX.utils.encode_cell({ r: 1, c: C });
+                    if (worksheet[headerCell]) {
+                        worksheet[headerCell].s = {
+                            font: { bold: true, color: { rgb: "FFFFFF" } },
+                            fill: { fgColor: { rgb: "2F5496" } }
+                        };
+                    }
+                }
+            }
+            
+            const sheetName = `Emp_${index + 1}`.substring(0, 31);
+            XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+        });
+
+        XLSX.writeFile(workbook, fileName);
+        this.showMessage(`✅ Excel generado con ${empresas.length} hojas (formato básico)`, 'info');
+    }
+ agruparPorEmpresa(datos) {
         const agrupados = {};
         
         datos.forEach(fila => {
@@ -315,16 +479,12 @@ class ExcelExporter {
     }
 
     extractCellContent(cell) {
-        if (cell.cellIndex === 0) {
-            return this.cleanText(cell.textContent);
-        }
+        if (cell.cellIndex === 0) return this.cleanText(cell.textContent);
         
         if (cell.cellIndex === 2) {
             const folioText = this.cleanText(cell.textContent);
             if (!folioText) return '';
-            if (/^0\d+$/.test(folioText)) {
-                return `="${folioText}"`;
-            }
+            if (/^0\d+$/.test(folioText)) return `="${folioText}"`;
             return folioText;
         }
         
@@ -339,23 +499,18 @@ class ExcelExporter {
         
         if (cell.cellIndex === 11) {
             const montoElement = cell.querySelector('.fw-bold');
-            if (montoElement) {
-                return this.parseNumber(montoElement.textContent);
-            }
+            if (montoElement) return this.parseNumber(montoElement.textContent);
             return this.parseNumber(cell.textContent);
         }
         
         if (cell.cellIndex === 12) {
             const badge = cell.querySelector('.badge-estado');
-            if (badge) {
-                return this.cleanText(badge.textContent);
-            }
+            if (badge) return this.cleanText(badge.textContent);
             return this.cleanText(cell.textContent);
         }
         
         return this.cleanText(cell.textContent);
     }
-
     extractTableData(table, options) {
         const data = {
             headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
