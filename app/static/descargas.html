@@ -1395,7 +1395,13 @@
                     positionSubmenu(event.target, submenu);
                 }
             }
-
+            function closeAllSubmenus() {
+                const submenus = document.querySelectorAll('.submenu-container');
+                submenus.forEach(submenu => {
+                    submenu.style.display = 'none';
+                });
+                submenuAbierto = null;
+            }
             async function eliminarDescarga(descargaId) {
                 if (!confirm('¿Estás seguro de que deseas eliminar esta descarga?')) {
                     return;
