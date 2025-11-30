@@ -68,7 +68,7 @@
             }
         }
 
-        async exportDescargassGeneral() {
+        async exportDescargasGeneral() {
             try {
                 const table = document.getElementById('tablaDescargas');
                 if (!table) {
@@ -719,11 +719,11 @@
     }
 
     function generarExcelSeleccionados() {
-        return excelExporter.exportDescargasSeleccionadas();
+        return excelExporter.exportDescargasSeleccionados();
     }
 
     function generarExcelPorDestinos() {
-        return excelExporter.generarExcelPorDestinos();
+        return excelExporter.exportDescargasPorDestino();
     }
 
     function exportarTablaAExcel(tableId, fileName, options = {}) {
