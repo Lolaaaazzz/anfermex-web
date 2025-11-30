@@ -292,7 +292,6 @@
             };
 
             let contadorFila = 1;
-            let totalGeneralMonto = 0;
             let totalGeneralM3 = 0;
             let totalGeneralDiferencia = 0;
             let totalGeneralG1 = 0;
@@ -318,9 +317,7 @@
                     fila.ticketg1,
                     fila.ticketg2
                 ]);
-
-                totalGeneralMonto += fila.monto;
-                totalGeneralM3 += fila.m3;
+                totalGeneralM3 += fila.descargados;
                 totalGeneralDiferencia += fila.diferencia;
                 totalGeneralG1 += fila.m3g1;
                 totalGeneralG2 += fila.m3g2;
