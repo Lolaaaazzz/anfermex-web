@@ -100,6 +100,123 @@
                 #areaImpresion, #areaImpresion * {
                     visibility: visible;
                 }
+.dropdown-filter {
+                position: relative;
+            }
+            .dropdown-menu {
+                max-height: 300px;
+                overflow-y: auto;
+            }
+            .dropend {
+                position: relative;
+            }
+            .dropend .dropdown-menu {
+                top: 0;
+                left: 100%;
+                margin-top: 0;
+                margin-left: 0.125rem;
+                display: none; 
+            }
+            .dropdown-item-filter {
+                cursor: pointer;
+                font-size: 0.85rem;
+                padding: 0.375rem 0.75rem;
+            }
+            .dropdown-menu-filter {
+                max-height: 300px;
+                overflow-y: auto;
+                width: 100%;
+            }                      
+            .dropend .dropdown-menu.show {
+                display: block; /* Mostrar cuando tenga clase show */
+            }
+            .dropend .submenu {
+                position: absolute;
+                top: 0;
+                left: 100%;
+                margin-top: 0;
+                margin-left: 0.125rem;
+                display: none;
+                min-width: 200px;
+                background-color: #343a40;
+                border: 1px solid rgba(255,255,255,0.1);
+                border-radius: 0.375rem;
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+                z-index: 1001;
+            }
+            .dropdown-menu-dark .dropdown-item:hover {
+                background-color: #495057;
+                color: #fff;
+            }
+            .dropend .submenu.show {
+                display: block;
+            }
+            .dropdown-menu .dropdown-item {
+                padding: 0.5rem 1rem;
+            }
+
+            /* Mejorar la visibilidad de los iconos */
+            .dropdown-menu-dark .dropdown-item.text-danger:hover {
+                background-color: #dc3545;
+                color: white !important;
+            }
+            .dropdown-menu-dark .dropdown-item .text-danger {
+                color: #dc3545 !important;
+            }
+            .dropdown-menu-dark .dropdown-item.text-success:hover {
+                background-color: #198754;
+                color: white !important;
+            }
+            .dropdown-menu-dark .dropdown-item .text-success {
+                color: #28a745 !important;
+            }
+
+            .dropdown-menu-dark .dropdown-item .text-info {
+                color: #17a2b8 !important;
+            }
+
+            .dropdown-menu-dark .dropdown-item:hover .text-danger,
+            .dropdown-menu-dark .dropdown-item:hover .text-success,
+            .dropdown-menu-dark .dropdown-item:hover .text-info {
+                color: white !important;
+            }
+
+            /* Flecha indicadora */
+            .dropdown-toggle::after {
+                margin-left: 0.5em;
+                float: right;
+            }
+            .dropdown-menu-dark .dropdown-item.text-info:hover {
+                background-color: #0dcaf0;
+                color: black !important;
+            }
+            .dropdown-menu-dark .dropdown-item {
+                padding: 0.5rem 1rem;
+                color: #f8f9fa;
+                transition: all 0.2s ease;
+            }
+            .dropdown-menu-dark .dropdown-item:hover {
+                background-color: #495057;
+                color: #fff;
+            }
+            /* Flecha indicadora en items con submenú */
+            .dropdown-toggle::after {
+                margin-left: auto;
+            }
+            .dropdown-item:hover {
+                background-color: #f8f9fa;
+            }
+            .dropdown-item-filter:hover {
+                background-color: #f8f9fa;
+            }
+            .dropdown-item:active {
+                background-color: #0d6efd;
+                color: white;
+            }
+            .dropdown-item-filter:active {
+                background-color: #0d6efd;
+                color: white;
+            }
             }
         </style>
     </head>
@@ -112,19 +229,61 @@
             <!-- Controles -->
             <div class="row mb-3 no-print">
                 <div class="col-md-6">
-                    <button class="btn btn-success" onclick="imprimirTabla()">
-                        <i class="fas fa-print"></i> Imprimir General
-                    </button>
-                    <button class="btn btn-warning" onclick="imprimirPorDestino()">
-                        <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
-                    </button>
-                    <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                        <i class="fas fa-print"></i> Imprimir Seleccionados
-                    </button>
-                    <span class="ms-3 text-muted" id="contador-registros">
-                        <i class="fas fa-database"></i> Cargando...
-                    </span>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <div class="dropdown">
+                            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
+                                    aria-expanded="false" id="dropdownGenerarDocumento">
+                                <i class="fas fa-file-export"></i> Generar Documento
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark style="min-width: 250px;>
+                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuGeneral')">
+                                    <i class="fas fa-file-excel"></i> Impresión General
+                                </a></li>
+                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuDestinos')">
+                                    <i class="fas fa-file-excel"></i> Impresión por Destino
+                                </a></li>
+                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuSeleccionados')">
+                                    <i class="fas fa-file-excel"></i> Impresión por Seleccion
+                                </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+
+                            <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
+                                </ul>
+                            </div>
+
+                            <!-- Submenú Impresión por Empresas -->
+                            <div class="dropdown submenu-container" id="submenuEmpresas" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
+                                </ul>
+                            </div>
+
+                            <!-- Submenú Impresión Seleccionados -->
+                            <div class="dropdown submenu-container" id="submenuSeleccionados" style="display: none;">
+                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    </a></li>
+                                </ul>
+                            </div>
+                    </div>
                 </div>
+            </div>
                 <div class="col-md-6 text-end">
                     <button class="btn btn-outline-primary" onclick="cargarDescargas()">
                         <i class="fas fa-sync"></i> Actualizar
@@ -1412,6 +1571,27 @@
                     const alerta = document.getElementById('alertaErrorEdicion');
                     alerta.textContent = error.message;
                     alerta.classList.remove('d-none');
+                }
+            }
+            function toggleSubmenu(event, submenuId) {
+                event.preventDefault();
+                event.stopPropagation();
+                
+                const submenu = document.getElementById(submenuId);
+                if (!submenu) return;
+                
+                const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
+                
+                // Cerrar todos los submenús primero
+                closeAllSubmenus();
+                
+                // Si no estaba abierto, abrirlo
+                if (!estaAbierto) {
+                    submenu.style.display = 'block';
+                    submenuAbierto = submenuId;
+                    
+                    // Posicionar el submenú
+                    positionSubmenu(event.target, submenu);
                 }
             }
 
