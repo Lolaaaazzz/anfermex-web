@@ -47,9 +47,9 @@
                             </div>
 
                             <!-- Submenú Impresión por Empresas -->
-                            <div class="dropdown submenu-container" id="submenuEmpresas" style="display: none;">
+                            <div class="dropdown submenu-container" id="submenuDestinos" style="display: none;">
                                 <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                    <li><a class="dropdown-item" href="#" onclick="imprimirPorEmpresa()">
+                                    <li><a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
                                         <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                     </a></li>
                                     <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
@@ -1395,6 +1395,27 @@
                     positionSubmenu(event.target, submenu);
                 }
             }
+        function positionSubmenu(triggerElement, submenu) {
+            const triggerRect = triggerElement.getBoundingClientRect();
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
+            
+            // Calcular posición
+            let top = triggerRect.top + scrollTop;
+            let left = triggerRect.right + scrollLeft + 5;
+            
+            // Ajustar si se sale de la pantalla por la derecha
+            const viewportWidth = window.innerWidth;
+            const submenuWidth = 200; // Ancho aproximado del submenú
+            
+            if (left + submenuWidth > viewportWidth) {
+                left = triggerRect.left + scrollLeft - submenuWidth - 5;
+            }
+            
+            submenu.style.position = 'absolute';
+            submenu.style.top = top + 'px';
+            submenu.style.left = left + 'px';
+        }
             function closeAllSubmenus() {
                 const submenus = document.querySelectorAll('.submenu-container');
                 submenus.forEach(submenu => {
