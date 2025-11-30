@@ -208,7 +208,7 @@
             };
 
             let DestinoActual = null;
-            let contadorFila = 1;
+            let contadorFilaDestino = 1; // Contador local que se reinicia por destino
             let totalGeneralM3 = 0;
             let totalGeneralDiferencia = 0;
             let totalGeneralG1 = 0;
@@ -219,14 +219,17 @@
             let subtotalDestinoG2 = 0;
             let subtotalCargado = 0;
             let totalGeneralCargado = 0;
+            
             datosOrdenados.forEach((fila, index) => {
                 if (DestinoActual !== fila.destino) {
                     if (DestinoActual !== null) {
-                        data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, contadorFila++, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado));
+                        // Agregar subtotal anterior. Se pasa 'null' para el # de fila y evitar que se numere.
+                        data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, null, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado));
                         data.rows.push([]); // Línea en blanco después del subtotal
                     }
                     
                     DestinoActual = fila.destino;
+                    contadorFilaDestino = 1; // REINICIA EL CONTADOR
                     
                     // AGREGAR ENCABEZADOS DE COLUMNAS
                     data.rows.push(data.headers);
@@ -240,7 +243,7 @@
 
                 // Agregar la fila de datos
                 data.rows.push([
-                    contadorFila++,
+                    contadorFilaDestino++, // Usa e incrementa el contador local
                     fila.folio,
                     fila.fechaDescarga,
                     fila.operador,
@@ -271,7 +274,8 @@
                 totalGeneralCargado += fila.cargado;
 
                 if (index === datosOrdenados.length - 1) {
-                    data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, contadorFila++, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado));
+                    // Agregar último subtotal. Se pasa 'null' para el # de fila y evitar que se numere.
+                    data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, null, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado));
                 }
             });
 
@@ -436,7 +440,7 @@
 
         crearFilaSubtotalDestino(subtotal, numeroFila, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado) {
             return [
-                numeroFila,
+                numeroFila === null ? '' : numeroFila, // Si es null, usa cadena vacía
                 '', '', '', '', '', '', 
                 'TOTALES:', 
                 this.formatearNumero(subtotalCargado),
@@ -582,8 +586,20 @@
             if (typeof text === "number") return text;
             if (typeof text !== "string") text = String(text);
             
-            text = text.replace(/[^0-9.]+/g, "").trim();
-            const num = parseFloat(text);
+            // 1. Detectar si el número es negativo
+            const isNegative = text.includes('-'); 
+            
+            // 2. Limpiar la cadena de caracteres no numéricos (excluyendo el punto decimal)
+            // Esto elimina comas de miles, texto extra y el signo de menos si no está al inicio.
+            text = text.replace(/[^0-9.]/g, "").trim(); 
+            
+            let num = parseFloat(text);
+            
+            // 3. Reaplicar el signo negativo si se detectó y el número es válido
+            if (isNegative && !isNaN(num) && num > 0) {
+                num = -num;
+            }
+            
             return isNaN(num) ? 0 : num;
         }
 
