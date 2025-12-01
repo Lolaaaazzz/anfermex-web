@@ -588,7 +588,7 @@
             
 
             const rowPendiente = [
-                'STOTAL-A',, '', '', '', '', '', '', 
+                'STOTAL-A', '', '', '', '', '', '', 
                 'SUBTOTAL A PAGAR:',
                 this.formatearNumero(subtotalPendiente), 
                 '' 
