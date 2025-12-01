@@ -571,7 +571,7 @@
         crearFilasSubtotalesPorEmpresa(subtotalGeneral, subtotalM3, subtotalPagado, subtotalPendiente) {
             
             const rowGeneral = [
-                '', '', '', '', 
+                '', '', '', '', '',
                 'SUBTOTAL m3:', 
                 this.formatearNumero(subtotalM3), 
                 'SUBTOTAL EMPRESA:', 
