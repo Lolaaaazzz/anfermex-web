@@ -315,7 +315,7 @@
         /**
          * NUEVO: Prepara datos con encabezados en cada grupo de empresa
          */
-        prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
+       prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             const data = {
                 headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
                 rows: [],
@@ -323,39 +323,52 @@
             };
 
             let empresaActual = null;
-            let contadorFilaEmpresa = 1; // 👈 NUEVO: Contador que se reinicia por empresa
+            let contadorFilaEmpresa = 1; 
+
+            // Subtotales por Empresa (Se reinician por cada empresa)
             let subtotalEmpresaActual = 0;
+            let subtotalEmpresaM3 = 0;
+            let subtotalEmpresaPagado = 0;   // NUEVO: Total Pagado por empresa
+            let subtotalEmpresaPendiente = 0; // NUEVO: Total Pendiente por empresa
+
+            // Totales Generales (Acumulativos)
             let totalGeneralM3 = 0;
             let totalGeneralMonto = 0;
-            let subtotalEmpresaM3 = 0;
-            let totalElementos = 0; // 👈 NUEVO: Contador para el total general de registros
+            let totalElementos = 0;
+            let totalPagado = 0;
+            let totalPendiente = 0;
 
             datosOrdenados.forEach((fila, index) => {
-                // Si cambió la empresa, agregar encabezado de grupo
+                // Si cambió la empresa, agregar los subtotales de la empresa anterior
                 if (empresaActual !== fila.empresa) {
-                    // Si no es la primera empresa, agregar subtotal de la empresa anterior
+                    // Si no es la primera empresa, agregar los subtotales
                     if (empresaActual !== null) {
-                        // Pasar NULL para el número de fila y evitar la numeración en el subtotal
-                        data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
-                        data.rows.push([]); // Línea en blanco después del subtotal
+                        // ✅ Agregar las 3 filas de subtotales
+                        data.rows.push(...this.crearFilasSubtotalesPorEmpresa(
+                            subtotalEmpresaActual, 
+                            subtotalEmpresaM3, 
+                            subtotalEmpresaPagado, 
+                            subtotalEmpresaPendiente
+                        ));
+                        data.rows.push([]); // Línea en blanco después de los subtotales
                     }
                     
                     empresaActual = fila.empresa;
                     
-                    // REINICIA EL CONTADOR DE FILAS POR EMPRESA
+                    // ✅ REINICIA CONTADORES Y TOTALES POR EMPRESA
                     contadorFilaEmpresa = 1;
+                    subtotalEmpresaActual = 0;
+                    subtotalEmpresaM3 = 0;
+                    subtotalEmpresaPagado = 0;
+                    subtotalEmpresaPendiente = 0;
                     
                     // AGREGAR ENCABEZADOS DE COLUMNAS
                     data.rows.push(data.headers);
-                    
-                    // Reiniciar subtotal para la nueva empresa
-                    subtotalEmpresaActual = 0;
-                    subtotalEmpresaM3 = 0;
                 }
 
                 // Agregar la fila de datos
                 data.rows.push([
-                    contadorFilaEmpresa++, // Usa e incrementa el contador local (1, 2, 3...)
+                    contadorFilaEmpresa++, 
                     fila.folio,
                     fila.operador,
                     fila.empresa,
@@ -367,25 +380,42 @@
                     fila.estado
                 ]);
 
-                // Acumular totales
-                subtotalEmpresaActual += fila.monto;
+                // Acumular subtotales de la empresa y totales generales
+                const monto = fila.monto;
+                subtotalEmpresaActual += monto;
                 subtotalEmpresaM3 += fila.m3;
-                totalGeneralMonto += fila.monto;
+                totalGeneralMonto += monto;
                 totalGeneralM3 += fila.m3;
-                totalElementos++; // Incrementar el contador general de registros
+                totalElementos++;
 
-                // Si es la última fila, agregar subtotal de la última empresa
+                // ✅ Acumular por estado (Subtotales y Generales)
+                if (fila.estado && typeof fila.estado === 'string') {
+                    const estadoLimpio = fila.estado.toLowerCase().trim();
+                    if (estadoLimpio === 'pagado') {
+                        subtotalEmpresaPagado += monto;
+                        totalPagado += monto;
+                    } else if (estadoLimpio === 'pendiente') {
+                        subtotalEmpresaPendiente += monto;
+                        totalPendiente += monto;
+                    }
+                }
+
+                // Si es la última fila, agregar subtotales de la última empresa
                 if (index === datosOrdenados.length - 1) {
-                    // Pasar NULL para el número de fila
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
+                    data.rows.push(...this.crearFilasSubtotalesPorEmpresa(
+                        subtotalEmpresaActual, 
+                        subtotalEmpresaM3, 
+                        subtotalEmpresaPagado, 
+                        subtotalEmpresaPendiente
+                    ));
                 }
             });
 
             // Agregar línea en blanco antes del total general
             data.rows.push([]);
             
-            // Agregar total general, incluyendo el nuevo totalElementos
-            data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3, totalElementos);
+            // Agregar total general
+            data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3, totalElementos, totalPagado, totalPendiente);
 
             return data;
         }
@@ -538,31 +568,62 @@
             });
         }
 
-        crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
-            return [
-                numeroFila === null ? '' : numeroFila, // 👈 CORRECCIÓN: Si es null, usa cadena vacía
-                '', '', '',
-                '', 
+        crearFilasSubtotalesPorEmpresa(subtotalGeneral, subtotalM3, subtotalPagado, subtotalPendiente) {
+            
+            const rowGeneral = [
+                '', '', '', '', 
                 'SUBTOTAL m3:', 
-                this.formatearNumero(subtotalEmpresaM3),
-                '',
-                'SUBTOTAL EMPRESA:',
-                this.formatearNumero(subtotal)
+                this.formatearNumero(subtotalM3), 
+                'SUBTOTAL EMPRESA:', 
+                this.formatearNumero(subtotalGeneral), 
+                '' // Columna 9
             ];
+            
+            const rowPagado = [
+                '', '', '', '', '', '', '',
+                'SUBTOTAL PAGADO:', 
+                this.formatearNumero(subtotalPagado), 
+                '' 
+            ];
+            
+            // FILA 3: SUBTOTAL PENDIENTE (A PAGAR) (Alineado a Monto)
+            const rowPendiente = [
+                '', '', '', '', '', '', '', // 0-6 (Vacío)
+                'SUBTOTAL A PAGAR (PENDIENTE):', // Columna 7 (Etiqueta Monto)
+                this.formatearNumero(subtotalPendiente), // Columna 8 (Valor Monto)
+                '' // Columna 9
+            ];
+            
+            return [rowGeneral, rowPagado, rowPendiente];
         }
 
-        crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos) {
-            return [
-                [
-                    '', '', '', '', '', 
-                    'TOTAL GENERAL m3:',
-                    this.formatearNumero(totalGeneralM3), 
-                    'TOTAL GENERAL MONTO:', 
-                    this.formatearNumero(totalGeneral),
-                    // 👈 Muestra el total de registros en la última columna
-                    `Total Registros: ${totalElementos}` 
-                ]
+        crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos, totalPagado, totalPendiente) {
+            const row1 = [
+                '', '', '', '', 
+                'TOTAL GENERAL m3:', // Columna 5
+                this.formatearNumero(totalGeneralM3), // Columna 6 (m3)
+                'TOTAL GENERAL MONTO:', // Columna 7 (Etiqueta Monto)
+                this.formatearNumero(totalGeneral), // Columna 8 (Valor Monto)
+                `Total Registros: ${totalElementos}` // Columna 9
             ];
+            
+            // Fila 2: TOTAL PAGADO (Alineado a Monto)
+            const row2 = [
+                '', '', '', '', '', '', '', // 0-6
+                'TOTAL PAGADO:', // Columna 7 (Etiqueta Monto)
+                this.formatearNumero(totalPagado), // Columna 8 (Valor Monto)
+                '' // Columna 9
+            ];
+            
+            // Fila 3: TOTAL A PAGAR (PENDIENTE) (Alineado a Monto)
+            const row3 = [
+                '', '', '', '', '', '', '', // 0-6
+                'TOTAL A PAGAR (PENDIENTE):', // Columna 7 (Etiqueta Monto)
+                this.formatearNumero(totalPendiente), // Columna 8 (Valor Monto)
+                '' // Columna 9
+            ];
+            
+            return [row1, row2, row3];
         }
 
         filterSelectedRows(table, selectedIds) {
