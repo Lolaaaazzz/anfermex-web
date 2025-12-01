@@ -571,27 +571,27 @@
         crearFilasSubtotalesPorEmpresa(subtotalGeneral, subtotalM3, subtotalPagado, subtotalPendiente) {
             
             const rowGeneral = [
-                '', '', '', '', '',
+                'STOTAL-G', '', '', '', '',
                 'SUBTOTAL m3:', 
                 this.formatearNumero(subtotalM3), 
                 'SUBTOTAL EMPRESA:', 
                 this.formatearNumero(subtotalGeneral), 
-                '' // Columna 9
+                ''
             ];
             
             const rowPagado = [
-                '', '', '', '', '', '', '',
+                'STOTAL-P', '', '', '', '', '', '',
                 'SUBTOTAL PAGADO:', 
                 this.formatearNumero(subtotalPagado), 
                 '' 
             ];
             
-            // FILA 3: SUBTOTAL PENDIENTE (A PAGAR) (Alineado a Monto)
+
             const rowPendiente = [
-                '', '', '', '', '', '', '', // 0-6 (Vacío)
-                'SUBTOTAL A PAGAR:', // Columna 7 (Etiqueta Monto)
-                this.formatearNumero(subtotalPendiente), // Columna 8 (Valor Monto)
-                '' // Columna 9
+                'STOTAL-A',, '', '', '', '', '', '', 
+                'SUBTOTAL A PAGAR:',
+                this.formatearNumero(subtotalPendiente), 
+                '' 
             ];
             
             return [rowGeneral, rowPagado, rowPendiente];
@@ -600,27 +600,27 @@
         crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos, totalPagado, totalPendiente) {
             const row1 = [
                 '', '', '', '', '',
-                'TOTAL m3:', // Columna 5
-                this.formatearNumero(totalGeneralM3), // Columna 6 (m3)
-                'TOTAL GENERAL:', // Columna 7 (Etiqueta Monto)
-                this.formatearNumero(totalGeneral), // Columna 8 (Valor Monto)
-                `Total Registros: ${totalElementos}` // Columna 9
+                'TOTAL m3:',
+                this.formatearNumero(totalGeneralM3),
+                'TOTAL GENERAL:',
+                this.formatearNumero(totalGeneral), 
+                `Total Registros: ${totalElementos}`
             ];
             
-            // Fila 2: TOTAL PAGADO (Alineado a Monto)
+
             const row2 = [
-                '', '', '', '', '', '', // 0-6
-                'TOTAL PAGADO:', // Columna 7 (Etiqueta Monto)
-                this.formatearNumero(totalPagado), // Columna 8 (Valor Monto)
+                '', '', '', '', '', '', 
+                'TOTAL PAGADO:',
+                this.formatearNumero(totalPagado),
                 '' // Columna 9
             ];
             
-            // Fila 3: TOTAL A PAGAR (PENDIENTE) (Alineado a Monto)
+
             const row3 = [
-                '', '', '', '', '', '', // 0-6
-                'TOTAL A PAGAR:', // Columna 7 (Etiqueta Monto)
-                this.formatearNumero(totalPendiente), // Columna 8 (Valor Monto)
-                '' // Columna 9
+                '', '', '', '', '', '', 
+                'TOTAL A PAGAR:', 
+                this.formatearNumero(totalPendiente), 
+                ''
             ];
             
             return [row1, row2, row3];
