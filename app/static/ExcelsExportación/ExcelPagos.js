@@ -315,7 +315,7 @@
         /**
          * NUEVO: Prepara datos con encabezados en cada grupo de empresa
          */
-        prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
+prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             const data = {
                 headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
                 rows: [],
