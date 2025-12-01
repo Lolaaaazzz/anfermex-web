@@ -315,7 +315,7 @@
         /**
          * NUEVO: Prepara datos con encabezados en cada grupo de empresa
          */
-prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
+        prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             const data = {
                 headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
                 rows: [],
@@ -323,25 +323,26 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             };
 
             let empresaActual = null;
-            let contadorFilaEmpresa = 1; // 👈 CONTADOR LOCAL QUE SE REINICIA
+            let contadorFilaEmpresa = 1; // 👈 NUEVO: Contador que se reinicia por empresa
             let subtotalEmpresaActual = 0;
             let totalGeneralM3 = 0;
             let totalGeneralMonto = 0;
             let subtotalEmpresaM3 = 0;
+            let totalElementos = 0; // 👈 NUEVO: Contador para el total general de registros
 
             datosOrdenados.forEach((fila, index) => {
                 // Si cambió la empresa, agregar encabezado de grupo
                 if (empresaActual !== fila.empresa) {
                     // Si no es la primera empresa, agregar subtotal de la empresa anterior
                     if (empresaActual !== null) {
-                        // 👈 Se pasa NULL para que la función crearFilaSubtotalEmpresa no asigne un número de fila
+                        // Pasar NULL para el número de fila y evitar la numeración en el subtotal
                         data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
                         data.rows.push([]); // Línea en blanco después del subtotal
                     }
                     
                     empresaActual = fila.empresa;
                     
-                    // 👈 REINICIA EL CONTADOR para la nueva empresa
+                    // REINICIA EL CONTADOR DE FILAS POR EMPRESA
                     contadorFilaEmpresa = 1;
                     
                     // AGREGAR ENCABEZADOS DE COLUMNAS
@@ -354,7 +355,7 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
 
                 // Agregar la fila de datos
                 data.rows.push([
-                    contadorFilaEmpresa++, // 👈 Usa e incrementa el contador local
+                    contadorFilaEmpresa++, // Usa e incrementa el contador local (1, 2, 3...)
                     fila.folio,
                     fila.operador,
                     fila.empresa,
@@ -366,15 +367,16 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
                     fila.estado
                 ]);
 
-                // Acumular subtotal de la empresa actual
+                // Acumular totales
                 subtotalEmpresaActual += fila.monto;
                 subtotalEmpresaM3 += fila.m3;
                 totalGeneralMonto += fila.monto;
                 totalGeneralM3 += fila.m3;
+                totalElementos++; // Incrementar el contador general de registros
 
                 // Si es la última fila, agregar subtotal de la última empresa
                 if (index === datosOrdenados.length - 1) {
-                    // 👈 Se pasa NULL para que la función crearFilaSubtotalEmpresa no asigne un número de fila
+                    // Pasar NULL para el número de fila
                     data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
                 }
             });
@@ -382,12 +384,11 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             // Agregar línea en blanco antes del total general
             data.rows.push([]);
             
-            // Agregar total general
-            data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
+            // Agregar total general, incluyendo el nuevo totalElementos
+            data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3, totalElementos);
 
             return data;
         }
-
         prepararDatosContinuos(datos) {
             const data = {
                 headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
@@ -539,7 +540,7 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
 
         crearFilaSubtotalEmpresa(subtotal, numeroFila, subtotalEmpresaM3) {
             return [
-                numeroFila,
+                numeroFila === null ? '' : numeroFila, // 👈 CORRECCIÓN: Si es null, usa cadena vacía
                 '', '', '',
                 '', 
                 'SUBTOTAL m3:', 
@@ -550,14 +551,16 @@ prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
             ];
         }
 
-        crearFilaTotalGeneral(totalGeneral, totalGeneralM3) {
+        crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos) {
             return [
                 [
                     '', '', '', '', '', 
                     'TOTAL GENERAL m3:',
                     this.formatearNumero(totalGeneralM3), 
-                    'TOTAL GENERAL:', 
-                    this.formatearNumero(totalGeneral) 
+                    'TOTAL GENERAL MONTO:', 
+                    this.formatearNumero(totalGeneral),
+                    // 👈 Muestra el total de registros en la última columna
+                    `Total Registros: ${totalElementos}` 
                 ]
             ];
         }
