@@ -600,16 +600,16 @@
         crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos, totalPagado, totalPendiente) {
             const row1 = [
                 '', '', '', '', 
-                'TOTAL GENERAL m3:', // Columna 5
+                'TOTAL m3:', // Columna 5
                 this.formatearNumero(totalGeneralM3), // Columna 6 (m3)
-                'TOTAL GENERAL MONTO:', // Columna 7 (Etiqueta Monto)
+                'TOTAL GENERAL:', // Columna 7 (Etiqueta Monto)
                 this.formatearNumero(totalGeneral), // Columna 8 (Valor Monto)
                 `Total Registros: ${totalElementos}` // Columna 9
             ];
             
             // Fila 2: TOTAL PAGADO (Alineado a Monto)
             const row2 = [
-                '', '', '', '', '', '', '', // 0-6
+                '', '', '', '', '', '', // 0-6
                 'TOTAL PAGADO:', // Columna 7 (Etiqueta Monto)
                 this.formatearNumero(totalPagado), // Columna 8 (Valor Monto)
                 '' // Columna 9
@@ -617,8 +617,8 @@
             
             // Fila 3: TOTAL A PAGAR (PENDIENTE) (Alineado a Monto)
             const row3 = [
-                '', '', '', '', '', '', '', // 0-6
-                'TOTAL A PAGAR (PENDIENTE):', // Columna 7 (Etiqueta Monto)
+                '', '', '', '', '', '', // 0-6
+                'TOTAL A PAGAR:', // Columna 7 (Etiqueta Monto)
                 this.formatearNumero(totalPendiente), // Columna 8 (Valor Monto)
                 '' // Columna 9
             ];
