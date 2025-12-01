@@ -323,7 +323,7 @@
             };
 
             let empresaActual = null;
-            let contadorFila = 1;
+            let contadorFilaEmpresa = 1; // 👈 CONTADOR LOCAL QUE SE REINICIA
             let subtotalEmpresaActual = 0;
             let totalGeneralM3 = 0;
             let totalGeneralMonto = 0;
@@ -334,11 +334,15 @@
                 if (empresaActual !== fila.empresa) {
                     // Si no es la primera empresa, agregar subtotal de la empresa anterior
                     if (empresaActual !== null) {
-                        data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                        // 👈 Se pasa NULL para que la función crearFilaSubtotalEmpresa no asigne un número de fila
+                        data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
                         data.rows.push([]); // Línea en blanco después del subtotal
                     }
                     
                     empresaActual = fila.empresa;
+                    
+                    // 👈 REINICIA EL CONTADOR para la nueva empresa
+                    contadorFilaEmpresa = 1;
                     
                     // AGREGAR ENCABEZADOS DE COLUMNAS
                     data.rows.push(data.headers);
@@ -350,7 +354,7 @@
 
                 // Agregar la fila de datos
                 data.rows.push([
-                    contadorFila++,
+                    contadorFilaEmpresa++, // 👈 Usa e incrementa el contador local
                     fila.folio,
                     fila.operador,
                     fila.empresa,
@@ -370,7 +374,8 @@
 
                 // Si es la última fila, agregar subtotal de la última empresa
                 if (index === datosOrdenados.length - 1) {
-                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, contadorFila++, subtotalEmpresaM3));
+                    // 👈 Se pasa NULL para que la función crearFilaSubtotalEmpresa no asigne un número de fila
+                    data.rows.push(this.crearFilaSubtotalEmpresa(subtotalEmpresaActual, null, subtotalEmpresaM3));
                 }
             });
 
