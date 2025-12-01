@@ -589,7 +589,7 @@
             // FILA 3: SUBTOTAL PENDIENTE (A PAGAR) (Alineado a Monto)
             const rowPendiente = [
                 '', '', '', '', '', '', '', // 0-6 (Vacío)
-                'SUBTOTAL A PAGAR (PENDIENTE):', // Columna 7 (Etiqueta Monto)
+                'SUBTOTAL A PAGAR:', // Columna 7 (Etiqueta Monto)
                 this.formatearNumero(subtotalPendiente), // Columna 8 (Valor Monto)
                 '' // Columna 9
             ];
