@@ -599,7 +599,7 @@
 
         crearFilaTotalGeneral(totalGeneral, totalGeneralM3, totalElementos, totalPagado, totalPendiente) {
             const row1 = [
-                '', '', '', '', 
+                '', '', '', '', '',
                 'TOTAL m3:', // Columna 5
                 this.formatearNumero(totalGeneralM3), // Columna 6 (m3)
                 'TOTAL GENERAL:', // Columna 7 (Etiqueta Monto)
