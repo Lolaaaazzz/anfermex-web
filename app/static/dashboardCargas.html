@@ -763,7 +763,6 @@
                     listaLugares = [];
                 }
 
-                await cargarContratos();
                 // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -933,30 +932,6 @@
                 }
             }
         }
-        async function cargarContratos() {
-            try {
-                const token = localStorage.getItem('token');
-                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                if (!resp.ok) {
-                    console.warn('No se pudieron cargar contratos', resp.status);
-                    return;
-                }
-                const data = await resp.json();
-                contratosLista = data.contratos || [];
-                const select = document.getElementById('select-contrato');
-                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
-                contratosLista.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.contrato_id;
-                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
-                    select.appendChild(opt);
-                });
-            } catch (e) {
-                console.error('Error cargando contratos', e);
-            }
-        }
 
         function onContratoChange() {
             const select = document.getElementById('select-contrato');
@@ -1018,14 +993,12 @@
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-carga" type="checkbox" 
                                         value="${carga.id_carga}" 
-                                        onchange="actualizarBotonesAccionesCargas()">
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
                 
-                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1137,7 +1110,6 @@
         function seleccionarTodasCargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
-            actualizarBotonesAccionesCargas();
         }
 
         function obtenerIdsSeleccionadosCargas() {
@@ -1145,31 +1117,6 @@
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
 
-        function actualizarBotonesAccionesCargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
-            
-            // CORRECCIÓN: Si el botón no existe en el HTML, salimos de la función para no causar error
-            if (!btnImprimir) {
-                return;
-            }
-            
-            if (checkboxesSeleccionados.length === 0) {
-                btnImprimir.disabled = true;
-                btnImprimir.classList.remove('btn-info');
-                btnImprimir.classList.add('btn-secondary');
-                // Restaurar texto original si es necesario, o manejarlo dinámicamente
-                if (btnImprimir.innerHTML.includes('Imprimir (')) {
-                     btnImprimir.innerHTML = '<i class="fas fa-print"></i> Imprimir Seleccionados';
-                }
-                return;
-            }
-            
-            btnImprimir.disabled = false;
-            btnImprimir.classList.remove('btn-secondary');
-            btnImprimir.classList.add('btn-info');
-            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
-            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
-        }
 
         function imprimirSeleccionados() {
             const idsSeleccionados = obtenerIdsSeleccionadosCargas();
