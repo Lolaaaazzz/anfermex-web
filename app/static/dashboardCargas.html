@@ -562,7 +562,11 @@
                                         list="lista-operadores-editar"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off">
+                                        autocomplete="off"
+                                        autocorrect="off"
+                                        autocapitalize="off"
+                                        spellcheck="false"
+                                        oninput="mostrarListaOperadoresFiltro()">
                                     <datalist id="lista-operadores-editar">
                                         <!-- Se llenará dinámicamente -->
                                     </datalist>
@@ -2565,7 +2569,6 @@
         }
 
         // Vincular al input
-        document.getElementById('editar-operador').addEventListener('input', manejarCambioOperadorEditar);
         // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
