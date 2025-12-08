@@ -354,21 +354,20 @@
                                     <small class="text-muted">Fecha de carga</small>
                                 </td>
                                 <td>
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar operador..." 
-                                            id="filter-operador"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarOperadoresFiltro()"
-                                            oninput="mostrarListaOperadoresFiltro()">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar operadores...</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador *</label>
+                                    <input type="text" 
+                                        class="form-control" 
+                                        id="nuevo-operador" 
+                                        list="lista-operadores"
+                                        placeholder="Escriba para buscar operador..."
+                                        required
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
+                                    </datalist>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
+                                </div>
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
@@ -2185,7 +2184,7 @@
                     folio: document.getElementById('editar-folio').value,
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
-                    id_operador: id_operador,
+                    id_operador: parseInt(document.getElementById('editar-operador').getAttribute('data-operador-id') || document.getElementById('editar-operador').value),
                     placas_tractocamion: document.getElementById('editar-placas-tracto').value,
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
