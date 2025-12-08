@@ -172,56 +172,19 @@
         <!-- Controles -->
         <div class="row mb-3 no-print">
             <div class="col-md-6">
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <div class ="dropdown">
-                        <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
-                            aria-expanded="false" id="dropdownGenerarDocumento">
-                            <i class="fas fa-file-export"></i> Generar Documento
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-dark style="min-width: 250px;>
-                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuGeneral')">
-                                <i class="fas fa-file-excel"></i> Impresión General
-                            </a></li>
-                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuDestinos')">
-                                <i class="fas fa-file-excel"></i> Impresión por Destino
-                            </a></li>
-                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuSeleccionados')">
-                                <i class="fas fa-file-excel"></i> Impresión por Seleccion
-                            </a></li>
-                                <li><hr class="dropdown-divider"></li>
-                        </ul>
-                        <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
-                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                <li><a class="dropdown-item" href="#" onclick="imprimirGeneral()">
-                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                </a></li>
-                                <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                </a></li>
-                            </ul>
-                        </div>                    
-
-                        <div class="dropdown submenu-container" id="submenuDestinos" style="display: none;">
-                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                <li><a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
-                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                </a></li>
-                                <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                </a></li>
-                            </ul>
-                        </div>
-                        <div class="dropdown submenu-container" id="submenuSeleccionados" style="display: none;">
-                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
-                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                </a></li>
-                                <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                </a></li>
-                            </ul>
-                        </div>
-                    </div>
+                <button class="btn btn-success" onclick="imprimirGeneral()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
+                    <i class="fas fa-building"></i> Imprimir por Empresa
+                </button>
+                <button class="btn btn-info" onclick="imprimirPorDestino()">
+                    <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
+                </button>
+                <!-- NUEVO: Botones de selección múltiple -->
+                <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
+                    <i class="fas fa-print"></i> Imprimir Seleccionados
+                </button>
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
@@ -494,22 +457,18 @@
                                     <input type="time" class="form-control" id="nueva-hora-carga">
                                 </div>
                                 <div class="mb-3">
-                                    <div class="dropdown-filter">
+                                    <label class="form-label">Operador *</label>
                                     <input type="text" 
                                         class="form-control" 
                                         id="nuevo-operador" 
                                         list="lista-operadores"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off"
-                                        oninput="buscarYFiltrarOperadores(this, 'nuevo')"
-                                        onchange="procesarOperadorSeleccionado(this, 'nuevo')">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar operadores...</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
+                                    </datalist>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -596,22 +555,21 @@
                                     <input type="time" class="form-control" id="editar-hora-carga">
                                 </div>
                                 <div class="mb-3">
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control" 
-                                            id="editar-operador" 
-                                            list="lista-operadores"
-                                            placeholder="Escriba para buscar operador..."
-                                            required
-                                            autocomplete="off"
-                                            oninput="buscarYFiltrarOperadores(this, 'editar')"
-                                            onchange="procesarOperadorSeleccionado(this, 'editar')">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar operadores...</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    <label class="form-label">Operador *</label>
+                                    <input type="text" 
+                                        class="form-control" 
+                                        id="editar-operador" 
+                                        list="lista-operadores-editar"
+                                        placeholder="Escriba para buscar operador..."
+                                        required
+                                        autocomplete="off"
+                                        autocomplete="new-password" 
+                                        onfocus="this.value=''"
+                                        >
+                                    <datalist id="lista-operadores-editar">
+                                        <!-- Se llenará dinámicamente -->
+                                    </datalist>
+                                    <div class="form-text">Escriba el número o nombre del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -771,6 +729,7 @@
                     listaLugares = [];
                 }
 
+                await cargarContratos();
                 // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -940,6 +899,36 @@
                 }
             }
         }
+        async function cargarContratos() {
+            try {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!resp.ok) {
+                    console.warn('No se pudieron cargar contratos', resp.status);
+                    return;
+                }
+                const data = await resp.json();
+                contratosLista = data.contratos || [];
+                const select = document.getElementById('select-contrato');
+                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
+                contratosLista.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.contrato_id;
+                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('Error cargando contratos', e);
+            }
+        }
+
+        function onContratoChange() {
+            const select = document.getElementById('select-contrato');
+            contratoSeleccionado = select.value || null;
+            cargarCargas(); // recarga desde el backend con el filtro
+        }
         function mostrarCargas(cargas) {
             extraerDatosDeCargasParaFiltros();
             const tbody = document.getElementById('cargas-body');
@@ -994,13 +983,15 @@
                             <td class="no-print text-center">
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-carga" type="checkbox" 
-                                        value="${carga.id_carga}" >
+                                        value="${carga.id_carga}" 
+                                        onchange="actualizarBotonesAccionesCargas()">
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
                 
+                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1112,11 +1103,30 @@
         function seleccionarTodasCargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
+            actualizarBotonesAccionesCargas();
         }
 
         function obtenerIdsSeleccionadosCargas() {
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
+        }
+
+        function actualizarBotonesAccionesCargas() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
+            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
+            
+            if (checkboxesSeleccionados.length === 0) {
+                btnImprimir.disabled = true;
+                btnImprimir.classList.remove('btn-info');
+                btnImprimir.classList.add('btn-secondary');
+                return;
+            }
+            
+            btnImprimir.disabled = false;
+            btnImprimir.classList.remove('btn-secondary');
+            btnImprimir.classList.add('btn-info');
+            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
+            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
         }
 
         function imprimirSeleccionados() {
@@ -1139,7 +1149,7 @@
             prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
         }
 
-        function prepararImpresionCargasSeleccionadas(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
@@ -1315,7 +1325,7 @@
             html += `
                 </tbody>
                 <!-- FILA DE TOTALES -->
-                <tr style="background-color:#fffdf0;">
+                <tr style="background-color:#FFE12E;">
                     <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
                     <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
@@ -1336,26 +1346,40 @@
             document.getElementById('formNuevaCarga').reset();
             document.getElementById('alertaErrorCarga').classList.add('d-none');
             
-            // Establecer fecha y hora actual
+            // ✅ CORRECCIÓN: Obtener fecha local de manera confiable
             const hoy = new Date();
-            const fechaLocal = hoy.toISOString().split('T')[0];
-            const horaLocal = `${String(hoy.getHours()).padStart(2, '0')}:${String(hoy.getMinutes()).padStart(2, '0')}`;
             
+            // Obtener componentes de fecha local (no UTC)
+            const año = hoy.getFullYear();
+            const mes = String(hoy.getMonth() + 1).padStart(2, '0'); // Meses van de 0-11
+            const dia = String(hoy.getDate()).padStart(2, '0');
+            
+            // Formato YYYY-MM-DD para input type="date"
+            const fechaLocal = `${año}-${mes}-${dia}`;
+            
+            // Obtener hora local
+            const horas = String(hoy.getHours()).padStart(2, '0');
+            const minutos = String(hoy.getMinutes()).padStart(2, '0');
+            const horaLocal = `${horas}:${minutos}`;
+            
+            // Establecer valores
             document.getElementById('nueva-fecha-carga').value = fechaLocal;
             document.getElementById('nueva-hora-carga').value = horaLocal;
             
-            // ✅ Asegurar que los datos estén cargados
+            console.log('Fecha establecida:', {
+                fechaLocal,
+                horaLocal,
+                fechaOriginal: hoy.toString(),
+                fechaISO: hoy.toISOString()
+            });
+            
+            // Cargar datos en segundo plano (si no están precargados)
             if (!datosPrecargados) {
-                await precargarDatosModal();
+                await cargarDatosParaNuevaCarga();
+            } else {
+                // Si ya están precargados, solo llenar los selects
+                llenarSelectsConDatosPrecargados();
             }
-            
-            // ✅ Llenar el datalist de operadores
-            llenarDatalistOperadores();
-            
-            // ✅ Llenar selects de origen y destino
-            llenarSelectsConDatosPrecargados();
-            
-            console.log('✅ Modal de nueva carga listo, datalist llenado');
         }
 
         function llenarSelectsConDatosPrecargados() {
@@ -1434,63 +1458,40 @@
             }
         }
         function llenarDatalistOperadores() {
-            console.log('🔄 Llenando datalist de operadores...');
+            const datalistNuevo = document.getElementById('lista-operadores');
+            const datalistEditar = document.getElementById('lista-operadores-editar');
             
-            // Solo tenemos UN datalist con id "lista-operadores"
-            const datalist = document.getElementById('lista-operadores');
+            // Limpiar lists existentes
+            datalistNuevo.innerHTML = '';
+            datalistEditar.innerHTML = '';
             
-            if (!datalist) {
-                console.error('❌ CRÍTICO: No se encontró el datalist con id "lista-operadores"');
-                console.error('Verifica que existe en el HTML: <datalist id="lista-operadores"></datalist>');
+            if (listaOperadores.length === 0) {
+                console.warn('No hay operadores para llenar el datalist');
                 return;
             }
-            
-            // Limpiar datalist existente
-            datalist.innerHTML = '';
-            
-            if (!listaOperadores || listaOperadores.length === 0) {
-                console.warn('⚠️ No hay operadores para llenar el datalist');
-                const option = document.createElement('option');
-                option.value = "No hay operadores disponibles";
-                option.disabled = true;
-                datalist.appendChild(option);
-                return;
-            }
-            
-            console.log(`📊 Cargando ${listaOperadores.length} operadores en el datalist`);
             
             // Crear opciones para cada operador
-            listaOperadores.forEach((operador, index) => {
+            listaOperadores.forEach(operador => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
                 
-                const option = document.createElement('option');
-                option.value = textoCompleto;
-                option.setAttribute('data-operador-id', operador.numero_operador);
-                option.setAttribute('data-nombre-operador', operador.nombre_operador);
-                option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
-                option.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
-                option.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
-                option.setAttribute('data-empresa-id', operador.id_empresa || '');
-                option.setAttribute('data-empresa-nombre', operador.nombre_empresa || '');
+                const optionNuevo = document.createElement('option');
+                optionNuevo.value = textoCompleto;
+                optionNuevo.setAttribute('data-completo', valorCompleto);
+                datalistNuevo.appendChild(optionNuevo);
                 
-                datalist.appendChild(option);
-                
-                // Log cada 10 operadores para no saturar la consola
-                if (index % 10 === 0) {
-                    console.log(`   Operador ${index + 1}: ${textoCompleto}`);
-                }
+                const optionEditar = document.createElement('option');
+                optionEditar.value = textoCompleto;
+                optionEditar.setAttribute('data-completo', valorCompleto);
+                datalistEditar.appendChild(optionEditar);
             });
             
-            console.log('✅ Datalist de operadores llenado correctamente');
+            console.log('Datalists de operadores llenados:', listaOperadores.length, 'operadores');
         }
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
-            const datalist = document.getElementById('lista-operadores');
-            
-            if (!datalist) {
-                console.error('❌ Datalist no encontrado');
-                return;
-            }
+            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
+            const datalist = document.getElementById(datalistId);
             
             // Si el input está vacío, mostrar todos los operadores
             if (!valor) {
@@ -1504,32 +1505,15 @@
                 return textoBusqueda.includes(valor);
             });
             
-            console.log(`🔍 Búsqueda: "${valor}" - Encontrados: ${operadoresFiltrados.length}`);
-            
             // Actualizar el datalist con los resultados filtrados
             datalist.innerHTML = '';
-            
-            if (operadoresFiltrados.length === 0) {
-                const option = document.createElement('option');
-                option.value = "No se encontraron operadores";
-                option.disabled = true;
-                datalist.appendChild(option);
-                return;
-            }
-            
             operadoresFiltrados.forEach(operador => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
                 
                 const option = document.createElement('option');
                 option.value = textoCompleto;
-                option.setAttribute('data-operador-id', operador.numero_operador);
-                option.setAttribute('data-nombre-operador', operador.nombre_operador);
-                option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
-                option.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
-                option.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
-                option.setAttribute('data-empresa-id', operador.id_empresa || '');
-                option.setAttribute('data-empresa-nombre', operador.nombre_empresa || '');
-                
+                option.setAttribute('data-completo', valorCompleto);
                 datalist.appendChild(option);
             });
         }
@@ -1554,133 +1538,93 @@
         }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value.trim();
-            if (!valor) {
-                console.log('Input vacío, limpiando campos');
-                limpiarCamposOperador(tipo);
-                return;
-            }
+            if (!valor) return;
 
-            console.log(`Procesando operador seleccionado: "${valor}" (${tipo})`);
+            console.log(`Procesando operador seleccionado: ${valor} (${tipo})`);
 
-            // Buscar el operador en la lista
+            // Buscar en la lista de operadores
             const operadorEncontrado = listaOperadores.find(operador => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
                 return textoCompleto === valor;
             });
 
-            if (operadorEncontrado) {
-                console.log('✅ Operador encontrado:', operadorEncontrado);
-                actualizarCamposConOperador(operadorEncontrado, input, tipo);
-            } else {
-                console.warn('⚠️ No se encontró el operador en la lista');
-                // Intentar buscar por número o nombre parcial
-                buscarOperadorAlternativo(valor, input, tipo);
-            }
-        }
-        function limpiarCamposOperador(tipo) {
-            if (tipo === 'nuevo') {
-                document.getElementById('nuevas-placas-tracto').value = '';
-                document.getElementById('nuevas-placas-gondola1').value = '';
-                document.getElementById('nuevas-placas-gondola2').value = '';
-                document.getElementById('nueva-empresa').value = '';
-                document.getElementById('nuevo-operador').removeAttribute('data-operador-id');
-                document.getElementById('nuevo-operador').removeAttribute('data-empresa-id');
-            }
-            
-            if (tipo === 'editar') {
-                document.getElementById('editar-placas-tracto').value = '';
-                document.getElementById('editar-placas-gondola1').value = '';
-                document.getElementById('editar-placas-gondola2').value = '';
-                document.getElementById('editar-empresa').value = '';
-                document.getElementById('editar-operador').removeAttribute('data-operador-id');
-                document.getElementById('editar-operador').removeAttribute('data-empresa-id');
-            }
-        }
-        function actualizarCamposConOperador(operador, input, tipo) {
-            if (tipo === 'nuevo') {
-                document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
-                document.getElementById('nueva-empresa').value = operador.nombre_empresa || '';
-                
-                // Guardar IDs como atributos data en el input
-                input.setAttribute('data-operador-id', operador.numero_operador);
-                input.setAttribute('data-empresa-id', operador.id_empresa || '');
-                
-                console.log('✅ Campos actualizados en NUEVA carga:', {
-                    placas_tracto: operador.placas_tractocamion,
-                    empresa: operador.nombre_empresa
-                });
-            }
-            
-            if (tipo === 'editar') {
-                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
-                document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
-                
-                input.setAttribute('data-operador-id', operador.numero_operador);
-                input.setAttribute('data-empresa-id', operador.id_empresa || '');
-                
-                console.log('✅ Campos actualizados en EDITAR carga:', {
-                    placas_tracto: operador.placas_tractocamion,
-                    empresa: operador.nombre_empresa
-                });
-            }
-        }
-        function buscarOperadorAlternativo(valor, input, tipo) {
-            // Intentar buscar por número (si el valor es solo un número)
-            const numero = parseInt(valor);
-            if (!isNaN(numero)) {
-                const operadorPorNumero = listaOperadores.find(op => op.numero_operador == numero);
-                if (operadorPorNumero) {
-                    const textoCompleto = `${operadorPorNumero.numero_operador}.- ${operadorPorNumero.nombre_operador} - ${operadorPorNumero.placas_tractocamion || 'Sin placas'}`;
-                    input.value = textoCompleto;
-                    actualizarCamposConOperador(operadorPorNumero, input, tipo);
-                    return;
-                }
-            }
-            
-            // Intentar buscar por nombre parcial
-            const operadorPorNombre = listaOperadores.find(op => 
-                op.nombre_operador.toLowerCase().includes(valor.toLowerCase())
-            );
-            
-            if (operadorPorNombre) {
-                const textoCompleto = `${operadorPorNombre.numero_operador}.- ${operadorPorNombre.nombre_operador} - ${operadorPorNombre.placas_tractocamion || 'Sin placas'}`;
-                input.value = textoCompleto;
-                actualizarCamposConOperador(operadorPorNombre, input, tipo);
+            if (!operadorEncontrado) {
+                console.warn("⚠️ No se encontró el operador seleccionado en la lista.");
                 return;
             }
-            
-            // Si no se encuentra, limpiar campos
-            console.warn('No se pudo encontrar el operador');
-            limpiarCamposOperador(tipo);
-        }
 
+            console.log('✅ Operador encontrado:', operadorEncontrado);
+
+            // ====== Actualizar campos en el formulario según el tipo ======
+            if (tipo === 'nuevo') {
+                // Rellenar placas
+                document.getElementById('nuevas-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
+                document.getElementById('nuevas-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
+                document.getElementById('nuevas-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
+
+                // 🧠 Rellenar empresa visual y guardar IDs
+                document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
+                input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
+                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+
+                console.log('Campos actualizados (nuevo):', {
+                    operador_id: operadorEncontrado.numero_operador,
+                    empresa_id: operadorEncontrado.id_empresa,
+                    empresa_nombre: operadorEncontrado.nombre_empresa
+                });
+            }
+
+            if (tipo === 'editar') {
+                // Para el modo edición
+                document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
+
+                document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
+                input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
+                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+
+                console.log('Campos actualizados (editar):', {
+                    operador_id: operadorEncontrado.numero_operador,
+                    empresa_id: operadorEncontrado.id_empresa,
+                    empresa_nombre: operadorEncontrado.nombre_empresa
+                });
+            }
+        }
         function configurarBusquedaOperadores() {
             const inputNuevo = document.getElementById('nuevo-operador');
             const inputEditar = document.getElementById('editar-operador');
             
-            // Configurar autocompletado para nuevo
-            if (inputNuevo) {
-                inputNuevo.addEventListener('input', function() {
-                    buscarYFiltrarOperadores(this, 'nuevo');
-                });
-                inputNuevo.addEventListener('change', function() {
-                    procesarOperadorSeleccionado(this, 'nuevo');
-                });
-            }
-            
-            // Configurar autocompletado para editar
-            if (inputEditar) {
+            [inputNuevo, inputEditar].forEach((input, index) => {
+                if (!input) return;
+                
+                const tipo = index === 0 ? 'nuevo' : 'editar';
+                
                 inputEditar.addEventListener('input', function() {
-                    buscarYFiltrarOperadores(this, 'editar');
+                    // Solo filtrar, no procesar
+                    filtrarOperadoresEditar();
                 });
+                
                 inputEditar.addEventListener('change', function() {
-                    procesarOperadorSeleccionado(this, 'editar');
+                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
+                    setTimeout(() => {
+                        forzarSeleccionOperador(this, 'editar');
+                    }, 100);
                 });
-            }
+                
+                input.addEventListener('blur', function() {
+                    setTimeout(() => {
+                        forzarSeleccionOperador(this, tipo);
+                    }, 200);
+                });
+                
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        forzarSeleccionOperador(this, tipo);
+                    }
+                });
+            });
         }
         function configurarEventListeners() {
             // Event listener para llenar datos automáticamente al seleccionar operador
@@ -1830,54 +1774,7 @@
         function actualizarIndicadorOrdenamiento(campo) {
             // Puedes implementar esto para mostrar visualmente el ordenamiento
         }
-        function toggleSubmenu(event, submenuId) {               
-            event.preventDefault();
-            event.stopPropagation();
-            
-            const submenu = document.getElementById(submenuId);
-            if (!submenu) return;
-                
-            const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
-                
-                // Cerrar todos los submenús primero
-            closeAllSubmenus();
-                
-                // Si no estaba abierto, abrirlo
-            if (!estaAbierto) {
-                submenu.style.display = 'block';
-                submenuAbierto = submenuId;
-                                        // Posicionar el submenú
-                positionSubmenu(event.target, submenu);
-            }
-        }
-        function positionSubmenu(triggerElement, submenu) {
-            const triggerRect = triggerElement.getBoundingClientRect();
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
-            
-            // Calcular posición
-            let top = triggerRect.top + scrollTop;
-            let left = triggerRect.right + scrollLeft + 5;
-            
-            // Ajustar si se sale de la pantalla por la derecha
-            const viewportWidth = window.innerWidth;
-            const submenuWidth = 200; // Ancho aproximado del submenú
-            
-            if (left + submenuWidth > viewportWidth) {
-                left = triggerRect.left + scrollLeft - submenuWidth - 5;
-            }
-            
-            submenu.style.position = 'absolute';
-            submenu.style.top = top + 'px';
-            submenu.style.left = left + 'px';
-        }
-        function closeAllSubmenus() {
-            const submenus = document.querySelectorAll('.submenu-container');
-            submenus.forEach(submenu => {
-                submenu.style.display = 'none';
-            });
-            submenuAbierto = null;
-        }
+
         function confirmarImpresion() {
             const cantidad = "all";
             const incluirLogo = true;
@@ -1999,6 +1896,27 @@
                 listaOperadoresFiltro = [];
                 mostrarListaOperadoresFiltro();
             }
+        }
+        function filtrarOperadoresEditar() {
+            const input = document.getElementById('editar-operador');
+            const datalist = document.getElementById('lista-operadores-editar');
+            const valor = input.value.toLowerCase();
+
+            // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
+            const operadoresFiltrados = listaOperadores.filter(operador => {
+                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
+                return textoBusqueda.includes(valor);
+            });
+            
+            // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
+            datalist.innerHTML = '';
+            operadoresFiltrados.forEach(operador => {
+                
+                const option = document.createElement('option');
+                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
+                datalist.appendChild(option);
+            });
+
         }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
@@ -2352,7 +2270,6 @@
                     }, 150);
 
                 // ✅ CONFIGURAR BÚSQUEDA DE OPERADORES (igual que en nueva carga)
-                llenarDatalistOperadores();
                 configurarBusquedaOperadores();
 
                 // Mostrar modal
@@ -2365,117 +2282,69 @@
             }
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresionCargasSeleccionadas(cargas, titulo) {
             const areaImpresion = document.getElementById('areaImpresion');
-            const filasVisibles = document.querySelectorAll('#cargas-body tr');
-            let cargasAImprimir = [];
 
-            filasVisibles.forEach(fila => {
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 11) {
-                    // Extraer el estado del badge
-                    const estadoBadge = celdas[10].querySelector('.badge');
-                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
-                    
-                    cargasAImprimir.push({
-                        id: celdas[1].textContent.trim(),
-                        folio: celdas[2].textContent.trim(),
-                        fecha: celdas[3].textContent.trim(),
-                        operador: celdas[4].textContent.trim(),
-                        tracto: celdas[5].textContent.trim(),
-                        g1: celdas[6].textContent.trim(),
-                        g2: celdas[7].textContent.trim(),
-                        m3: parseFloat(celdas[8].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        origen: celdas[9].textContent.trim(),
-                        destino: celdas[10].textContent.trim(),
-                        estado: estado
-                    });
-                }
-            });
-
-            if (cantidad !== 'all') {
-                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
-            }
-
-            // === IMPRESIÓN GENERAL ===
-            if (modo === 'general') {
-                areaImpresion.innerHTML = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS", 'general')}
-                `;
-                return;
-            }
-
-            // === AGRUPAR POR EMPRESA O DESTINO ===
-            const grupos = {};
-            const campoAgrupacion = modo === 'empresa' ? 'empresa' : 'destino';
-
-            cargasAImprimir.forEach(carga => {
-                const clave = carga[campoAgrupacion] || "SIN CLASIFICAR";
-                if (!grupos[clave]) grupos[clave] = [];
-                grupos[clave].push(carga);
-            });
-
-            let html = `
+            const html = `
                 <div style="text-align:center; margin-bottom:15px;">
-                    ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                 </div>
-                <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
+                ${generarTablaCargasCompleta(cargas, titulo)}
             `;
-
-            // Calcular totales generales
-            const totalesGenerales = {
-                m3_total: 0,
-                registros: 0
-            };
-
-            let primeraEmpresa = true;
-            for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
-                const numRegistros = cargas.length;
-                const necesitaSalto = !primeraEmpresa && numRegistros < 4;
-                primeraEmpresa = false;
-
-                // Acumular para totales generales
-                cargas.forEach(carga => {
-                    totalesGenerales.m3_total += carga.m3;
-                    totalesGenerales.registros += 1;
-                });
-
-                const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
-                
-                html += `
-                    <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
-                        <h2>${tituloGrupo}</h2>
-                        ${generarTablaCargas(cargas, tituloGrupo, modo)}
-                    </div>
-                `;
-            }
-
-            html += `</div>`;
-
-            // Totales generales de todas las empresas/destinos SOLO al final
-            html += `
-                <div style="margin-top:30px; page-break-before: avoid;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                        <tr style="background:#003366;color:white;">
-                            <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
-                        </tr>
-                        <tr style="background-color:#FFE12E;">
-                            <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                            <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
-                            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
-                            <td colspan="3" style="padding:8px;"></td>
-                        </tr>
-                    </table>
-                </div>
-            `;
-
             areaImpresion.innerHTML = html;
-        }
 
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - ${titulo}</title>
+                    <style>
+                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        @media print {
+                            @page { margin: 1cm; }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        body { font-family: Arial, sans-serif; }
+                        h2 {
+                            background-color: #003366;
+                            color: white;
+                            padding: 10px;
+                            text-align: center;
+                            border-radius: 5px;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 12px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 6px; 
+                            text-align: left;
+                        }
+                        th { 
+                            background-color: #003366; 
+                            color: white; 
+                        }
+                        .total-row { 
+                            background-color: #f8f9fa; 
+                            font-weight: bold; 
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => ventanaImpresion.print(), 500);
+
+        }
         function generarTablaCargas(cargas, titulo = "", modo = 'general') {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
@@ -2659,7 +2528,42 @@
             // Agregar nuevo event listener
             selectOperador.addEventListener('change', manejarCambioOperadorEdicion);
         }
-        // Función auxiliar para mostrar área de impresión después de imsprimir
+
+        function manejarCambioOperadorEditar() {
+            const inputOperador = document.getElementById('editar-operador');
+            const valor = inputOperador.value;
+
+            // Filtrar operador por número o nombre mientras se escribe
+            const operador = listaOperadores.find(op =>
+                `${op.numero_operador}` === valor ||
+                op.nombre_operador.toLowerCase().includes(valor.toLowerCase())
+            );
+
+            if (operador) {
+                // Mostrar nombre + número en input
+                inputOperador.value = `${operador.numero_operador}.- ${operador.nombre_operador}`;
+
+                // Guardar id_empresa en atributo data
+                const inputEmpresa = document.getElementById('editar-empresa');
+                inputEmpresa.value = operador.nombre_empresa || '';
+                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
+
+                // Autocompletar placas
+                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+            } else {
+                document.getElementById('editar-empresa').value = '';
+                document.getElementById('editar-empresa').removeAttribute('data-empresa-id');
+                document.getElementById('editar-placas-tracto').value = '';
+                document.getElementById('editar-placas-gondola1').value = '';
+                document.getElementById('editar-placas-gondola2').value = '';
+            }
+        }
+
+        // Vincular al input
+        document.getElementById('editar-operador').addEventListener('input', manejarCambioOperadorEditar);
+        // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
             areaImpresion.style.display = 'none';
