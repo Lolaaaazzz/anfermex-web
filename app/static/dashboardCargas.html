@@ -1592,11 +1592,6 @@
             inputs.forEach(({ input, tipo }) => {
                 if (!input) return;
 
-                input.addEventListener('input', function () {
-                    if (tipo === 'editar') filtrarOperadoresEditar();
-                    else filtrarOperadoresNuevo();
-                });
-
                 input.addEventListener('change', function () {
                     setTimeout(() => {
                         forzarSeleccionOperador(input, tipo);
