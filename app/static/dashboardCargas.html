@@ -1619,19 +1619,6 @@
                     buscarYFiltrarOperadores(this, "editar");
                 });
                 
-                inputEditar.addEventListener('change', function() {
-                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, 'editar');
-                    }, 100);
-                });
-                
-                input.addEventListener('blur', function() {
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
-                    }, 200);
-                });
-                
                 input.addEventListener('keydown', function(e) {
                     if (e.key === 'Enter') {
                         e.preventDefault();
