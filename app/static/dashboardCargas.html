@@ -1620,12 +1620,15 @@
         function configurarEventListeners() {
             // Event listener para llenar datos automáticamente al seleccionar operador
             const selectOps = document.getElementById('nuevo-operador');
-            
+            const selectOpsEditar = document.getElementById('editar-operador');
+
             // Remover event listener previo si existe
             selectOps.removeEventListener('change', manejarCambioOperador);
-            
+            selectOpsEditar.removeEventListener('change', manejarCambioOperador);
+
             // Agregar nuevo event listener
             selectOps.addEventListener('change', manejarCambioOperador);
+            selectOpsEditar.addEventListener('change', manejarCambioOperador);
         }
 
         function manejarCambioOperador() {
