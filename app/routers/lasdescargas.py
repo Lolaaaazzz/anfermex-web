@@ -201,7 +201,7 @@ def listar_descargas(
                 o.placas_tractocamion,                              -- PLACAS TRACTO
                 COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,  -- PLACAS GÓNDOLA 1
                 COALESCE(d.placas_gondola2_descarga, c.placas_gondola2) as placas_gondola2,  -- PLACAS GÓNDOLA 2
-                c.total_m3_cargados AS m3_cargados
+                c.total_m3_cargados AS m3_cargados,
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 (d.m3_descargados_g1 + COALESCE(d.m3_descargados_g2, 0)) as total_m3_descargados,
