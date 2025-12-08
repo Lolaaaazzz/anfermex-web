@@ -1612,13 +1612,13 @@
             
             [inputNuevo, inputEditar].forEach((input, index) => {
                 if (!input) return;
-                
+
                 const tipo = index === 0 ? 'nuevo' : 'editar';
-                
-                inputEditar.addEventListener('input', function() {
-                    buscarYFiltrarOperadores(this, "editar");
+
+                // 👉 ESTE ES EL QUE DEBE USARSE, NO inputEditar
+                input.addEventListener('input', function() {
+                    buscarYFiltrarOperadores(this, tipo);
                 });
-                
             });
         }
         function configurarEventListeners() {
