@@ -392,14 +392,14 @@ def crear_descarga(
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
-                m3_cargados, m3_descargados, m3_descargados_g1, m3_descargados_g2,
+                m3_descargados, m3_descargados_g1, m3_descargados_g2,
                 id_empresa, nombre_operador_descarga, 
                 placas_gondola1_descarga, placas_gondola2_descarga,
                 codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
                 destino_id, origen_id
             ) VALUES (
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
-                :m3_cargados, :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
+                :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
                 :id_empresa, :nombre_operador,
                 :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
@@ -412,7 +412,6 @@ def crear_descarga(
             "fecha_descarga": descarga.fecha_descarga,
             "hora_descarga": descarga.hora_descarga,
             "destino": destino_final,
-            "m3_cargados": carga_data.total_m3_cargados,
             "m3_descargados": total_m3_descargados,  # NUEVO CAMPO: suma de g1 + g2
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
@@ -447,7 +446,7 @@ def actualizar_descarga(
     try:
         # Verificar si la descarga existe y obtener datos relacionados
         query_check = text("""
-            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_cargados, d.m3_descargados
+            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_descargados
             FROM descargas d
             WHERE d.id_descarga = :descarga_id
         """)
@@ -527,7 +526,7 @@ def actualizar_m3_descargados(
     try:
         # Verificar si la descarga existe
         query_check = text("""
-            SELECT id_carga, m3_descargados_g1, m3_descargados_g2, m3_cargados
+            SELECT id_carga, m3_descargados_g1, m3_descargados_g2
             FROM descargas 
             WHERE id_descarga = :descarga_id
         """)
