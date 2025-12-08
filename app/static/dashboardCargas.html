@@ -1493,7 +1493,7 @@
         }
         function llenarDatalistOperadores() {
             const datalistNuevo = document.getElementById('lista-operadores');
-            const datalistEditar = document.getElementById('lista-operadores-editar');
+            const datalistEditar = document.getElementById('lista-operadores');
             
             // Limpiar lists existentes
             datalistNuevo.innerHTML = '';
@@ -1524,7 +1524,7 @@
         }
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
-            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
+            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores';
             const datalist = document.getElementById(datalistId);
             
             // Si el input está vacío, mostrar todos los operadores
@@ -1628,34 +1628,36 @@
         function configurarBusquedaOperadores() {
             const inputNuevo = document.getElementById('nuevo-operador');
             const inputEditar = document.getElementById('editar-operador');
-            
-            [inputNuevo, inputEditar].forEach((input, index) => {
+
+            const inputs = [
+                { input: inputNuevo, tipo: 'nuevo' },
+                { input: inputEditar, tipo: 'editar' }
+            ];
+
+            inputs.forEach(({ input, tipo }) => {
                 if (!input) return;
-                
-                const tipo = index === 0 ? 'nuevo' : 'editar';
-                
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
+
+                input.addEventListener('input', function () {
+                    if (tipo === 'editar') filtrarOperadoresEditar();
+                    else filtrarOperadoresNuevo();
                 });
-                
-                inputEditar.addEventListener('change', function() {
-                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
+
+                input.addEventListener('change', function () {
                     setTimeout(() => {
-                        forzarSeleccionOperador(this, 'editar');
+                        forzarSeleccionOperador(input, tipo);
                     }, 100);
                 });
-                
-                input.addEventListener('blur', function() {
+
+                input.addEventListener('blur', function () {
                     setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
+                        forzarSeleccionOperador(input, tipo);
                     }, 200);
                 });
-                
-                input.addEventListener('keydown', function(e) {
+
+                input.addEventListener('keydown', function (e) {
                     if (e.key === 'Enter') {
                         e.preventDefault();
-                        forzarSeleccionOperador(this, tipo);
+                        forzarSeleccionOperador(input, tipo);
                     }
                 });
             });
@@ -1980,7 +1982,7 @@
         }
         function filtrarOperadoresEditar() {
             const input = document.getElementById('editar-operador');
-            const datalist = document.getElementById('lista-operadores-editar');
+            const datalist = document.getElementById('lista-operadores');
             const valor = input.value.toLowerCase();
 
             // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
