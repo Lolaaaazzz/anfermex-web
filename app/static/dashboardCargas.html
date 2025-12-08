@@ -1434,28 +1434,37 @@
             }
         }
         function llenarDatalistOperadores() {
-            const datalistNuevo = document.getElementById('lista-operadores');
+            console.log('🔄 Llenando datalist de operadores...');
             
-            if (!datalistNuevo) {
-                console.error('No se encontró el datalist con id "lista-operadores"');
+            // Solo tenemos UN datalist con id "lista-operadores"
+            const datalist = document.getElementById('lista-operadores');
+            
+            if (!datalist) {
+                console.error('❌ CRÍTICO: No se encontró el datalist con id "lista-operadores"');
+                console.error('Verifica que existe en el HTML: <datalist id="lista-operadores"></datalist>');
                 return;
             }
             
             // Limpiar datalist existente
-            datalistNuevo.innerHTML = '';
+            datalist.innerHTML = '';
             
-            if (listaOperadores.length === 0) {
-                console.warn('No hay operadores para llenar el datalist');
+            if (!listaOperadores || listaOperadores.length === 0) {
+                console.warn('⚠️ No hay operadores para llenar el datalist');
+                const option = document.createElement('option');
+                option.value = "No hay operadores disponibles";
+                option.disabled = true;
+                datalist.appendChild(option);
                 return;
             }
             
+            console.log(`📊 Cargando ${listaOperadores.length} operadores en el datalist`);
+            
             // Crear opciones para cada operador
-            listaOperadores.forEach(operador => {
+            listaOperadores.forEach((operador, index) => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
                 
                 const option = document.createElement('option');
                 option.value = textoCompleto;
-                // Guardar toda la información en atributos data
                 option.setAttribute('data-operador-id', operador.numero_operador);
                 option.setAttribute('data-nombre-operador', operador.nombre_operador);
                 option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
@@ -1464,15 +1473,24 @@
                 option.setAttribute('data-empresa-id', operador.id_empresa || '');
                 option.setAttribute('data-empresa-nombre', operador.nombre_empresa || '');
                 
-                datalistNuevo.appendChild(option);
+                datalist.appendChild(option);
+                
+                // Log cada 10 operadores para no saturar la consola
+                if (index % 10 === 0) {
+                    console.log(`   Operador ${index + 1}: ${textoCompleto}`);
+                }
             });
             
-            console.log('Datalist de operadores llenado:', listaOperadores.length, 'operadores');
+            console.log('✅ Datalist de operadores llenado correctamente');
         }
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
-            const datalistId ='lista-operadores';
-            const datalist = document.getElementById(datalistId);
+            const datalist = document.getElementById('lista-operadores');
+            
+            if (!datalist) {
+                console.error('❌ Datalist no encontrado');
+                return;
+            }
             
             // Si el input está vacío, mostrar todos los operadores
             if (!valor) {
@@ -1486,15 +1504,32 @@
                 return textoBusqueda.includes(valor);
             });
             
+            console.log(`🔍 Búsqueda: "${valor}" - Encontrados: ${operadoresFiltrados.length}`);
+            
             // Actualizar el datalist con los resultados filtrados
             datalist.innerHTML = '';
+            
+            if (operadoresFiltrados.length === 0) {
+                const option = document.createElement('option');
+                option.value = "No se encontraron operadores";
+                option.disabled = true;
+                datalist.appendChild(option);
+                return;
+            }
+            
             operadoresFiltrados.forEach(operador => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
                 
                 const option = document.createElement('option');
                 option.value = textoCompleto;
-                option.setAttribute('data-completo', valorCompleto);
+                option.setAttribute('data-operador-id', operador.numero_operador);
+                option.setAttribute('data-nombre-operador', operador.nombre_operador);
+                option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
+                option.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
+                option.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
+                option.setAttribute('data-empresa-id', operador.id_empresa || '');
+                option.setAttribute('data-empresa-nombre', operador.nombre_empresa || '');
+                
                 datalist.appendChild(option);
             });
         }
