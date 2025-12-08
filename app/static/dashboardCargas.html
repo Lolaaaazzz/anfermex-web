@@ -1933,27 +1933,7 @@
                 mostrarListaOperadoresFiltro();
             }
         }
-        function filtrarOperadoresEditar() {
-            const input = document.getElementById('editar-operador');
-            const datalist = document.getElementById('lista-operadores');
-            const valor = input.value.toLowerCase();
 
-            // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
-            const operadoresFiltrados = listaOperadores.filter(operador => {
-                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
-                return textoBusqueda.includes(valor);
-            });
-            
-            // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
-            datalist.innerHTML = '';
-            operadoresFiltrados.forEach(operador => {
-                
-                const option = document.createElement('option');
-                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
-                datalist.appendChild(option);
-            });
-
-        }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
             // Cerrar el dropdown automáticamente después de seleccionar
