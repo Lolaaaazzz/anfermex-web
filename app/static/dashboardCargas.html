@@ -1019,15 +1019,13 @@
                             <td class="no-print text-center">
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-carga" type="checkbox" 
-                                        value="${carga.id_carga}" 
-                                        onchange="actualizarBotonesAccionesCargas()">
+                                        value="${carga.id_carga}" >
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
                 
-                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1139,30 +1137,11 @@
         function seleccionarTodasCargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
-            actualizarBotonesAccionesCargas();
         }
 
         function obtenerIdsSeleccionadosCargas() {
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-        }
-
-        function actualizarBotonesAccionesCargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
-            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
-            
-            if (checkboxesSeleccionados.length === 0) {
-                btnImprimir.disabled = true;
-                btnImprimir.classList.remove('btn-info');
-                btnImprimir.classList.add('btn-secondary');
-                return;
-            }
-            
-            btnImprimir.disabled = false;
-            btnImprimir.classList.remove('btn-secondary');
-            btnImprimir.classList.add('btn-info');
-            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
-            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
         }
 
         function imprimirSeleccionados() {
@@ -1637,7 +1616,6 @@
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
                 inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
                     buscarYFiltrarOperadores(this, "editar");
                 });
                 
