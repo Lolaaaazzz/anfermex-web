@@ -1532,6 +1532,15 @@
                 // Procesar la selección
                 procesarOperadorSeleccionado(input, tipo);
             }
+            else {
+                // Si no hay coincidencia, limpiar los campos relacionados
+                console.log('No se encontró operador con ese texto exacto');
+                if (tipo === 'nuevo') {
+                    limpiarCamposOperadorNuevo();
+                } else if (tipo === 'editar') {
+                    limpiarCamposOperadorEditar();
+                }
+            }
         }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value.trim();
@@ -1892,21 +1901,25 @@
             const datalist = document.getElementById('lista-operadores-editar');
             const valor = input.value.toLowerCase();
 
-            // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
+            // Filtrar operadores que coincidan con la búsqueda
             const operadoresFiltrados = listaOperadores.filter(operador => {
                 const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
                 return textoBusqueda.includes(valor);
             });
             
-            // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
+            // Actualizar el datalist con los resultados filtrados
+            // ¡¡USAR EL MISMO FORMATO QUE EN NUEVO MODAL!!
             datalist.innerHTML = '';
             operadoresFiltrados.forEach(operador => {
+                // Mismo formato que en llenarDatalistOperadores
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
                 
                 const option = document.createElement('option');
-                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
+                option.value = textoCompleto;  // ¡Mismo formato que nuevo!
+                option.setAttribute('data-completo', valorCompleto);
                 datalist.appendChild(option);
             });
-
         }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
