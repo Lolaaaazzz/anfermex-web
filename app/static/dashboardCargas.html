@@ -771,7 +771,6 @@
                     listaLugares = [];
                 }
 
-                await cargarContratos();
                 // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -940,36 +939,6 @@
                         </td></tr>`;
                 }
             }
-        }
-        async function cargarContratos() {
-            try {
-                const token = localStorage.getItem('token');
-                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                if (!resp.ok) {
-                    console.warn('No se pudieron cargar contratos', resp.status);
-                    return;
-                }
-                const data = await resp.json();
-                contratosLista = data.contratos || [];
-                const select = document.getElementById('select-contrato');
-                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
-                contratosLista.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.contrato_id;
-                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
-                    select.appendChild(opt);
-                });
-            } catch (e) {
-                console.error('Error cargando contratos', e);
-            }
-        }
-
-        function onContratoChange() {
-            const select = document.getElementById('select-contrato');
-            contratoSeleccionado = select.value || null;
-            cargarCargas(); // recarga desde el backend con el filtro
         }
         function mostrarCargas(cargas) {
             extraerDatosDeCargasParaFiltros();
