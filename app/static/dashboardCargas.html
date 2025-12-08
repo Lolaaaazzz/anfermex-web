@@ -2600,41 +2600,6 @@
             // Agregar nuevo event listener
             selectOperador.addEventListener('change', manejarCambioOperadorEdicion);
         }
-
-        function manejarCambioOperadorEditar() {
-            const inputOperador = document.getElementById('editar-operador');
-            const valor = inputOperador.value;
-
-            // Filtrar operador por número o nombre mientras se escribe
-            const operador = listaOperadores.find(op =>
-                `${op.numero_operador}` === valor ||
-                op.nombre_operador.toLowerCase().includes(valor.toLowerCase())
-            );
-
-            if (operador) {
-                // Mostrar nombre + número en input
-                inputOperador.value = `${operador.numero_operador}.- ${operador.nombre_operador}`;
-
-                // Guardar id_empresa en atributo data
-                const inputEmpresa = document.getElementById('editar-empresa');
-                inputEmpresa.value = operador.nombre_empresa || '';
-                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
-
-                // Autocompletar placas
-                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
-            } else {
-                document.getElementById('editar-empresa').value = '';
-                document.getElementById('editar-empresa').removeAttribute('data-empresa-id');
-                document.getElementById('editar-placas-tracto').value = '';
-                document.getElementById('editar-placas-gondola1').value = '';
-                document.getElementById('editar-placas-gondola2').value = '';
-            }
-        }
-
-        // Vincular al input
-        document.getElementById('editar-operador').addEventListener('input', manejarCambioOperadorEditar);
         // Función auxiliar para mostrar área de impresión después de imprimir
         function restaurarVistaNormal() {
             const areaImpresion = document.getElementById('areaImpresion');
