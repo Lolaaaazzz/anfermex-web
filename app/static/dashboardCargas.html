@@ -494,18 +494,21 @@
                                     <input type="time" class="form-control" id="nueva-hora-carga">
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="nuevo-operador" 
-                                        list="lista-operadores"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off">
-                                    <datalist id="lista-operadores">
-                                        <!-- Las opciones se llenarán dinámicamente -->
-                                    </datalist>
-                                    <div class="form-text">Escriba el nombre o número del operador</div>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar operador..." 
+                                            id="filter-operador"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarOperadoresFiltro()"
+                                            oninput="mostrarListaOperadoresFiltro()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
+                                            <div class="text-center text-muted">
+                                                <small>Escriba para buscar operadores...</small>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -592,20 +595,21 @@
                                     <input type="time" class="form-control" id="editar-hora-carga">
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="editar-operador" 
-                                        list="lista-operadores-editar"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off"
-                                        onfocus="this.value=''"
-                                        >
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
-                                    </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar operador..." 
+                                            id="filter-operador"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarOperadoresFiltro()"
+                                            oninput="mostrarListaOperadoresFiltro()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
+                                            <div class="text-center text-muted">
+                                                <small>Escriba para buscar operadores...</small>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
