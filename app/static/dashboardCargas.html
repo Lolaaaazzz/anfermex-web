@@ -559,17 +559,14 @@
                                     <input type="text" 
                                         class="form-control" 
                                         id="editar-operador" 
-                                        list="lista-operadores-editar"
+                                        list="lista-operadores"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off"
-                                        autocomplete="new-password" 
-                                        onfocus="this.value=''"
-                                        >
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
                                     </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -1600,17 +1597,6 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
-                });
-                
-                inputEditar.addEventListener('change', function() {
-                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, 'editar');
-                    }, 100);
-                });
                 
                 input.addEventListener('blur', function() {
                     setTimeout(() => {
@@ -1629,12 +1615,15 @@
         function configurarEventListeners() {
             // Event listener para llenar datos automáticamente al seleccionar operador
             const selectOps = document.getElementById('nuevo-operador');
-            
+            const selectOpsEditar = document.getElementById('editar-operador');
+
             // Remover event listener previo si existe
             selectOps.removeEventListener('change', manejarCambioOperador);
-            
+            selectOpsEditar.removeEventListener('change', manejarCambioOperadorEditar);
+
             // Agregar nuevo event listener
             selectOps.addEventListener('change', manejarCambioOperador);
+            selectOpsEditar.addEventListener('change', manejarCambioOperadorEditar);
         }
 
         function manejarCambioOperador() {
@@ -1655,6 +1644,26 @@
                 document.getElementById('nuevas-placas-tracto').value = '';
                 document.getElementById('nuevas-placas-gondola1').value = '';
                 document.getElementById('nuevas-placas-gondola2').value = '';
+            }
+        }
+        function manejarCambioOperadorEditar(){
+            const operadorId = this.value;
+            const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+            
+            if (operador) {
+                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
+                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+                
+                // Vincular empresa automáticamente
+                if (operador.id_empresa) {
+                    document.getElementById('editar-empresa').value = operador.id_empresa;
+                }
+            } else {
+                // Limpiar campos si no hay operador seleccionado
+                document.getElementById('editar-placas-tracto').value = '';
+                document.getElementById('editar-placas-gondola1').value = '';
+                document.getElementById('editar-placas-gondola2').value = '';
             }
         }
 
