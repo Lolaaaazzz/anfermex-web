@@ -596,14 +596,16 @@
                                     <input type="text" 
                                         class="form-control" 
                                         id="editar-operador" 
-                                        list="lista-operadores"
+                                        list="lista-operadores-editar"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off">
-                                    <datalist id="lista-operadores">
-                                        <!-- Las opciones se llenarán dinámicamente -->
+                                        autocomplete="off"
+                                        onfocus="this.value=''"
+                                        >
+                                    <datalist id="lista-operadores-editar">
+                                        <!-- Se llenará dinámicamente -->
                                     </datalist>
-                                    <div class="form-text">Escriba el nombre o número del operador</div>
+                                    <div class="form-text">Escriba el número o nombre del operador</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -763,6 +765,7 @@
                     listaLugares = [];
                 }
 
+                await cargarContratos();
                 // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
@@ -932,6 +935,30 @@
                 }
             }
         }
+        async function cargarContratos() {
+            try {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!resp.ok) {
+                    console.warn('No se pudieron cargar contratos', resp.status);
+                    return;
+                }
+                const data = await resp.json();
+                contratosLista = data.contratos || [];
+                const select = document.getElementById('select-contrato');
+                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
+                contratosLista.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.contrato_id;
+                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('Error cargando contratos', e);
+            }
+        }
 
         function onContratoChange() {
             const select = document.getElementById('select-contrato');
@@ -993,12 +1020,14 @@
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-carga" type="checkbox" 
                                         value="${carga.id_carga}" 
+                                        onchange="actualizarBotonesAccionesCargas()">
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
                 
+                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1110,6 +1139,7 @@
         function seleccionarTodasCargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
+            actualizarBotonesAccionesCargas();
         }
 
         function obtenerIdsSeleccionadosCargas() {
@@ -1117,6 +1147,23 @@
             return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
         }
 
+        function actualizarBotonesAccionesCargas() {
+            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
+            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
+            
+            if (checkboxesSeleccionados.length === 0) {
+                btnImprimir.disabled = true;
+                btnImprimir.classList.remove('btn-info');
+                btnImprimir.classList.add('btn-secondary');
+                return;
+            }
+            
+            btnImprimir.disabled = false;
+            btnImprimir.classList.remove('btn-secondary');
+            btnImprimir.classList.add('btn-info');
+            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
+            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
+        }
 
         function imprimirSeleccionados() {
             const idsSeleccionados = obtenerIdsSeleccionadosCargas();
@@ -1448,7 +1495,7 @@
         }
         function llenarDatalistOperadores() {
             const datalistNuevo = document.getElementById('lista-operadores');
-            const datalistEditar = document.getElementById('lista-operadores');
+            const datalistEditar = document.getElementById('lista-operadores-editar');
             
             // Limpiar lists existentes
             datalistNuevo.innerHTML = '';
@@ -1479,7 +1526,7 @@
         }
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
-            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores';
+            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
             const datalist = document.getElementById(datalistId);
             
             // Si el input está vacío, mostrar todos los operadores
@@ -1583,31 +1630,34 @@
         function configurarBusquedaOperadores() {
             const inputNuevo = document.getElementById('nuevo-operador');
             const inputEditar = document.getElementById('editar-operador');
-
-            const inputs = [
-                { input: inputNuevo, tipo: 'nuevo' },
-                { input: inputEditar, tipo: 'editar' }
-            ];
-
-            inputs.forEach(({ input, tipo }) => {
+            
+            [inputNuevo, inputEditar].forEach((input, index) => {
                 if (!input) return;
-
-                input.addEventListener('change', function () {
+                
+                const tipo = index === 0 ? 'nuevo' : 'editar';
+                
+                inputEditar.addEventListener('input', function() {
+                    // Solo filtrar, no procesar
+                    buscarYFiltrarOperadores(this, "editar");
+                });
+                
+                inputEditar.addEventListener('change', function() {
+                    // SOLO procesar cuando el usuario explícitamente selecciona o pierde foco
                     setTimeout(() => {
-                        forzarSeleccionOperador(input, tipo);
+                        forzarSeleccionOperador(this, 'editar');
                     }, 100);
                 });
-
-                input.addEventListener('blur', function () {
+                
+                input.addEventListener('blur', function() {
                     setTimeout(() => {
-                        forzarSeleccionOperador(input, tipo);
+                        forzarSeleccionOperador(this, tipo);
                     }, 200);
                 });
-
-                input.addEventListener('keydown', function (e) {
+                
+                input.addEventListener('keydown', function(e) {
                     if (e.key === 'Enter') {
                         e.preventDefault();
-                        forzarSeleccionOperador(input, tipo);
+                        forzarSeleccionOperador(this, tipo);
                     }
                 });
             });
@@ -1615,15 +1665,12 @@
         function configurarEventListeners() {
             // Event listener para llenar datos automáticamente al seleccionar operador
             const selectOps = document.getElementById('nuevo-operador');
-            const selectOpsEditar = document.getElementById('editar-operador');
-
+            
             // Remover event listener previo si existe
             selectOps.removeEventListener('change', manejarCambioOperador);
-            selectOpsEditar.removeEventListener('change', manejarCambioOperador);
-
+            
             // Agregar nuevo event listener
             selectOps.addEventListener('change', manejarCambioOperador);
-            selectOpsEditar.addEventListener('change', manejarCambioOperador);
         }
 
         function manejarCambioOperador() {
@@ -1804,7 +1851,7 @@
             submenu.style.top = top + 'px';
             submenu.style.left = left + 'px';
         }
-            function closeAllSubmenus() {
+        function closeAllSubmenus() {
             const submenus = document.querySelectorAll('.submenu-container');
             submenus.forEach(submenu => {
                 submenu.style.display = 'none';
@@ -1933,7 +1980,27 @@
                 mostrarListaOperadoresFiltro();
             }
         }
+        function filtrarOperadoresEditar() {
+            const input = document.getElementById('editar-operador');
+            const datalist = document.getElementById('lista-operadores-editar');
+            const valor = input.value.toLowerCase();
 
+            // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
+            const operadoresFiltrados = listaOperadores.filter(operador => {
+                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
+                return textoBusqueda.includes(valor);
+            });
+            
+            // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
+            datalist.innerHTML = '';
+            operadoresFiltrados.forEach(operador => {
+                
+                const option = document.createElement('option');
+                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
+                datalist.appendChild(option);
+            });
+
+        }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
             // Cerrar el dropdown automáticamente después de seleccionar
