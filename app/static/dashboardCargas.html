@@ -1619,12 +1619,6 @@
                     buscarYFiltrarOperadores(this, "editar");
                 });
                 
-                input.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        forzarSeleccionOperador(this, tipo);
-                    }
-                });
             });
         }
         function configurarEventListeners() {
