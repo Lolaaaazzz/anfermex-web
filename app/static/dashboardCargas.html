@@ -1478,7 +1478,6 @@
         }
         function llenarDatalistOperadores() {
             const datalistNuevo = document.getElementById('lista-operadores');
-            const datalistEditar = document.getElementById('lista-operadores-editar');
             
             // Limpiar lists existentes
             datalistNuevo.innerHTML = '';
@@ -1509,7 +1508,7 @@
         }
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
-            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
+            const datalistId ='lista-operadores';
             const datalist = document.getElementById(datalistId);
             
             // Si el input está vacío, mostrar todos los operadores
@@ -1942,27 +1941,6 @@
                 listaOperadoresFiltro = [];
                 mostrarListaOperadoresFiltro();
             }
-        }
-        function filtrarOperadoresEditar() {
-            const input = document.getElementById('editar-operador');
-            const datalist = document.getElementById('lista-operadores-editar');
-            const valor = input.value.toLowerCase();
-
-            // Filtrar operadores que coincidan con la búsqueda (igual que en nueva carga)
-            const operadoresFiltrados = listaOperadores.filter(operador => {
-                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
-                return textoBusqueda.includes(valor);
-            });
-            
-            // Actualizar el datalist con los resultados filtrados (igual que en nueva carga)
-            datalist.innerHTML = '';
-            operadoresFiltrados.forEach(operador => {
-                
-                const option = document.createElement('option');
-                option.value = `${operador.numero_operador} - ${operador.nombre_operador}`;
-                datalist.appendChild(option);
-            });
-
         }
         function seleccionarOperadorFiltro(nombre) {
             document.getElementById('filter-operador').value = nombre;
