@@ -172,19 +172,56 @@
         <!-- Controles -->
         <div class="row mb-3 no-print">
             <div class="col-md-6">
-                <button class="btn btn-success" onclick="imprimirGeneral()">
-                    <i class="fas fa-print"></i> Imprimir
-                </button>
-                <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                    <i class="fas fa-building"></i> Imprimir por Empresa
-                </button>
-                <button class="btn btn-info" onclick="imprimirPorDestino()">
-                    <i class="fas fa-map-marker-alt"></i> Imprimir por Destino
-                </button>
-                <!-- NUEVO: Botones de selección múltiple -->
-                <button class="btn btn-info" onclick="imprimirSeleccionados()" id="btn-imprimir-seleccionados">
-                    <i class="fas fa-print"></i> Imprimir Seleccionados
-                </button>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <div class ="dropdown">
+                        <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
+                            aria-expanded="false" id="dropdownGenerarDocumento">
+                            <i class="fas fa-file-export"></i> Generar Documento
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark style="min-width: 250px;>
+                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuGeneral')">
+                                <i class="fas fa-file-excel"></i> Impresión General
+                            </a></li>
+                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuDestinos')">
+                                <i class="fas fa-file-excel"></i> Impresión por Destino
+                            </a></li>
+                            <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuSeleccionados')">
+                                <i class="fas fa-file-excel"></i> Impresión por Seleccion
+                            </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                        </ul>
+                        <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
+                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                <li><a class="dropdown-item" href="#" onclick="imprimirGeneral()">
+                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                </a></li>
+                            </ul>
+                        </div>                    
+
+                        <div class="dropdown submenu-container" id="submenuDestinos" style="display: none;">
+                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                <li><a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
+                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                </a></li>
+                            </ul>
+                        </div>
+                        <div class="dropdown submenu-container" id="submenuSeleccionados" style="display: none;">
+                            <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
+                                <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
+                                    <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                </a></li>
+                                <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
+                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
                 <span class="ms-3 text-muted" id="contador-registros">
                     <i class="fas fa-database"></i> Cargando...
                 </span>
@@ -554,23 +591,18 @@
                                     <label class="form-label">Hora de Carga</label>
                                     <input type="time" class="form-control" id="editar-hora-carga">
                                 </div>
-                                <div class="mb-3">
                                     <label class="form-label">Operador *</label>
                                     <input type="text" 
                                         class="form-control" 
-                                        id="editar-operador" 
-                                        list="lista-operadores-editar"
+                                        id="nuevo-operador" 
+                                        list="lista-operadores"
                                         placeholder="Escriba para buscar operador..."
                                         required
-                                        autocomplete="off"
-                                        autocomplete="new-password" 
-                                        onfocus="this.value=''"
-                                        >
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
+                                        autocomplete="off">
+                                    <datalist id="lista-operadores">
+                                        <!-- Las opciones se llenarán dinámicamente -->
                                     </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
-                                </div>
+                                    <div class="form-text">Escriba el nombre o número del operador</div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
                                     <input type="text" 
@@ -1149,7 +1181,7 @@
             prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresionCargasSeleccionadas(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
@@ -1325,7 +1357,7 @@
             html += `
                 </tbody>
                 <!-- FILA DE TOTALES -->
-                <tr style="background-color:#FFE12E;">
+                <tr style="background-color:#fffdf0;">
                     <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                     <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
                     <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
@@ -1774,7 +1806,54 @@
         function actualizarIndicadorOrdenamiento(campo) {
             // Puedes implementar esto para mostrar visualmente el ordenamiento
         }
-
+        function toggleSubmenu(event, submenuId) {               
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const submenu = document.getElementById(submenuId);
+            if (!submenu) return;
+                
+            const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
+                
+                // Cerrar todos los submenús primero
+            closeAllSubmenus();
+                
+                // Si no estaba abierto, abrirlo
+            if (!estaAbierto) {
+                submenu.style.display = 'block';
+                submenuAbierto = submenuId;
+                                        // Posicionar el submenú
+                positionSubmenu(event.target, submenu);
+            }
+        }
+        function positionSubmenu(triggerElement, submenu) {
+            const triggerRect = triggerElement.getBoundingClientRect();
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
+            
+            // Calcular posición
+            let top = triggerRect.top + scrollTop;
+            let left = triggerRect.right + scrollLeft + 5;
+            
+            // Ajustar si se sale de la pantalla por la derecha
+            const viewportWidth = window.innerWidth;
+            const submenuWidth = 200; // Ancho aproximado del submenú
+            
+            if (left + submenuWidth > viewportWidth) {
+                left = triggerRect.left + scrollLeft - submenuWidth - 5;
+            }
+            
+            submenu.style.position = 'absolute';
+            submenu.style.top = top + 'px';
+            submenu.style.left = left + 'px';
+        }
+            function closeAllSubmenus() {
+            const submenus = document.querySelectorAll('.submenu-container');
+            submenus.forEach(submenu => {
+                submenu.style.display = 'none';
+            });
+            submenuAbierto = null;
+        }
         function confirmarImpresion() {
             const cantidad = "all";
             const incluirLogo = true;
@@ -2282,69 +2361,117 @@
             }
         }
 
-        function prepararImpresionCargasSeleccionadas(cargas, titulo) {
+        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
             const areaImpresion = document.getElementById('areaImpresion');
+            const filasVisibles = document.querySelectorAll('#cargas-body tr');
+            let cargasAImprimir = [];
 
-            const html = `
+            filasVisibles.forEach(fila => {
+                const celdas = fila.querySelectorAll('td');
+                if (celdas.length >= 11) {
+                    // Extraer el estado del badge
+                    const estadoBadge = celdas[10].querySelector('.badge');
+                    const estado = estadoBadge ? estadoBadge.textContent.trim() : 'Pendiente';
+                    
+                    cargasAImprimir.push({
+                        id: celdas[1].textContent.trim(),
+                        folio: celdas[2].textContent.trim(),
+                        fecha: celdas[3].textContent.trim(),
+                        operador: celdas[4].textContent.trim(),
+                        tracto: celdas[5].textContent.trim(),
+                        g1: celdas[6].textContent.trim(),
+                        g2: celdas[7].textContent.trim(),
+                        m3: parseFloat(celdas[8].textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        origen: celdas[9].textContent.trim(),
+                        destino: celdas[10].textContent.trim(),
+                        estado: estado
+                    });
+                }
+            });
+
+            if (cantidad !== 'all') {
+                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
+            }
+
+            // === IMPRESIÓN GENERAL ===
+            if (modo === 'general') {
+                areaImpresion.innerHTML = `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    </div>
+                    ${generarTablaCargas(cargasAImprimir, "REPORTE GENERAL DE CARGAS", 'general')}
+                `;
+                return;
+            }
+
+            // === AGRUPAR POR EMPRESA O DESTINO ===
+            const grupos = {};
+            const campoAgrupacion = modo === 'empresa' ? 'empresa' : 'destino';
+
+            cargasAImprimir.forEach(carga => {
+                const clave = carga[campoAgrupacion] || "SIN CLASIFICAR";
+                if (!grupos[clave]) grupos[clave] = [];
+                grupos[clave].push(carga);
+            });
+
+            let html = `
                 <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                    ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                 </div>
-                ${generarTablaCargasCompleta(cargas, titulo)}
+                <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
             `;
+
+            // Calcular totales generales
+            const totalesGenerales = {
+                m3_total: 0,
+                registros: 0
+            };
+
+            let primeraEmpresa = true;
+            for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
+                const numRegistros = cargas.length;
+                const necesitaSalto = !primeraEmpresa && numRegistros < 4;
+                primeraEmpresa = false;
+
+                // Acumular para totales generales
+                cargas.forEach(carga => {
+                    totalesGenerales.m3_total += carga.m3;
+                    totalesGenerales.registros += 1;
+                });
+
+                const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
+                
+                html += `
+                    <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
+                        <h2>${tituloGrupo}</h2>
+                        ${generarTablaCargas(cargas, tituloGrupo, modo)}
+                    </div>
+                `;
+            }
+
+            html += `</div>`;
+
+            // Totales generales de todas las empresas/destinos SOLO al final
+            html += `
+                <div style="margin-top:30px; page-break-before: avoid;">
+                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
+                        <tr style="background:#003366;color:white;">
+                            <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
+                        </tr>
+                        <tr style="background-color:#FFE12E;">
+                            <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
+                            <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
+                            <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                            <td colspan="3" style="padding:8px;"></td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+
             areaImpresion.innerHTML = html;
-
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - ${titulo}</title>
-                    <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        body { font-family: Arial, sans-serif; }
-                        h2 {
-                            background-color: #003366;
-                            color: white;
-                            padding: 10px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 12px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 6px; 
-                            text-align: left;
-                        }
-                        th { 
-                            background-color: #003366; 
-                            color: white; 
-                        }
-                        .total-row { 
-                            background-color: #f8f9fa; 
-                            font-weight: bold; 
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => ventanaImpresion.print(), 500);
-
         }
+
         function generarTablaCargas(cargas, titulo = "", modo = 'general') {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
