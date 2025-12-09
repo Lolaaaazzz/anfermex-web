@@ -639,25 +639,25 @@
                 </div>
             </div>
         </div>
-
-    </div>
-    <div class="modal fade" id="modalConfirmacionEstado" tabindex="-1" aria-labelledby="modalConfirmacionEstadoLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalConfirmacionEstadoLabel">Confirmar cambio de estado</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p id="textoConfirmacion">¿Seguro que quieres cambiar el estado?</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" id="btnConfirmarCambio">Sí, cambiar estado</button>
+        <div class="modal fade" id="modalConfirmacionEstado" tabindex="-1" aria-labelledby="modalConfirmacionEstadoLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalConfirmacionEstadoLabel">Confirmar cambio de estado</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="textoConfirmacion">¿Seguro que quieres cambiar el estado?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="btnConfirmarCambio">Sí, cambiar estado</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
     <!-- Área oculta para impresión -->
     <div id="areaImpresion" style="display: none;"></div>
 
@@ -1172,7 +1172,119 @@
             // === MOSTRAR RESULTADOS ===
             mostrarCargas(cargasFiltradasActuales);
         }
-
+        function cambiarEstado(cargaId, nuevoEstado) {
+            console.log(`Iniciando cambio de estado: carga ${cargaId} a ${nuevoEstado}`);
+            
+            fetch(`/api/lascargas/${cargaId}/estado`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                },
+                body: JSON.stringify({
+                    estado_carga: nuevoEstado
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => {
+                        throw new Error(err.detail || 'Error al actualizar el estado');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Respuesta del servidor:', data);
+                                
+                // Actualizar solo la fila específica sin recargar toda la página
+                actualizarFilaCarga(cargaId, nuevoEstado);
+                
+                // También recargar los datos para asegurar consistencia
+                setTimeout(() => cargarCargas(), 500);
+            })
+            .catch(error => {
+                console.error('Error cambiando estado:', error);
+                mostrarMensaje(error.message, 'danger');
+            });
+        }
+        function actualizarFilaCarga(cargaId, nuevoEstado) {
+            // Buscar la fila por el ID de la carga
+            const filas = document.querySelectorAll('#cargas-body tr');
+            filas.forEach(fila => {
+                const idCelda = fila.querySelector('td:nth-child(2)'); // Segunda columna es el ID
+                if (idCelda && parseInt(idCelda.textContent) === parseInt(cargaId)) {
+                    // Actualizar la celda de estado (columna 12)
+                    const celdaEstado = fila.querySelector('td:nth-child(12)');
+                    if (celdaEstado) {
+                        const esCancelada = nuevoEstado === 'Cancelada';
+                        const esDescargada = nuevoEstado === 'Descargada';
+                        
+                        if (esDescargada) {
+                            celdaEstado.innerHTML = `
+                                <span class="badge rounded-pill bg-success">
+                                    ${escapeHtml(nuevoEstado)}
+                                </span>
+                            `;
+                        } else if (esCancelada) {
+                            celdaEstado.innerHTML = `
+                                <div class="dropdown">
+                                    <button class="btn badge rounded-pill bg-danger text-white dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false">
+                                        ${escapeHtml(nuevoEstado)}
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="#" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalConfirmacionEstado"
+                                            data-carga-id="${cargaId}"
+                                            data-nuevo-estado="Pendiente"
+                                            data-estado-actual="${escapeHtml(nuevoEstado)}">
+                                                <span class="badge rounded-pill bg-warning text-dark">Pendiente</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            `;
+                        } else {
+                            celdaEstado.innerHTML = `
+                                <div class="dropdown">
+                                    <button class="btn badge rounded-pill bg-warning text-dark dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false">
+                                        ${escapeHtml(nuevoEstado || 'Pendiente')}
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="#" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalConfirmacionEstado"
+                                            data-carga-id="${cargaId}"
+                                            data-nuevo-estado="Cancelada"
+                                            data-estado-actual="${escapeHtml(nuevoEstado || 'Pendiente')}">
+                                                <span class="badge rounded-pill bg-danger">Cancelada</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            `;
+                        }
+                        
+                        // También actualizar el badge en el dropdown del modal si está abierto
+                        const modalEstado = bootstrap.Modal.getInstance(document.getElementById('modalConfirmacionEstado'));
+                        if (modalEstado) {
+                            const btnConfirmar = document.getElementById('btnConfirmarCambio');
+                            if (btnConfirmar.getAttribute('data-carga-id') == cargaId) {
+                                btnConfirmar.setAttribute('data-estado-actual', nuevoEstado);
+                            }
+                        }
+                    }
+                }
+            });
+        }
         function limpiarFiltros() {
             document.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
             document.getElementById('chk-pendiente').checked = true;
