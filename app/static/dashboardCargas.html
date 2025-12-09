@@ -144,7 +144,17 @@
                 min-width: 70px !important; /* Ancho fijo */
                 text-align: center !important;
             }
-            
+            .estado-cancelada {
+                background-color: #f8d7da !important; /* Rojo tenue */
+                color: #721c24 !important;
+                padding: 4px 8px !important;
+                border-radius: 4px !important;
+                font-size: 14px !important;
+                font-weight: bold !important;
+                display: inline-block !important;
+                min-width: 70px !important; /* Ancho fijo */
+                text-align: center !important;
+            }
             /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
             [style*="background-color"] {
                 -webkit-print-color-adjust: exact !important;
@@ -396,6 +406,10 @@
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" id="chk-descargada" checked>
                                         <label class="form-check-label" for="chk-descargada">Descargada</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="chk-cancelada" checked>
+                                        <label class="form-check-label" for="chk-cancelada">Cancelada</label>
                                     </div>
                                     <div class="text-center mt-2">
                                         <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
@@ -965,7 +979,10 @@
                             <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
                             <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
                             <td>
-                                <span class="badge rounded-pill ${carga.estado_carga === 'Descargada' ? 'bg-success' : 'bg-warning text-dark'}">
+                                <span class="badge rounded-pill 
+                                    ${carga.estado_carga === 'Descargada' ? 'bg-success' : 
+                                    carga.estado_carga === 'Cancelada' ? 'bg-danger' : 
+                                    'bg-warning text-dark'}">
                                     ${escapeHtml(carga.estado_carga || 'Pendiente')}
                                 </span>
                             </td>
@@ -1069,10 +1086,12 @@
             // === FILTROS DE ESTADO ===
             const chkPendiente = document.getElementById('chk-pendiente')?.checked;
             const chkDescargada = document.getElementById('chk-descargada')?.checked;
+            const chkCancelada = document.getElementById('chk-cancelada')?.checked;
 
             const estadosSeleccionados = [];
             if (chkPendiente) estadosSeleccionados.push('Pendiente');
             if (chkDescargada) estadosSeleccionados.push('Descargada');
+            if (chkCancelada) estadosSeleccionados.push('Cancelada');
 
             if (estadosSeleccionados.length > 0) {
                 cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
@@ -1098,6 +1117,7 @@
             document.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
             document.getElementById('chk-pendiente').checked = true;
             document.getElementById('chk-descargada').checked = true;
+            document.getElementById('chk-cancelada').checked = true;
             cargasFiltradasActuales = [...todasLasCargas];
             mostrarCargas(cargasFiltradasActuales);
         }
