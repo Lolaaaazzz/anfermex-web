@@ -2835,23 +2835,19 @@
             }
             diagnosticarProblema();
 
-            // Verificar si el token es válido antes de hacer cualquier petición
             try {
                 const payload = JSON.parse(atob(token.split('.')[1]));
-                const exp = payload.exp * 1000; // Convertir a milisegundos
+                const exp = payload.exp * 1000; 
                 if (Date.now() >= exp) {
                     manejarTokenExpirado();
                     return;
                 }
             } catch (error) {
                 console.warn('Error verificando token:', error);
-                // Continuar de todos modos, el servidor lo rechazará si es inválido
             }
             
-            // Cargar datos principales inmediatamente
             cargarCargas();
             
-            // Precargar datos del modal en segundo plano
             setTimeout(() => {
                 precargarDatosModal();
             }, 1000);
@@ -2894,6 +2890,34 @@
                 const btnConfirmar = document.getElementById('btnConfirmarCambio');
                 btnConfirmar.setAttribute('data-carga-id', cargaId);
                 btnConfirmar.setAttribute('data-nuevo-estado', nuevoEstado);
+            });
+        }
+        const btnConfirmar = document.getElementById('btnConfirmarCambio');
+    
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', function() {
+                console.log('Botón de confirmar clickeado');
+                
+                // Obtener datos del botón
+                const cargaId = this.getAttribute('data-carga-id');
+                const nuevoEstado = this.getAttribute('data-nuevo-estado');
+                const estadoActual = this.getAttribute('data-estado-actual');
+                
+                console.log('Datos para cambiar:', { cargaId, nuevoEstado, estadoActual });
+                
+                if (!cargaId || !nuevoEstado) {
+                    alert('Error: No se encontraron los datos necesarios');
+                    return;
+                }
+                
+                // Llamar a la función de cambio
+                cambiarEstado(cargaId, nuevoEstado);
+                
+                // Cerrar modal
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                }
             });
         }
         document.addEventListener('keydown', function(e) {
