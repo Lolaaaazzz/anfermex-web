@@ -639,6 +639,23 @@
                 </div>
             </div>
         </div>
+        <div class="modal fade" id="modalConfirmacionEstado" tabindex="-1" aria-labelledby="modalConfirmacionEstadoLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalConfirmacionEstadoLabel">Confirmar cambio de estado</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="textoConfirmacion">¿Seguro que quieres cambiar el estado?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="btnConfirmarCambio">Sí, cambiar estado</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Área oculta para impresión -->
@@ -979,11 +996,13 @@
                             <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
                             <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
                             <td>
+                                <!-- Estado Descargada: solo muestra badge -->
                                 ${carga.estado_carga === 'Descargada' 
                                     ? `<span class="badge rounded-pill bg-success">
                                         ${escapeHtml(carga.estado_carga)}
                                     </span>`
-                                    : carga.estado_carga === 'Cancelada'
+                                    : 
+                                    carga.estado_carga === 'Cancelada'
                                     ? `<div class="dropdown">
                                         <button class="btn badge rounded-pill bg-danger text-white dropdown-toggle" 
                                                 type="button" 
@@ -993,13 +1012,19 @@
                                         </button>
                                         <ul class="dropdown-menu">
                                             <li>
-                                                <a class="dropdown-item" href="#" onclick="cambiarEstado('${carga.id}', 'Pendiente')">
+                                                <a class="dropdown-item" href="#" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalConfirmacionEstado"
+                                                    data-carga-id="${carga.id}"
+                                                    data-nuevo-estado="Pendiente"
+                                                    data-estado-actual="${escapeHtml(carga.estado_carga)}">
                                                     <span class="badge rounded-pill bg-warning text-dark">Pendiente</span>
                                                 </a>
                                             </li>
                                         </ul>
                                     </div>`
-                                    : `<div class="dropdown">
+                                    : 
+                                    `<div class="dropdown">
                                         <button class="btn badge rounded-pill bg-warning text-dark dropdown-toggle" 
                                                 type="button" 
                                                 data-bs-toggle="dropdown" 
@@ -1008,7 +1033,12 @@
                                         </button>
                                         <ul class="dropdown-menu">
                                             <li>
-                                                <a class="dropdown-item" href="#" onclick="cambiarEstado('${carga.id}', 'Cancelada')">
+                                                <a class="dropdown-item" href="#" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalConfirmacionEstado"
+                                                    data-carga-id="${carga.id}"
+                                                    data-nuevo-estado="Cancelada"
+                                                    data-estado-actual="${escapeHtml(carga.estado_carga || 'Pendiente')}">
                                                     <span class="badge rounded-pill bg-danger">Cancelada</span>
                                                 </a>
                                             </li>
@@ -2725,12 +2755,40 @@
                 });
             });
         });
+        const modalConfirmacion = document.getElementById('modalConfirmacionEstado');
+    
+        if (modalConfirmacion) {
+            modalConfirmacion.addEventListener('show.bs.modal', function(event) {
+                // El enlace que activó el modal
+                const enlace = event.relatedTarget;
+                
+                // Obtener datos del enlace
+                const cargaId = enlace.getAttribute('data-carga-id');
+                const nuevoEstado = enlace.getAttribute('data-nuevo-estado');
+                const estadoActual = enlace.getAttribute('data-estado-actual');
+                
+                // Personalizar mensaje según el estado
+                const textoConfirmacion = document.getElementById('textoConfirmacion');
+                
+                if (nuevoEstado === 'Cancelada') {
+                    textoConfirmacion.textContent = `¿Seguro que quieres cancelar la carga?`;
+                } else {
+                    textoConfirmacion.textContent = `¿Seguro que quieres regresar la carga a estado "${nuevoEstado}"?`;
+                }
+                
+                // Guardar datos en el botón de confirmar (para usar después)
+                const btnConfirmar = document.getElementById('btnConfirmarCambio');
+                btnConfirmar.setAttribute('data-carga-id', cargaId);
+                btnConfirmar.setAttribute('data-nuevo-estado', nuevoEstado);
+            });
+        }
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
                 confirmarImpresion();
             }
         });
+        
     </script>
 </body>
 </html>
