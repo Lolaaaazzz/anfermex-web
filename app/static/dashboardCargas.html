@@ -1196,6 +1196,8 @@
             .then(data => {
                 console.log('Respuesta del servidor:', data);
                                 
+                mostrarMensaje(data.message, 'success');
+
                 // Actualizar solo la fila específica sin recargar toda la página
                 actualizarFilaCarga(cargaId, nuevoEstado);
                 
