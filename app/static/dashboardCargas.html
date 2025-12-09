@@ -979,12 +979,42 @@
                             <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
                             <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
                             <td>
-                                <span class="badge rounded-pill 
-                                    ${carga.estado_carga === 'Descargada' ? 'bg-success' : 
-                                    carga.estado_carga === 'Cancelada' ? 'bg-danger' : 
-                                    'bg-warning text-dark'}">
-                                    ${escapeHtml(carga.estado_carga || 'Pendiente')}
-                                </span>
+                                ${carga.estado_carga === 'Descargada' 
+                                    ? `<span class="badge rounded-pill bg-success">
+                                        ${escapeHtml(carga.estado_carga)}
+                                    </span>`
+                                    : carga.estado_carga === 'Cancelada'
+                                    ? `<div class="dropdown">
+                                        <button class="btn badge rounded-pill bg-danger text-white dropdown-toggle" 
+                                                type="button" 
+                                                data-bs-toggle="dropdown" 
+                                                aria-expanded="false">
+                                            ${escapeHtml(carga.estado_carga)}
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item" href="#" onclick="cambiarEstado('${carga.id}', 'Pendiente')">
+                                                    <span class="badge rounded-pill bg-warning text-dark">Pendiente</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>`
+                                    : `<div class="dropdown">
+                                        <button class="btn badge rounded-pill bg-warning text-dark dropdown-toggle" 
+                                                type="button" 
+                                                data-bs-toggle="dropdown" 
+                                                aria-expanded="false">
+                                            ${escapeHtml(carga.estado_carga || 'Pendiente')}
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item" href="#" onclick="cambiarEstado('${carga.id}', 'Cancelada')">
+                                                    <span class="badge rounded-pill bg-danger">Cancelada</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>`
+                                }
                             </td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
@@ -1323,7 +1353,8 @@
             cargas.forEach((carga, index) => {
                 const colorEstado =
                     carga.estado_carga.includes('Descargada') ? '#f0fff0' :
-                    carga.estado_carga.includes('Pendiente') ? '#fffdf0' : '#ffffff';
+                    carga.estado_carga.includes('Pendiente') ? '#fffdf0' :
+                    carga.estado_carga.includes('Cancelada') ? '#FFF9F0' : '#ffffff';
 
                 html += `
                 <tr>
@@ -2410,7 +2441,8 @@
             cargas.forEach((carga, index) => {
                 const colorEstado =
                     carga.estado.includes('Descargada') ? '#f0fff0' :
-                    carga.estado.includes('Pendiente') ? '#fffdf0' : '#ffffff';
+                    carga.estado.includes('Pendiente') ? '#fffdf0' :
+                    carga.estado.includes('Cancelada') ? '#FFF9F0' : '#ffffff';
 
                 html += `
                 <tr>
