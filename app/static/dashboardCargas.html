@@ -2914,9 +2914,10 @@
                 cambiarEstado(cargaId, nuevoEstado);
                 
                 // Cerrar modal
-                const modal = bootstrap.Modal.getInstance(modalElement);
+                const modal = document.getElementById('modalConfirmacionEstado');
                 if (modal) {
-                    modal.hide();
+                    const modalBootstrap = bootstrap.Modal.getInstance(modal);
+                    modalBootstrap.hide();
                 }
             });
         }
