@@ -34,7 +34,9 @@ class CargaOut(BaseModel):
     origen_nombre: str
     destino_nombre: str
     estado_carga: str
-
+    
+class EstadoCargaUpdate(BaseModel):
+    estado_carga: str
 class CargaCreate(BaseModel):
     folio: str
     fecha_carga: str
@@ -133,6 +135,7 @@ def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
         return None
 
 # ====== Endpoints ======
+
 @router.put("/{carga_id}")
 def actualizar_carga(
     carga_id: int,
@@ -148,7 +151,7 @@ def actualizar_carga(
         
         if not existing:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
-
+        
         # Obtener datos actuales de la carga
         query_actual = text("""
             SELECT id_operador, origen_id, destino_id, total_m3_cargados 
@@ -280,6 +283,68 @@ def actualizar_carga(
     except HTTPException:
         db.rollback()
         raise
+
+@router.put("/{carga_id}/estado")
+def actualizar_estado_carga(
+    carga_id: int,
+    estado_update: EstadoCargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar el estado de una carga (Pendiente, Cancelada, Descargada)"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("""
+            SELECT id_carga, estado_carga 
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not carga_actual:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        
+        estado_actual = carga_actual.estado_carga
+        nuevo_estado = estado_update.estado_carga
+        
+        # Validaciones de negocio
+        if estado_actual == 'Descargada':
+            raise HTTPException(status_code=400, detail="No se puede modificar una carga ya descargada")
+        
+        # Validar que el nuevo estado sea válido
+        estados_validos = ['Pendiente', 'Cancelada', 'Descargada']
+        if nuevo_estado not in estados_validos:
+            raise HTTPException(status_code=400, detail=f"Estado inválido. Válidos: {', '.join(estados_validos)}")
+        
+        # Actualizar el estado
+        query_update = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = :nuevo_estado
+            WHERE id_carga = :carga_id
+        """)
+        
+        db.execute(query_update, {
+            "nuevo_estado": nuevo_estado,
+            "carga_id": carga_id
+        })
+        
+        db.commit()
+        
+        return {
+            "ok": True, 
+            "message": f"Estado actualizado de '{estado_actual}' a '{nuevo_estado}'",
+            "carga_id": carga_id,
+            "estado_anterior": estado_actual,
+            "estado_nuevo": nuevo_estado
+        }
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al actualizar estado: {str(e)}")
+
 @router.get("/", response_model=CargasList)
 def listar_cargas(
     contrato_id: Optional[int] = Query(None),
@@ -292,7 +357,7 @@ def listar_cargas(
         base_query = """
             SELECT 
                 c.id_carga,
-                c.folio,
+                c.folio,    
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
