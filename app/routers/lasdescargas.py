@@ -290,7 +290,7 @@ def listar_cargas_sin_descarga(
                 c.placas_gondola2        
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
-            WHERE d.id_descarga IS NULL
+            WHERE d.id_descarga IS NULL AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
         
