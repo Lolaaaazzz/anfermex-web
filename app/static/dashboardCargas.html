@@ -1175,7 +1175,7 @@
         function cambiarEstado(cargaId, nuevoEstado) {
             console.log(`Iniciando cambio de estado: carga ${cargaId} a ${nuevoEstado}`);
             
-            fetch(`/api/lascargas/${cargaId}/estado`, {
+            fetch(`${API_BASE}/api/lascargas/${cargaId}/estado`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
