@@ -1908,26 +1908,26 @@
                 return;
             }
 
-            // Llenar el modal con los datos actuales
+            const m3Actuales = parseFloat(pago.m3_descargados) || 0;
+            const m3G1Actual = parseFloat(pago.m3_descargados_g1) || m3Actuales; 
+            const m3G2Actual = parseFloat(pago.m3_descargados_g2) || 0;
+
             document.getElementById('folioEditarM3').value = pago.folio || 'N/A';
             document.getElementById('operadorEditarM3').value = pago.operador || 'N/A';
             document.getElementById('destinoEditarM3').value = pago.destino || 'N/A';
-            document.getElementById('m3ActualEditarM3').value = parseFloat(pago.m3_descargados) || 0;
+            document.getElementById('m3ActualEditarM3').value = m3Actuales;
             document.getElementById('montoActualEditarM3').value = `$${formatearNumero(parseFloat(pago.monto) || 0)}`;
+
             
-            // Establecer el valor actual como valor por defecto
-            document.getElementById('nuevosM3').value = parseFloat(pago.m3_descargados) || 0;
+            document.getElementById('nuevoM3G1').value = m3G1Actual;
+            document.getElementById('nuevoM3G2').value = m3G2Actual;
             
-            // Calcular monto estimado inicial
             calcularNuevoMontoEstimado(pago);
             
-            // Guardar el ID del pago que estamos editando
             window.pagoEditandoM3 = pagoId;
             
-            // Limpiar alertas
             document.getElementById('alertaErrorM3').classList.add('d-none');
             
-            // Mostrar modal
             const modal = new bootstrap.Modal(document.getElementById('modalEditarM3'));
             modal.show();
         }
@@ -2071,6 +2071,7 @@
             try {
                 const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;
                 const nuevoM3G2 = parseFloat(document.getElementById('nuevoM3G2').value) || 0;
+                const nuevosM3Total = nuevoM3G1 + nuevoM3G2; // ✅ CALCULAR TOTAL
                 const pagoId = window.pagoEditandoM3;
                 
                 if (!pagoId) {
@@ -2078,19 +2079,19 @@
                     return;
                 }
                 
-                // Validaciones más estrictas
-                if (nuevosM3Input === '' || isNaN(nuevosM3)) {
-                    mostrarErrorM3('Por favor ingrese un valor numérico válido para los m³');
+                // ✅ CORREGIR VALIDACIONES (usa las variables correctas)
+                if (isNaN(nuevoM3G1) || isNaN(nuevoM3G2)) {
+                    mostrarErrorM3('Por favor ingrese valores numéricos válidos para los m³');
                     return;
                 }
                 
-                if (nuevosM3 < 0) {
+                if (nuevoM3G1 < 0 || nuevoM3G2 < 0) {
                     mostrarErrorM3('Los m³ no pueden ser negativos');
                     return;
                 }
                 
-                if (nuevosM3 > 1000) { // Límite razonable para m³
-                    mostrarErrorM3('Los m³ exceden el límite permitido (1000 m³)');
+                if (nuevosM3Total > 1000) { // Límite razonable para m³
+                    mostrarErrorM3('Los m³ totales exceden el límite permitido (1000 m³)');
                     return;
                 }
                 
@@ -2102,14 +2103,14 @@
                 
                 // Verificar si realmente hay cambios
                 const m3Actuales = parseFloat(pago.m3_descargados) || 0;
-                if (nuevosM3 === m3Actuales) {
+                if (nuevosM3Total === m3Actuales && 
+                    nuevoM3G1 === (parseFloat(pago.m3_descargados_g1) || m3Actuales)) {
                     mostrarMensaje('No hay cambios en los m³ descargados', 'info');
                     const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
                     modal.hide();
                     return;
                 }
                 
-                // Resto del código permanece igual...
                 const token = localStorage.getItem('token');
                 
                 // Mostrar loading
@@ -2125,9 +2126,9 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                    m3_descargados: nuevoM3G1 + nuevoM3G2,
-                    m3_descargados_g1: nuevoM3G1,
-                    m3_descargados_g2: nuevoM3G2
+                        m3_descargados: nuevosM3Total,
+                        m3_descargados_g1: nuevoM3G1,
+                        m3_descargados_g2: nuevoM3G2
                     })
                 });
                 
@@ -2145,12 +2146,22 @@
                 const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
                 modal.hide();
                 
-                // Mostrar mensaje con los cambios realizados
+                // ✅ CORREGIR MENSAJE (mostrar G1 y G2 por separado)
+                const m3G1Actual = parseFloat(pago.m3_descargados_g1) || 0;
+                const m3G2Actual = parseFloat(pago.m3_descargados_g2) || 0;
+                
                 const mensaje = `
                     m³ actualizados correctamente:<br>
+                    <strong>Góndola 1:</strong><br>
+                    - Anterior: ${formatearNumero(m3G1Actual)} m³<br>
+                    - Nuevo: ${formatearNumero(nuevoM3G1)} m³<br><br>
+                    <strong>Góndola 2:</strong><br>
+                    - Anterior: ${formatearNumero(m3G2Actual)} m³<br>
+                    - Nuevo: ${formatearNumero(nuevoM3G2)} m³<br><br>
+                    <strong>Total:</strong><br>
                     - Anterior: ${formatearNumero(m3Actuales)} m³<br>
-                    - Nuevo: ${formatearNumero(nuevosM3)} m³<br>
-                    - Monto actualizado: $${formatearNumero(result.nuevo_monto)}
+                    - Nuevo: ${formatearNumero(nuevosM3Total)} m³<br>
+                    - Monto actualizado: $${formatearNumero(result.nuevo_monto || 0)}
                 `;
                 
                 mostrarMensaje(mensaje, 'success');
