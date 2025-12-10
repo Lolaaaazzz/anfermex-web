@@ -297,7 +297,7 @@ def actualizar_m3_descargados(
     user: dict = Depends(get_current_user)
 ):
     """
-    Actualizar los m³ descargados y recalcular el monto del pago
+    Actualizar los m³ descargados diferenciando por góndola y recalcular el monto del pago
     """
     try:
         # 1. Obtener información del pago, viaje y tarifa
@@ -307,6 +307,8 @@ def actualizar_m3_descargados(
                 ph.tarifa_id,
                 d.id_descarga,
                 d.m3_descargados as m3_actual,
+                d.m3_descargados_g1 as m3_g1_actual,
+                d.m3_descargados_g2 as m3_g2_actual,
                 v.descarga_id,
                 v.carga_id,
                 t.distancia_km,
@@ -326,7 +328,12 @@ def actualizar_m3_descargados(
         if not info_pago:
             raise HTTPException(status_code=404, detail="Pago no encontrado")
         
-        # 2. Actualizar los m³ en la tabla descargas
+        # 2. Calcular m³ totales como suma de góndola 1 y góndola 2
+        m3_g1 = float(payload.m3_descargados_g1 or 0)
+        m3_g2 = float(payload.m3_descargados_g2 or 0)
+        m3_totales = m3_g1 + m3_g2
+        
+        # 3. Actualizar los m³ en la tabla descargas
         query_update_descargas = text("""
             UPDATE descargas 
             SET m3_descargados = :m3_descargados,
@@ -336,20 +343,20 @@ def actualizar_m3_descargados(
         """)
         
         db.execute(query_update_descargas, {
-            "m3_descargados": float(payload.m3_descargados),
-            "m3_descargados_g1": float(payload.m3_descargados_g1 or payload.m3_descargados),
-            "m3_descargados_g2": float(payload.m3_descargados_g2 or 0.0),
+            "m3_descargados": m3_totales,  # Suma total de ambos
+            "m3_descargados_g1": m3_g1,
+            "m3_descargados_g2": m3_g2,
             "id_descarga": info_pago.id_descarga
         })
         
-        # 3. Recalcular el monto basado en la tarifa y nuevos m³
+        # 4. Recalcular el monto basado en la tarifa y nuevos m³ TOTALES
         nuevo_monto = 0.0
         
         if info_pago.tarifa_id and info_pago.distancia_km is not None and info_pago.multiplicador is not None:
             # Convertir a float para evitar problemas de tipo
             distancia_km = float(info_pago.distancia_km)
             multiplicador = float(info_pago.multiplicador)
-            nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
+            nuevo_monto = distancia_km * multiplicador * m3_totales
         else:
             # Si no hay tarifa, buscar la tarifa vigente actual
             query_tarifa = text("""
@@ -373,9 +380,9 @@ def actualizar_m3_descargados(
             if tarifa_actual and tarifa_actual.distancia_km is not None and tarifa_actual.multiplicador is not None:
                 distancia_km = float(tarifa_actual.distancia_km)
                 multiplicador = float(tarifa_actual.multiplicador)
-                nuevo_monto = distancia_km * multiplicador * float(payload.m3_descargados)
+                nuevo_monto = distancia_km * multiplicador * m3_totales
         
-        # 4. Actualizar el monto en pagos_historial
+        # 5. Actualizar el monto en pagos_historial
         query_update_pago = text("""
             UPDATE pagos_historial 
             SET monto = :nuevo_monto
@@ -393,8 +400,16 @@ def actualizar_m3_descargados(
             "ok": True, 
             "message": "m³ y monto actualizados correctamente",
             "nuevo_monto": nuevo_monto,
-            "m3_anteriores": float(info_pago.m3_actual),
-            "m3_nuevos": float(payload.m3_descargados)
+            "m3_anteriores": {
+                "total": float(info_pago.m3_actual),
+                "g1": float(info_pago.m3_g1_actual or 0),
+                "g2": float(info_pago.m3_g2_actual or 0)
+            },
+            "m3_nuevos": {
+                "total": m3_totales,
+                "g1": m3_g1,
+                "g2": m3_g2
+            }
         }
         
     except HTTPException:
