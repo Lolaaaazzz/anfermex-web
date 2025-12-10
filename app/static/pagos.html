@@ -57,8 +57,6 @@
                                 </ul>
                             </div>
 
-                            <!-- Submenús independientes (fuera del dropdown principal) -->
-                            <!-- Submenú Impresión General -->
                             <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
                                 <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
                                     <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
@@ -527,8 +525,13 @@
                                     <input type="number" class="form-control" id="m3ActualEditarM3" readonly step="0.01">
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Nuevos m³ Descargados *</label>
-                                    <input type="number" class="form-control" id="nuevosM3" required step="0.01" min="0">
+                                    <label class="form-label">Nuevos m³ Descargados G1*</label>
+                                    <input type="number" class="form-control" id="nuevoM3G1" required step="0.01" min="0">
+                                    <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevos m³ Descargados G2*</label>
+                                    <input type="number" class="form-control" id="nuevoM3G2" required step="0.01" min="0">
                                     <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
                                 </div>
                                 <div class="mb-3">
@@ -2025,19 +2028,20 @@
             return html;
         }
         function calcularNuevoMontoEstimado(pago) {
-            const nuevosM3 = parseFloat(document.getElementById('nuevosM3').value) || 0;
+            const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;
+            const nuevoM3G2 = parseFloat(document.getElementById('nuevoM3G2').value) || 0;
+            const nuevosM3Total = nuevoM3G1 + nuevoM3G2;
+            
             const montoActual = parseFloat(pago.monto) || 0;
             const m3Actuales = parseFloat(pago.m3_descargados) || 0;
             
             let nuevoMonto = 0;
             
-            // Si hay m³ actuales, calcular proporcionalmente
             if (m3Actuales > 0) {
-                // Calcular tarifa por m³ y aplicar a los nuevos m³
+                // Calcular tarifa por m³ y aplicar a los nuevos m³ TOTALES
                 const tarifaPorM3 = montoActual / m3Actuales;
-                nuevoMonto = tarifaPorM3 * nuevosM3;
+                nuevoMonto = tarifaPorM3 * nuevosM3Total;
             } else {
-                // Si no hay m³ actuales, mantener el mismo monto
                 nuevoMonto = montoActual;
             }
             
@@ -2047,11 +2051,10 @@
             // Resaltar si hay cambios
             const nuevoMontoElement = document.getElementById('nuevoMontoEstimado');
             
-            if (nuevosM3 !== m3Actuales) {
+            if (nuevosM3Total !== m3Actuales) {
                 nuevoMontoElement.style.fontWeight = 'bold';
                 nuevoMontoElement.style.color = '#198754';
                 
-                // Mostrar diferencia
                 const diferencia = nuevoMonto - montoActual;
                 const diferenciaTexto = diferencia >= 0 ? 
                     `(+$${formatearNumero(Math.abs(diferencia))})` : 
@@ -2066,8 +2069,8 @@
         // En la función confirmarActualizacionM3, añade esta validación adicional:
         async function confirmarActualizacionM3() {
             try {
-                const nuevosM3Input = document.getElementById('nuevosM3').value;
-                const nuevosM3 = parseFloat(nuevosM3Input);
+                const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;
+                const nuevoM3G2 = parseFloat(document.getElementById('nuevoM3G2').value) || 0;
                 const pagoId = window.pagoEditandoM3;
                 
                 if (!pagoId) {
@@ -2122,9 +2125,9 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        m3_descargados: nuevosM3,
-                        m3_descargados_g1: nuevosM3,
-                        m3_descargados_g2: 0
+                    m3_descargados: nuevoM3G1 + nuevoM3G2,
+                    m3_descargados_g1: nuevoM3G1,
+                    m3_descargados_g2: nuevoM3G2
                     })
                 });
                 
@@ -2865,7 +2868,7 @@
             estadoCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', actualizarFiltroEstados);
             });
-            document.getElementById('nuevosM3')?.addEventListener('input', function() {
+            document.getElementById('nuevoM3G1')?.addEventListener('input', function() {
                 const pagoId = window.pagoEditandoM3;
                 if (pagoId) {
                     const pago = todosLosPagos.find(p => p.id === pagoId);
@@ -2874,6 +2877,17 @@
                     }
                 }
             });
+
+            document.getElementById('nuevoM3G2')?.addEventListener('input', function() {
+                const pagoId = window.pagoEditandoM3;
+                if (pagoId) {
+                    const pago = todosLosPagos.find(p => p.id === pagoId);
+                    if (pago) {
+                        calcularNuevoMontoEstimado(pago);
+                    }
+                }
+            });
+    
             // Pre-cargar listas después de un breve delay
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
