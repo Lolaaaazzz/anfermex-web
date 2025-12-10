@@ -919,15 +919,13 @@
                             <td class="no-print text-center">
                                 <div class="form-check">
                                     <input class="form-check-input seleccion-carga" type="checkbox" 
-                                        value="${carga.id_carga}" 
-                                        onchange="actualizarBotonesAccionesCargas()">
+                                        value="${carga.id_carga}">
                                 </div>
                             </td>
                         </tr>
                     `;
                 }).join('');
                 
-                actualizarBotonesAccionesCargas();
         }
         fetch('navbar.html')
             .then(response => response.text())
@@ -1206,7 +1204,6 @@
         function seleccionarTodasCargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
-            actualizarBotonesAccionesCargas();
         }
 
         function obtenerIdsSeleccionadosCargas() {
@@ -1218,10 +1215,19 @@
             const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
             const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
             
+            // CORRECCIÓN: Si el botón no existe en el HTML, salimos de la función para no causar error
+            if (!btnImprimir) {
+                return;
+            }
+            
             if (checkboxesSeleccionados.length === 0) {
                 btnImprimir.disabled = true;
                 btnImprimir.classList.remove('btn-info');
                 btnImprimir.classList.add('btn-secondary');
+                // Restaurar texto original si es necesario, o manejarlo dinámicamente
+                if (btnImprimir.innerHTML.includes('Imprimir (')) {
+                     btnImprimir.innerHTML = '<i class="fas fa-print"></i> Imprimir Seleccionados';
+                }
                 return;
             }
             
