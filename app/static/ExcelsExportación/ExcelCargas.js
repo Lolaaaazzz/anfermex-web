@@ -387,7 +387,7 @@
         crearFilaSubtotalDestino(subtotalCargado, numeroFila) {
             return [
                 numeroFila === null ? '' : numeroFila, // Si es null, usa cadena vacía
-                '', '', '', '', '', '','','',
+                '', '', '', '', '', '', '','',
                 'TOTALES:', 
                 this.formatearNumero(subtotalCargado),
                 '', ''
@@ -397,7 +397,7 @@
         crearFilaTotalGeneral(totalGeneralCargado) {
             return [
                 [  
-                '', '', '', '', '', '',
+                '', '', '', '', '', '', '','',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
                 ]
