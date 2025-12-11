@@ -200,8 +200,6 @@
 
             let DestinoActual = null;
             let contadorFilaDestino = 1;
-            let totalGeneralM3 = 0;
-            let totalGeneralDiferencia = 0;
             let subtotalDestinoActualm3 = 0;
             let subtotalCargado = 0;
             let totalGeneralCargado = 0;
@@ -249,7 +247,7 @@
             data.rows.push([]);
             
             // Agregar total general
-            data.totals = this.crearFilaTotalGeneral(totalGeneralCargado, totalGeneralG1, totalGeneralG2, totalGeneralM3, totalGeneralDiferencia);
+            data.totals = this.crearFilaTotalGeneral(totalGeneralCargado);
 
             return data;
         }
@@ -284,7 +282,7 @@
             });
 
             // Agregar total general
-            data.totals = this.crearFilaTotalGeneral(totalGeneralCargado, totalGeneralG1, totalGeneralG2, totalGeneralM3, totalGeneralDiferencia);
+            data.totals = this.crearFilaTotalGeneral(totalGeneralCargado);
 
             return data;
         }
@@ -396,10 +394,10 @@
             ];
         }
 
-        crearFilaTotalGeneral(totalGeneralCargado, totalGeneralG1, totalGeneralG2, totalGeneralM3, totalGeneralDiferencia) {
+        crearFilaTotalGeneral(totalGeneralCargado) {
             return [
                 [  
-                '', '', '', '', '', '','','',
+                '', '', '', '', '', '',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
                 ]
