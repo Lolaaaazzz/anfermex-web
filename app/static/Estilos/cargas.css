@@ -130,7 +130,10 @@ background-color: #ffe6e6 !important;
 .dropdown-submenu:hover > .dropdown-menu {
     display: block !important;
 }
-
+.dropdown-submenu:hover > .dropdown-menu,
+.dropdown-submenu > .dropdown-menu.show {
+    display: block !important;
+}
 /* Estilos para los enlaces dentro de los submenús */
 .dropdown-menu-dark .dropdown-submenu .dropdown-item {
     color: #dee2e6;
@@ -171,7 +174,13 @@ background-color: #ffe6e6 !important;
         content: "▼";
     }
 }
-
+.dropdown-submenu > .dropdown-toggle::after {
+    content: "▸";
+    float: right;
+    margin-left: 0.5rem;
+    border: none;
+    font-size: 1.2em;
+}
 @media print {
     body * {
         visibility: hidden;
@@ -255,7 +264,19 @@ background-color: #ffe6e6 !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
     }
+        .dropdown-submenu > .dropdown-menu {
+        position: static;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        margin-left: 1rem;
+        border: 0;
+        box-shadow: none;
+    }
     
+    .dropdown-submenu > .dropdown-toggle::after {
+        content: "▾";
+    }
     /* Reducir márgenes internos de las celdas */
     #areaImpresion table th,
     #areaImpresion table td {
