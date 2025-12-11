@@ -15,93 +15,69 @@
             <div class="row mb-3">
                 <div class="col-md-6">
                     <div class="d-flex flex-wrap gap-2 align-items-center">
-                        
-                        <!-- Dropdown para Generar Documento -->
                         <div class="dropdown">
-                            <button class="btn btn-success dropdown-toggle" type="button" 
-                                    data-bs-toggle="dropdown" aria-expanded="false" 
-                                    id="dropdownGenerarDocumento">
+                            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-file-export"></i> Generar Documento
                             </button>
-                            
-                            <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
-                                <!-- Opción General -->
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#" 
-                                    onclick="toggleSubmenu(event, 'submenuGeneral')">
-                                        <i class="fas fa-file-excel"></i> Impresión General
+
+                            <ul class="dropdown-menu dropdown-menu-dark">
+
+                                <li class="dropend">
+                                    <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                        <i class="fas fa-file-excel me-2"></i> Impresión General
                                     </a>
-                                </li>
-                                
-                                <!-- Opción Destino -->
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#" 
-                                    onclick="toggleSubmenu(event, 'submenuDestinos')">
-                                        <i class="fas fa-file-excel"></i> Impresión por Destino
-                                    </a>
-                                </li>
-                                
-                                <!-- Opción Selección -->
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#" 
-                                    onclick="toggleSubmenu(event, 'submenuSeleccionados')">
-                                        <i class="fas fa-file-excel"></i> Impresión por Selección
-                                    </a>
-                                </li>
-                                
-                                <li><hr class="dropdown-divider"></li>
-                                
-                                <!-- Submenú General -->
-                                <li class="dropdown-submenu" id="submenuGeneral" style="display: none;">
-                                    <ul class="dropdown-menu dropdown-submenu">
+                                    <ul class="dropdown-menu dropdown-menu-dark">
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="imprimirGeneral()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                                <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
                                             </a>
                                         </li>
                                     </ul>
                                 </li>
-                                
-                                <!-- Submenú Destinos -->
-                                <li class="dropdown-submenu" id="submenuDestinos" style="display: none;">
-                                    <ul class="dropdown-menu dropdown-submenu">
+
+                                <li class="dropend">
+                                    <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                        <i class="fas fa-file-excel me-2"></i> Impresión por Destino
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                                <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
                                             </a>
                                         </li>
                                     </ul>
                                 </li>
-                                
-                                <!-- Submenú Seleccionados -->
-                                <li class="dropdown-submenu" id="submenuSeleccionados" style="display: none;">
-                                    <ul class="dropdown-menu dropdown-submenu">
+
+                                <li class="dropend">
+                                    <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                        <i class="fas fa-file-excel me-2"></i> Impresión por Selección
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
-                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                                <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
                                             </a>
                                         </li>
                                     </ul>
                                 </li>
+
                             </ul>
                         </div>
-                        
-                        <!-- Botón de Filtros (opcional) -->
                         <button class="btn btn-success" onclick="mostrarModalNuevaCarga()">
                             <i class="fas fa-plus"></i> Nueva Carga
                         </button>
