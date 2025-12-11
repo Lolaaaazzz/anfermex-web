@@ -1,201 +1,269 @@
-        .navbar-brand { font-weight: 800; }
-        .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
-        .badge-estado { font-size: 0.8em; }
-        .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
-        .filter-input { font-size: 0.85rem; }
-        .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
-        .sort-btn:hover { background-color: #e9ecef; }
-        
-        /* Estados de pago */
-        .estado-pendiente {
-            background-color: #fff3cd !important;
-            color: #856404 !important;
-        }
-        .estado-pagado {
-            background-color: #d4edda !important;
-            color: #155724 !important;
-        }
-        .estado-proximo {
-            background-color: #ffeaa7 !important;
-            color: #856404 !important;
-        }
-        .estado-expirado {
-            background-color: #f8d7da !important;
-            color: #721c24 !important;
-        }
-        .is-invalid {
-        border: 2px solid red !important;
-        background-color: #ffe6e6 !important;
-        }
-        /* Dropdown styles */
-        .dropdown-menu {
-            max-height: 300px;
-            overflow-y: auto;
-        }
-        .dropdown-item:hover {
-            background-color: #f8f9fa;
-        }
-        .dropdown-item:active {
-            background-color: #0d6efd;
-            color: white;
-        }
-        .dropdown-filter {
-            position: relative;
-        }
-        .dropdown-menu-filter {
-            max-height: 300px;
-            overflow-y: auto;
-            width: 100%;
-        }
-        .dropdown-item-filter {
-            cursor: pointer;
-            font-size: 0.85rem;
-            padding: 0.375rem 0.75rem;
-        }
-        .dropdown-item-filter:hover {
-            background-color: #f8f9fa;
-        }
-        .dropdown-item-filter:active {
-            background-color: #0d6efd;
-            color: white;
-        }
-        .navbar-nav .nav-link {
-            color: #fff !important;
-            transition: 0.2s;
-        }
-            .dropend {
-                position: relative;
-            }
-            .dropend .dropdown-menu {
-                top: 0;
-                left: 100%;
-                margin-top: 0;
-                margin-left: 0.125rem;
-                display: none; 
-            }
-            .dropdown-item-filter {
-                cursor: pointer;
-                font-size: 0.85rem;
-                padding: 0.375rem 0.75rem;
-            }
-            .dropdown-menu-filter {
-                max-height: 300px;
-                overflow-y: auto;
-                width: 100%;
-            }                      
-        .dropdown-submenu {
-            position: relative;
-        }
+.navbar-brand { font-weight: 800; }
+.table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+.badge-estado { font-size: 0.8em; }
+.filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+.filter-input { font-size: 0.85rem; }
+.sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
+.sort-btn:hover { background-color: #e9ecef; }
 
-        .dropdown-submenu > .dropdown-menu {
-            top: 0;
-            left: 100%;
-            margin-left: .1rem;
-        }
+/* Estados de pago */
+.estado-pendiente {
+    background-color: #fff3cd !important;
+    color: #856404 !important;
+}
+.estado-pagado {
+    background-color: #d4edda !important;
+    color: #155724 !important;
+}
+.estado-proximo {
+    background-color: #ffeaa7 !important;
+    color: #856404 !important;
+}
+.estado-expirado {
+    background-color: #f8d7da !important;
+    color: #721c24 !important;
+}
+.is-invalid {
+border: 2px solid red !important;
+background-color: #ffe6e6 !important;
+}
+/* Dropdown styles */
+.dropdown-menu {
+    max-height: 300px;
+    overflow-y: auto;
+}
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+}
+.dropdown-item:active {
+    background-color: #0d6efd;
+    color: white;
+}
+.dropdown-filter {
+    position: relative;
+}
+.dropdown-menu-filter {
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+}
+.dropdown-item-filter {
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.375rem 0.75rem;
+}
+.dropdown-item-filter:hover {
+    background-color: #f8f9fa;
+}
+.dropdown-item-filter:active {
+    background-color: #0d6efd;
+    color: white;
+}
+.navbar-nav .nav-link {
+    color: #fff !important;
+    transition: 0.2s;
+}
+.dropend {
+    position: relative;
+}
+.dropend .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: 0;
+    margin-left: 0.125rem;
+    display: none; 
+}
+.dropdown-item-filter {
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.375rem 0.75rem;
+}
+.dropdown-menu-filter {
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+}                      
+.dropend .dropdown-menu.show {
+    display: block; /* Mostrar cuando tenga clase show */
+}   
+.dropend .submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-top: 0;
+    margin-left: 0.125rem;
+    display: none;
+    min-width: 200px;
+    background-color: #343a40;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+}
 
-        /* Evitar que la apertura de un submenú cierre el menú principal */
-        .dropdown-submenu > a::after {
-            content: "▶";
-            float: right;
-        }
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-radius: 0.5rem;
+}
 
-        .navbar-nav .nav-link:hover,
-        .navbar-nav .nav-link.active {
-            background-color: rgba(255, 255, 255, 0.15);
-            border-radius: 0.5rem;
-        }
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            @page {
-                margin: 0.5cm;
-                size: landscape;
-            }            
-            .no-print { display: none !important; }
-            .table { 
-                font-size: 14px !important; /* Texto más pequeño */
-            }
-            .header-print { 
-                text-align: center; 
-                margin-bottom: 10px; 
-                border-bottom: 2px solid #000; 
-                padding-bottom: 5px; 
-            }
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            table {
-                border-collapse: collapse !important;
-                width: 100% !important;
-            }
-            th, td {
-                border: 1px solid #000 !important;
-                padding: 4px 6px !important; /* Padding más pequeño */
-                line-height: 1.2 !important; /* Altura de línea reducida */
-            }
-            #areaImpresion {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-            }
-            
-            /* Estilos específicos para impresión */
-            .folio-bold {
-                font-weight: bold !important;
-            }
-            
-            .estado-descargada {
-                background-color: #d4edda !important; /* Verde tenue */
-                color: #155724 !important;
-                padding: 4px 8px !important;
-                border-radius: 4px !important;
-                font-size: 14px !important;
-                font-weight: bold !important;
-                display: inline-block !important;
-                min-width: 70px !important; /* Ancho fijo */
-                text-align: center !important;
-            }
-            
-            .estado-pendiente {
-                background-color: #fff3cd !important; /* Amarillo tenue */
-                color: #856404 !important;
-                padding: 4px 8px !important;
-                border-radius: 4px !important;
-                font-size: 14px !important;
-                font-weight: bold !important;
-                display: inline-block !important;
-                min-width: 70px !important; /* Ancho fijo */
-                text-align: center !important;
-            }
-            .estado-cancelada {
-                background-color: #f8d7da !important; /* Rojo tenue */
-                color: #721c24 !important;
-                padding: 4px 8px !important;
-                border-radius: 4px !important;
-                font-size: 14px !important;
-                font-weight: bold !important;
-                display: inline-block !important;
-                min-width: 70px !important; /* Ancho fijo */
-                text-align: center !important;
-            }
-            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
-            [style*="background-color"] {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                color-adjust: exact !important;
-            }
-            
-            /* Reducir márgenes internos de las celdas */
-            #areaImpresion table th,
-            #areaImpresion table td {
-                padding: 3px 4px !important;
-                font-size: 14px !important;
-            }
-            
-            #areaImpresion, #areaImpresion * {
-                visibility: visible;
-            }
-        }
+/* AÑADIR ESTAS REGLAS ESPECÍFICAS PARA LOS SUBMENÚS DE CARGAS.HTML */
+.dropdown-submenu {
+    position: relative;
+}
+
+.dropdown-submenu > .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: -6px;
+    margin-left: -1px;
+    border-radius: 0 6px 6px 6px;
+    display: none;
+}
+
+/* Clase para mostrar submenús cuando JavaScript los active */
+.dropdown-submenu .dropdown-menu.show {
+    display: block !important;
+}
+
+/* Estilos para hover (opcional) */
+.dropdown-submenu:hover > .dropdown-menu {
+    display: block !important;
+}
+
+/* Estilos para los enlaces dentro de los submenús */
+.dropdown-menu-dark .dropdown-submenu .dropdown-item {
+    color: #dee2e6;
+    padding-left: 1.5rem;
+}
+
+.dropdown-menu-dark .dropdown-submenu .dropdown-item:hover {
+    color: #fff;
+    background-color: #495057;
+}
+
+/* Evitar que los submenús se cierren al hacer clic dentro */
+.dropdown-submenu .dropdown-menu {
+    pointer-events: auto;
+}
+
+/* Diferencias visuales para submenús */
+.dropdown-submenu > .dropdown-item::after {
+    content: "▶";
+    float: right;
+    margin-left: 0.5rem;
+    font-size: 0.8em;
+}
+
+/* Media queries para responsividad */
+@media (max-width: 768px) {
+    .dropdown-submenu > .dropdown-menu {
+        position: static;
+        float: none;
+        width: auto;
+        margin-top: 0;
+        margin-left: 0.5rem;
+        background-color: #495057;
+        border: 0;
+    }
+    
+    .dropdown-submenu > .dropdown-item::after {
+        content: "▼";
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    @page {
+        margin: 0.5cm;
+        size: landscape;
+    }            
+    .no-print { display: none !important; }
+    .table { 
+        font-size: 14px !important; /* Texto más pequeño */
+    }
+    .header-print { 
+        text-align: center; 
+        margin-bottom: 10px; 
+        border-bottom: 2px solid #000; 
+        padding-bottom: 5px; 
+    }
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
+    th, td {
+        border: 1px solid #000 !important;
+        padding: 4px 6px !important; /* Padding más pequeño */
+        line-height: 1.2 !important; /* Altura de línea reducida */
+    }
+    #areaImpresion {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    
+    /* Estilos específicos para impresión */
+    .folio-bold {
+        font-weight: bold !important;
+    }
+    
+    .estado-descargada {
+        background-color: #d4edda !important; /* Verde tenue */
+        color: #155724 !important;
+        padding: 4px 8px !important;
+        border-radius: 4px !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        display: inline-block !important;
+        min-width: 70px !important; /* Ancho fijo */
+        text-align: center !important;
+    }
+    
+    .estado-pendiente {
+        background-color: #fff3cd !important; /* Amarillo tenue */
+        color: #856404 !important;
+        padding: 4px 8px !important;
+        border-radius: 4px !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        display: inline-block !important;
+        min-width: 70px !important; /* Ancho fijo */
+        text-align: center !important;
+    }
+    .estado-cancelada {
+        background-color: #f8d7da !important; /* Rojo tenue */
+        color: #721c24 !important;
+        padding: 4px 8px !important;
+        border-radius: 4px !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        display: inline-block !important;
+        min-width: 70px !important; /* Ancho fijo */
+        text-align: center !important;
+    }
+    /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
+    [style*="background-color"] {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+    
+    /* Reducir márgenes internos de las celdas */
+    #areaImpresion table th,
+    #areaImpresion table td {
+        padding: 3px 4px !important;
+        font-size: 14px !important;
+    }
+    
+    #areaImpresion, #areaImpresion * {
+        visibility: visible;
+    }
+}
