@@ -15,55 +15,39 @@
             <div class="row mb-3">
                 <div class="col-md-6">
                     <div class="d-flex flex-wrap gap-2 align-items-center">                        
-                        <div class="dropdown">
-                            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
-                                    aria-expanded="false" id="dropdownGenerarDocumento">
-                                <i class="fas fa-file-export"></i> Generar Documento
+                        <div class="dropdown dropend">
+                            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                Opciones
                             </button>
-                                <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
-                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuGeneral')">
-                                    <i class="fas fa-file-excel"></i> Impresión General
-                                </a></li>
-                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuDestinos')">
-                                    <i class="fas fa-file-excel"></i> Impresión por Destino
-                                </a></li>
-                                <li><a class="dropdown-item dropdown-toggle" href="#" onclick="toggleSubmenu(event, 'submenuSeleccionados')">
-                                    <i class="fas fa-file-excel"></i> Impresión por Seleccion
-                                </a></li>
-                                    <li><hr class="dropdown-divider"></li>
+                            <ul class="dropdown-menu">
+                                <!-- Submenú 1 -->
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#">Submenú 1</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#">Opción 1.1</a></li>
+                                        <li><a class="dropdown-item" href="#">Opción 1.2</a></li>
+                                    </ul>
+                                </li>
 
-                            <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                    <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
-                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                    </a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                    </a></li>
-                                </ul>
-                            </div>
+                                <!-- Submenú 2 -->
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#">Submenú 2</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#">Opción 2.1</a></li>
+                                        <li><a class="dropdown-item" href="#">Opción 2.2</a></li>
+                                    </ul>
+                                </li>
 
-                            <div class="dropdown submenu-container" id="submenuDestinos" style="display: none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                    <li><a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
-                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                    </a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                    </a></li>
-                                </ul>
-                            </div>
+                                <!-- Submenú 3 -->
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#">Submenú 3</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#">Opción 3.1</a></li>
+                                        <li><a class="dropdown-item" href="#">Opción 3.2</a></li>
+                                    </ul>
+                                </li>
 
-                            <div class="dropdown submenu-container" id="submenuSeleccionados" style="display: none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
-                                    <li><a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
-                                        <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                    </a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                        <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                    </a></li>
-                                </ul>
-                            </div>
+                            </ul>
                         </div>
                         
                         <!-- Botón de Filtros (opcional) -->
