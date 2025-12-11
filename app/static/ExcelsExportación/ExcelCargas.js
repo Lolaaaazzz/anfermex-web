@@ -328,7 +328,7 @@
                 }
                 
                 const cells = row.querySelectorAll('td');
-                if (cells.length >= 18) {
+                if (cells.length >= 12) {
                     const filaData = {
                         numero: this.extractCellContent(cells[0]),
                         id: this.extractCellContent(cells[1]),
@@ -365,7 +365,7 @@
                 return folioText;
             }
             
-            if (cell.cellIndex === 9 || cell.cellIndex === 10 || cell.cellIndex === 11 || cell.cellIndex === 12 || cell.cellIndex === 13) {
+            if (cell.cellIndex === 8) {
                 const m3Element = cell.querySelector('.fw-bold');
                 if (m3Element) {
                     const m3Text = m3Element.textContent.replace(' m³', '').trim();
