@@ -2540,13 +2540,7 @@
 
             return html;
         }
-        document.querySelectorAll('.dropdown-submenu > a').forEach(function(element){
-            element.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                this.nextElementSibling.classList.toggle('show');
-            });
-        });
+
         function generarImpresionGeneral(cargas, incluirLogo) {
             const areaImpresion = document.getElementById('areaImpresion');
             
