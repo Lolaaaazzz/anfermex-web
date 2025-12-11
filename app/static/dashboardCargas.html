@@ -1194,24 +1194,22 @@
             });
         }
             function toggleSubmenu(event, submenuId) {
-                console.log('Toggle submenu:', submenuId);
                 event.preventDefault();
                 event.stopPropagation();
-                
+
                 const submenu = document.getElementById(submenuId);
                 if (!submenu) return;
-                
-                const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
-                
-                // Cerrar todos los submenús primero
+
+                const bodyMenu = submenu.querySelector("ul");
+                const estaAbierto = bodyMenu.style.display === "block" && submenuAbierto === submenuId;
+
+                // cerrar todos
                 closeAllSubmenus();
-                
-                // Si no estaba abierto, abrirlo
+
                 if (!estaAbierto) {
-                    submenu.style.display = 'block';
+                    bodyMenu.style.display = "block";
                     submenuAbierto = submenuId;
-                    
-                    // Posicionar el submenú
+
                     positionSubmenu(event.target, submenu);
                 }
             }
@@ -1237,9 +1235,10 @@
                 submenu.style.left = left + 'px';
             }
             function closeAllSubmenus() {
-                const submenus = document.querySelectorAll('.submenu-container');
+                const submenus = document.querySelectorAll('.dropdown-submenu');
                 submenus.forEach(submenu => {
-                    submenu.style.display = 'none';
+                    const ul = submenu.querySelector("ul");
+                    if (ul) ul.style.display = "none";
                 });
                 submenuAbierto = null;
             }
