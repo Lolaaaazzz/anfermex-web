@@ -330,49 +330,37 @@
           banco: document.getElementById('banco').value.trim() || null
         };
 
+        // Validación
         if (!payload.nombre_empresa) {
           throw new Error('El nombre de la empresa es obligatorio');
         }
 
         const id = document.getElementById('id_empresa').value;
+        const method = id ? 'PUT' : 'POST';
+        const url = id
+          ? `${API_BASE}/${id}`   // PUT
+          : `${API_BASE}/`;
+        console.log('📤 Enviando datos:', payload);
+
         const token = localStorage.getItem('token');
-
-        let url;
-        let method;
-
-        if (id) {
-          // ✏️ EDITAR
-          url = `${API_BASE}/${id}`;
-          method = 'PUT';
-        } else {
-          // ➕ CREAR
-          url = `${API_BASE}/nueva`; // 👈 CLAVE
-          method = 'POST';
-        }
-
-        console.log('📤', method, url, payload);
-
         const response = await fetch(url, {
           method,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
+          headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': 'Bearer ' + token 
           },
           body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
-          const text = await response.text();
-          throw new Error(text || 'Error al guardar empresa');
+          const errorData = await response.json();
+          throw new Error(errorData.detail || 'Error al guardar la empresa');
         }
 
         const result = await response.json();
-
-        bootstrap.Modal
-          .getInstance(document.getElementById('modalEmpresa'))
-          .hide();
-
-        mostrarMensaje(result.message || 'Empresa guardada', 'success');
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalEmpresa')).hide();
+        mostrarMensaje(result.message, 'success');
         cargarEmpresas();
 
       } catch (error) {
