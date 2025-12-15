@@ -941,7 +941,7 @@
                 acc.m3_g1_total += m3G1;
                 acc.m3_g2_total += m3G2;
                 acc.m3_descargados_total += totalDescargado;
-                acc.diferencia_total += diferenciaInvertida; // Usar diferencia invertida
+                acc.diferencia_total += diferenciaInvertida;
                 acc.registros += 1;
                 return acc;
             }, { 
@@ -954,32 +954,33 @@
             });
 
             let html = `
-            <div style="margin-bottom: 15px;">
-                <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}</h3>
+            <div class="header-info">
+                <h2>Mina Santa Fe</h2>
+                <h3>Reporte de Descargas</h3>
+                <h4>${fechaActual}</h4>
             </div>
 
-            <table border="1" cellpadding="4" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:5px;">
+            <div class="table-container">
+            <table border="1" cellpadding="3" cellspacing="0">
                 
-                <thead style="background:#B0B0B0;color:black;">
+                <thead>
                     <tr>
-                        <th style="width:30px;">#</th>
-                        <th style="width:70px;">Folio</th>
-                        <th style="width:70px;">Fecha Carga</th>
-                        <th style="width:70px;">Fecha Descarga</th>
-                        <th style="width:90px;">Operador</th>
-                        <th style="width:70px;">Tracto</th>
-                        <th style="width:70px;">Góndola 1</th>
-                        <th style="width:70px;">Góndola 2</th>
-                        <th style="width:80px;">Destino</th>
-                        <th style="width:70px;text-align:center;">m³ Cargados</th>
-                        <th style="width:60px;">m³ G1</th>
-                        <th style="width:60px;">m³ G2</th>
-                        <th style="width:80px;text-align:center;">Total Descargado</th>
-                        <th style="width:70px;">Diferencia</th>
-                        <th style="width:80px;">Ticket G1</th>
-                        <th style="width:80px;">Ticket G2</th>
+                        <th>#</th>
+                        <th>Folio</th>
+                        <th>Fecha Carga</th>
+                        <th>Fecha Descarga</th>
+                        <th>Operador</th>
+                        <th>Tracto</th>
+                        <th>Góndola 1</th>
+                        <th>Góndola 2</th>
+                        <th>Destino</th>
+                        <th style="text-align:center;">m³ Cargados</th>
+                        <th>m³ G1</th>
+                        <th>m³ G2</th>
+                        <th style="text-align:center;">Total Descargado</th>
+                        <th>Diferencia</th>
+                        <th>Ticket G1</th>
+                        <th>Ticket G2</th>
                     </tr>
                 </thead>
 
@@ -991,37 +992,37 @@
                 const m3Cargados = parseFloat(d.m3_cargados) || 0;
                 const totalDescargado = parseFloat(d.total_m3_descargados) || 0;
                 
-                // INVERTIR DIFERENCIA: cargados - descargados (positivo = sobró, negativo = faltó)
+                // INVERTIR DIFERENCIA: cargados - descargados
                 const diferenciaInvertida = m3Cargados - totalDescargado;
                 
                 // Determinar color de diferencia
                 let colorDiferencia = '#000';
                 if (diferenciaInvertida > 0) {
-                    colorDiferencia = '#155724'; // Verde para positivo (sobró)
+                    colorDiferencia = '#155724'; // Verde
                 } else if (diferenciaInvertida < 0) {
-                    colorDiferencia = '#721c24'; // Rojo para negativo (faltó)
+                    colorDiferencia = '#721c24'; // Rojo
                 }
                 
                 html += `
                 <tr>
-                    <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
-                    <td style="font-weight:bold; text-align:center;">${escapeHtml(d.folio || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
-                    <td>${escapeHtml(d.nombre_operador || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola2 || '')}</td>
-                    <td>${escapeHtml(d.destino || '')}</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(m3Cargados)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(totalDescargado)} m³</td>
-                    <td style="text-align:center;font-weight:bold; color:${colorDiferencia}">
+                    <td style="text-align:center; font-weight:bold;">${inicioNumeracion + index + 1}</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt;">${escapeHtml(d.folio || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
+                    <td style="font-size:9.5pt;">${escapeHtml(d.nombre_operador || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(d.placas_tractocamion || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(d.placas_gondola1 || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(d.placas_gondola2 || '')}</td>
+                    <td style="font-size:9.5pt;">${escapeHtml(d.destino || '')}</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt;">${formatearNumero(m3Cargados)} m³</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt;">${formatearNumero(totalDescargado)} m³</td>
+                    <td style="text-align:center; font-weight:bold; font-size:9.5pt; color:${colorDiferencia}">
                         ${diferenciaInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaInvertida)} m³
                     </td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g2 || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(d.ticket_g1 || '')}</td>
+                    <td style="text-align:center; font-size:9.5pt;">${escapeHtml(d.ticket_g2 || '')}</td>
                 </tr>`;
             });
 
@@ -1041,19 +1042,20 @@
 
                 <!-- FILA DE TOTALES -->
                 <tfoot>
-                    <tr style="background-color:#E8E825; font-weight:bold;">
-                        <td colspan="10" style="text-align:right; padding:6px;">TOTALES:</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g1_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g2_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
-                        <td style="text-align:center; padding:6px; color:${colorDiferenciaTotal}">
+                    <tr>
+                        <td colspan="9" style="text-align:right; padding:6px; font-weight:bold;">TOTALES:</td>
+                        <td style="text-align:center; padding:6px; font-weight:bold; font-size:10pt;">${formatearNumero(totales.m3_cargados_total)} m³</td>
+                        <td style="text-align:center; padding:6px; font-weight:bold; font-size:10pt;">${formatearNumero(totales.m3_g1_total)} m³</td>
+                        <td style="text-align:center; padding:6px; font-weight:bold; font-size:10pt;">${formatearNumero(totales.m3_g2_total)} m³</td>
+                        <td style="text-align:center; padding:6px; font-weight:bold; font-size:10pt;">${formatearNumero(totales.m3_descargados_total)} m³</td>
+                        <td style="text-align:center; padding:6px; font-weight:bold; font-size:10pt; color:${colorDiferenciaTotal}">
                             ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
                         </td>
-                        <td colspan="2" style="text-align:center; padding:6px;">${totales.registros} registros</td>
+                        <td colspan="2" style="text-align:center; padding:6px; font-weight:bold; font-size:10pt;">${totales.registros} registros</td>
                     </tr>
                 </tfoot>
-            </table>`;
+            </table>
+            </div>`;
 
             return html;
         }
@@ -1076,7 +1078,7 @@
 
             const areaImpresion = document.getElementById('areaImpresion');
             
-            // CORRECCIÓN: Crear HTML completo directamente
+            // HTML COMPLETO CON ESTILOS MEJORADOS
             const htmlCompleto = `
                 <!DOCTYPE html>
                 <html>
@@ -1084,94 +1086,182 @@
                     <title>ANFERMEX - Reporte de Descargas</title>
                     <meta charset="UTF-8">
                     <style>
+                        /* CONFIGURACIÓN DE PÁGINA PARA LANDSCAPE */
+                        @page {
+                            margin: 0.2cm !important;
+                            size: A4 landscape !important;
+                            orientation: landscape !important;
+                        }
+                        
                         * { 
                             -webkit-print-color-adjust: exact !important; 
                             print-color-adjust: exact !important; 
                             margin: 0;
                             padding: 0;
                             box-sizing: border-box;
+                            font-family: 'Arial', sans-serif !important;
                         }
-                        @media print {
-                            @page { 
-                                margin: 0.5cm; 
-                                size: letter portrait;
-                            }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                            tr { page-break-inside: avoid; }
-                        }
+                        
                         body { 
-                            font-family: Arial, sans-serif; 
-                            font-size: 12px;
-                            line-height: 1.4;
-                            color: #000;
-                            margin: 0;
-                            padding: 10px;
+                            font-size: 10pt !important; /* Aumentado de 12px a 10pt */
+                            line-height: 1.2 !important;
+                            color: #000 !important;
+                            margin: 0 !important;
+                            padding: 5px !important;
+                            width: 100% !important;
                         }
+                        
                         .logo-container {
-                            text-align: center;
-                            margin-bottom: 15px;
-                            padding-bottom: 10px;
-                            border-bottom: 2px solid #ccc;
+                            text-align: center !important;
+                            margin-bottom: 10px !important;
+                            padding-bottom: 5px !important;
                         }
+                        
                         .logo-container img {
-                            max-width: 100%;
-                            height: auto;
-                            max-height: 120px;
-                            object-fit: contain;
+                            max-width: 100% !important;
+                            height: auto !important;
+                            max-height: 90px !important; /* Más grande */
+                            object-fit: contain !important;
                         }
-                        h2 {
-                            color: #000;
-                            text-align: center;
-                            margin: 10px 0;
-                            font-size: 18px;
+                        
+                        .header-info {
+                            text-align: center !important;
+                            margin-bottom: 10px !important;
+                            page-break-inside: avoid !important;
                         }
-                        h3 {
-                            text-align: center;
-                            margin-bottom: 20px;
-                            font-size: 16px;
-                            color: #333;
+                        
+                        .header-info h2 {
+                            margin: 3px 0 !important;
+                            font-size: 16pt !important; /* Más grande */
+                            font-weight: bold !important;
                         }
+                        
+                        .header-info h3 {
+                            margin: 3px 0 !important;
+                            font-size: 14pt !important; /* Más grande */
+                            font-weight: bold !important;
+                            color: #333 !important;
+                        }
+                        
+                        .header-info h4 {
+                            margin: 3px 0 !important;
+                            font-size: 12pt !important; /* Más grande */
+                            color: #666 !important;
+                        }
+                        
                         table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 11px;
-                            margin-bottom: 15px;
+                            width: 100% !important; 
+                            border-collapse: collapse !important; 
+                            font-size: 9.5pt !important; /* Aumentado de 11px */
+                            margin-bottom: 10px !important;
+                            table-layout: fixed !important;
+                            word-wrap: break-word !important;
                         }
+                        
                         th, td { 
-                            border: 1px solid #000; 
-                            padding: 4px 6px; 
-                            text-align: left;
-                            word-wrap: break-word;
+                            border: 1px solid #000 !important; 
+                            padding: 5px 3px !important; /* Un poco más de padding */
+                            text-align: center !important;
+                            vertical-align: middle !important;
+                            overflow: hidden !important;
+                            text-overflow: ellipsis !important;
+                            font-size: 9.5pt !important; /* Aumentado */
                         }
+                        
                         th { 
-                            background-color: #f0f0f0; 
-                            font-weight: bold;
+                            background-color: #f0f0f0 !important; 
+                            font-weight: bold !important;
+                            font-size: 10pt !important; /* Aumentado */
                         }
-                        .total-row { 
-                            background-color: #e8e8e8; 
-                            font-weight: bold; 
+                        
+                        /* ANCHOS DE COLUMNAS OPTIMIZADOS (sin ID) */
+                        th:nth-child(1) { width: 30px; }  /* # */
+                        th:nth-child(2) { width: 70px; }  /* Folio */
+                        th:nth-child(3) { width: 70px; }  /* Fecha Carga */
+                        th:nth-child(4) { width: 70px; }  /* Fecha Descarga */
+                        th:nth-child(5) { width: 90px; }  /* Operador */
+                        th:nth-child(6) { width: 70px; }  /* Tracto */
+                        th:nth-child(7) { width: 70px; }  /* G1 */
+                        th:nth-child(8) { width: 70px; }  /* G2 */
+                        th:nth-child(9) { width: 80px; }  /* Destino */
+                        th:nth-child(10) { width: 65px; } /* m³ Cargados */
+                        th:nth-child(11) { width: 60px; } /* m³ G1 */
+                        th:nth-child(12) { width: 60px; } /* m³ G2 */
+                        th:nth-child(13) { width: 75px; } /* Total Descargado */
+                        th:nth-child(14) { width: 65px; } /* Diferencia */
+                        th:nth-child(15) { width: 80px; } /* Ticket G1 */
+                        th:nth-child(16) { width: 80px; } /* Ticket G2 */
+                        
+                        tfoot tr {
+                            background-color: #E8E825 !important;
+                            font-weight: bold !important;
+                            font-size: 10pt !important;
                         }
-                        .page-break {
-                            page-break-before: always;
+                        
+                        /* Forzar impresión de todos los colores y landscape */
+                        @media print {
+                            @page {
+                                size: A4 landscape !important;
+                                margin: 0.2cm !important;
+                            }
+                            
+                            body {
+                                transform: rotate(0deg) !important;
+                                width: 100% !important;
+                            }
+                            
+                            table { 
+                                page-break-inside: avoid !important;
+                                font-size: 9.5pt !important;
+                            }
+                            
+                            thead { 
+                                display: table-header-group !important; 
+                            }
+                            
+                            tfoot { 
+                                display: table-footer-group !important; 
+                            }
+                            
+                            tr {
+                                page-break-inside: avoid !important;
+                            }
+                            
+                            /* Asegurar que no se corte la tabla */
+                            .table-container {
+                                page-break-inside: avoid !important;
+                            }
+                        }
+                        
+                        /* Ajustes para landscape */
+                        @media screen and (orientation: landscape) {
+                            body {
+                                width: 100% !important;
+                            }
                         }
                     </style>
                 </head>
-                <body onload="window.print();">
+                <body>
                     ${areaImpresion.innerHTML}
+                    <script>
+                        // Imprimir automáticamente y cerrar
+                        window.onload = function() {
+                            setTimeout(function() {
+                                window.print();
+                                setTimeout(function() {
+                                    window.close();
+                                }, 500);
+                            }, 300);
+                        };
+                    <\/script>
                 </body>
                 </html>
             `;
 
-            // CORRECCIÓN: Crear ventana con contenido inmediato
+            // Crear ventana de impresión
             const ventanaImpresion = window.open('', '_blank');
             ventanaImpresion.document.write(htmlCompleto);
             ventanaImpresion.document.close();
-            
-            // Opcional: cerrar ventana después de imprimir
-            ventanaImpresion.onafterprint = function() {
-                setTimeout(() => ventanaImpresion.close(), 500);
-            };
         }
 
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
