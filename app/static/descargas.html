@@ -945,7 +945,7 @@
                             text-align: left;
                         }
                         th { 
-                            color: white; 
+                            color: black; 
                         }
                         .total-row { 
                             background-color: #f8f9fa; 
@@ -995,7 +995,7 @@
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 
-                <thead style="background:#B0B0B0;color:white;">
+                <thead style="background:#B0B0B0;color:black;">
                     <tr>
                         <th>#</th>
                         <th>ID</th>
@@ -1164,7 +1164,7 @@
 
             if (incluirLogo) {
                 html += `
-                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
+                    <div style="text-align: center; padding: 10px 0; background: black; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
                         <h1 style="color: #B0B0B0; margin: 10px 0;">ANFERMEX</h1>
                         <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO</h2>
                     </div>
@@ -1172,7 +1172,7 @@
             }
 
             for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2 style="background-color: #B0B0B0; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
+                html += `<h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
                 html += generarTablaImpresion(registros,0);
                 
                 // ✅ TOTALES POR DESTINO
@@ -1185,7 +1185,7 @@
                 html += `
                     <div style="margin-top: 10px; margin-bottom: 30px;">
                         <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
-                            <tr style="background:#B0B0B0;color:white;">
+                            <tr style="background:#B0B0B0;color:black;">
                                 <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
                             </tr>
                             <tr>
