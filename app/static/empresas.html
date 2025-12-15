@@ -151,12 +151,13 @@
     let ordenActual = { campo: null, ascendente: true };
 
     function getApiBase() {
-        // Si estamos en desarrollo local
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-            return '/api/lasEmpresas/';
-        }
-        // En producción, usar ruta relativa
-        return './api/lasEmpresas/';
+      if (
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1'
+      ) {
+        return '/api/lasEmpresas';
+      }
+      return './api/lasEmpresas'; 
     }
 
     // ====== CARGAR DATOS ======
@@ -329,36 +330,49 @@
           banco: document.getElementById('banco').value.trim() || null
         };
 
-        // Validación
         if (!payload.nombre_empresa) {
           throw new Error('El nombre de la empresa es obligatorio');
         }
 
         const id = document.getElementById('id_empresa').value;
-        const method = id ? 'PUT' : 'POST';
-        const url = id ? `${API_BASE}/${id}` : API_BASE;
-
-        console.log('📤 Enviando datos:', payload);
-
         const token = localStorage.getItem('token');
+
+        let url;
+        let method;
+
+        if (id) {
+          // ✏️ EDITAR
+          url = `${API_BASE}/${id}`;
+          method = 'PUT';
+        } else {
+          // ➕ CREAR
+          url = `${API_BASE}/nueva`; // 👈 CLAVE
+          method = 'POST';
+        }
+
+        console.log('📤', method, url, payload);
+
         const response = await fetch(url, {
           method,
-          headers: { 
-            'Content-Type': 'application/json', 
-            'Authorization': 'Bearer ' + token 
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
           },
           body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.detail || 'Error al guardar la empresa');
+          const text = await response.text();
+          throw new Error(text || 'Error al guardar empresa');
         }
 
         const result = await response.json();
-        
-        bootstrap.Modal.getInstance(document.getElementById('modalEmpresa')).hide();
-        mostrarMensaje(result.message, 'success');
+
+        bootstrap.Modal
+          .getInstance(document.getElementById('modalEmpresa'))
+          .hide();
+
+        mostrarMensaje(result.message || 'Empresa guardada', 'success');
         cargarEmpresas();
 
       } catch (error) {
