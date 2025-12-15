@@ -54,14 +54,15 @@
             background-color: rgba(255, 255, 255, 0.15);
             border-radius: 0.5rem;
             }
+            @page {
+                margin: 0.5cm;
+                size: A4 landscape !important;
+            }   
             @media print {
                 body * {
                     visibility: hidden;
                 }
-                @page {
-                    margin: 0.5cm;
-                    size: A4 landscape;
-                }            
+         
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
                 .header-print { 
