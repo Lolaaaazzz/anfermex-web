@@ -78,8 +78,8 @@
                     <i class="fas fa-sort"></i>
                   </button>
                 </th>
-                </th>
-                  telefono
+                <th>
+                  Telefono
                   <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
                     <i class="fas fa-sort"></i>
                   </button>
@@ -270,6 +270,8 @@
         <tr>
           <td class="fw-bold">${e.id_empresa}</td>
           <td class="fw-bold">${escapeHtml(e.nombre_empresa)}</td>
+          <td>${escapeHtml(e.numero_telefono || '')}</td>
+          <td>${escapeHtml(e.titular_empresa || '')}</td>
           <td>${e.plazo_credito_dias || 0} días</td>
           <td>${escapeHtml(e.numero_cuenta_bancaria || '')}</td>
           <td>${escapeHtml(e.banco || '')}</td> 
