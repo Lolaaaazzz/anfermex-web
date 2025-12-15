@@ -905,62 +905,14 @@
             const areaImpresion = document.getElementById('areaImpresion');
             
             const html = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                <div class="logo-container">
+                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" 
+                        style="max-width:100%; height:auto; max-height:150px;">
                 </div>
                 ${generarTablaImpresion(descargasSeleccionadas,0, titulo)}
             `;
 
             areaImpresion.innerHTML = html;
-
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - ${titulo}</title>
-                    <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        body { font-family: Arial, sans-serif; }
-                        h2 {
-                            color: black;
-                            padding: 1px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 12px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 6px; 
-                            text-align: left;
-                        }
-                        th { 
-                            color: black; 
-                        }
-                        .total-row { 
-                            background-color: #f8f9fa; 
-                            font-weight: bold; 
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => ventanaImpresion.print(), 500);
         }
         function generarTablaImpresion(descargas, inicioNumeracion = 0) {
             if (!descargas || descargas.length === 0) {
@@ -989,7 +941,7 @@
             });
 
             let html = `
-            <h2>Mina Santa Fe</h2>
+            <h2 style="text-align:center; margin:10px 0;">Mina Santa Fe</h2>
             <h3 style="text-align:center; margin-bottom:20px;">Reporte de Descargas</h3>
 
             <table border="1" cellpadding="6" cellspacing="0"
@@ -1070,46 +1022,115 @@
                 modal.show();
             }
 
-            function confirmarImpresion() {
-                const cantidad = document.getElementById('cantidadImprimir').value;
-                const incluirLogo = document.getElementById('incluirLogo').checked;
+        function confirmarImpresion() {
+            const cantidad = document.getElementById('cantidadImprimir').value;
+            const incluirLogo = document.getElementById('incluirLogo').checked;
 
-                prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
-                dividirPorEmpresa = false; // reset
+            prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
+            dividirPorEmpresa = false;
 
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-                if (modal) modal.hide();
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+            if (modal) modal.hide();
 
-                const areaImpresion = document.getElementById('areaImpresion');
-                const ventanaImpresion = window.open('', '_blank');
-
-                ventanaImpresion.document.write(`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <style>
-                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                            @media print {
-                                @page { margin: 1cm; }
-                                thead { display: table-header-group; }
-                                tfoot { display: table-footer-group; }
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            // CORRECCIÓN: Crear HTML completo directamente
+            const htmlCompleto = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ANFERMEX - Reporte de Descargas</title>
+                    <meta charset="UTF-8">
+                    <style>
+                        * { 
+                            -webkit-print-color-adjust: exact !important; 
+                            print-color-adjust: exact !important; 
+                            margin: 0;
+                            padding: 0;
+                            box-sizing: border-box;
+                        }
+                        @media print {
+                            @page { 
+                                margin: 0.5cm; 
+                                size: letter portrait;
                             }
-                            h2 {
-                                color: black;
-                                padding: 6px 10px;
-                                text-align: center;
-                                border-radius: 5px;
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        ${areaImpresion.innerHTML}
-                    </body>
-                    </html>
-                `);
-                ventanaImpresion.document.close();
-                setTimeout(() => ventanaImpresion.print(), 800);
-            }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                            tr { page-break-inside: avoid; }
+                        }
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            font-size: 12px;
+                            line-height: 1.4;
+                            color: #000;
+                            margin: 0;
+                            padding: 10px;
+                        }
+                        .logo-container {
+                            text-align: center;
+                            margin-bottom: 15px;
+                            padding-bottom: 10px;
+                            border-bottom: 2px solid #ccc;
+                        }
+                        .logo-container img {
+                            max-width: 100%;
+                            height: auto;
+                            max-height: 120px;
+                            object-fit: contain;
+                        }
+                        h2 {
+                            color: #000;
+                            text-align: center;
+                            margin: 10px 0;
+                            font-size: 18px;
+                        }
+                        h3 {
+                            text-align: center;
+                            margin-bottom: 20px;
+                            font-size: 16px;
+                            color: #333;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 11px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 4px 6px; 
+                            text-align: left;
+                            word-wrap: break-word;
+                        }
+                        th { 
+                            background-color: #f0f0f0; 
+                            font-weight: bold;
+                        }
+                        .total-row { 
+                            background-color: #e8e8e8; 
+                            font-weight: bold; 
+                        }
+                        .page-break {
+                            page-break-before: always;
+                        }
+                    </style>
+                </head>
+                <body onload="window.print();">
+                    ${areaImpresion.innerHTML}
+                </body>
+                </html>
+            `;
+
+            // CORRECCIÓN: Crear ventana con contenido inmediato
+            const ventanaImpresion = window.open('', '_blank');
+            ventanaImpresion.document.write(htmlCompleto);
+            ventanaImpresion.document.close();
+            
+            // Opcional: cerrar ventana después de imprimir
+            ventanaImpresion.onafterprint = function() {
+                setTimeout(() => ventanaImpresion.close(), 500);
+            };
+        }
 
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
             const areaImpresion = document.getElementById('areaImpresion');
@@ -1616,7 +1637,7 @@
             const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
             
             // Calcular posición
-            let top = triggerRect.top + scrollTop -10;
+            let top = triggerRect.top + scrollTop;
             let left = triggerRect.right + scrollLeft + 5;
             
             // Ajustar si se sale de la pantalla por la derecha
