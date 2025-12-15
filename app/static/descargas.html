@@ -956,8 +956,7 @@
             let html = `
             <div class="header-info">
                 <h2>Mina Santa Fe</h2>
-                <h3>Reporte de Descargas</h3>
-                <h4>${fechaActual}</h4>
+                <h3>Reporte de Descargas ${fechaActual}</h3>
             </div>
 
             <div class="table-container">
@@ -1095,7 +1094,9 @@
                         }
                         @page { 
                             margin: 0.5cm; 
-                            size: letter portrait;
+                            size:A4 letter portrait;
+                            orientation: landscape !important;
+
                         }
                         @media print {
 
@@ -1151,6 +1152,22 @@
                             background-color: #f0f0f0; 
                             font-weight: bold;
                         }
+                        th:nth-child(1) { width: 30px; } 
+                        th:nth-child(2) { width: 70px; } 
+                        th:nth-child(3) { width: 70px; }  
+                        th:nth-child(4) { width: 70px; } 
+                        th:nth-child(5) { width: 90px; } 
+                        th:nth-child(6) { width: 70px; } 
+                        th:nth-child(7) { width: 70px; } 
+                        th:nth-child(8) { width: 70px; } 
+                        th:nth-child(9) { width: 80px; } 
+                        th:nth-child(10) { width: 65px; } 
+                        th:nth-child(11) { width: 60px; } 
+                        th:nth-child(12) { width: 60px; }
+                        th:nth-child(13) { width: 75px; }
+                        th:nth-child(14) { width: 65px; } 
+                        th:nth-child(15) { width: 80px; } 
+                        th:nth-child(16) { width: 80px; }
                         .total-row { 
                             background-color: #e8e8e8; 
                             font-weight: bold; 
