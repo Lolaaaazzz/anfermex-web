@@ -964,7 +964,7 @@
             
             setTimeout(() => ventanaImpresion.print(), 500);
         }
-        function generarTablaImpresion(descargas, inicioNumeracion = 0, titulo = "") {
+        function generarTablaImpresion(descargas, inicioNumeracion = 0) {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
@@ -991,9 +991,6 @@
             });
 
             let html = `
-            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
-                ${titulo}
-            </h2>
 
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
@@ -1090,7 +1087,6 @@
                     <!DOCTYPE html>
                     <html>
                     <head>
-                        <title>ANFERMEX - Reporte de Descargas</title>
                         <style>
                             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                             @media print {
@@ -1152,7 +1148,7 @@
                     `;
                 }
                 
-                html += generarTablaImpresion(descargasAImprimir,0, "REPORTE GENERAL DE DESCARGAS");
+                html += generarTablaImpresion(descargasAImprimir,0);
                 
                 html += `</div>`;
                 areaImpresion.innerHTML = html;
@@ -1178,7 +1174,7 @@
 
             for (const [destino, registros] of Object.entries(grupos)) {
                 html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros,0, `DESTINO: ${destino}`);
+                html += generarTablaImpresion(registros,0);
                 
                 // ✅ TOTALES POR DESTINO
                 const totalesDestino = registros.reduce((a, d) => ({
