@@ -153,15 +153,15 @@
     function getApiBase() {
       return '/api/lasEmpresas';
     }
-    function secureFetch(path, options = {}) {
-      if (path.startsWith('http')) {
-      return fetch(path.replace('http://', 'https://'), options);
+    function secureFetch(url, options = {}) {
+      if (!url.startsWith('http')) {
+        const base = window.location.origin;
+        url = `${base}${url.startsWith('/') ? url : '/' + url}`;
       }
-
-      const base = window.location.origin.replace('http://', 'https://');
-      const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
-
-      return fetch(fullUrl, options);
+      url = url.replace('http://', 'https://');
+      
+      console.log('🌐 URL segura:', url);
+      return fetch(url, options);
     }
     // ====== CARGAR DATOS ======
     async function cargarEmpresas() {
@@ -171,45 +171,17 @@
           window.location.href = '/app/static/index.html';
           return;
         }
-
-        console.log('🔍 Cargando empresas...');
-        
-        // Probar diferentes endpoints
-        const endpoints = [
-          '/api/empresas/',
-          '/api/lasEmpresas/',
-          '/api/empresas',
-          '/api/lasEmpresas'
-        ];
-
-        let response;
-        let endpointUsado = '';
-
-        for (const endpoint of endpoints) {
-          try {
-            console.log(`🔍 Probando: ${endpoint}`);
-            response = await fetch(endpoint, {
-              headers: { 
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-              }
-            });
-            
-            console.log(`📊 Status: ${response.status} para ${endpoint}`);
-            
-            if (response.ok) {
-              endpointUsado = endpoint;
-              console.log(`✅ ÉXITO en ${endpoint}`);
-              break;
-            }
-          } catch (error) {
-            console.log(`❌ Error en ${endpoint}:`, error.message);
-            continue;
+        const response = await secureFetch(API_BASE, {
+          headers: { 
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
           }
-        }
-
-        if (!response || !response.ok) {
-          throw new Error('No se pudo conectar con el servidor');
+        });
+        
+        console.log(`📊 Status: ${response.status}`);
+        
+        if (!response.ok) {
+          throw new Error(`Error ${response.status}: ${response.statusText}`);
         }
 
         empresas = await response.json();
@@ -325,7 +297,7 @@
     }
 
     async function guardarEmpresa() {
-      try {
+      try {        
         const payload = {
           nombre_empresa: document.getElementById('nombre_empresa').value.trim(),
           plazo_credito_dias: parseInt(document.getElementById('plazo').value) || 0,
@@ -333,18 +305,25 @@
           banco: document.getElementById('banco').value.trim() || null
         };
 
-        // Validación
         if (!payload.nombre_empresa) {
           throw new Error('El nombre de la empresa es obligatorio');
         }
 
         const id = document.getElementById('id_empresa').value;
         const method = id ? 'PUT' : 'POST';
+        
         let url = API_BASE;
+        if (id) {
+          url = `${API_BASE}/${id}`;
+        }
 
-        console.log('📤 Enviando datos:', payload);
+        console.log('📤 Enviando datos:', { url, method, payload });
 
         const token = localStorage.getItem('token');
+        if (!token) {
+          throw new Error('No hay token de autenticación');
+        }
+
         const response = await secureFetch(url, {
           method,
           headers: { 
@@ -354,21 +333,30 @@
           body: JSON.stringify(payload)
         });
 
+        console.log('📊 Response status:', response.status);
+        
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.detail || 'Error al guardar la empresa');
+          let errorMessage = `Error ${response.status}: ${response.statusText}`;
+          try {
+            const errorData = await response.json();
+            errorMessage = errorData.detail || errorData.message || errorMessage;
+          } catch (e) {
+            // No se pudo parsear como JSON
+          }
+          throw new Error(errorMessage);
         }
 
         const result = await response.json();
+        console.log('✅ Resultado:', result);
         
         bootstrap.Modal.getInstance(document.getElementById('modalEmpresa')).hide();
-        mostrarMensaje(result.message, 'success');
+        mostrarMensaje(result.message || 'Empresa guardada correctamente', 'success');
         cargarEmpresas();
 
       } catch (error) {
-        console.error('Error guardando empresa:', error);
+        console.error('💥 Error guardando empresa:', error);
         const alerta = document.getElementById('alerta');
-        alerta.textContent = error.message;
+        alerta.textContent = `Error: ${error.message}`;
         alerta.classList.remove('d-none');
       }
     }
