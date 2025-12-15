@@ -904,21 +904,12 @@
         function prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, titulo = "DESCARGAS SELECCIONADAS") {
             const areaImpresion = document.getElementById('areaImpresion');
             
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
-            
             const html = `
-                <div style="text-align:center; margin-bottom:15px;">
+                <div class="logo-container">
                     <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" 
-                        style="max-width:100%; height:auto; max-height:100px; object-fit:contain;">
-                    <h3 style="text-align:center; margin:10px 0;">${titulo}</h3>
-                    <h4 style="text-align:center; margin:5px 0; color:#666;">${fechaActual}</h4>
+                        style="max-width:100%; height:auto; max-height:150px;">
                 </div>
-                ${generarTablaImpresion(descargasSeleccionadas, 0)}
+                ${generarTablaImpresion(descargasSeleccionadas,0, titulo)}
             `;
 
             areaImpresion.innerHTML = html;
@@ -950,7 +941,7 @@
                 acc.m3_g1_total += m3G1;
                 acc.m3_g2_total += m3G2;
                 acc.m3_descargados_total += totalDescargado;
-                acc.diferencia_total += diferenciaInvertida;
+                acc.diferencia_total += diferenciaInvertida; // Usar diferencia invertida
                 acc.registros += 1;
                 return acc;
             }, { 
@@ -960,6 +951,78 @@
                 m3_descargados_total: 0,
                 diferencia_total: 0,
                 registros: 0
+            });
+
+            let html = `
+            <div style="margin-bottom: 15px;">
+                <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}</h3>
+            </div>
+
+            <table border="1" cellpadding="4" cellspacing="0"
+                style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:5px;">
+                
+                <thead style="background:#B0B0B0;color:black;">
+                    <tr>
+                        <th style="width:30px;">#</th>
+                        <th style="width:70px;">Folio</th>
+                        <th style="width:70px;">Fecha Carga</th>
+                        <th style="width:70px;">Fecha Descarga</th>
+                        <th style="width:90px;">Operador</th>
+                        <th style="width:70px;">Tracto</th>
+                        <th style="width:70px;">Góndola 1</th>
+                        <th style="width:70px;">Góndola 2</th>
+                        <th style="width:80px;">Destino</th>
+                        <th style="width:70px;text-align:center;">m³ Cargados</th>
+                        <th style="width:60px;">m³ G1</th>
+                        <th style="width:60px;">m³ G2</th>
+                        <th style="width:80px;text-align:center;">Total Descargado</th>
+                        <th style="width:70px;">Diferencia</th>
+                        <th style="width:80px;">Ticket G1</th>
+                        <th style="width:80px;">Ticket G2</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+            `;
+
+            // Filas de datos
+            descargas.forEach((d, index) => {
+                const m3Cargados = parseFloat(d.m3_cargados) || 0;
+                const totalDescargado = parseFloat(d.total_m3_descargados) || 0;
+                
+                // INVERTIR DIFERENCIA: cargados - descargados (positivo = sobró, negativo = faltó)
+                const diferenciaInvertida = m3Cargados - totalDescargado;
+                
+                // Determinar color de diferencia
+                let colorDiferencia = '#000';
+                if (diferenciaInvertida > 0) {
+                    colorDiferencia = '#155724'; // Verde para positivo (sobró)
+                } else if (diferenciaInvertida < 0) {
+                    colorDiferencia = '#721c24'; // Rojo para negativo (faltó)
+                }
+                
+                html += `
+                <tr>
+                    <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
+                    <td style="font-weight:bold; text-align:center;">${escapeHtml(d.folio || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
+                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
+                    <td>${escapeHtml(d.nombre_operador || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(d.placas_gondola1 || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(d.placas_gondola2 || '')}</td>
+                    <td>${escapeHtml(d.destino || '')}</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(m3Cargados)} m³</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
+                    <td style="text-align:center;font-weight:bold;">${formatearNumero(totalDescargado)} m³</td>
+                    <td style="text-align:center;font-weight:bold; color:${colorDiferencia}">
+                        ${diferenciaInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaInvertida)} m³
+                    </td>
+                    <td style="text-align:center;">${escapeHtml(d.ticket_g1 || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(d.ticket_g2 || '')}</td>
+                </tr>`;
             });
 
             // Calcular diferencia total invertida
@@ -973,101 +1036,28 @@
                 colorDiferenciaTotal = '#721c24';
             }
 
-            let html = `
-            <div class="header-info">
-                <h2>Mina Santa Fe</h2>
-                <h3>Reporte de Descargas</h3>
-                <h4>${fechaActual}</h4>
-            </div>
-
-            <div class="table-container">
-            <table border="1" cellpadding="2" cellspacing="0" style="margin: 0; padding: 0; border-bottom: none;">
-                
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Folio</th>
-                        <th>Fecha Carga</th>
-                        <th>Fecha Descarga</th>
-                        <th>Operador</th>
-                        <th>Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>Góndola 2</th>
-                        <th>Destino</th>
-                        <th style="text-align:center;">m³ Cargados</th>
-                        <th>m³ G1</th>
-                        <th>m³ G2</th>
-                        <th style="text-align:center;">Total Descargado</th>
-                        <th>Diferencia</th>
-                        <th>Ticket G1</th>
-                        <th>Ticket G2</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-            `;
-
-            // Filas de datos
-            descargas.forEach((d, index) => {
-                const m3Cargados = parseFloat(d.m3_cargados) || 0;
-                const totalDescargado = parseFloat(d.total_m3_descargados) || 0;
-                
-                // INVERTIR DIFERENCIA: cargados - descargados
-                const diferenciaInvertida = m3Cargados - totalDescargado;
-                
-                // Determinar color de diferencia
-                let colorDiferencia = '#000';
-                if (diferenciaInvertida > 0) {
-                    colorDiferencia = '#155724'; // Verde
-                } else if (diferenciaInvertida < 0) {
-                    colorDiferencia = '#721c24'; // Rojo
-                }
-                
-                html += `
-                <tr>
-                    <td style="text-align:center; font-weight:bold;">${inicioNumeracion + index + 1}</td>
-                    <td style="text-align:center; font-weight:bold;">${escapeHtml(d.folio || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
-                    <td>${escapeHtml(d.nombre_operador || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola2 || '')}</td>
-                    <td>${escapeHtml(d.destino || '')}</td>
-                    <td style="text-align:center; font-weight:bold;">${formatearNumero(m3Cargados)} m³</td>
-                    <td style="text-align:center; font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
-                    <td style="text-align:center; font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
-                    <td style="text-align:center; font-weight:bold;">${formatearNumero(totalDescargado)} m³</td>
-                    <td style="text-align:center; font-weight:bold; color:${colorDiferencia}">
-                        ${diferenciaInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaInvertida)} m³
-                    </td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g2 || '')}</td>
-                </tr>`;
-            });
-
             html += `
                 </tbody>
-            </table>
-            
-            <!-- TABLA DE TOTALES PEGADA -->
-            <table class="totales-table" border="1" cellpadding="2" cellspacing="0" style="border-top: none;">
-                <tr>
-                    <td colspan="9" style="text-align:right; padding:3px 2px;">TOTALES:</td>
-                    <td style="text-align:center; padding:3px 2px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
-                    <td style="text-align:center; padding:3px 2px;">${formatearNumero(totales.m3_g1_total)} m³</td>
-                    <td style="text-align:center; padding:3px 2px;">${formatearNumero(totales.m3_g2_total)} m³</td>
-                    <td style="text-align:center; padding:3px 2px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
-                    <td style="text-align:center; padding:3px 2px; color:${colorDiferenciaTotal}">
-                        ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
-                    </td>
-                    <td colspan="2" style="text-align:center; padding:3px 2px;">${totales.registros} registros</td>
-                </tr>
-            </table>
-            </div>`;
+
+                <!-- FILA DE TOTALES -->
+                <tfoot>
+                    <tr style="background-color:#E8E825; font-weight:bold;">
+                        <td colspan="10" style="text-align:right; padding:6px;">TOTALES:</td>
+                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
+                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g1_total)} m³</td>
+                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g2_total)} m³</td>
+                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
+                        <td style="text-align:center; padding:6px; color:${colorDiferenciaTotal}">
+                            ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
+                        </td>
+                        <td colspan="2" style="text-align:center; padding:6px;">${totales.registros} registros</td>
+                    </tr>
+                </tfoot>
+            </table>`;
 
             return html;
         }
+
             // ====== FUNCIONES DE IMPRESIÓN ======
             function imprimirTabla() {
                 const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
@@ -1086,7 +1076,7 @@
 
             const areaImpresion = document.getElementById('areaImpresion');
             
-            // HTML COMPLETO CON MÁRGENES REDUCIDOS
+            // CORRECCIÓN: Crear HTML completo directamente
             const htmlCompleto = `
                 <!DOCTYPE html>
                 <html>
@@ -1094,12 +1084,6 @@
                     <title>ANFERMEX - Reporte de Descargas</title>
                     <meta charset="UTF-8">
                     <style>
-                        @page {
-                            margin: 0.1cm !important;
-                            size: A4 landscape !important;
-                            orientation: landscape !important;
-                        }
-                        
                         * { 
                             -webkit-print-color-adjust: exact !important; 
                             print-color-adjust: exact !important; 
@@ -1107,210 +1091,104 @@
                             padding: 0;
                             box-sizing: border-box;
                         }
-                        
-                        body { 
-                            font-family: Arial, sans-serif !important; 
-                            font-size: 9pt !important;
-                            line-height: 1.1 !important;
-                            color: #000 !important;
-                            margin: 0 auto !important;
-                            padding: 2px !important;
-                            width: 100% !important;
-                        }
-                        
-                        .logo-container {
-                            text-align: center !important;
-                            margin: 0 auto 5px auto !important;
-                            padding: 0 !important;
-                            width: 100% !important;
-                            max-width: 100% !important;
-                        }
-                        
-                        .logo-container img {
-                            width: 100% !important;
-                            max-width: 100% !important;
-                            height: auto !important;
-                            max-height: 70px !important;
-                            object-fit: contain !important;
-                            display: block !important;
-                            margin: 0 auto !important;
-                        }
-                        
-                        .header-info {
-                            text-align: center !important;
-                            margin: 0 auto 5px auto !important;
-                            padding: 0 !important;
-                            page-break-inside: avoid !important;
-                            width: 100% !important;
-                        }
-                        
-                        .header-info h2 {
-                            margin: 1px 0 !important;
-                            font-size: 12pt !important;
-                            font-weight: bold !important;
-                        }
-                        
-                        .header-info h3 {
-                            margin: 1px 0 !important;
-                            font-size: 10pt !important;
-                            font-weight: bold !important;
-                            color: #333 !important;
-                        }
-                        
-                        .header-info h4 {
-                            margin: 1px 0 !important;
-                            font-size: 9pt !important;
-                            color: #666 !important;
-                        }
-                        
-                        .table-container {
-                            width: 100% !important;
-                            margin: 0 !important;
-                            padding: 0 !important;
-                        }
-                        
-                        table { 
-                            width: 100% !important; 
-                            border-collapse: collapse !important; 
-                            font-size: 8pt !important;
-                            margin: 0 !important;
-                            padding: 0 !important;
-                            table-layout: fixed !important;
-                        }
-                        
-                        th, td { 
-                            border: 1px solid #000 !important; 
-                            padding: 2px 1px !important;
-                            text-align: center !important;
-                            vertical-align: middle !important;
-                            overflow: hidden !important;
-                            text-overflow: ellipsis !important;
-                            font-size: 8pt !important;
-                        }
-                        
-                        th { 
-                            background-color: #f0f0f0 !important; 
-                            font-weight: bold !important;
-                            font-size: 8.5pt !important;
-                        }
-                        
-                        /* ANCHOS DE COLUMNAS - AJUSTADOS PARA 16 COLUMNAS */
-                        th:nth-child(1), td:nth-child(1) { width: 25px; }  /* # */
-                        th:nth-child(2), td:nth-child(2) { width: 60px; }  /* Folio */
-                        th:nth-child(3), td:nth-child(3) { width: 60px; }  /* Fecha Carga */
-                        th:nth-child(4), td:nth-child(4) { width: 60px; }  /* Fecha Descarga */
-                        th:nth-child(5), td:nth-child(5) { width: 80px; }  /* Operador */
-                        th:nth-child(6), td:nth-child(6) { width: 60px; }  /* Tracto */
-                        th:nth-child(7), td:nth-child(7) { width: 60px; }  /* G1 */
-                        th:nth-child(8), td:nth-child(8) { width: 60px; }  /* G2 */
-                        th:nth-child(9), td:nth-child(9) { width: 70px; }  /* Destino */
-                        th:nth-child(10), td:nth-child(10) { width: 55px; } /* m³ Cargados */
-                        th:nth-child(11), td:nth-child(11) { width: 50px; } /* m³ G1 */
-                        th:nth-child(12), td:nth-child(12) { width: 50px; } /* m³ G2 */
-                        th:nth-child(13), td:nth-child(13) { width: 65px; } /* Total Descargado */
-                        th:nth-child(14), td:nth-child(14) { width: 55px; } /* Diferencia */
-                        th:nth-child(15), td:nth-child(15) { width: 70px; } /* Ticket G1 */
-                        th:nth-child(16), td:nth-child(16) { width: 70px; } /* Ticket G2 */
-                        
-                        /* TABLA DE TOTALES - PEGADA */
-                        .totales-table {
-                            width: 100% !important;
-                            border-collapse: collapse !important;
-                            font-size: 8.5pt !important;
-                            margin: 0 !important;
-                            padding: 0 !important;
-                            background-color: #E8E825 !important;
-                            border-top: none !important;
-                        }
-                        
-                        .totales-table td {
-                            border: 1px solid #000 !important;
-                            padding: 3px 1px !important;
-                            font-weight: bold !important;
-                            font-size: 8.5pt !important;
-                        }
-                        
-                        /* Forzar impresión de todos los colores y landscape */
                         @media print {
-                            @page {
-                                size: A4 landscape !important;
-                                margin: 0.1cm !important;
+                            @page { 
+                                margin: 0.5cm; 
+                                size: letter portrait;
                             }
-                            
-                            body {
-                                transform: rotate(0deg) !important;
-                                width: 100% !important;
-                                margin: 0 !important;
-                                padding: 0 !important;
-                            }
-                            
-                            .logo-container img {
-                                max-height: 60px !important;
-                            }
-                            
-                            table, .table-container, .totales-table {
-                                page-break-inside: avoid !important;
-                            }
-                            
-                            thead { 
-                                display: table-header-group !important; 
-                            }
-                            
-                            tr {
-                                page-break-inside: avoid !important;
-                            }
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                            tr { page-break-inside: avoid; }
                         }
-                        
-                        /* Ajustes para pantalla */
-                        @media screen {
-                            body {
-                                padding: 10px !important;
-                            }
-                            
-                            .logo-container img {
-                                max-height: 80px !important;
-                            }
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            font-size: 12px;
+                            line-height: 1.4;
+                            color: #000;
+                            margin: 0;
+                            padding: 10px;
+                        }
+                        .logo-container {
+                            text-align: center;
+                            margin-bottom: 15px;
+                            padding-bottom: 10px;
+                            border-bottom: 2px solid #ccc;
+                        }
+                        .logo-container img {
+                            max-width: 100%;
+                            height: auto;
+                            max-height: 120px;
+                            object-fit: contain;
+                        }
+                        h2 {
+                            color: #000;
+                            text-align: center;
+                            margin: 10px 0;
+                            font-size: 18px;
+                        }
+                        h3 {
+                            text-align: center;
+                            margin-bottom: 20px;
+                            font-size: 16px;
+                            color: #333;
+                        }
+                        table { 
+                            width: 100%; 
+                            border-collapse: collapse; 
+                            font-size: 11px;
+                            margin-bottom: 15px;
+                        }
+                        th, td { 
+                            border: 1px solid #000; 
+                            padding: 4px 6px; 
+                            text-align: left;
+                            word-wrap: break-word;
+                        }
+                        th { 
+                            background-color: #f0f0f0; 
+                            font-weight: bold;
+                        }
+                        .total-row { 
+                            background-color: #e8e8e8; 
+                            font-weight: bold; 
+                        }
+                        .page-break {
+                            page-break-before: always;
                         }
                     </style>
                 </head>
-                <body>
+                <body onload="window.print();">
                     ${areaImpresion.innerHTML}
-                    <script>
-                        // Imprimir automáticamente
-                        window.onload = function() {
-                            setTimeout(function() {
-                                window.print();
-                                setTimeout(function() {
-                                    window.close();
-                                }, 500);
-                            }, 300);
-                        };
-                    <\/script>
                 </body>
                 </html>
             `;
 
-            // Crear ventana de impresión
+            // CORRECCIÓN: Crear ventana con contenido inmediato
             const ventanaImpresion = window.open('', '_blank');
             ventanaImpresion.document.write(htmlCompleto);
             ventanaImpresion.document.close();
+            
+            // Opcional: cerrar ventana después de imprimir
+            ventanaImpresion.onafterprint = function() {
+                setTimeout(() => ventanaImpresion.close(), 500);
+            };
         }
 
         function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
             const areaImpresion = document.getElementById('areaImpresion');
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
+                const fechaActual = new Date().toLocaleDateString('es-MX', {
                 weekday: 'long',
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric'
             });
-            
-            // ✅ CORRECCIÓN: Usar los datos originales
+            // ✅ CORRECCIÓN: Usar los datos originales en lugar de extraer del DOM
             let descargasAImprimir = [...todasLasDescargas];
             
             // Aplicar filtros actuales si existen
             const filasVisibles = document.querySelectorAll('#descargas-body tr:not(.text-center)');
             if (filasVisibles.length > 0 && filasVisibles.length < todasLasDescargas.length) {
+                // Si hay filtros aplicados, usar solo las descargas visibles
                 const idsVisibles = Array.from(filasVisibles).map(fila => {
                     const primeraCelda = fila.querySelector('td:first-child');
                     return primeraCelda ? parseInt(primeraCelda.textContent) : null;
@@ -1325,20 +1203,19 @@
                 descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
             }
 
-            let html = `<div style="width:100%; margin:0; padding:0;">`;
+            let html = `<div style="font-family:Arial,sans-serif;">`;
 
             if (!dividirPorEmpresa) {
-                // IMPRESIÓN GENERAL
+                // IMPRESIÓN GENERAL - CORREGIDA
                 if (incluirLogo) {
                     html += `
-                        <div style="width:100%; text-align:center; margin:0 auto 5px auto; padding:0;">
-                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" 
-                                style="width:100%; max-width:100%; height:auto; max-height:70px; object-fit:contain; display:block; margin:0 auto;">
+                        <div style="text-align:center; margin-bottom:25px;">
+                            ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
                         </div>
                     `;
                 }
                 
-                html += generarTablaImpresion(descargasAImprimir, 0);
+                html += generarTablaImpresion(descargasAImprimir,0);
                 
                 html += `</div>`;
                 areaImpresion.innerHTML = html;
@@ -1355,20 +1232,50 @@
 
             if (incluirLogo) {
                 html += `
-                    <div style="width:100%; text-align:center; margin:0 auto 5px auto; padding:0;">
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" 
-                            style="width:100%; max-width:100%; height:auto; max-height:70px; object-fit:contain; display:block; margin:0 auto;">
-                        <h3 style="text-align:center; margin:3px 0; font-size:10pt;">REPORTE DE DESCARGAS POR DESTINO</h3>
-                        <h4 style="text-align:center; margin:1px 0; color:#666; font-size:9pt;">${fechaActual}</h4>
+                    <div style="text-align: center; padding: 10px 0; background: black; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
+                        <h1 style="color: #B0B0B0; margin: 10px 0;">ANFERMEX</h1>
+                        <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO ${fechaActual}</h2>
                     </div>
                 `;
             }
 
-            let inicioNumeracion = 0;
             for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2 style="background-color: #B0B0B0; color: black; padding: 5px 8px; text-align: center; border-radius: 3px; margin:5px 0 8px 0; font-size:9pt;">DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros, inicioNumeracion);
-                inicioNumeracion += registros.length;
+                html += `<h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
+                html += generarTablaImpresion(registros,0);
+                
+                // ✅ TOTALES POR DESTINO
+                const totalesDestino = registros.reduce((a, d) => ({
+                    cargados: a.cargados + (parseFloat(d.m3_cargados) || 0),
+                    descargados: a.descargados + (parseFloat(d.total_m3_descargados) || 0),
+                    diferencia: a.diferencia + (parseFloat(d.diferencia) || 0)
+                }), { cargados: 0, descargados: 0, diferencia: 0 });
+
+                html += `
+                    <div style="margin-top: 10px; margin-bottom: 30px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
+                            <tr style="background:#B0B0B0;color:black;">
+                                <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">Registros:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 80px;">${registros.length}</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Cargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.cargados)} m³</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Descargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.descargados)} m³</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="padding:8px;text-align:right;font-weight:bold;">Diferencia Total:</td>
+                                <td colspan="2" style="padding:8px;font-weight:bold;text-align:center; 
+                                    ${totalesDestino.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
+                                    totalesDestino.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
+                                    'background-color:#e2e3e5;color:#383d41;'}">
+                                    ${totalesDestino.diferencia > 0 ? '+' : ''}${formatearNumero(totalesDestino.diferencia)} m³
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
             }
 
             areaImpresion.innerHTML = html;
