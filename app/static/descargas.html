@@ -950,7 +950,6 @@
                 <thead style="background:#B0B0B0;color:black;">
                     <tr>
                         <th>#</th>
-                        <th>ID</th>
                         <th>Folio</th>
                         <th>Fecha Carga</th>
                         <th>Fecha Descarga</th>
@@ -977,7 +976,6 @@
                 html += `
                 <tr>
                     <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
-                    <td><strong>${d.id_descarga}</strong></td>
                     <td style="font-weight:bold;">${escapeHtml(d.folio || '')}</td>
                     <td>${escapeHtml(formatearFecha(d.fecha_carga))}</td>
                     <td>${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
