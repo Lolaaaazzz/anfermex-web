@@ -69,12 +69,12 @@
                                     </a></li>
                                 </ul>
                             </div>
+                        </div>
                     </div>
                 </div>
-            <span class="ms-3 text-muted" id="contador-registros">
-                <i class="fas fa-database"></i> Cargando...
-            </span>
-            </div>
+                <span class="ms-3 text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>                
                 <div class="col-md-6 text-end">
                     <button class="btn btn-outline-primary" onclick="cargarDescargas()">
                         <i class="fas fa-sync"></i> Actualizar
@@ -1027,6 +1027,188 @@
 
             return html;
         }
+
+
+            // ====== FUNCIONES DE IMPRESIÓN ======
+            function imprimirTabla() {
+                const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
+                modal.show();
+            }
+
+            function confirmarImpresion() {
+                const cantidad = document.getElementById('cantidadImprimir').value;
+                const incluirLogo = document.getElementById('incluirLogo').checked;
+
+                prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
+                dividirPorEmpresa = false; // reset
+
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
+                if (modal) modal.hide();
+
+                const areaImpresion = document.getElementById('areaImpresion');
+                const ventanaImpresion = window.open('', '_blank');
+
+                ventanaImpresion.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>ANFERMEX - Reporte de Descargas</title>
+                        <style>
+                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                            @media print {
+                                @page { margin: 1cm; }
+                                thead { display: table-header-group; }
+                                tfoot { display: table-footer-group; }
+                            }
+                            h2 {
+                                background-color: #003366;
+                                color: white;
+                                padding: 6px 10px;
+                                text-align: center;
+                                border-radius: 5px;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${areaImpresion.innerHTML}
+                    </body>
+                    </html>
+                `);
+                ventanaImpresion.document.close();
+                setTimeout(() => ventanaImpresion.print(), 800);
+            }
+
+        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
+            const areaImpresion = document.getElementById('areaImpresion');
+            
+            // ✅ CORRECCIÓN: Usar los datos originales en lugar de extraer del DOM
+            let descargasAImprimir = [...todasLasDescargas];
+            
+            // Aplicar filtros actuales si existen
+            const filasVisibles = document.querySelectorAll('#descargas-body tr:not(.text-center)');
+            if (filasVisibles.length > 0 && filasVisibles.length < todasLasDescargas.length) {
+                // Si hay filtros aplicados, usar solo las descargas visibles
+                const idsVisibles = Array.from(filasVisibles).map(fila => {
+                    const primeraCelda = fila.querySelector('td:first-child');
+                    return primeraCelda ? parseInt(primeraCelda.textContent) : null;
+                }).filter(id => id !== null);
+                
+                descargasAImprimir = todasLasDescargas.filter(descarga => 
+                    idsVisibles.includes(descarga.id_descarga)
+                );
+            }
+            
+            if (cantidad !== 'all') {
+                descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
+            }
+
+            let html = `<div style="font-family:Arial,sans-serif;">`;
+
+            if (!dividirPorEmpresa) {
+                // IMPRESIÓN GENERAL - CORREGIDA
+                if (incluirLogo) {
+                    html += `
+                        <div style="text-align:center; margin-bottom:15px;">
+                            ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                        </div>
+                    `;
+                }
+                
+                html += generarTablaImpresion(descargasAImprimir,0, "REPORTE GENERAL DE DESCARGAS");
+                
+                html += `</div>`;
+                areaImpresion.innerHTML = html;
+                return;
+            }
+
+            // === AGRUPAR POR DESTINO ===
+            const grupos = {};
+            descargasAImprimir.forEach(d => {
+                const destino = d.destino || "SIN DESTINO";
+                if (!grupos[destino]) grupos[destino] = [];
+                grupos[destino].push(d);
+            });
+
+            if (incluirLogo) {
+                html += `
+                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
+                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                        <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO</h2>
+                    </div>
+                `;
+            }
+
+            for (const [destino, registros] of Object.entries(grupos)) {
+                html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
+                html += generarTablaImpresion(registros,0, `DESTINO: ${destino}`);
+                
+                // ✅ TOTALES POR DESTINO
+                const totalesDestino = registros.reduce((a, d) => ({
+                    cargados: a.cargados + (parseFloat(d.m3_cargados) || 0),
+                    descargados: a.descargados + (parseFloat(d.total_m3_descargados) || 0),
+                    diferencia: a.diferencia + (parseFloat(d.diferencia) || 0)
+                }), { cargados: 0, descargados: 0, diferencia: 0 });
+
+                html += `
+                    <div style="margin-top: 10px; margin-bottom: 30px;">
+                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
+                            <tr style="background:#003366;color:white;">
+                                <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">Registros:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 80px;">${registros.length}</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Cargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.cargados)} m³</td>
+                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Descargados:</td>
+                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.descargados)} m³</td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" style="padding:8px;text-align:right;font-weight:bold;">Diferencia Total:</td>
+                                <td colspan="2" style="padding:8px;font-weight:bold;text-align:center; 
+                                    ${totalesDestino.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
+                                    totalesDestino.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
+                                    'background-color:#e2e3e5;color:#383d41;'}">
+                                    ${totalesDestino.diferencia > 0 ? '+' : ''}${formatearNumero(totalesDestino.diferencia)} m³
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+            }
+
+            areaImpresion.innerHTML = html;
+        }
+            // ====== FUNCIONES HELPER ======
+            function formatearNumero(numero) {
+                return new Intl.NumberFormat('es-MX', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(numero);
+            }
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function formatearFecha(fecha) {
+                if (!fecha) return '';
+                try {
+                    // Si la fecha viene con información de zona horaria, ajustarla
+                    let fechaAjustada = new Date(fecha);
+                    
+                    // Compensar diferencia de zona horaria para mostrar correctamente
+                    const offset = fechaAjustada.getTimezoneOffset();
+                    fechaAjustada = new Date(fechaAjustada.getTime() + (offset * 60000));
+                    
+                    return fechaAjustada.toLocaleDateString('es-MX');
+                } catch {
+                    return fecha;
+                }
+            }
             async function cargarOperadoresFiltro() {
                 try {
                     // Si ya tenemos datos de descargas, extraer operadores de ahí
@@ -1484,189 +1666,6 @@
 
                 mostrarDescargas(descargasOrdenadas);
             }
-
-            // ====== FUNCIONES DE IMPRESIÓN ======
-            function imprimirTabla() {
-                const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-                modal.show();
-            }
-
-            function confirmarImpresion() {
-                const cantidad = document.getElementById('cantidadImprimir').value;
-                const incluirLogo = document.getElementById('incluirLogo').checked;
-
-                prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
-                dividirPorEmpresa = false; // reset
-
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-                if (modal) modal.hide();
-
-                const areaImpresion = document.getElementById('areaImpresion');
-                const ventanaImpresion = window.open('', '_blank');
-
-                ventanaImpresion.document.write(`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <title>ANFERMEX - Reporte de Descargas</title>
-                        <style>
-                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                            @media print {
-                                @page { margin: 1cm; }
-                                thead { display: table-header-group; }
-                                tfoot { display: table-footer-group; }
-                            }
-                            h2 {
-                                background-color: #003366;
-                                color: white;
-                                padding: 6px 10px;
-                                text-align: center;
-                                border-radius: 5px;
-                            }
-                        </style>
-                    </head>
-                    <body>
-                        ${areaImpresion.innerHTML}
-                    </body>
-                    </html>
-                `);
-                ventanaImpresion.document.close();
-                setTimeout(() => ventanaImpresion.print(), 800);
-            }
-
-        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            // ✅ CORRECCIÓN: Usar los datos originales en lugar de extraer del DOM
-            let descargasAImprimir = [...todasLasDescargas];
-            
-            // Aplicar filtros actuales si existen
-            const filasVisibles = document.querySelectorAll('#descargas-body tr:not(.text-center)');
-            if (filasVisibles.length > 0 && filasVisibles.length < todasLasDescargas.length) {
-                // Si hay filtros aplicados, usar solo las descargas visibles
-                const idsVisibles = Array.from(filasVisibles).map(fila => {
-                    const primeraCelda = fila.querySelector('td:first-child');
-                    return primeraCelda ? parseInt(primeraCelda.textContent) : null;
-                }).filter(id => id !== null);
-                
-                descargasAImprimir = todasLasDescargas.filter(descarga => 
-                    idsVisibles.includes(descarga.id_descarga)
-                );
-            }
-            
-            if (cantidad !== 'all') {
-                descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
-            }
-
-            let html = `<div style="font-family:Arial,sans-serif;">`;
-
-            if (!dividirPorEmpresa) {
-                // IMPRESIÓN GENERAL - CORREGIDA
-                if (incluirLogo) {
-                    html += `
-                        <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                            <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
-                            <h2 style="color: #666; margin: 5px 0;">REPORTE GENERAL DE DESCARGAS</h2>
-                        </div>
-                    `;
-                }
-                
-                html += generarTablaImpresion(descargasAImprimir,0, "REPORTE GENERAL DE DESCARGAS");
-                
-                html += `</div>`;
-                areaImpresion.innerHTML = html;
-                return;
-            }
-
-            // === AGRUPAR POR DESTINO ===
-            const grupos = {};
-            descargasAImprimir.forEach(d => {
-                const destino = d.destino || "SIN DESTINO";
-                if (!grupos[destino]) grupos[destino] = [];
-                grupos[destino].push(d);
-            });
-
-            if (incluirLogo) {
-                html += `
-                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
-                        <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO</h2>
-                    </div>
-                `;
-            }
-
-            for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros,0, `DESTINO: ${destino}`);
-                
-                // ✅ TOTALES POR DESTINO
-                const totalesDestino = registros.reduce((a, d) => ({
-                    cargados: a.cargados + (parseFloat(d.m3_cargados) || 0),
-                    descargados: a.descargados + (parseFloat(d.total_m3_descargados) || 0),
-                    diferencia: a.diferencia + (parseFloat(d.diferencia) || 0)
-                }), { cargados: 0, descargados: 0, diferencia: 0 });
-
-                html += `
-                    <div style="margin-top: 10px; margin-bottom: 30px;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
-                            <tr style="background:#003366;color:white;">
-                                <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
-                            </tr>
-                            <tr>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">Registros:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 80px;">${registros.length}</td>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Cargados:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.cargados)} m³</td>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Descargados:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.descargados)} m³</td>
-                            </tr>
-                            <tr>
-                                <td colspan="4" style="padding:8px;text-align:right;font-weight:bold;">Diferencia Total:</td>
-                                <td colspan="2" style="padding:8px;font-weight:bold;text-align:center; 
-                                    ${totalesDestino.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
-                                    totalesDestino.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
-                                    'background-color:#e2e3e5;color:#383d41;'}">
-                                    ${totalesDestino.diferencia > 0 ? '+' : ''}${formatearNumero(totalesDestino.diferencia)} m³
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                `;
-            }
-
-            areaImpresion.innerHTML = html;
-        }
-            // ====== FUNCIONES HELPER ======
-            function formatearNumero(numero) {
-                return new Intl.NumberFormat('es-MX', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                }).format(numero);
-            }
-
-            function escapeHtml(text) {
-                if (!text) return '';
-                const div = document.createElement('div');
-                div.textContent = text;
-                return div.innerHTML;
-            }
-
-            function formatearFecha(fecha) {
-                if (!fecha) return '';
-                try {
-                    // Si la fecha viene con información de zona horaria, ajustarla
-                    let fechaAjustada = new Date(fecha);
-                    
-                    // Compensar diferencia de zona horaria para mostrar correctamente
-                    const offset = fechaAjustada.getTimezoneOffset();
-                    fechaAjustada = new Date(fechaAjustada.getTime() + (offset * 60000));
-                    
-                    return fechaAjustada.toLocaleDateString('es-MX');
-                } catch {
-                    return fecha;
-                }
-            }
-
             function extraerNumeroFolio(folio) {
                 if (!folio) return 0;
                 const numeros = folio.match(/\d+/g);
