@@ -151,14 +151,18 @@
     let ordenActual = { campo: null, ascendente: true };
 
     function getApiBase() {
-        // Si estamos en desarrollo local
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-            return '/api/lasEmpresas/';
-        }
-        // En producción, usar ruta relativa
-        return './api/lasEmpresas/';
+      return '/api/lasEmpresas';
     }
+    function secureFetch(path, options = {}) {
+      if (path.startsWith('http')) {
+      return fetch(path.replace('http://', 'https://'), options);
+      }
 
+      const base = window.location.origin.replace('http://', 'https://');
+      const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+
+      return fetch(fullUrl, options);
+    }
     // ====== CARGAR DATOS ======
     async function cargarEmpresas() {
       try {
@@ -337,15 +341,11 @@
         const id = document.getElementById('id_empresa').value;
         const method = id ? 'PUT' : 'POST';
         let url = API_BASE;
-        if (id) {
-          // Remover barra final si existe y agregar ID
-          url = API_BASE.replace(/\/$/, '') + '/' + id;
-        }
 
         console.log('📤 Enviando datos:', payload);
 
         const token = localStorage.getItem('token');
-        const response = await fetch(url, {
+        const response = await secureFetch(url, {
           method,
           headers: { 
             'Content-Type': 'application/json', 
@@ -376,7 +376,7 @@
     async function editar(id) {
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/${id}`, { 
+        const response = await secureFetch(`${API_BASE}/${id}`, { 
           headers: { 'Authorization': 'Bearer ' + token } 
         });
 
@@ -410,7 +410,7 @@
 
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/${id}`, {
+        const response = await secureFetch(`${API_BASE}/${id}`, {
           method: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + token }
         });
