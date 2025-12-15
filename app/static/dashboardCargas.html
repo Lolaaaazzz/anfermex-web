@@ -26,7 +26,7 @@
                                         <i class="fas fa-file-excel"></i> Impresión General
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
+                                        <li><a class="dropdown-item" href="#" onclick="imprimirGeneral()">
                                             <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
                                         </a></li>
                                         <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
@@ -2853,12 +2853,6 @@
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
                 confirmarImpresion();
-            }
-        });
-        document.addEventListener('click', function(event) {
-            if (!event.target.closest('.dropdown-submenu') && 
-                !event.target.closest('.dropdown-toggle')) {
-                closeAllSubmenus();
             }
         });
     </script>
