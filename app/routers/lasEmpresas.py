@@ -41,6 +41,8 @@ def listar_empresas(db=Depends(get_db), user: dict = Depends(get_current_user)):
                 "nombre_empresa": r.nombre_empresa,
                 "plazo_credito_dias": r.plazo_credito_dias,
                 "numero_cuenta_bancaria": r.numero_cuenta_bancaria,
+                "titular_empresa": r.titular_empresa,
+                "numero_telefono": r.numero_telefono,
                 "banco": r.banco
             })
         return result
