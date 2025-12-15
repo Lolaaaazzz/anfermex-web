@@ -60,7 +60,7 @@
                 }
                 @page {
                     margin: 0.5cm;
-                    size: landscape;
+                    size: A4 landscape;
                 }            
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
