@@ -34,22 +34,24 @@
   <!-- Incluir barra de navegación -->
     <div id="navbar-placeholder"></div>
 
-  <div class="container-fluid mt-4">
-    <!-- Controles superiores -->
-    <div class="row mb-3 no-print">
-      <div class="col-md-6">
-        <button class="btn btn-outline-primary" onclick="cargarEmpresas()">
-          <i class="fas fa-sync"></i> Actualizar
-        </button>
-        <button class="btn btn-success" onclick="imprimirTabla()">
-          <i class="fas fa-print"></i> Imprimir
-        </button>
-        <button class="btn btn-primary" onclick="mostrarModalNuevo()">
-          <i class="fas fa-plus"></i> Nueva Empresa
-        <span class="ms-3 text-muted" id="contador-registros">
-          <i class="fas fa-database"></i> Cargando...
-        </span>
-      </div>
+    <div class="container-fluid mt-4">
+        <!-- Controles superiores -->
+        <div class="row mb-3 no-print align-items-center">
+            <div class="col-md-8">
+                <button class="btn btn-outline-primary" onclick="cargarEmpresas()">
+                    <i class="fas fa-sync"></i> Actualizar
+                </button>
+                <button class="btn btn-success" onclick="imprimirTabla()">
+                    <i class="fas fa-print"></i> Imprimir
+                </button>
+                <button class="btn btn-primary" onclick="mostrarModalNuevo()">
+                    <i class="fas fa-plus"></i> Nueva Empresa
+                </button>
+                            <span class="text-muted" id="contador-registros">
+                    <i class="fas fa-database"></i> Cargando...
+                </span>
+            </div>
+        </div>
     </div>
 
     <!-- Tabla de empresas -->
@@ -246,10 +248,10 @@
       tbody.innerHTML = empresas.map(e => `
         <tr>
           <td class="fw-bold">${e.id_empresa}</td>
-          <td class="fw-bold text-primary">${escapeHtml(e.nombre_empresa)}</td>
+          <td class="fw-bold">${escapeHtml(e.nombre_empresa)}</td>
           <td>${e.plazo_credito_dias || 0} días</td>
           <td>${escapeHtml(e.numero_cuenta_bancaria || '')}</td>
-          <td>${escapeHtml(e.banco || '')}</td>
+          <td>${escapeHtml(e.banco || '')}</td> 
           <td class="no-print">
             <div class="btn-group btn-group-sm">
               <button class="btn btn-outline-primary" onclick="editar(${e.id_empresa})" 
@@ -368,8 +370,11 @@
     async function editar(id) {
       try {
         const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/${id}`, { 
-          headers: { 'Authorization': 'Bearer ' + token } 
+
+        const response = await fetch(`${API_BASE}/${id}`, {
+          headers: {
+            'Authorization': 'Bearer ' + token
+          }
         });
 
         if (!response.ok) {
@@ -383,14 +388,17 @@
         document.getElementById('plazo').value = empresa.plazo_credito_dias || 0;
         document.getElementById('cuenta').value = empresa.numero_cuenta_bancaria || '';
         document.getElementById('banco').value = empresa.banco || '';
-        
-        document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit"></i> Editar Empresa';
+
+        document.getElementById('modalTitle').innerHTML =
+          '<i class="fas fa-edit"></i> Editar Empresa';
+
         document.getElementById('alerta').classList.add('d-none');
-        
-        new bootstrap.Modal(document.getElementById('modalEmpresa')).show();
+
+        new bootstrap.Modal(
+          document.getElementById('modalEmpresa')
+        ).show();
 
       } catch (error) {
-        console.error('Error editando empresa:', error);
         mostrarMensaje(error.message, 'danger');
       }
     }
