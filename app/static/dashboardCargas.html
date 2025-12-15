@@ -1328,7 +1328,7 @@
             html += `
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                        <tr style="background:#003366;color:white;">
+                        <tr style="background:#B0B0B0;color:white;">
                             <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
                         </tr>
                         <tr style="background-color:#FFE12E;">
@@ -1362,12 +1362,12 @@
             });
 
             let html = `
-            <h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+            <h2 style="background-color: #B0B0B0; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
                 ${titulo}
             </h2>
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                <thead style="background:#003366;color:white;">
+                <thead style="background:#B0B0B0;color:black;">
                     <tr>
                         <th>#</th>
                         <th>ID</th>
@@ -1929,8 +1929,8 @@
                             }
                         }
                         h2 {
-                            background-color: #003366;
-                            color: white;
+                            background-color: #B0B0B0;
+                            color: black;
                             padding: 8px 12px;
                             text-align: center;
                             border-radius: 4px;
@@ -2402,8 +2402,8 @@
                         }
                         body { font-family: Arial, sans-serif; }
                         h2 {
-                            background-color: #003366;
-                            color: white;
+                            background-color: #B0B0B0;
+                            color: black;
                             padding: 10px;
                             text-align: center;
                             border-radius: 5px;
@@ -2420,7 +2420,7 @@
                             text-align: left;
                         }
                         th { 
-                            background-color: #003366; 
+                            background-color: #B0B0B0; 
                             color: white; 
                         }
                         .total-row { 
@@ -2455,7 +2455,7 @@
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                <thead style="background:#003366;color:white;">
+                <thead style="background:#B0B0B0;color:white;">
                     <tr>
                         <th>#</th>
                         <th>ID</th>
@@ -2521,11 +2521,11 @@
             let html = `
                 <div style="font-family: Arial, sans-serif;">
                     ${incluirLogo ? `
-                        <div style="text-align: center; padding: 5px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 10px;">
-                            <h1 style="color: #003366; margin: 5px 0; font-size: 16px;">ANFERMEX</h1>
+                        <div style="text-align: center; padding: 5px 0; background: white; border-bottom: 2px solid #B0B0B0; margin-bottom: 10px;">
+                            <h1 style="color: #B0B0B0; margin: 5px 0; font-size: 16px;">ANFERMEX</h1>
                             <h2 style="color: #666; margin: 3px 0; font-size: 12px;">REPORTE GENERAL DE CARGAS</h2>
                         </div>
-                    ` : '<h2 style="color: #003366; text-align: center; font-size: 14px;">REPORTE GENERAL DE CARGAS</h2>'}
+                    ` : '<h2 style="color: #B0B0B0; text-align: center; font-size: 14px;">REPORTE GENERAL DE CARGAS</h2>'}
                     
                     ${generarTablaCargas(cargas, "")}
                     
@@ -2575,8 +2575,8 @@
         // Encabezado general
         if (incluirLogo) {
             html += `
-                <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                    <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
+                    <h1 style="color: #B0B0B0; margin: 10px 0;">ANFERMEX</h1>
                     <h2 style="color: #666; margin: 5px 0;">
                         ${modo === 'empresa' ? 'REPORTE DE CARGAS POR EMPRESA' : 'REPORTE DE CARGAS POR DESTINO'}
                     </h2>
@@ -2590,7 +2590,7 @@
             
             html += `
                 <div style="margin-bottom: 25px;">
-                    <h2 style="background-color: #003366; color: white; padding: 8px 12px; border-radius: 4px; margin: 0 0 10px 0;">
+                    <h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; border-radius: 4px; margin: 0 0 10px 0;">
                         ${tituloGrupo}
                     </h2>
                     ${generarTablaCargas(cargasGrupo, true)}
