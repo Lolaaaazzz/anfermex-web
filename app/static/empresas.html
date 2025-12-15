@@ -78,6 +78,18 @@
                     <i class="fas fa-sort"></i>
                   </button>
                 </th>
+                </th>
+                  telefono
+                  <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
+                    <i class="fas fa-sort"></i>
+                  </button>
+                </th>
+                <th>
+                  Titular
+                  <button class="sort-btn text-light" onclick="ordenarPor('titular_empresa')">
+                    <i class="fas fa-sort"></i>
+                  </button>
+                </th>
                 <th>
                   Plazo Crédito (días)
                   <button class="sort-btn text-light" onclick="ordenarPor('plazo_credito_dias')">
@@ -129,6 +141,15 @@
             <div class="mb-3">
               <label class="form-label">Banco</label>
               <input id="banco" class="form-control" placeholder="Nombre del banco...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Teléfono</label>
+              <input id="telefono" class="form-control">
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Titular</label>
+              <input id="titular" class="form-control">
             </div>
           </form>
         </div>
@@ -323,7 +344,9 @@
           nombre_empresa: document.getElementById('nombre_empresa').value.trim(),
           plazo_credito_dias: parseInt(document.getElementById('plazo').value) || 0,
           numero_cuenta_bancaria: document.getElementById('cuenta').value.trim() || null,
-          banco: document.getElementById('banco').value.trim() || null
+          banco: document.getElementById('banco').value.trim() || null,
+          numero_telefono: document.getElementById('telefono').value.trim() || null,
+          titular_empresa: document.getElementById('titular').value.trim() || null
         };
 
         // Validación
@@ -388,6 +411,8 @@
         document.getElementById('plazo').value = empresa.plazo_credito_dias || 0;
         document.getElementById('cuenta').value = empresa.numero_cuenta_bancaria || '';
         document.getElementById('banco').value = empresa.banco || '';
+        document.getElementById('telefono').value = empresa.numero_telefono || '';
+        document.getElementById('titular').value = empresa.titular_empresa || '';
 
         document.getElementById('modalTitle').innerHTML =
           '<i class="fas fa-edit"></i> Editar Empresa';
