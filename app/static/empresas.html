@@ -173,38 +173,39 @@
         }
 
         console.log('🔍 Cargando empresas...');
-        
-        // Probar diferentes endpoints
-        const endpoint = getApiBase();
 
+        const endpoint = getApiBase(); // /api/lasEmpresas
         let response;
-        
-        try {
-          console.log(`🔍 Probando: ${endpoint}`);
-          response = await secureFetch(endpoint, {
-            headers: { 
-              'Authorization': 'Bearer ' + token,
-              'Content-Type': 'application/json'
-            }
-          });
-            
-            
-          if (response.ok) {
-            endpointUsado = endpoint;
-            console.log(`✅ ÉXITO en ${endpoint}`);
-          }
-        } catch (error) {
-          console.log(`❌ Error en ${endpoint}:`, error.message);
-        }
-      
 
+        // 🔐 Fetch seguro (evita HTTP → HTTPS mixed content)
+        response = await secureFetch(endpoint, {
+          method: 'GET',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        // ❌ Si no hubo respuesta válida
+        if (!response) {
+          throw new Error('No se recibió respuesta del servidor');
+        }
+
+        // ❌ Si el backend respondió con error
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Error ${response.status}: ${errorText}`);
+        }
+
+        // ✅ Convertir a JSON
         empresas = await response.json();
+
         console.log(`📦 ${empresas.length} empresas cargadas`);
         renderTabla();
-        
+
       } catch (error) {
         console.error('💥 Error cargando empresas:', error);
-        mostrarError(`Error: ${error.message}`);
+        mostrarError(error.message || 'Error al cargar las empresas');
       }
     }
         secureFetch('navbar.html')
