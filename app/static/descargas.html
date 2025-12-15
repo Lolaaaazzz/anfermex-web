@@ -928,8 +928,7 @@
                         }
                         body { font-family: Arial, sans-serif; }
                         h2 {
-                            background-color: #003366;
-                            color: white;
+                            color: black;
                             padding: 10px;
                             text-align: center;
                             border-radius: 5px;
@@ -946,7 +945,6 @@
                             text-align: left;
                         }
                         th { 
-                            background-color: #003366; 
                             color: white; 
                         }
                         .total-row { 
@@ -997,7 +995,7 @@
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 
-                <thead style="background:#003366;color:white;">
+                <thead style="background:#C2C2C2;color:white;">
                     <tr>
                         <th>#</th>
                         <th>ID</th>
@@ -1097,8 +1095,7 @@
                                 tfoot { display: table-footer-group; }
                             }
                             h2 {
-                                background-color: #003366;
-                                color: white;
+                                color: black;
                                 padding: 6px 10px;
                                 text-align: center;
                                 border-radius: 5px;
@@ -1167,15 +1164,15 @@
 
             if (incluirLogo) {
                 html += `
-                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #003366; margin-bottom: 20px;">
-                        <h1 style="color: #003366; margin: 10px 0;">ANFERMEX</h1>
+                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #C2C2C2; margin-bottom: 20px;">
+                        <h1 style="color: #C2C2C2; margin: 10px 0;">ANFERMEX</h1>
                         <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO</h2>
                     </div>
                 `;
             }
 
             for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2 style="background-color: #003366; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
+                html += `<h2 style="background-color: #C2C2C2; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
                 html += generarTablaImpresion(registros,0);
                 
                 // ✅ TOTALES POR DESTINO
@@ -1188,7 +1185,7 @@
                 html += `
                     <div style="margin-top: 10px; margin-bottom: 30px;">
                         <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
-                            <tr style="background:#003366;color:white;">
+                            <tr style="background:#C2C2C2;color:white;">
                                 <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
                             </tr>
                             <tr>
