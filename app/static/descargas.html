@@ -1091,11 +1091,13 @@
                             padding: 0;
                             box-sizing: border-box;
                         }
+                        @page { 
+                            margin: 0.5cm; 
+                            size: A4  landscape !important;
+                            orientation: A4 landscape !important;
+                        }
                         @media print {
-                            @page { 
-                                margin: 0.5cm; 
-                                size: letter portrait;
-                            }
+
                             thead { display: table-header-group; }
                             tfoot { display: table-footer-group; }
                             tr { page-break-inside: avoid; }
