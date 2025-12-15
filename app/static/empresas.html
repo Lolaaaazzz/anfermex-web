@@ -151,18 +151,14 @@
     let ordenActual = { campo: null, ascendente: true };
 
     function getApiBase() {
-      return '/api/lasEmpresas';
+        // Si estamos en desarrollo local
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            return '/api/lasEmpresas/';
+        }
+        // En producción, usar ruta relativa
+        return './api/lasEmpresas/';
     }
-    function secureFetch(url, options = {}) {
-      if (!url.startsWith('http')) {
-        const base = window.location.origin;
-        url = `${base}${url.startsWith('/') ? url : '/' + url}`;
-      }
-      url = url.replace('http://', 'https://');
-      
-      console.log('🌐 URL segura:', url);
-      return fetch(url, options);
-    }
+
     // ====== CARGAR DATOS ======
     async function cargarEmpresas() {
       try {
@@ -173,42 +169,55 @@
         }
 
         console.log('🔍 Cargando empresas...');
+        
+        // Probar diferentes endpoints
+        const endpoints = [
+          '/api/empresas/',
+          '/api/lasEmpresas/',
+          '/api/empresas',
+          '/api/lasEmpresas'
+        ];
 
-        const endpoint = getApiBase(); // /api/lasEmpresas
         let response;
+        let endpointUsado = '';
 
-        // 🔐 Fetch seguro (evita HTTP → HTTPS mixed content)
-        response = await secureFetch(endpoint, {
-          method: 'GET',
-          headers: {
-            'Authorization': 'Bearer ' + token,
-            'Content-Type': 'application/json'
+        for (const endpoint of endpoints) {
+          try {
+            console.log(`🔍 Probando: ${endpoint}`);
+            response = await fetch(endpoint, {
+              headers: { 
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            console.log(`📊 Status: ${response.status} para ${endpoint}`);
+            
+            if (response.ok) {
+              endpointUsado = endpoint;
+              console.log(`✅ ÉXITO en ${endpoint}`);
+              break;
+            }
+          } catch (error) {
+            console.log(`❌ Error en ${endpoint}:`, error.message);
+            continue;
           }
-        });
-
-        // ❌ Si no hubo respuesta válida
-        if (!response) {
-          throw new Error('No se recibió respuesta del servidor');
         }
 
-        // ❌ Si el backend respondió con error
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`Error ${response.status}: ${errorText}`);
+        if (!response || !response.ok) {
+          throw new Error('No se pudo conectar con el servidor');
         }
 
-        // ✅ Convertir a JSON
         empresas = await response.json();
-
         console.log(`📦 ${empresas.length} empresas cargadas`);
         renderTabla();
-
+        
       } catch (error) {
         console.error('💥 Error cargando empresas:', error);
-        mostrarError(error.message || 'Error al cargar las empresas');
+        mostrarError(`Error: ${error.message}`);
       }
     }
-        secureFetch('navbar.html')
+        fetch('navbar.html')
             .then(response => response.text())
             .then(data => {
             document.getElementById('navbar-placeholder').innerHTML = data;
@@ -327,12 +336,12 @@
 
         const id = document.getElementById('id_empresa').value;
         const method = id ? 'PUT' : 'POST';
-        let url = API_BASE;
+        const url = id ? `${API_BASE}/${id}` : API_BASE;
 
         console.log('📤 Enviando datos:', payload);
 
         const token = localStorage.getItem('token');
-        const response = await secureFetch(url, {
+        const response = await fetch(url, {
           method,
           headers: { 
             'Content-Type': 'application/json', 
@@ -363,7 +372,7 @@
     async function editar(id) {
       try {
         const token = localStorage.getItem('token');
-        const response = await secureFetch(`${API_BASE}/${id}`, { 
+        const response = await fetch(`${API_BASE}/${id}`, { 
           headers: { 'Authorization': 'Bearer ' + token } 
         });
 
@@ -397,7 +406,7 @@
 
       try {
         const token = localStorage.getItem('token');
-        const response = await secureFetch(`${API_BASE}/${id}`, {
+        const response = await fetch(`${API_BASE}/${id}`, {
           method: 'DELETE',
           headers: { 'Authorization': 'Bearer ' + token }
         });
