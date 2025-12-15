@@ -14,7 +14,8 @@ class EmpresaBase(BaseModel):
     plazo_credito_dias: Optional[int] = 0
     numero_cuenta_bancaria: Optional[str] = None
     banco: Optional[str] = None
-
+    titular_empresa: Optional[str] = None
+    numero_telefono: Optional[str] = None
 
 class Empresa(EmpresaBase):
     id_empresa: int
@@ -28,7 +29,7 @@ def listar_empresas(db=Depends(get_db), user: dict = Depends(get_current_user)):
     try:
         query = text("""
             SELECT id_empresa, nombre_empresa, plazo_credito_dias,
-                   numero_cuenta_bancaria, banco
+                   numero_cuenta_bancaria, banco, titular_empresa, numero_telefono
             FROM empresas
             ORDER BY nombre_empresa ASC
         """)
@@ -51,7 +52,7 @@ def listar_empresas(db=Depends(get_db), user: dict = Depends(get_current_user)):
 def obtener_empresa(id_empresa: int, db=Depends(get_db), user: dict = Depends(get_current_user)):
     query = text("""
         SELECT id_empresa, nombre_empresa, plazo_credito_dias,
-               numero_cuenta_bancaria, banco
+               numero_cuenta_bancaria, banco, titular_empresa, numero_telefono
         FROM empresas
         WHERE id_empresa = :id_empresa
     """)
@@ -65,8 +66,8 @@ def obtener_empresa(id_empresa: int, db=Depends(get_db), user: dict = Depends(ge
 def crear_empresa(payload: EmpresaBase, db=Depends(get_db), user: dict = Depends(get_current_user)):
     try:
         query = text("""
-            INSERT INTO empresas (nombre_empresa, plazo_credito_dias, numero_cuenta_bancaria, banco)
-            VALUES (:nombre_empresa, :plazo_credito_dias, :numero_cuenta_bancaria, :banco)
+            INSERT INTO empresas (nombre_empresa, plazo_credito_dias, numero_cuenta_bancaria, banco, titular_empresa, numero_telefono)
+            VALUES (:nombre_empresa, :plazo_credito_dias, :numero_cuenta_bancaria, :banco, :titular_empresa, :numero_telefono)
         """)
         db.execute(query, payload.model_dump())
         db.commit()
@@ -84,7 +85,9 @@ def actualizar_empresa(id_empresa: int, payload: EmpresaBase, db=Depends(get_db)
             SET nombre_empresa = :nombre_empresa,
                 plazo_credito_dias = :plazo_credito_dias,
                 numero_cuenta_bancaria = :numero_cuenta_bancaria,
-                banco = :banco
+                banco = :banco,
+                titular_empresa = :titular_empresa,
+                numero_telefono = :numero_telefono
             WHERE id_empresa = :id_empresa
         """)
         params = payload.model_dump()
