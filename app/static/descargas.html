@@ -17,7 +17,7 @@
             <!-- Controles -->
             <div class="row mb-3 no-print">
                 <div class="col-md-6">
-                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <div class="d-flex flex-wrap gap-2 align-items-center gap-2">
                         <div class="dropdown">
                             <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
                                     aria-expanded="false" id="dropdownGenerarDocumento">
@@ -71,19 +71,20 @@
                             </div>
                         </div>
                     </div>
-                </div>
-                <span class="ms-3 text-muted" id="contador-registros">
-                    <i class="fas fa-database"></i> Cargando...
-                </span>                
-                <div class="col-md-6 text-end">
-                    <button class="btn btn-outline-primary" onclick="cargarDescargas()">
-                        <i class="fas fa-sync"></i> Actualizar
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                        <i class="fas fa-times"></i> Limpiar Filtros
-                    </button>
-                    <button class="btn btn-success btn-sm" onclick="mostrarModalNuevaDescarga()">
-                        <i class="fas fa-plus"></i> Nueva Descarga
+
+                    <div class="col-md-6 text-end">
+                        <span class="ms-3 text-muted" id="contador-registros">
+                            <i class="fas fa-database"></i> Cargando...
+                        </span>  
+                        <button class="btn btn-outline-primary" onclick="cargarDescargas()">
+                            <i class="fas fa-sync"></i> Actualizar
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                            <i class="fas fa-times"></i> Limpiar Filtros
+                        </button>
+                        <button class="btn btn-success btn-sm" onclick="mostrarModalNuevaDescarga()">
+                            <i class="fas fa-plus"></i> Nueva Descarga
+                    </div>
                 </div>
             </div>
 
