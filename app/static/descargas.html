@@ -1616,7 +1616,7 @@
             const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
             
             // Calcular posición
-            let top = triggerRect.top + scrollTop;
+            let top = triggerRect.top + scrollTop -10;
             let left = triggerRect.right + scrollLeft + 5;
             
             // Ajustar si se sale de la pantalla por la derecha
