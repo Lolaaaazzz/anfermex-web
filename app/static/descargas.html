@@ -1037,23 +1037,30 @@
             }
 
             html += `
-                </tbody>
-
-                <!-- FILA DE TOTALES -->
-                <tfoot>
-                    <tr style="background-color:#E8E825; font-weight:bold;">
-                        <td colspan="10" style="text-align:right; padding:6px;">TOTALES:</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_cargados_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g1_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_g2_total)} m³</td>
-                        <td style="text-align:center; padding:6px;">${formatearNumero(totales.m3_descargados_total)} m³</td>
-                        <td style="text-align:center; padding:6px; color:${colorDiferenciaTotal}">
-                            ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
-                        </td>
-                        <td colspan="2" style="text-align:center; padding:6px;">${totales.registros} registros</td>
-                    </tr>
-                </tfoot>
-            </table>`;
+                <tr class="fila-totales">
+                    <td colspan="8" style="text-align:right; font-weight:bold; padding:6px;">
+                        TOTALES GENERALES:
+                    </td>
+                    <td style="text-align:center; font-weight:bold;">
+                        ${formatearNumero(totales.m3_cargados_total)} m³
+                    </td>
+                    <td style="text-align:center; font-weight:bold;">
+                        ${formatearNumero(totales.m3_g1_total)} m³
+                    </td>
+                    <td style="text-align:center; font-weight:bold;">
+                        ${formatearNumero(totales.m3_g2_total)} m³
+                    </td>
+                    <td style="text-align:center; font-weight:bold;">
+                        ${formatearNumero(totales.m3_descargados_total)} m³
+                    </td>
+                    <td style="text-align:center; font-weight:bold; color:${colorDiferenciaTotal}">
+                        ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
+                    </td>
+                    <td colspan="2" style="text-align:center; font-weight:bold;">
+                        ${totales.registros} registros
+                    </td>
+                </tr>
+            `;
 
             return html;
         }
@@ -1099,7 +1106,6 @@
                         @media print {
 
                             thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
                             tr { page-break-inside: avoid; }
                         }
                         body { 
