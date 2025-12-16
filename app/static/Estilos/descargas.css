@@ -92,7 +92,7 @@
                 #areaImpresion, #areaImpresion * {
                     visibility: visible;
                 }
-.dropdown-filter {
+            .dropdown-filter {
                 position: relative;
             }
             .dropdown-menu {
@@ -101,6 +101,11 @@
             }
             .dropend {
                 position: relative;
+            }
+            .fila-totales {
+                background-color: #E8E825;
+                font-weight: bold;
+                page-break-inside: avoid;
             }
             .dropend .dropdown-menu {
                 top: 0;
