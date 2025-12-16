@@ -1028,6 +1028,8 @@
             // Calcular diferencia total invertida
             const diferenciaTotalInvertida = totales.m3_cargados_total - totales.m3_descargados_total;
             
+            diferenciaTotalInvertida * -1;
+
             // Determinar color para diferencia total
             let colorDiferenciaTotal = '#000';
             if (diferenciaTotalInvertida > 0) {
