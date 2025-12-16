@@ -992,7 +992,7 @@
                 const totalDescargado = parseFloat(d.total_m3_descargados) || 0;
                 
                 // INVERTIR DIFERENCIA: cargados - descargados (positivo = sobró, negativo = faltó)
-                const diferenciaInvertida = m3Cargados - totalDescargado;
+                const diferenciaInvertida =totalDescargado- m3Cargados;
                 
                 // Determinar color de diferencia
                 let colorDiferencia = '#000';
