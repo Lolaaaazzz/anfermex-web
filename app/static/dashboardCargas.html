@@ -1233,7 +1233,7 @@
                 return;
             }
             
-            prepararImpresionCargasSeleccionadas(cargasSeleccionadas, "CARGAS SELECCIONADAS");
+            prepararImpresionCargasSeleccionadas(cargasSeleccionadas);
         }
 
         function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
@@ -1358,7 +1358,7 @@
             areaImpresion.innerHTML = html;
         }
 
-        function generarTablaCargasCompleta(cargas, titulo = "") {
+        function generarTablaCargasCompleta(cargas) {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
@@ -1375,10 +1375,6 @@
             });
 
             let html = `
-
-            <h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
-                ${titulo}
-            </h2>
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
                 <thead style="background:#B0B0B0;color:black;">
@@ -2411,7 +2407,7 @@
                     <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
                     <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaActual}</h3>
                 </div>
-                ${generarTablaCargasCompleta(cargas, titulo)}
+                ${generarTablaCargasCompleta(cargas)}
             `;
             areaImpresion.innerHTML = html;
 
