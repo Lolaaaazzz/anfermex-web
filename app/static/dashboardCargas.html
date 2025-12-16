@@ -1263,7 +1263,12 @@
                 estado: carga.estado_carga || 'Pendiente', // ✅ ESTADO DIRECTO DE LOS DATOS
                 empresa: carga.nombre_empresa || '' // ✅ PARA AGRUPACIÓN POR EMPRESA
             }));
-
+            const fechaActual = new Date().toLocaleDateString('es-MX', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
             console.log('📊 Datos para impresión:', cargasFormateadas);
 
             // === IMPRESIÓN GENERAL ===
@@ -1357,12 +1362,7 @@
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
+
             // Calcular totales
             const totales = cargas.reduce((acc, carga) => {
                 const m3 = parseFloat(carga.total_m3_cargados) || 0;
@@ -2391,6 +2391,12 @@
         }
 
         function prepararImpresionCargasSeleccionadas(cargas, titulo) {
+            const fechaActual = new Date().toLocaleDateString('es-MX', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
             const areaImpresion = document.getElementById('areaImpresion');
 
             const html = `
