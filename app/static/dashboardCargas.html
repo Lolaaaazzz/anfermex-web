@@ -1328,7 +1328,7 @@
             html += `
                 <div style="margin-top:30px; page-break-before: avoid;">
                     <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                        <tr style="background:#B0B0B0;color:white;">
+                        <tr style="background:#B0B0B0;color:black;">
                             <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
                         </tr>
                         <tr style="background-color:#FFE12E;">
@@ -1362,7 +1362,11 @@
             });
 
             let html = `
-            <h2 style="background-color: #B0B0B0; color: white; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
+            <div style="margin-bottom: 15px;">
+                <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}</h3>
+            </div>
+            <h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">
                 ${titulo}
             </h2>
             <table border="1" cellpadding="6" cellspacing="0"
@@ -2455,7 +2459,7 @@
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
                 style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                <thead style="background:#B0B0B0;color:white;">
+                <thead style="background:#B0B0B0;color:black;">
                     <tr>
                         <th>#</th>
                         <th>ID</th>
