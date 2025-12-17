@@ -108,6 +108,12 @@
                                     </button>
                                 </th>
                                 <th>
+                                    Folio Mina
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio_mina')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th>
                                     Fecha y Hora
                                     <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
                                         <i class="fas fa-sort"></i>
@@ -118,6 +124,12 @@
                                     <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
                                         <i class="fas fa-sort"></i>
                                     </button>
+                                </th>
+                                <th>
+                                    Teléfono
+                                    <button class="sort-btn text-light" onclick="ordenarPor('telefono_operador')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>       
                                 </th>
                                 <th>
                                     Placas Tracto
@@ -187,6 +199,16 @@
                                     <small class="text-muted">Rango folios</small>
                                 </td>
                                 <td>
+                                    <!-- Folio Mina: inputs apilados (primero arriba, segundo abajo) -->
+                                    <div class="d-flex flex-column">
+                                        <input type="text" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-folio-mina-desde">
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-folio-mina-hasta">
+                                    </div>
+                                    <small class="text-muted">Rango folios mina</small>
+                                </td>
+                                <td>
                                     <!-- Fecha y hora: inputs apilados date -->
                                     <div class="d-flex flex-column">
                                         <input type="date" class="form-control form-control-sm mb-1 filter-input" 
@@ -212,6 +234,10 @@
                                             </div>
                                         </div>
                                     </div>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Teléfono..." id="filter-telefono-operador">
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
@@ -578,12 +604,15 @@
         let cargasFiltradasActuales = [];
         let columnasImpresionSeleccionadas = [];
         let submenuAbierto = null;
+
         const COLUMNAS_CARGAS = [
             { key: 'index', label: '#', default: true },
             { key: 'id', label: 'ID', default: true },
             { key: 'folio', label: 'Folio', default: true },
+            { key: 'folioMina', label: 'Folio Mina', default: true },
             { key: 'fecha', label: 'Fecha', default: true },
             { key: 'operador', label: 'Operador', default: true },
+            { key: 'telefono', label: 'Teléfono', default: false }, 
             { key: 'tracto', label: 'Placas Tracto', default: false },
             { key: 'g1', label: 'Placas G1', default: false },
             { key: 'g2', label: 'Placas G2', default: false },
@@ -899,6 +928,7 @@
                             <td class="fw-bold text-center">${index + 1}</td>
                             <td class="fw-bold text-center">${carga.id_carga}</td>
                             <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
+                            <td>${escapeHtml(carga.folio_mina || '')}</td>
                             <td>${escapeHtml(fechaHora)}</td>
                             <td>${escapeHtml(carga.nombre_operador || '')}</td>
                             <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
@@ -1011,7 +1041,14 @@
                     (!folioHasta || c.folio <= folioHasta)
                 );
             }
-
+            const folioMinaDesde = document.getElementById('filter-folio-mina')?.value|| 0;
+            const folioMinaHasta = document.getElementById('filter-folio-mina-hasta')?.value|| 0;
+            if (folioMinaDesde || folioMinaHasta) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => {
+                    (!folioMinaDesde || c.folioMina >= folioMinaDesde) &&
+                    (!folioMinaHasta || c.folioMina <= folioMinaHasta);
+                });
+            }
             // === FILTRO DE FECHAS ===
             const fechaDesde = document.getElementById('filter-fecha-desde')?.value;
             const fechaHasta = document.getElementById('filter-fecha-hasta')?.value;
@@ -1030,7 +1067,12 @@
                     (c.nombre_operador || '').toLowerCase().includes(operadorFiltro)
                 );
             }
-
+            const telefonoFiltro = document.getElementById('filter-telefono')?.value.trim().toLowerCase();
+            if (telefonoFiltro) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                    (c.numero_telefono || '').toLowerCase().includes(telefonoFiltro)
+                );
+            }
             // === FILTROS DE PLACAS ===
             const tracto = document.getElementById('filter-placas-tracto')?.value.trim().toLowerCase();
             const g1 = document.getElementById('filter-placas-g1')?.value.trim().toLowerCase();
@@ -1290,109 +1332,126 @@
                             -webkit-print-color-adjust: exact !important;
                             print-color-adjust: exact !important;
                             color-adjust: exact !important;
+                            box-sizing: border-box;
                         }
                         body {
                             font-family: Arial, sans-serif;
-                            margin: 20px;
-                            font-size: 16px;
+                            margin: 0;
+                            padding: 10px;
+                            font-size: 12px;
                             color: #000;
                             width: 100%;
                         }
                         @media print {
                             @page {
-                                margin: 0.5cm;
+                                margin: 0.3cm;
                                 size: landscape;
                             }
                             
-                            thead {
-                                display: table-header-group;
-                            }
-                            
-                            /* FORZAR COLORES DE FONDO EN IMPRESIÓN */
-                            [style*="background-color"] {
-                                -webkit-print-color-adjust: exact !important;
-                                print-color-adjust: exact !important;
-                                color-adjust: exact !important;
-                            }
-                            
-                            /* Estilos compactos para impresión */
                             body {
-                                font-size: 14px !important;
+                                font-size: 10px !important;
                                 margin: 0 !important;
-                                padding: 0 !important;
-                                width: 100% !important;
+                                padding: 5px !important;
                             }
                             
                             table {
-                                font-size: 12px !important;
                                 width: 100% !important;
-                                table-layout: auto !important;
+                                max-width: 100% !important;
+                                font-size: 9px !important;
+                                table-layout: fixed !important;
                             }
                             
                             th, td {
-                                padding: 4px 6px !important;
-                                line-height: 1.2 !important;
+                                padding: 3px 4px !important;
+                                line-height: 1.1 !important;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
                             }
                             
-                            /* Ajustar ancho automático según contenido */
-                            table {
-                                width: auto !important;
-                                margin-left: auto !important;
-                                margin-right: auto !important;
+                            th {
+                                font-weight: bold;
+                                background-color: #B0B0B0 !important;
+                                color: black !important;
                             }
                             
-                            /* Evitar que las tablas se expandan demasiado */
-                            table {
-                                max-width: 100% !important;
+                            /* Ajustar ancho de columnas específicas */
+                            td:nth-child(1), th:nth-child(1) { width: 3%; }  /* # */
+                            td:nth-child(2), th:nth-child(2) { width: 4%; }  /* ID */
+                            td:nth-child(3), th:nth-child(3) { width: 6%; }  /* Folio */
+                            td:nth-child(4), th:nth-child(4) { width: 8%; }  /* Fecha */
+                            td:nth-child(5), th:nth-child(5) { width: 12%; } /* Operador */
+                            td:nth-child(6), th:nth-child(6) { width: 8%; }  /* Teléfono */
+                            td:nth-child(7), th:nth-child(7) { width: 8%; }  /* Tracto */
+                            td:nth-child(8), th:nth-child(8) { width: 6%; }  /* G1 */
+                            td:nth-child(9), th:nth-child(9) { width: 6%; }  /* G2 */
+                            td:nth-child(10), th:nth-child(10) { width: 6%; } /* m³ */
+                            td:nth-child(11), th:nth-child(11) { width: 10%; } /* Origen */
+                            td:nth-child(12), th:nth-child(12) { width: 10%; } /* Destino */
+                            td:nth-child(13), th:nth-child(13) { width: 8%; } /* Estado */
+                            
+                            /* Para fila de totales */
+                            tr:last-child {
+                                background-color: #FFE12E !important;
+                                font-weight: bold !important;
                             }
                             
-                            /* Para la fila de totales */
                             tr:last-child td {
                                 border-top: 2px solid #000 !important;
-                                font-weight: bold !important;
                             }
                         }
                         
                         /* Estilos para pantalla */
-                        .contenedor-tabla {
-                            width: 100%;
-                            overflow-x: auto;
-                        }
-                        
                         table {
-                            width: auto;
-                            margin: 0 auto;
+                            width: 100%;
                             border-collapse: collapse;
                         }
                         
-                        th, td {
-                            white-space: nowrap;
+                        th {
+                            background-color: #B0B0B0;
+                            color: black;
+                            padding: 6px;
+                            text-align: center;
+                            font-weight: bold;
+                        }
+                        
+                        td {
+                            padding: 5px;
+                            border: 1px solid #ddd;
+                            vertical-align: middle;
+                        }
+                        
+                        h2, h3, h4 {
+                            text-align: center;
+                            margin: 5px 0;
                         }
                         
                         h2 {
-                            color: black;
-                            padding: 8px 12px;
-                            text-align: center;
-                            border-radius: 4px;
-                            margin: 10px 0 15px 0;
                             font-size: 16px;
                         }
                         
-                        /* Estilo para la fila de totales */
-                        tr:last-child {
-                            background-color: #FFE12E !important;
-                            font-weight: bold !important;
+                        h3 {
+                            font-size: 14px;
+                            color: #666;
                         }
                         
-                        tr:last-child td {
-                            border-top: 2px solid #000;
+                        h4 {
+                            font-size: 12px;
+                            color: #888;
+                        }
+                        
+                        .logo {
+                            text-align: center;
+                            margin-bottom: 10px;
+                        }
+                        
+                        .logo img {
+                            max-width: 200px;
+                            height: auto;
                         }
                     </style>
                 </head>
                 <body>
-                    <div class="contenedor-tabla">
-                        ${contenidoHTML}
-                    </div>
+                    ${contenidoHTML}
                 </body>
                 </html>
             `);
@@ -1418,8 +1477,10 @@
             const cargasFormateadas = cargasAImprimir.map(carga => ({
                 id: carga.id_carga,
                 folio: carga.folio || '',
+                folio_mina: carga.folio_mina || '',
                 fecha: formatearFecha(carga.fecha_carga),
                 operador: carga.nombre_operador || '',
+                telefono: carga.telefono_operador || '',
                 tracto: carga.placas_tractocamion || '',
                 g1: carga.placas_gondola1 || '',
                 g2: carga.placas_gondola2 || '',
@@ -2553,9 +2614,13 @@
             const indiceM3 = columnas.indexOf('m3');
             const tieneM3 = indiceM3 !== -1;
 
+            // Calcular ancho de columna basado en número de columnas
+            const numColumnas = columnas.length;
+            const anchoPorColumna = 100 / numColumnas;
+
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px;">
+                style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px; table-layout:fixed;">
                 <thead style="background:#B0B0B0;color:black;">
                     <tr>`;
 
@@ -2563,7 +2628,7 @@
             columnas.forEach(key => {
                 const col = COLUMNAS_CARGAS.find(c => c.key === key);
                 if (col) {
-                    html += `<th style="padding:6px; text-align:center;">${col.label}</th>`;
+                    html += `<th style="padding:6px; text-align:center; width:${anchoPorColumna}%;">${col.label}</th>`;
                 }
             });
 
@@ -2583,7 +2648,7 @@
 
                 columnas.forEach(key => {
                     let valor = '';
-                    let estiloCelda = 'padding:6px;';
+                    let estiloCelda = `padding:6px; width:${anchoPorColumna}%;`;
 
                     switch (key) {
                         case 'index':
@@ -2607,6 +2672,10 @@
 
                         case 'operador':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.operador)}</td>`;
+                            break;
+
+                        case 'telefono':
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.telefono || 'N/A')}</td>`;
                             break;
 
                         case 'tracto':
@@ -2651,26 +2720,21 @@
             // 🔹 FILA DE TOTALES - DENTRO DEL TBODY
             if (tieneM3 && cargas.length > 0) {
                 // Calcular colspan para posicionar correctamente
-                const colspanAntesTotal = indiceM3 - 1; // Columnas antes de "TOTAL:"
-                const colspanDespuesM3 = columnas.length - indiceM3 - 1; // Columnas después de m³
+                const colspanAntes = indiceM3; // Todas las columnas antes de la columna m³
+                const colspanDespues = numColumnas - indiceM3 - 1; // Columnas después de m³
                 
                 html += `
-                    <tr style="background-color:#FFE12E; font-weight:bold;">
-                        <!-- Celdas vacías antes del "TOTAL:" -->
-                        ${colspanAntesTotal > 0 ? `<td colspan="${colspanAntesTotal}" style="padding:8px;"></td>` : ''}
+                    <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
+                        <!-- Celdas vacías antes del total -->
+                        ${colspanAntes > 0 ? `<td colspan="${colspanAntes}" style="padding:8px;"></td>` : ''}
                         
-                        <!-- Celda con la palabra "TOTAL:" (una columna ANTES de m³) -->
-                        <td style="padding:8px; text-align:right; border-right:none;">
-                            TOTAL:
+                        <!-- Celda con el valor total de m³ (ocupa 2 columnas: "TOTAL:" y el valor) -->
+                        <td colspan="2" style="padding:8px; text-align:center;">
+                            TOTAL: ${formatearNumero(totales.m3_total)} m³
                         </td>
                         
-                        <!-- Celda con el valor total de m³ (en la posición de la columna m³) -->
-                        <td style="padding:8px; text-align:center; border-left:none;">
-                            ${formatearNumero(totales.m3_total)} m³
-                        </td>
-                        
-                        <!-- Celdas vacías después del total de m³ -->
-                        ${colspanDespuesM3 > 0 ? `<td colspan="${colspanDespuesM3}" style="padding:8px;"></td>` : ''}
+                        <!-- Celdas vacías después del total -->
+                        ${colspanDespues > 0 ? `<td colspan="${colspanDespues}" style="padding:8px;"></td>` : ''}
                     </tr>`;
             }
 
