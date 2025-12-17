@@ -187,7 +187,47 @@ input:focus-visible,select:focus-visible{
   /* EMPRESAS: cuenta */
   #gridEmpresas th:nth-child(4), #gridEmpresas td:nth-child(4){display:none}
 }
+.encabezado {
+    display: inline-block;
+    padding: 8px 16px;
+    margin: 0 4px;
+    text-decoration: none;
+    
+    border-radius: 20px;
+    
+    background-color: #4a6fa5;
+    color: white;
+    
+    /* Tipografía */
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    
+    transition: all 0.3s ease;
+    
+    text-decoration: none;
+    
+    line-height: 1.5;
+    
+    border: none;
+    cursor: pointer;
+}
 
+/* Efecto hover para interactividad */
+.encabezado:hover {
+    background-color: #3a5a8c;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.encabezado:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.encabezado {
+    border: 1px solid #3a5a8c;
+}
 /* <= 520px (móviles grandes) */
 @media (max-width:520px){
   .tabs{max-width:70vw}
