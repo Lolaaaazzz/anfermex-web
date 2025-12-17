@@ -11,6 +11,47 @@
       border: 1px solid #26344a; background:#0f1928; color:#e8f0ff;
     }
     .toolbar .filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .encabezado {
+      display: inline-block;
+      padding: 8px 16px;
+      margin: 0 4px;
+      text-decoration: none;
+      
+      border-radius: 20px;
+      
+      background-color: #4a6fa5;
+      color: white;
+      
+      /* Tipografía */
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      
+      transition: all 0.3s ease;
+      
+      text-decoration: none;
+      
+      line-height: 1.5;
+      
+      border: none;
+      cursor: pointer;
+  }
+
+  /* Efecto hover para interactividad */
+  .encabezado:hover {
+      background-color: #3a5a8c;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .encabezado:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .encabezado {
+      border: 1px solid #3a5a8c;
+  }
   </style>
 </head>
 <body data-page="dashboard">
@@ -23,11 +64,11 @@
       <button id="tab-operadores" class="tab">Operadores</button>
       <button id="tab-empresas" class="tab">Empresas</button>
       <button id="tab-reportes" class="tab">Reportes</button>
-      <a href="pagos.html">Pagos</a>
-      <a href="dashboardCargas.html">Cargas</a>
-      <a href="descargas.html">Descargas</a>
-      <a href="operadores.html">Operadores</a>
-      <a href="empresas.html">Empresas</a>
+      <a class="encabezado"  href="pagos.html">Pagos</a>
+      <a class="encabezado" href="dashboardCargas.html">Cargas</a>
+      <a class="encabezado" href="descargas.html">Descargas</a>
+      <a class="encabezado" href="operadores.html">Operadores</a>
+      <a class="encabezado" href="empresas.html">Empresas</a>
 
     </nav>
     <div class="spacer"></div>
