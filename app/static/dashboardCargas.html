@@ -1327,17 +1327,37 @@
                             
                             table {
                                 font-size: 12px !important;
+                                width: auto !important;
+                                margin: 0 auto !important;
                             }
                             
                             th, td {
                                 padding: 4px 6px !important;
                                 line-height: 1.2 !important;
+                                white-space: nowrap;
                             }
                             
                             .folio-bold {
                                 font-weight: bold !important;
                             }
+                            
+                            /* Asegurar que la tabla no se expanda demasiado */
+                            table {
+                                max-width: 100% !important;
+                                overflow: hidden !important;
+                            }
                         }
+                        
+                        /* Estilos para pantalla */
+                        table {
+                            margin: 0 auto;
+                            width: auto;
+                        }
+                        
+                        th, td {
+                            white-space: nowrap;
+                        }
+                        
                         h2 {
                             color: black;
                             padding: 8px 12px;
@@ -1346,9 +1366,19 @@
                             margin: 10px 0 15px 0;
                             font-size: 16px;
                         }
+                        
                         .grupo-totales {
                             margin-top: 8px;
                             margin-bottom: 15px;
+                        }
+                        
+                        /* Estilo especial para la fila de totales */
+                        tfoot tr {
+                            font-weight: bold !important;
+                        }
+                        
+                        tfoot td {
+                            border-top: 2px solid #000 !important;
                         }
                     </style>
                 </head>
@@ -2510,9 +2540,14 @@
                 return acc;
             }, { m3_total: 0 });
 
+            const indiceM3 = columnas.indexOf('m3');
+            const tieneM3 = indiceM3 !== -1;
+            
+            const anchoTabla = columnas.length * 8 + '%'; 
+
             let html = `
             <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
+                style="width:${anchoTabla}; border-collapse:collapse; font-size:12px; margin-bottom:5px; table-layout:auto;">
                 <thead style="background:#B0B0B0;color:black;">
                     <tr>`;
 
@@ -2520,7 +2555,7 @@
             columnas.forEach(key => {
                 const col = COLUMNAS_CARGAS.find(c => c.key === key);
                 if (col) {
-                    html += `<th>${col.label}</th>`;
+                    html += `<th style="padding:6px; text-align:center;">${col.label}</th>`;
                 }
             });
 
@@ -2540,57 +2575,62 @@
 
                 columnas.forEach(key => {
                     let valor = '';
+                    let estiloCelda = 'padding:6px;';
 
                     switch (key) {
                         case 'index':
                             valor = index + 1;
-                            html += `<td style="text-align:center;">${valor}</td>`;
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
 
                         case 'id':
-                            html += `<td><strong>${carga.id}</strong></td>`;
+                            html += `<td style="${estiloCelda}"><strong>${carga.id}</strong></td>`;
                             break;
 
                         case 'folio':
-                            html += `<td style="font-weight:bold;">${escapeHtml(carga.folio)}</td>`;
+                            estiloCelda += 'font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio)}</td>`;
                             break;
 
                         case 'fecha':
-                            html += `<td>${escapeHtml(carga.fecha)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.fecha)}</td>`;
                             break;
 
                         case 'operador':
-                            html += `<td>${escapeHtml(carga.operador)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.operador)}</td>`;
                             break;
 
                         case 'tracto':
-                            html += `<td>${escapeHtml(carga.tracto)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.tracto)}</td>`;
                             break;
 
                         case 'g1':
-                            html += `<td>${escapeHtml(carga.g1)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.g1)}</td>`;
                             break;
 
                         case 'g2':
-                            html += `<td>${escapeHtml(carga.g2)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.g2)}</td>`;
                             break;
 
                         case 'm3':
-                            html += `<td style="text-align:center;font-weight:bold;">
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">
                                 ${formatearNumero(carga.m3)} m³
                             </td>`;
                             break;
 
                         case 'origen':
-                            html += `<td>${escapeHtml(carga.origen)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.origen)}</td>`;
                             break;
 
                         case 'destino':
-                            html += `<td>${escapeHtml(carga.destino)}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.destino)}</td>`;
                             break;
 
                         case 'estado':
-                            html += `<td style="text-align:center;background:${colorEstado};font-weight:bold;">
+                            estiloCelda += `text-align:center; font-weight:bold; background:${colorEstado};`;
+                            html += `<td style="${estiloCelda}">
                                 ${escapeHtml(carga.estado)}
                             </td>`;
                             break;
@@ -2602,29 +2642,32 @@
 
             html += `</tbody>`;
 
-            // 🔹 FILA DE TOTALES (solo si se incluye la columna de m³)
-            if (columnas.includes('m3')) {
-                // Contar cuántas columnas hay antes de la columna de m³
-                const indiceM3 = columnas.indexOf('m3');
-                const columnasAntes = columnas.slice(0, indiceM3).length;
+            // 🔹 FILA DE TOTALES - SOLO TOTAL m³, POSICIONADO CORRECTAMENTE
+            if (tieneM3 && cargas.length > 0) {
+                // Calcular el colspan necesario para alinear el total con la columna m³
+                const colspanAntesM3 = indiceM3; // Columnas antes de m³
+                const colspanDespuesM3 = columnas.length - indiceM3 - 1; // Columnas después de m³
                 
                 html += `
-                <tr style="background-color:#FFE12E;">
-                    <td colspan="${columnasAntes + 1}"
-                        style="text-align:right;font-weight:bold;padding:8px;">
-                        Total de registros:
-                    </td>
-                    <td style="text-align:center;font-weight:bold;">
-                        ${cargas.length}
-                    </td>
-                    <td style="text-align:right;font-weight:bold;">
-                        Total m³ cargados:
-                    </td>
-                    <td style="text-align:center;font-weight:bold;">
-                        ${formatearNumero(totales.m3_total)} m³
-                    </td>
-                    ${columnas.length > indiceM3 + 4 ? `<td colspan="${columnas.length - (indiceM3 + 4)}" style="padding:8px;"></td>` : ''}
-                </tr>`;
+                <tfoot>
+                    <tr style="background-color:#FFE12E; font-weight:bold;">
+                        <!-- Celdas vacías antes del total -->
+                        ${colspanAntesM3 > 0 ? `<td colspan="${colspanAntesM3}" style="padding:8px;"></td>` : ''}
+                        
+                        <!-- Celda con la palabra TOTAL -->
+                        <td style="padding:8px; text-align:right; border-right:none;">
+                            TOTAL:
+                        </td>
+                        
+                        <!-- Celda con el valor total de m³ -->
+                        <td style="padding:8px; text-align:center; border-left:none;">
+                            ${formatearNumero(totales.m3_total)} m³
+                        </td>
+                        
+                        <!-- Celdas vacías después del total -->
+                        ${colspanDespuesM3 - 1 > 0 ? `<td colspan="${colspanDespuesM3 - 1}" style="padding:8px;"></td>` : ''}
+                    </tr>
+                </tfoot>`;
             }
 
             html += `</table>`;
