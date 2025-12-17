@@ -2737,14 +2737,16 @@
 
             // 🔹 FILA DE TOTALES - DENTRO DEL TBODY
             if (tieneM3 && cargas.length > 0) {
-                const colspanAntes = indiceM3;
+                const colspanAntes = indiceM3 -1;
                 const colspanDespues = numColumnas - indiceM3 - 1;
                 
                 html += `
                     <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
                         ${colspanAntes > 0 ? `<td colspan="${colspanAntes}" style="padding:8px;"></td>` : ''}
-                        
-                        <td colspan="2" style="padding:8px; text-align:center;">
+                        <td colspan="1" style="padding:8px; text-align:right;">
+                            TOTAL m³:
+                        </td>
+                        <td colspan="1" style="padding:8px; text-align:center;">
                             TOTAL: ${formatearNumero(totales.m3_total)} m³
                         </td>
                         
