@@ -1481,7 +1481,7 @@
                 folio_mina: carga.folio_mina || '',
                 fecha: formatearFecha(carga.fecha_carga),
                 operador: carga.nombre_operador || '',
-                telefono: carga.numero_telefono || '',
+                numero_telefono: carga.numero_telefono || '',
                 tracto: carga.placas_tractocamion || '',
                 g1: carga.placas_gondola1 || '',
                 g2: carga.placas_gondola2 || '',
@@ -2669,9 +2669,10 @@
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.folio)}</td>`;
                             break;
 
-                        case 'folio_mina':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio_mina)}</td>`;
-                            break; 
+                        case 'folioMina':  // ✅ CORREGIR: usar 'folio_mina' en lugar de 'folioMina'
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio_mina || '')}</td>`;
+                            break;
+
                         case 'fecha':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.fecha)}</td>`;
                             break;
@@ -2679,9 +2680,9 @@
                         case 'operador':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.operador)}</td>`;
                             break;
-                        
+
                         case 'telefono':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.numero_telefono || 'N/A')}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.numero_telefono || carga.telefono || 'N/A')}</td>`;
                             break;
 
                         case 'tracto':
@@ -2725,21 +2726,17 @@
 
             // 🔹 FILA DE TOTALES - DENTRO DEL TBODY
             if (tieneM3 && cargas.length > 0) {
-                // Calcular colspan para posicionar correctamente
-                const colspanAntes = indiceM3; // Todas las columnas antes de la columna m³
-                const colspanDespues = numColumnas - indiceM3 - 1; // Columnas después de m³
+                const colspanAntes = indiceM3;
+                const colspanDespues = numColumnas - indiceM3 - 1;
                 
                 html += `
                     <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
-                        <!-- Celdas vacías antes del total -->
                         ${colspanAntes > 0 ? `<td colspan="${colspanAntes}" style="padding:8px;"></td>` : ''}
                         
-                        <!-- Celda con el valor total de m³ (ocupa 2 columnas: "TOTAL:" y el valor) -->
                         <td colspan="2" style="padding:8px; text-align:center;">
                             TOTAL: ${formatearNumero(totales.m3_total)} m³
                         </td>
                         
-                        <!-- Celdas vacías después del total -->
                         ${colspanDespues > 0 ? `<td colspan="${colspanDespues}" style="padding:8px;"></td>` : ''}
                     </tr>`;
             }
