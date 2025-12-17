@@ -41,6 +41,7 @@ class EstadoCargaUpdate(BaseModel):
     estado_carga: str
 class CargaCreate(BaseModel):
     folio: str
+    folio_mina: Optional[str] = None
     fecha_carga: str
     hora_carga: Optional[str] = None
     id_operador: int
@@ -56,6 +57,7 @@ class CargaCreate(BaseModel):
 
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
+    folio_mina: Optional[str] = None
     fecha_carga: Optional[str] = None
     hora_carga: Optional[str] = None
     id_operador: Optional[int] = None
@@ -170,6 +172,10 @@ def actualizar_carga(
             update_fields.append("folio = :folio")
             params["folio"] = carga.folio
             
+        if carga.folio_mina is not None:
+            update_fields.append("folio_mina = :folio_mina")
+            params["folio_mina"] = carga.folio_mina
+        
         if carga.fecha_carga is not None:
             update_fields.append("fecha_carga = :fecha_carga")
             params["fecha_carga"] = carga.fecha_carga
@@ -621,11 +627,11 @@ def crear_carga(
         # Insertar nueva carga
         query_insert = text("""
             INSERT INTO cargasdescargas (
-            folio, fecha_carga, hora_carga, id_operador, nombre_operador,
+            folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
             id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id
             ) VALUES (
-            :folio, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
+            :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
             :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id
             )
@@ -635,6 +641,7 @@ def crear_carga(
         db.execute(query_insert, {
             "folio": carga.folio,
             "fecha_carga": carga.fecha_carga,
+            "folio_mina": carga.folio_mina,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
             "nombre_operador": operador[0] if operador else "N/A",
