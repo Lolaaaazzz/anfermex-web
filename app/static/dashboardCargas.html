@@ -1481,7 +1481,7 @@
                 folio_mina: carga.folio_mina || '',
                 fecha: formatearFecha(carga.fecha_carga),
                 operador: carga.nombre_operador || '',
-                telefono: carga.telefono_operador || '',
+                telefono: carga.numero_telefono || '',
                 tracto: carga.placas_tractocamion || '',
                 g1: carga.placas_gondola1 || '',
                 g2: carga.placas_gondola2 || '',
@@ -2559,8 +2559,10 @@
             const cargasFormateadas = cargasSeleccionadas.map(carga => ({
                 id: carga.id_carga,
                 folio: carga.folio || '',
+                folio_mina: carga.folio_mina || '',
                 fecha: formatearFecha(carga.fecha_carga),
                 operador: carga.nombre_operador || '',
+                telefono: carga.numero_telefono || 'N/A',
                 tracto: carga.placas_tractocamion || '',
                 g1: carga.placas_gondola1 || '',
                 g2: carga.placas_gondola2 || '',
@@ -2667,6 +2669,9 @@
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.folio)}</td>`;
                             break;
 
+                        case 'folio_mina':
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio_mina)}</td>`;
+                            break; 
                         case 'fecha':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.fecha)}</td>`;
                             break;
@@ -2674,7 +2679,7 @@
                         case 'operador':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.operador)}</td>`;
                             break;
-
+                        
                         case 'telefono':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.telefono || 'N/A')}</td>`;
                             break;
