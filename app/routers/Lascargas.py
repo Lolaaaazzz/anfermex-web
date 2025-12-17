@@ -16,10 +16,12 @@ router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
 class CargaOut(BaseModel):
     id_carga: int
     folio: str
+    folio_mina: Optional[str] = None
     fecha_carga: str
     hora_carga: Optional[str] = None
     id_operador: int
     nombre_operador: str
+    numero_telefono: Optional[str] = None
     placas_tractocamion: Optional[str] = None
     placas_gondola1: Optional[str] = None
     placas_gondola2: Optional[str] = None
@@ -357,11 +359,13 @@ def listar_cargas(
         base_query = """
             SELECT 
                 c.id_carga,
-                c.folio,    
+                c.folio,
+                c.folio_mina,
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
                 o.nombre_operador,
+                o.numero_telefono,
                 c.placas_tractocamion,
                 c.placas_gondola1,
                 c.placas_gondola2,
@@ -401,10 +405,12 @@ def listar_cargas(
             items.append({
                 "id_carga": carga.id_carga,
                 "folio": carga.folio,
+                "folio_mina": carga.folio_mina or "",
                 "fecha_carga": str(carga.fecha_carga),
                 "hora_carga": str(carga.hora_carga) if carga.hora_carga else None,
                 "id_operador": carga.id_operador,
                 "nombre_operador": carga.nombre_operador or "N/A",
+                "numero_telefono": carga.numero_telefono or "N/A",
                 "placas_tractocamion": carga.placas_tractocamion,
                 "placas_gondola1": carga.placas_gondola1,
                 "placas_gondola2": carga.placas_gondola2,
