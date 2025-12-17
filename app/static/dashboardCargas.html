@@ -1274,11 +1274,11 @@
                 mostrarMensaje('No se encontraron las cargas seleccionadas', 'danger');
                 return;
             }
-            
-            prepararImpresionCargasSeleccionadas(cargasSeleccionadas);
+
+            prepararImpresion('all', true, 'seleccionados', cargasSeleccionadas);
         }
 
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general') {
+        function prepararImpresion(cantidad, incluirLogo, modo = 'general', cargasSeleccionadas = []) {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
@@ -1302,8 +1302,8 @@
                 m3: parseFloat(carga.total_m3_cargados) || 0,
                 origen: carga.origen_nombre || 'N/A',
                 destino: carga.destino_nombre || carga.destino || '',
-                estado: carga.estado_carga || 'Pendiente', // ✅ ESTADO DIRECTO DE LOS DATOS
-                empresa: carga.nombre_empresa || '' // ✅ PARA AGRUPACIÓN POR EMPRESA
+                estado: carga.estado_carga || 'Pendiente',
+                empresa: carga.nombre_empresa || '' 
             }));
             const fechaActual = new Date().toLocaleDateString('es-MX', {
                 weekday: 'long',
@@ -1327,6 +1327,19 @@
                 `;
                 return;
             }
+            else if(modo==='seleccionados'){
+                areaImpresion.innerHTML = `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas ${fechaActual}</h3>
+                    </div>
+                    ${generarTablaCargas(cargasFormateadas, "REPORTE DE CARGAS SELECCIONADAS", 'general', columnasImpresionSeleccionadas)}
+                `;
+                return;
+            }   
 
             // === AGRUPAR POR EMPRESA O DESTINO ===
             const grupos = {};
@@ -1398,83 +1411,6 @@
             `;
 
             areaImpresion.innerHTML = html;
-        }
-
-        function generarTablaCargasCompleta(cargas) {
-            if (!cargas || cargas.length === 0) {
-                return '<p>No hay registros para mostrar</p>';
-            }
-
-            // Calcular totales
-            const totales = cargas.reduce((acc, carga) => {
-                const m3 = parseFloat(carga.total_m3_cargados) || 0;
-                acc.m3_total += m3;
-                acc.registros += 1;
-                return acc;
-            }, { 
-                m3_total: 0,
-                registros: 0
-            });
-
-            let html = `
-            <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:5px;">
-                <thead style="background:#B0B0B0;color:black;">
-                    <tr>
-                        <th>#</th>
-                        <th>ID</th>
-                        <th>Folio</th>
-                        <th>Fecha</th>
-                        <th>Operador</th>
-                        <th>Tracto</th>
-                        <th>Góndola 1</th>
-                        <th>Góndola 2</th>
-                        <th style="text-align:center;">m³ Cargados</th>
-                        <th>Origen</th>
-                        <th>Destino</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-                <tbody>`;
-
-            // Filas de datos
-            cargas.forEach((carga, index) => {
-                const colorEstado =
-                    carga.estado_carga.includes('Descargada') ? '#f0fff0' :
-                    carga.estado_carga.includes('Pendiente') ? '#fffdf0' :
-                    carga.estado_carga.includes('Cancelada') ? '#FFF9F0' : '#ffffff';
-
-                html += `
-                <tr>
-                    <td style="text-align:center;">${index + 1}</td>
-                    <td><strong>${carga.id_carga}</strong></td>
-                    <td style="font-weight:bold;">${escapeHtml(carga.folio || '')}</td>
-                    <td>${escapeHtml(formatearFecha(carga.fecha_carga))}</td>
-                    <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                    <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
-                    <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
-                    <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                    <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                    <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
-                    <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(carga.estado_carga || 'Pendiente')}</td>
-                </tr>`;
-            });
-
-            // Totales
-            html += `
-                </tbody>
-                <!-- FILA DE TOTALES -->
-                <tr style="background-color:#FFE12E;">
-                    <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${totales.registros}</td>
-                    <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                    <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totales.m3_total)} m³</td>
-                    <td colspan="3"></td>
-                </tr>
-            </table>`;
-
-            return html;
         }
         // ====== FUNCIONES PARA NUEVA CARGA ======
         async function mostrarModalNuevaCarga() {
@@ -2432,78 +2368,6 @@
             }
         }
 
-        function prepararImpresionCargasSeleccionadas(cargas, titulo) {
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
-            const areaImpresion = document.getElementById('areaImpresion');
-
-            const html = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                </div>
-                <div style="margin-bottom: 15px;">
-                    <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaActual}</h3>
-                </div>
-                ${generarTablaCargasCompleta(cargas)}
-            `;
-            areaImpresion.innerHTML = html;
-
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - ${titulo}</title>
-                    <style>
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        body { font-family: Arial, sans-serif; }
-                        h2 {
-                            color: black;
-                            padding: 10px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 12px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 6px; 
-                            text-align: left;
-                        }
-                        th { 
-                            background-color: #B0B0B0; 
-                            color: white; 
-                        }
-                        .total-row { 
-                            background-color: #f8f9fa; 
-                            font-weight: bold; 
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => ventanaImpresion.print(), 500);
-
-        }
         function generarTablaCargas(cargas, titulo = "", modo = 'general', columnasSeleccionadas = null) {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
