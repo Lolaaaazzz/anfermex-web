@@ -359,6 +359,10 @@
                                     <input type="text" class="form-control" id="nuevo-folio" required>
                                 </div>
                                 <div class="mb-3">
+                                    <label class="form-label">Folio Mina</label>
+                                    <input type="text" class="form-control" id="nuevo-folio-mina">
+                                </div>
+                                <div class="mb-3">
                                     <label class="form-label">Fecha de Carga *</label>
                                     <input type="date" class="form-control" id="nueva-fecha-carga" required>
                                 </div>
@@ -455,6 +459,10 @@
                                 <div class="mb-3">
                                     <label class="form-label">Folio *</label>
                                     <input type="text" class="form-control" id="editar-folio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Folio Mina</label>
+                                    <input type="text" class="form-control" id="editar-folio-mina">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Fecha de Carga *</label>
@@ -2007,6 +2015,7 @@
                 
                 const formData = {
                     folio: document.getElementById('nuevo-folio').value,
+                    folio_mina: document.getElementById('nuevo-folio-mina').value,
                     fecha_carga: document.getElementById('nueva-fecha-carga').value,
                     hora_carga: document.getElementById('nueva-hora-carga').value,
                     id_operador: parseInt(document.getElementById('nuevo-operador').getAttribute('data-operador-id') || document.getElementById('nuevo-operador').value),
@@ -2430,6 +2439,7 @@
 
                 const formData = {
                     folio: document.getElementById('editar-folio').value,
+                    folio_mina: document.getElementById('editar-folio-mina').value,
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
                     id_operador: id_operador,
@@ -2495,6 +2505,7 @@
                 // Llenar el formulario con datos de la carga
                 document.getElementById('editar-id-carga').value = carga.id_carga;
                 document.getElementById('editar-folio').value = carga.folio;
+                document.getElementById('editar-folio-mina').value = carga.folio_mina || '';
                 document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
                 document.getElementById('editar-hora-carga').value = carga.hora_carga ? carga.hora_carga.substring(0, 5) : '';
                 document.getElementById('editar-m3-cargados').value = carga.total_m3_cargados;
