@@ -127,7 +127,7 @@
                                 </th>
                                 <th>
                                     Teléfono
-                                    <button class="sort-btn text-light" onclick="ordenarPor('telefono_operador')">
+                                    <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
                                         <i class="fas fa-sort"></i>
                                     </button>       
                                 </th>
@@ -2681,7 +2681,7 @@
                             break;
                         
                         case 'telefono':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.telefono || 'N/A')}</td>`;
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.numero_telefono || 'N/A')}</td>`;
                             break;
 
                         case 'tracto':
