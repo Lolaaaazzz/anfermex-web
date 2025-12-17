@@ -931,7 +931,7 @@
                             <td>${escapeHtml(carga.folio_mina || '')}</td>
                             <td>${escapeHtml(fechaHora)}</td>
                             <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                            <td>${escapeHtml(carga.telefono_operador || '')}</td>
+                            <td>${escapeHtml(carga.numero_telefono || '')}</td>
                             <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
                             <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
                             <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
@@ -1068,7 +1068,7 @@
                     (c.nombre_operador || '').toLowerCase().includes(operadorFiltro)
                 );
             }
-            const telefonoFiltro = document.getElementById('filter-telefono')?.value.trim().toLowerCase();
+            const telefonoFiltro = document.getElementById('filter-telefono-operador')?.value.trim().toLowerCase();
             if (telefonoFiltro) {
                 cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
                     (c.numero_telefono || '').toLowerCase().includes(telefonoFiltro)
