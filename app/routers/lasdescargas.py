@@ -30,8 +30,8 @@ class DescargaOut(BaseModel):
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
     destino: str
-    conciliado: bool  # NUEVO CAMPO
-    
+    conciliado: Optional[bool] = False
+       
 class DescargaCreate(BaseModel):
     id_carga: int
     fecha_descarga: str
@@ -239,6 +239,9 @@ def listar_descargas(
             if '|' in nombre_operador_limpio:
                 nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
             
+            # Manejar el campo conciliado (puede ser None en registros antiguos)
+            conciliado_val = bool(descarga.conciliado) if descarga.conciliado is not None else False
+            
             items.append({
                 "id_descarga": descarga.id_descarga,
                 "id_carga": descarga.id_carga,
@@ -258,7 +261,7 @@ def listar_descargas(
                 "ticket_g1": descarga.ticket_g1,
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
-                "conciliado": bool(descarga.conciliado)  # Convertir TINYINT a boolean
+                "conciliado": conciliado_val
             })
             
             # Acumular totales
@@ -275,7 +278,11 @@ def listar_descargas(
         }
         
     except Exception as e:
+        import traceback
+        print(f"Error en listar_descargas: {str(e)}")
+        print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 
 # ====== Endpoints de conciliación ======
 @router.put("/{id_descarga}/conciliar")
@@ -315,7 +322,7 @@ def conciliar_descarga_individual(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al conciliar: {str(e)}")
-
+    
 @router.put("/{id_descarga}/desconciliar")
 def desconciliar_descarga(
     id_descarga: int,
@@ -354,6 +361,7 @@ def desconciliar_descarga(
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al desconciliar: {str(e)}")
 
+
 @router.post("/conciliar-lote")
 def conciliar_descargas_lote(
     payload: ConciliarLoteIn,
@@ -388,7 +396,7 @@ def conciliar_descargas_lote(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al conciliar en lote: {str(e)}")
-
+    }
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
