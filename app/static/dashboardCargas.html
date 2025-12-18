@@ -2511,7 +2511,8 @@
                     destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('editar-origen').value),
-                    destino_id: parseInt(document.getElementById('editar-destino').value)
+                    destino_id: parseInt(document.getElementById('editar-destino').value),
+                    proovedor_carga: document.getElementById('editar-proveedor').value
                 };
 
                 // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
