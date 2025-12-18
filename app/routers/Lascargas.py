@@ -36,6 +36,7 @@ class CargaOut(BaseModel):
     origen_nombre: str
     destino_nombre: str
     estado_carga: str
+    proovedor_carga: Optional[str] = None
     
 class EstadoCargaUpdate(BaseModel):
     estado_carga: str
@@ -54,7 +55,8 @@ class CargaCreate(BaseModel):
     origen_id: int
     destino_id: int
     contrato_id: Optional[int] = None
-
+    proovedor_carga: Optional[str] = None
+    
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
     folio_mina: Optional[str] = None
@@ -69,6 +71,7 @@ class CargaUpdate(BaseModel):
     total_m3_cargados: Optional[float] = None
     origen_id: Optional[int] = None
     destino_id: Optional[int] = None
+    proovedor_carga: Optional[str] = None
 
 class CargasList(BaseModel):
     items: List[CargaOut]
@@ -158,7 +161,7 @@ def actualizar_carga(
         
         # Obtener datos actuales de la carga
         query_actual = text("""
-            SELECT id_operador, origen_id, destino_id, total_m3_cargados 
+            SELECT id_operador, origen_id, destino_id, total_m3_cargados
             FROM cargasdescargas 
             WHERE id_carga = :carga_id
         """)
@@ -226,7 +229,11 @@ def actualizar_carga(
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
-            
+        
+        if carga.proovedor_carga is not None:
+            update_fields.append("proovedor_carga = :proovedor_carga")
+            params["proovedor_carga"] = carga.proovedor_carga
+        
             # Actualizar también el destino si no se proporcionó explícitamente
             if carga.destino is None:
                 query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
@@ -385,7 +392,8 @@ def listar_cargas(
                 c.estado_carga,
                 c.destino_id,
                 lo.lugares_nombre as origen_nombre,
-                ld.lugares_nombre as destino_nombre
+                ld.lugares_nombre as destino_nombre,
+                c.proovedor_carga
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
@@ -430,7 +438,8 @@ def listar_cargas(
                 "destino_id": carga.destino_id,
                 "origen_nombre": carga.origen_nombre or "N/A",
                 "destino_nombre": carga.destino_nombre or "N/A",
-                "estado_carga": carga.estado_carga or "Pendiente"
+                "estado_carga": carga.estado_carga or "Pendiente",
+                "proovedor_carga": carga.proovedor_carga or ""
             })
         
         return {"items": items, "total": len(items)}
@@ -629,11 +638,11 @@ def crear_carga(
             INSERT INTO cargasdescargas (
             folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proovedor_carga
             ) VALUES (
             :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id
+            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proovedor_carga
             )
         """)
 
@@ -651,9 +660,10 @@ def crear_carga(
             "id_empresa": carga.id_empresa,
             "destino": destino_nombre[0] if destino_nombre else "N/A",
             "total_m3_cargados": carga.total_m3_cargados,
-            "origen_id": carga.origen_id,  # ✅ Ahora viene del formulario
-            "destino_id": carga.destino_id,  # ✅ Ahora viene del formulario
-            "contrato_id": carga.contrato_id
+            "origen_id": carga.origen_id, 
+            "destino_id": carga.destino_id, 
+            "contrato_id": carga.contrato_id,
+            "proovedor_carga": carga.proovedor_carga
         })
         
         db.commit()
