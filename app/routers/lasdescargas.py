@@ -396,7 +396,7 @@ def conciliar_descargas_lote(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al conciliar en lote: {str(e)}")
-    }
+    
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
