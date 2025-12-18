@@ -172,6 +172,12 @@
                                     <button class="sort-btn text-light" onclick="ordenarPor('estado_carga')">
                                         <i class="fas fa-sort"></i>
                                     </button>   
+                                </th>
+                                <th>
+                                    Proveedor de Carga
+                                    <button class="sort-btn text-light" onclick="ordenarPor('proovedor_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
                                 </th>                                   
                                 <th class="no-print">Acciones</th>  
                                 <th class="no-print">
@@ -315,6 +321,10 @@
                                     </div>
                                 </div>
                                 </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Proveedor..." id="filter-proveedor">
+                                </td>
                                 <td class="no-print">
                                     <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
                                         <i class="fas fa-search"></i> Buscar
@@ -428,6 +438,10 @@
                                     <label class="form-label">Placas Góndola 2</label>
                                     <input type="text" class="form-control" id="nuevas-placas-gondola2">
                                 </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Proveedor *</label>
+                                    <input type="text" class="form-control" id="nuevo-proveedor" list="lista-proveedores">
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -531,6 +545,11 @@
                                     <label class="form-label">Placas Góndola 2</label>
                                     <input type="text" class="form-control" id="editar-placas-gondola2">
                                 </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Proveedor *</label>
+                                    <input type="text" class="form-control" id="editar-proveedor" list="lista-proveedores-editar">
+                                    <datalist id="lista-proveedores-editar">
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -627,7 +646,7 @@
             { key: 'm3', label: 'm³', default: true },
             { key: 'origen', label: 'Origen', default: true },
             { key: 'destino', label: 'Destino', default: true },
-            { key: 'estado', label: 'Estado', default: true }
+            { key: 'estado', label: 'Estado', default: true },
         ];
 
         function imprimirPorEmpresa() {
@@ -997,6 +1016,7 @@
                                     </div>`
                                 }
                             </td>
+                            <td>${escapeHtml(carga.proovedor_carga || '')}</td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
                                     <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
@@ -1090,7 +1110,12 @@
             if (tracto) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_tractocamion || '').toLowerCase().includes(tracto));
             if (g1) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola1 || '').toLowerCase().includes(g1));
             if (g2) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola2 || '').toLowerCase().includes(g2));
-
+            const proveedorFiltro = document.getElementById('filter-proveedor')?.value.trim().toLowerCase();
+                if (proveedorFiltro) {
+                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                        (c.proovedor_carga || '').toLowerCase().includes(proveedorFiltro)
+                    );
+                }
             // === FILTRO m³ MÍNIMO ===
             const m3Min = parseFloat(document.getElementById('filter-m3-min')?.value || 0);
             if (m3Min) {
@@ -1103,7 +1128,7 @@
 
             if (origen) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.origen_nombre || '').toLowerCase().includes(origen));
             if (destino) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.destino_nombre || '').toLowerCase().includes(destino));
-
+            
             // === FILTROS DE ESTADO ===
             const chkPendiente = document.getElementById('chk-pendiente')?.checked;
             const chkDescargada = document.getElementById('chk-descargada')?.checked;
@@ -1119,7 +1144,6 @@
                     estadosSeleccionados.includes(c.estado_carga)
                 );
             }
-
             // === ORDENAR SI EXISTE ORDEN ACTUAL ===
             if (ordenActual.campo) {
                 const asc = ordenActual.ascendente ? 1 : -1;
@@ -1497,7 +1521,8 @@
                 origen: carga.origen_nombre || 'N/A',
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
-                empresa: carga.nombre_empresa || '' 
+                empresa: carga.nombre_empresa || '',
+                proveedor: carga.proovedor_carga || '' // Mantener para uso interno si es necesario
             }));
             
             const fechaActual = new Date().toLocaleDateString('es-MX', {
@@ -1507,9 +1532,23 @@
                 day: 'numeric'
             });
             
+            // 🔴 NUEVA LÓGICA: Proveedor en título solo si hay filtro
+            let tituloProveedor = '';
+            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
+            
+            // Solo agregar proveedor al título si el filtro NO está vacío
+            if (filtroProveedor && filtroProveedor.trim() !== '') {
+                // Tomar el proveedor del primer elemento filtrado (si existe)
+                if (cargasAImprimir.length > 0 && cargasAImprimir[0].proovedor_carga) {
+                    tituloProveedor = ` - ${cargasAImprimir[0].proovedor_carga.trim()}`;
+                }
+            }
+            
             console.log('📊 Datos para impresión:', cargasFormateadas);
             console.log('🔧 Columnas seleccionadas:', columnasImpresionSeleccionadas);
             console.log('📝 Modo de impresión:', modo);
+            console.log('🔍 Filtro proveedor:', filtroProveedor);
+            console.log('🏷️ Título proveedor:', tituloProveedor);
 
             // === IMPRESIÓN GENERAL ===
             if (modo === 'general') {
@@ -1519,7 +1558,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaActual}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaActual}${tituloProveedor}</h3>
                     </div>
                     ${generarTablaCargas(cargasFormateadas, "REPORTE GENERAL DE CARGAS", 'general', columnasImpresionSeleccionadas)}
                 `;
@@ -1545,7 +1584,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Destino - ${fechaActual}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Destino - ${fechaActual}${tituloProveedor}</h3>
                     </div>
                     <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
                 `;
@@ -1621,7 +1660,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Empresa - ${fechaActual}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Empresa - ${fechaActual}${tituloProveedor}</h3>
                     </div>
                     <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
                 `;
@@ -1678,6 +1717,27 @@
                 
                 // Crear ventana para imprimir
                 crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte por Empresa");
+                return;
+            }
+            
+            // === IMPRESIÓN POR SELECCIÓN ===
+            if (modo === 'seleccionados') {
+                areaImpresion.innerHTML = `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
+                        <h4 style="text-align:center; margin:5px 0; color: #666;">
+                            ${cargasSeleccionadas.length} cargas seleccionadas
+                        </h4>
+                    </div>
+                    ${generarTablaCargas(cargasFormateadas, "CARGAS SELECCIONADAS", 'seleccionados', columnasImpresionSeleccionadas)}
+                `;
+                
+                // Crear ventana para imprimir
+                crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte de Cargas Seleccionadas");
                 return;
             }
         }
@@ -2581,7 +2641,8 @@
                 origen: carga.origen_nombre || 'N/A',
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
-                empresa: carga.nombre_empresa || '' 
+                empresa: carga.nombre_empresa || '',
+                proveedor: carga.proovedor_carga || ''
             }));
             
             const fechaActual = new Date().toLocaleDateString('es-MX', {
@@ -2591,13 +2652,25 @@
                 day: 'numeric'
             });
             
+            // 🔴 Misma lógica para seleccionados
+            let tituloProveedor = '';
+            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
+            
+            // Solo agregar proveedor al título si el filtro NO está vacío
+            if (filtroProveedor && filtroProveedor.trim() !== '') {
+                // Tomar el proveedor del primer elemento filtrado (si existe)
+                if (cargasSeleccionadas.length > 0 && cargasSeleccionadas[0].proovedor_carga) {
+                    tituloProveedor = ` - ${cargasSeleccionadas[0].proovedor_carga.trim()}`;
+                }
+            }
+            
             areaImpresion.innerHTML = `
                 <div style="text-align:center; margin-bottom:15px;">
                     <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                 </div>
                 <div style="margin-bottom: 15px;">
                     <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaActual}</h3>
+                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
                     <h4 style="text-align:center; margin:5px 0; color: #666;">
                         ${cargasSeleccionadas.length} cargas seleccionadas
                     </h4>
@@ -2735,7 +2808,6 @@
                 html += `</tr>`;
             });
 
-            // 🔹 FILA DE TOTALES - DENTRO DEL TBODY
             if (tieneM3 && cargas.length > 0) {
                 const colspanAntes = indiceM3 -1;
                 const colspanDespues = numColumnas - indiceM3 - 1;
