@@ -30,6 +30,7 @@ class DescargaOut(BaseModel):
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
     destino: str
+    conciliado: bool  # NUEVO CAMPO
     
 class DescargaCreate(BaseModel):
     id_carga: int
@@ -62,6 +63,9 @@ class CargaDisponible(BaseModel):
     total_m3_cargados: float
     fecha_carga: str
     destino: str
+
+class ConciliarLoteIn(BaseModel):
+    ids_descargas: list[int]
 
 class OperadorSelect(BaseModel):
     nombre_operador: str
@@ -196,11 +200,11 @@ def listar_descargas(
                 c.folio,
                 d.fecha_descarga,
                 d.hora_descarga,
-                c.fecha_carga,  -- NUEVO: Incluir fecha de carga
+                c.fecha_carga,
                 COALESCE(d.nombre_operador_descarga, o.nombre_operador) as nombre_operador,
-                o.placas_tractocamion,                              -- PLACAS TRACTO
-                COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,  -- PLACAS GÓNDOLA 1
-                COALESCE(d.placas_gondola2_descarga, c.placas_gondola2) as placas_gondola2,  -- PLACAS GÓNDOLA 2
+                o.placas_tractocamion,
+                COALESCE(d.placas_gondola1_descarga, c.placas_gondola1) as placas_gondola1,
+                COALESCE(d.placas_gondola2_descarga, c.placas_gondola2) as placas_gondola2,
                 c.total_m3_cargados AS m3_cargados,
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
@@ -208,7 +212,8 @@ def listar_descargas(
                 (d.m3_descargados - c.total_m3_cargados) AS diferencia,
                 d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
-                COALESCE(d.destino, c.destino) as destino
+                COALESCE(d.destino, c.destino) as destino,
+                d.conciliado  -- NUEVO CAMPO: estado de conciliación
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
@@ -239,12 +244,12 @@ def listar_descargas(
                 "id_carga": descarga.id_carga,
                 "folio": descarga.folio,
                 "fecha_descarga": str(descarga.fecha_descarga),
-                "fecha_carga": str(descarga.fecha_carga),  # NUEVO: Incluir fecha de carga
+                "fecha_carga": str(descarga.fecha_carga),
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
                 "nombre_operador": nombre_operador_limpio,
-                "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS TRACTO
-                "placas_gondola1": descarga.placas_gondola1,          # PLACAS GÓNDOLA 1
-                "placas_gondola2": descarga.placas_gondola2,          # PLACAS GÓNDOLA 2
+                "placas_tractocamion": descarga.placas_tractocamion,
+                "placas_gondola1": descarga.placas_gondola1,
+                "placas_gondola2": descarga.placas_gondola2,
                 "m3_cargados": m3_cargados,
                 "m3_descargados_g1": m3_descargados_g1,
                 "m3_descargados_g2": m3_descargados_g2,
@@ -252,7 +257,8 @@ def listar_descargas(
                 "diferencia": diferencia,
                 "ticket_g1": descarga.ticket_g1,
                 "ticket_g2": descarga.ticket_g2,
-                "destino": descarga.destino or "N/A"
+                "destino": descarga.destino or "N/A",
+                "conciliado": bool(descarga.conciliado)  # Convertir TINYINT a boolean
             })
             
             # Acumular totales
@@ -270,6 +276,119 @@ def listar_descargas(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+# ====== Endpoints de conciliación ======
+@router.put("/{id_descarga}/conciliar")
+def conciliar_descarga_individual(
+    id_descarga: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Marcar una descarga como conciliada"""
+    try:
+        # Verificar si existe
+        query_check = text("""
+            SELECT id_descarga 
+            FROM descargas 
+            WHERE id_descarga = :id
+        """)
+        descarga_existente = db.execute(query_check, {"id": id_descarga}).fetchone()
+        
+        if not descarga_existente:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Actualizar estado de conciliación (TINYINT(1) = 1 para true)
+        query_update = text("""
+            UPDATE descargas 
+            SET conciliado = 1 
+            WHERE id_descarga = :id
+        """)
+        
+        result = db.execute(query_update, {"id": id_descarga})
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+            
+        return {"ok": True, "message": "Descarga marcada como conciliada"}
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al conciliar: {str(e)}")
+
+@router.put("/{id_descarga}/desconciliar")
+def desconciliar_descarga(
+    id_descarga: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Desmarcar una descarga como conciliada"""
+    try:
+        # Verificar si existe
+        query_check = text("""
+            SELECT id_descarga 
+            FROM descargas 
+            WHERE id_descarga = :id
+        """)
+        descarga_existente = db.execute(query_check, {"id": id_descarga}).fetchone()
+        
+        if not descarga_existente:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        # Actualizar estado de conciliación (TINYINT(1) = 0 para false)
+        query_update = text("""
+            UPDATE descargas 
+            SET conciliado = 0 
+            WHERE id_descarga = :id
+        """)
+        
+        result = db.execute(query_update, {"id": id_descarga})
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+            
+        return {"ok": True, "message": "Descarga desconciliada"}
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al desconciliar: {str(e)}")
+
+@router.post("/conciliar-lote")
+def conciliar_descargas_lote(
+    payload: ConciliarLoteIn,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Conciliar múltiples descargas a la vez"""
+    try:
+        if not payload.ids_descargas:
+            raise HTTPException(status_code=400, detail="No se proporcionaron IDs de descargas")
+        
+        # Usar parámetros nombrados para seguridad
+        placeholders = ', '.join([f':id_{i}' for i in range(len(payload.ids_descargas))])
+        params = {f'id_{i}': id_val for i, id_val in enumerate(payload.ids_descargas)}
+        
+        # Actualizar todas las descargas seleccionadas (establecer conciliado = 1)
+        query_update = text(f"""
+            UPDATE descargas 
+            SET conciliado = 1 
+            WHERE id_descarga IN ({placeholders})
+        """)
+        
+        result = db.execute(query_update, params)
+        db.commit()
+        
+        return {
+            "ok": True, 
+            "conciliadas": result.rowcount,
+            "message": f"{result.rowcount} descarga(s) marcada(s) como conciliada(s)"
+        }
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al conciliar en lote: {str(e)}")
+
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
@@ -351,6 +470,7 @@ def listar_operadores(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 @router.post("/")
 def crear_descarga(
     descarga: DescargaCreate,
@@ -383,10 +503,9 @@ def crear_descarga(
         
         # Calcular totales
         total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
-        diferencia = float(carga_data.total_m3_cargados) - total_m3_descargados
         
-        # CORRECCIÓN: Usar eldestino si destino está vacío
-        destino_final = carga_data.destino or carga_data.eldestino or "Destino no especificado"
+        # CORRECCIÓN: Usar destino o establecer predeterminado
+        destino_final = carga_data.destino or "Destino no especificado"
         
         # Insertar nueva descarga CON TODOS LOS CAMPOS VINCULADOS DE LA CARGA
         query_insert = text("""
@@ -434,7 +553,7 @@ def crear_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
+
 @router.put("/{descarga_id}")
 def actualizar_descarga(
     descarga_id: int,
@@ -578,6 +697,7 @@ def actualizar_m3_descargados(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 @router.delete("/{descarga_id}")
 def eliminar_descarga(
     descarga_id: int,
@@ -664,7 +784,8 @@ def obtener_detalles_descarga(
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino,
                 c.id_operador,
-                o.nombre_operador as nombre_operador_carga
+                o.nombre_operador as nombre_operador_carga,
+                d.conciliado  -- NUEVO CAMPO: estado de conciliación
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
@@ -683,9 +804,9 @@ def obtener_detalles_descarga(
             "fecha_descarga": str(descarga.fecha_descarga),
             "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
             "nombre_operador": descarga.nombre_operador,
-            "placas_tractocamion": descarga.placas_tractocamion,  # PLACAS TRACTO
-            "placas_gondola1": descarga.placas_gondola1,          # PLACAS GÓNDOLA 1
-            "placas_gondola2": descarga.placas_gondola2,          # PLACAS GÓNDOLA 2
+            "placas_tractocamion": descarga.placas_tractocamion,
+            "placas_gondola1": descarga.placas_gondola1,
+            "placas_gondola2": descarga.placas_gondola2,
             "m3_mina": float(descarga.m3_mina),
             "m3_gondola1": float(descarga.m3_gondola1),
             "m3_gondola2": float(descarga.m3_gondola2),
@@ -696,7 +817,8 @@ def obtener_detalles_descarga(
             "ticket_g2": descarga.ticket_g2,
             "destino": descarga.destino,
             "id_operador": descarga.id_operador,
-            "nombre_operador_carga": descarga.nombre_operador_carga
+            "nombre_operador_carga": descarga.nombre_operador_carga,
+            "conciliado": bool(descarga.conciliado)  # NUEVO CAMPO
         }
         
     except HTTPException:
