@@ -2085,9 +2085,10 @@
                     id_empresa: parseInt(document.getElementById('nuevo-operador').getAttribute('data-empresa-id')) || null,
                     destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  // ✅ ID del origen
-                    destino_id: parseInt(document.getElementById('nuevo-destino').value), // ✅ ID del destino
-                    contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null // 👈 agregado
+                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  
+                    destino_id: parseInt(document.getElementById('nuevo-destino').value),
+                    contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null,
+                    proovedor_carga: document.getElementById('nuevo-proveedor').value
 
                 };
 
@@ -2572,7 +2573,7 @@
                 document.getElementById('editar-placas-tracto').value = carga.placas_tractocamion || '';
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
-
+                document.getElementById('editar-proveedor').value = carga.proovedor_carga || '';
                 // ✅ CONFIGURAR OPERADOR (igual que en nueva carga)
                 const inputOperador = document.getElementById('editar-operador');
                 if (carga.id_operador) {
