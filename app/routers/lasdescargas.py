@@ -264,7 +264,7 @@ def listar_descargas(
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
                 "conciliado": conciliado_val,
-                "proveedor_carga": descarga.proovedor_carga
+                "proveedor": descarga.proveedor
             })
             
             # Acumular totales
