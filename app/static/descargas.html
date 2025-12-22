@@ -1027,6 +1027,7 @@
                 <tr>
                     <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
                     <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
+                    <td style="text-align:center;">${escapeHtml(d.folio || '')}</td>
                     <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
                     <td>${escapeHtml(d.nombre_operador || '')}</td>
                     <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
@@ -1871,7 +1872,6 @@
                     ticket_g2: document.getElementById('nuevo-ticket-g2').value
                 };
 
-                // Validaciones CORREGIDAS - ya no validar operador
                 if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
                     throw new Error('Todos los campos marcados con * son obligatorios');
                 }
