@@ -31,7 +31,7 @@ class DescargaOut(BaseModel):
     ticket_g2: Optional[str] = None
     destino: str
     conciliado: Optional[bool] = False
-    proveedor: Optional[str] = None
+    proovedor: Optional[str] = None    
     
 class DescargaCreate(BaseModel):
     id_carga: int
@@ -215,7 +215,7 @@ def listar_descargas(
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino,
                 d.conciliado,
-                c.proovedor_carga
+                c.proovedor_carga as proveedor
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
@@ -264,7 +264,7 @@ def listar_descargas(
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
                 "conciliado": conciliado_val,
-                "proveedor": descarga.proveedor
+                "proovedor": descarga.proovedor or ""
             })
             
             # Acumular totales
@@ -417,7 +417,8 @@ def listar_cargas_sin_descarga(
                 c.destino,
                 c.placas_tractocamion,  
                 c.placas_gondola1,       
-                c.placas_gondola2        
+                c.placas_gondola2,
+                c.proovedor_carga
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             WHERE d.id_descarga IS NULL AND c.estado_carga != 'Cancelada'
@@ -437,7 +438,8 @@ def listar_cargas_sin_descarga(
                     "destino": carga.destino,
                     "placas_tractocamion": carga.placas_tractocamion,  
                     "placas_gondola1": carga.placas_gondola1,        
-                    "placas_gondola2": carga.placas_gondola2        
+                    "placas_gondola2": carga.placas_gondola2,
+                    "proovedor_carga": carga.proovedor_carga
                 }
                 for carga in cargas
             ]
