@@ -1181,32 +1181,28 @@
             return html;
         }
         function calcularAnchosColumnas(descargas, columnas) {
-            // Definir anchos base según tipo de columna
             const anchosBase = {
-                // Columnas numéricas (compactas)
-                'index': 3,
-                'id_descarga': 4,
-                'folio': 6,
-                'fecha_carga': 6,
-                'fecha_descarga': 6,
-                'placas_tractocamion': 6,
-                'placas_gondola1': 6,
-                'placas_gondola2': 6,
-                'm3_cargados': 6,
-                'm3_descargados_g1': 6,
-                'm3_descargados_g2': 6,
-                'total_m3_descargados': 7,
-                'diferencia': 6,
-                'conciliado': 5,
+                'index': 2,        
+                'id_descarga': 2,    
+                'folio': 2,           
+                'fecha_carga': 4,     
+                'fecha_descarga': 4,  
+                'placas_tractocamion': 4,  
+                'placas_gondola1': 4,     
+                'placas_gondola2': 4,      
+                'm3_cargados': 2,          
+                'm3_descargados_g1': 2,    
+                'm3_descargados_g2': 2,    
+                'total_m3_descargados': 2, 
+                'diferencia': 2,         
+                'conciliado': 1,      
                 
-                // Columnas de texto (más anchas)
-                'nombre_operador': 12,
-                'destino': 10,
-                'proveedor': 10,
+                'nombre_operador': 6,     
+                'destino': 5,            
+                'proveedor': 5,           
                 
-                // Columnas para códigos largos (más anchas)
-                'ticket_g1': 12,
-                'ticket_g2': 12
+                'ticket_g1': 12,           
+                'ticket_g2': 12            
             };
 
             // Calcular anchos totales
@@ -1214,7 +1210,7 @@
             let anchoTotal = 0;
             
             columnas.forEach(key => {
-                const ancho = anchosBase[key] || 8; // Valor por defecto
+                const ancho = anchosBase[key] || 10; 
                 anchos.push(ancho);
                 anchoTotal += ancho;
             });
@@ -1462,11 +1458,21 @@
                                 color: black !important;
                                 font-size: 8px !important;
                             }
-                            
                             td {
-                                font-size: 8px !important;
+                                padding: 2px 3px !important;
+                                line-height: 1.1 !important;
+                                overflow: visible !important;  /* CAMBIAR: de hidden a visible */
+                                text-overflow: clip !important; /* CAMBIAR: de ellipsis a clip */
+                                word-wrap: break-word !important;
+                                white-space: normal !important; /* CAMBIAR: de nowrap a normal */
                             }
-                            
+                            td[title*="operador"],
+                            td[title*="destino"],
+                            td[title*="proveedor"] {
+                                white-space: normal !important;
+                                word-break: break-word !important;
+                                font-size: 7px !important; /* Reducir ligeramente si es necesario */
+                            }
                             /* Estilo para diferencia positiva/negativa */
                             .diferencia-positiva {
                                 color: #155724 !important;
