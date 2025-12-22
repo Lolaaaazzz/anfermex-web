@@ -902,6 +902,31 @@
                 btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Conciliar (${checkboxesSeleccionados.length})`;
             }
         }
+        function confirmarDesdeModalDescargas() {
+            // Obtener columnas seleccionadas
+            columnasImpresionSeleccionadasDescargas = Array.from(
+                document.querySelectorAll('.col-print-descarga:checked')
+            ).map(c => c.value);
+
+            // Cerrar el modal
+            const modal = bootstrap.Modal.getInstance(
+                document.getElementById('modalImpresionDescargas')
+            );
+            if (modal) modal.hide();
+
+            // Llamar a la función de impresión según el modo
+            switch(modoImpresionDescargas) {
+                case 'general':
+                    confirmarImpresionGeneralDescargas();
+                    break;
+                case 'destino':
+                    confirmarImpresionDestinoDescargas();
+                    break;
+                case 'seleccionados':
+                    confirmarImpresionSeleccionadosDescargas();
+                    break;
+            }
+        }
         function abrirModalImpresionDescargas(modo) {
             modoImpresionDescargas = modo;
             
@@ -1162,116 +1187,33 @@
             });
         }
         function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
-            const incluirLogo = document.getElementById('incluirLogo').checked;
 
-            prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
-            dividirPorEmpresa = false;
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            if (modal) modal.hide();
-
-            const areaImpresion = document.getElementById('areaImpresion');
+            const modalElement = document.getElementById('modalImpresionDescargas');
             
-            // CORRECCIÓN: Crear HTML completo directamente
-            const htmlCompleto = `
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - Reporte de Descargas</title>
-                    <meta charset="UTF-8">
-                    <style>
-                        * { 
-                            -webkit-print-color-adjust: exact !important; 
-                            print-color-adjust: exact !important; 
-                            margin: 0;
-                            padding: 0;
-                            box-sizing: border-box;
-                        }
-                        @page { 
-                            margin: 0.5cm; 
-                            size: A4  landscape !important;
-                            orientation: A4 landscape !important;
-                        }
-                        @media print {
-
-                            thead { display: table-header-group; }
-                            tr { page-break-inside: avoid; }
-                        }
-                        body { 
-                            font-family: Arial, sans-serif; 
-                            font-size: 12px;
-                            line-height: 1.4;
-                            color: #000;
-                            margin: 0;
-                            padding: 10px;
-                        }
-                        .logo-container {
-                            text-align: center;
-                            margin-bottom: 15px;
-                            padding-bottom: 10px;
-                            border-bottom: 2px solid #ccc;
-                        }
-                        .logo-container img {
-                            max-width: 100%;
-                            height: auto;
-                            max-height: 120px;
-                            object-fit: contain;
-                        }
-                        h2 {
-                            color: #000;
-                            text-align: center;
-                            margin: 10px 0;
-                            font-size: 18px;
-                        }
-                        h3 {
-                            text-align: center;
-                            margin-bottom: 20px;
-                            font-size: 16px;
-                            color: #333;
-                        }
-                        table { 
-                            width: 100%; 
-                            border-collapse: collapse; 
-                            font-size: 11px;
-                            margin-bottom: 15px;
-                        }
-                        th, td { 
-                            border: 1px solid #000; 
-                            padding: 4px 6px; 
-                            text-align: left;
-                            word-wrap: break-word;
-                        }
-                        th { 
-                            background-color: #f0f0f0; 
-                            font-weight: bold;
-                        }
-                        .total-row { 
-                            background-color: #e8e8e8; 
-                            font-weight: bold; 
-                        }
-                        .page-break {
-                            page-break-before: always;
-                        }
-                    </style>
-                </head>
-                <body onload="window.print();">
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `;
-
-            // CORRECCIÓN: Crear ventana con contenido inmediato
-            const ventanaImpresion = window.open('', '_blank');
-            ventanaImpresion.document.write(htmlCompleto);
-            ventanaImpresion.document.close();
+            if (!modalElement) {
+                // Si no existe el modal, imprimir directamente
+                prepararImpresionDescargas('general');
+                return;
+            }
             
-            // Opcional: cerrar ventana después de imprimir
-            ventanaImpresion.onafterprint = function() {
-                setTimeout(() => ventanaImpresion.close(), 500);
-            };
+            // Si existe, abrir el modal
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
         }
 
+        function confirmarImpresionGeneralDescargas() {
+            prepararImpresionDescargas('general');
+        }
+
+        function confirmarImpresionDestinoDescargas() {
+            prepararImpresionDescargas('destino');
+        }
+
+        function confirmarImpresionSeleccionadosDescargas() {
+            const descargasSeleccionadas = obtenerDescargasSeleccionadas();
+            if (descargasSeleccionadas.length === 0) return;
+            prepararImpresionDescargas('seleccionados', descargasSeleccionadas);
+        }
         function prepararImpresion(modo = 'general', descargasSeleccionadas = []) {
             const areaImpresion = document.getElementById('areaImpresion');
             
@@ -1952,27 +1894,21 @@
                     positionSubmenu(event.target, submenu);
                 }
             }
-        function positionSubmenu(triggerElement, submenu) {
-            const triggerRect = triggerElement.getBoundingClientRect();
-            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            const scrollLeft = window.pageXOffset || document.documentElement.scrollLeft;
-            
-            // Calcular posición
-            let top = triggerRect.top + scrollTop;
-            let left = triggerRect.right + scrollLeft + 5;
-            
-            // Ajustar si se sale de la pantalla por la derecha
-            const viewportWidth = window.innerWidth;
-            const submenuWidth = 200; // Ancho aproximado del submenú
-            
-            if (left + submenuWidth > viewportWidth) {
-                left = triggerRect.left + scrollLeft - submenuWidth - 5;
+            function positionSubmenu(submenuElement) {
+                const parentElement = submenuElement.parentElement;
+                const viewportWidth = window.innerWidth;
+                const submenuRect = submenuElement.getBoundingClientRect();
+                const parentRect = parentElement.getBoundingClientRect();
+                
+                // Si el submenú se sale por la derecha, mostrarlo a la izquierda
+                if (parentRect.right + submenuRect.width > viewportWidth) {
+                    submenuElement.style.left = 'auto';
+                    submenuElement.style.right = '100%';
+                } else {
+                    submenuElement.style.left = '100%';
+                    submenuElement.style.right = 'auto';
+                }
             }
-            
-            submenu.style.position = 'absolute';
-            submenu.style.top = top + 'px';
-            submenu.style.left = left + 'px';
-        }
             function closeAllSubmenus() {
                 const submenus = document.querySelectorAll('.submenu-container');
                 submenus.forEach(submenu => {
@@ -2112,7 +2048,7 @@
                         submenuList.classList.toggle('show');
                         
                         // Posicionar el submenú correctamente
-                        positionSubmenuDescargas(submenuList);
+                        positionSubmenu(submenuList);
                     });
                     
                     submenuList.addEventListener('click', function(e) {
