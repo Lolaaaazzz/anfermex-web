@@ -538,7 +538,8 @@
                         <button class="btn btn-secondary" data-bs-dismiss="modal">
                             Cancelar
                         </button>
-                        <button class="btn btn-success" onclick="confirmarImpresion()">
+                        <button class="btn btn-success" onclick="confirmarDesdeModalDescargas()">
+                            <!-- ↑ CAMBIAR: confirmarImpresion() → confirmarDesdeModalDescargas() -->
                             <i class="fas fa-file-pdf"></i> Generar PDF
                         </button>
                     </div>
@@ -1214,7 +1215,7 @@
             if (descargasSeleccionadas.length === 0) return;
             prepararImpresionDescargas('seleccionados', descargasSeleccionadas);
         }
-        function prepararImpresion(modo = 'general', descargasSeleccionadas = []) {
+        function prepararImpresionDescargas(modo = 'general', descargasSeleccionadas = []) {
             const areaImpresion = document.getElementById('areaImpresion');
             
             // Determinar qué descargas imprimir
@@ -1226,6 +1227,11 @@
                 descargasAImprimir = [...descargasFiltradasActuales];
             } else {
                 descargasAImprimir = [...todasLasDescargas];
+            }
+
+            if (descargasAImprimir.length === 0) {
+                mostrarMensaje('No hay datos para imprimir', 'warning');
+                return;
             }
 
             // Transformar datos para impresión
@@ -1246,7 +1252,7 @@
                 diferencia: parseFloat(descarga.diferencia) || 0,
                 ticket_g1: descarga.ticket_g1 || '',
                 ticket_g2: descarga.ticket_g2 || '',
-                proveedor: descarga.proveedor || '', // AGREGAR PROVEEDOR
+                proveedor: descarga.proveedor || '',
                 conciliado: descarga.conciliado ? 'Sí' : 'No'
             }));
             
@@ -1257,13 +1263,11 @@
                 day: 'numeric'
             });
             
-            // 🔴 NUEVA LÓGICA: Proveedor en título solo si hay filtro
+            // Proveedor en título solo si hay filtro
             let tituloProveedor = '';
             const filtroProveedor = document.getElementById('filter-proveedor')?.value;
             
-            // Solo agregar proveedor al título si el filtro NO está vacío
             if (filtroProveedor && filtroProveedor.trim() !== '') {
-                // Tomar el proveedor del primer elemento filtrado (si existe)
                 if (descargasAImprimir.length > 0 && descargasAImprimir[0].proveedor) {
                     tituloProveedor = ` - ${descargasAImprimir[0].proveedor.trim()}`;
                 }
@@ -1340,7 +1344,7 @@
             html += `</div>`;
             areaImpresion.innerHTML = html;
             
-            // Usar la función auxiliar para crear la ventana (similar a cargas)
+            // Usar la función auxiliar para crear la ventana
             crearVentanaImpresionDescargas(areaImpresion.innerHTML, `ANFERMEX - Reporte de Descargas`);
         }
 
