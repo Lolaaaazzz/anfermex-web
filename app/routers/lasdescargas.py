@@ -31,7 +31,7 @@ class DescargaOut(BaseModel):
     ticket_g2: Optional[str] = None
     destino: str
     conciliado: Optional[bool] = False
-    proovedor: Optional[str] = None    
+    proveedor: Optional[str] = None    
     
 class DescargaCreate(BaseModel):
     id_carga: int
@@ -264,7 +264,7 @@ def listar_descargas(
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
                 "conciliado": conciliado_val,
-                "proovedor": descarga.proovedor or ""
+                "proveedor": descarga.proovedor or ""
             })
             
             # Acumular totales
