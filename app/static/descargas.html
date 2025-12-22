@@ -565,25 +565,25 @@
             let descargasFiltradasActuales = [];
             
             const COLUMNAS_DESCARGAS = [
-                { key: 'index', label: '#', default: true },
-                { key: 'id_descarga', label: 'ID', default: true },
-                { key: 'folio', label: 'Folio', default: true },
-                { key: 'fecha_carga', label: 'Fecha Carga', default: true },
-                { key: 'fecha_descarga', label: 'Fecha Descarga', default: true },
-                { key: 'nombre_operador', label: 'Operador', default: true },
-                { key: 'placas_tractocamion', label: 'Placas Tracto', default: false },
-                { key: 'placas_gondola1', label: 'Placas G1', default: false },
-                { key: 'placas_gondola2', label: 'Placas G2', default: false },
-                { key: 'destino', label: 'Destino', default: true },
-                { key: 'm3_cargados', label: 'm³ Mina', default: true },
-                { key: 'm3_descargados_g1', label: 'm³ G1', default: true },
-                { key: 'm3_descargados_g2', label: 'm³ G2', default: true },
-                { key: 'total_m3_descargados', label: 'Total Descargado', default: true },
-                { key: 'diferencia', label: 'Diferencia', default: true },
-                { key: 'ticket_g1', label: 'Ticket G1', default: false },
-                { key: 'ticket_g2', label: 'Ticket G2', default: false },
-                { key: 'conciliado', label: 'Conciliado', default: true },
-                { key: 'proveedor', label: 'Proveedor', default: false }
+                { key: 'index', label: '#', default: true, type: 'numero' },
+                { key: 'id_descarga', label: 'ID', default: true, type: 'numero' },
+                { key: 'folio', label: 'Folio', default: true, type: 'texto-corto' },
+                { key: 'fecha_carga', label: 'Fecha Carga', default: true, type: 'fecha' },
+                { key: 'fecha_descarga', label: 'Fecha Descarga', default: true, type: 'fecha' },
+                { key: 'nombre_operador', label: 'Operador', default: true, type: 'texto-largo' },
+                { key: 'placas_tractocamion', label: 'Placas Tracto', default: false, type: 'texto-corto' },
+                { key: 'placas_gondola1', label: 'Placas G1', default: false, type: 'texto-corto' },
+                { key: 'placas_gondola2', label: 'Placas G2', default: false, type: 'texto-corto' },
+                { key: 'destino', label: 'Destino', default: true, type: 'texto-medio' },
+                { key: 'm3_cargados', label: 'm³ Mina', default: true, type: 'numero' },
+                { key: 'm3_descargados_g1', label: 'm³ G1', default: true, type: 'numero' },
+                { key: 'm3_descargados_g2', label: 'm³ G2', default: true, type: 'numero' },
+                { key: 'total_m3_descargados', label: 'Total Descargado', default: true, type: 'numero' },
+                { key: 'diferencia', label: 'Diferencia', default: true, type: 'numero' },
+                { key: 'ticket_g1', label: 'Ticket G1', default: false, type: 'codigo-largo' },
+                { key: 'ticket_g2', label: 'Ticket G2', default: false, type: 'codigo-largo' },
+                { key: 'conciliado', label: 'Conciliado', default: true, type: 'texto-corto' },
+                { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' }
             ];
 
             function imprimirPorDestino() {
@@ -992,21 +992,21 @@
                 diferencia_total: 0
             });
 
-            // Calcular ancho de columna basado en número de columnas
-            const numColumnas = columnas.length;
-            const anchoPorColumna = 100 / numColumnas;
-
+            // ====== NUEVO: CALCULAR ANCHOS DINÁMICOS ======
+            const anchosColumnas = calcularAnchosColumnas(descargas, columnas);
+            
             let html = `
-            <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px; table-layout:fixed;">
+            <table border="1" cellpadding="4" cellspacing="0"
+                style="width:100%; border-collapse:collapse; font-size:10px; margin-bottom:5px; table-layout:fixed;">
                 <thead style="background:#B0B0B0;color:black;">
                     <tr>`;
 
-            // 🔹 HEADERS DINÁMICOS según columnas seleccionadas
-            columnas.forEach(key => {
+            // 🔹 HEADERS DINÁMICOS con anchos calculados
+            columnas.forEach((key, index) => {
                 const col = COLUMNAS_DESCARGAS.find(c => c.key === key);
                 if (col) {
-                    html += `<th style="padding:6px; text-align:center; width:${anchoPorColumna}%;">${col.label}</th>`;
+                    const ancho = anchosColumnas[index] || 'auto';
+                    html += `<th style="padding:4px; text-align:center; width:${ancho}%; font-size:9px;">${col.label}</th>`;
                 }
             });
 
@@ -1016,99 +1016,102 @@
                 <tbody>`;
 
             // 🔹 FILAS DE DATOS
-            descargas.forEach((descarga, index) => {
+            descargas.forEach((descarga, rowIndex) => {
                 // Calcular diferencia (descargados - cargados)
                 const diferencia = descarga.diferencia || 0;
                 const colorDiferencia = diferencia > 0 ? 'diferencia-positiva' : 
-                                    diferencia < 0 ? 'diferencia-negativa' : '';
+                                        diferencia < 0 ? 'diferencia-negativa' : '';
                 
                 html += `<tr>`;
 
                 columnas.forEach(key => {
                     let valor = '';
-                    let estiloCelda = `padding:6px; width:${anchoPorColumna}%;`;
+                    let estiloCelda = `padding:3px 4px; font-size:9px; `;
+                    const colIndex = columnas.indexOf(key);
+                    const ancho = anchosColumnas[colIndex] || 'auto';
+                    estiloCelda += `width:${ancho}%; `;
 
                     switch (key) {
                         case 'index':
-                            valor = index + 1;
+                            valor = rowIndex + 1;
                             estiloCelda += 'text-align:center; font-weight:bold;';
                             html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
 
                         case 'id_descarga':
-                            html += `<td style="${estiloCelda}"><strong>${descarga.id_descarga}</strong></td>`;
+                            html += `<td style="${estiloCelda} text-align:center;"><strong>${descarga.id_descarga}</strong></td>`;
                             break;
 
                         case 'folio':
-                            estiloCelda += 'font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.folio)}</td>`;
+                            valor = descarga.folio || '';
+                            // Folio más compacto
+                            estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
                         case 'fecha_carga':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.fecha_carga)}</td>`;
-                            break;
-
                         case 'fecha_descarga':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.fecha_descarga)}</td>`;
+                            valor = descarga[key] || '';
+                            // Fechas más compactas
+                            estiloCelda += 'text-align:center; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
                         case 'nombre_operador':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.nombre_operador)}</td>`;
+                            valor = descarga.nombre_operador || '';
+                            // Nombre con elipsis si es muy largo
+                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 20))}${valor.length > 20 ? '...' : ''}</td>`;
                             break;
 
                         case 'placas_tractocamion':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_tractocamion)}</td>`;
-                            break;
-
                         case 'placas_gondola1':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_gondola1)}</td>`;
-                            break;
-
                         case 'placas_gondola2':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_gondola2)}</td>`;
+                            valor = descarga[key] || '';
+                            estiloCelda += 'text-align:center; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
                         case 'destino':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.destino)}</td>`;
+                            valor = descarga.destino || '';
+                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 15))}${valor.length > 15 ? '...' : ''}</td>`;
                             break;
 
                         case 'm3_cargados':
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_cargados)} m³</td>`;
-                            break;
-
                         case 'm3_descargados_g1':
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_descargados_g1)} m³</td>`;
-                            break;
-
                         case 'm3_descargados_g2':
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_descargados_g2)} m³</td>`;
-                            break;
-
                         case 'total_m3_descargados':
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.total_m3_descargados)} m³</td>`;
+                            valor = formatearNumero(descarga[key] || 0) + ' m³';
+                            estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
 
                         case 'diferencia':
-                            estiloCelda += `text-align:center; font-weight:bold; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
-                            const signo = diferencia > 0 ? '+' : '';
-                            html += `<td style="${estiloCelda}">${signo}${formatearNumero(diferencia)} m³</td>`;
+                            valor = formatearNumero(descarga.diferencia || 0);
+                            const signo = descarga.diferencia > 0 ? '+' : '';
+                            estiloCelda += `text-align:center; font-weight:bold; padding:3px 2px; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
+                            html += `<td style="${estiloCelda}">${signo}${valor} m³</td>`;
                             break;
 
                         case 'ticket_g1':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.ticket_g1)}</td>`;
-                            break;
-
                         case 'ticket_g2':
-                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.ticket_g2)}</td>`;
+                            valor = descarga[key] || '';
+                            // Tickets más anchos para códigos largos
+                            estiloCelda += 'text-align:center; font-family:monospace; font-size:8px; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
                         case 'conciliado':
-                            estiloCelda += 'text-align:center;';
-                            html += `<td style="${estiloCelda}">${descarga.conciliado || 'No'}</td>`;
+                            valor = descarga.conciliado ? 'Sí' : 'No';
+                            estiloCelda += 'text-align:center; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}">${valor}</td>`;
+                            break;
+
+                        case 'proveedor':
+                            valor = descarga.proveedor || '';
+                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 12))}${valor.length > 12 ? '...' : ''}</td>`;
                             break;
                     }
                 });
@@ -1116,7 +1119,7 @@
                 html += `</tr>`;
             });
 
-            // 🔹 FILA DE TOTALES (solo si hay columnas numéricas)
+            // 🔹 FILA DE TOTALES
             if (columnas.some(col => ['m3_cargados', 'm3_descargados_g1', 'm3_descargados_g2', 'total_m3_descargados', 'diferencia'].includes(col))) {
                 const signoDiferencia = totales.diferencia_total > 0 ? '+' : '';
                 const colorDiferenciaTotal = totales.diferencia_total > 0 ? 'diferencia-positiva' : 
@@ -1138,24 +1141,34 @@
                 // Crear celdas según las columnas visibles
                 columnas.forEach((key, index) => {
                     let contenido = '';
-                    let estilo = 'padding:8px; text-align:center; font-weight:bold;';
+                    const colIndex = columnas.indexOf(key);
+                    const ancho = anchosColumnas[colIndex] || 'auto';
+                    let estilo = `padding:4px; font-weight:bold; width:${ancho}%; font-size:9px;`;
                     
                     if (index === 0) {
-                        contenido = 'TOTALES GENERALES:';
-                        estilo = 'padding:8px; text-align:right; font-weight:bold;';
+                        contenido = 'TOTALES:';
+                        estilo += 'text-align:right;';
                     } else if (posiciones.m3_cargados === index) {
                         contenido = formatearNumero(totales.m3_cargados) + ' m³';
+                        estilo += 'text-align:center;';
                     } else if (posiciones.m3_descargados_g1 === index) {
                         contenido = formatearNumero(totales.m3_g1) + ' m³';
+                        estilo += 'text-align:center;';
                     } else if (posiciones.m3_descargados_g2 === index) {
                         contenido = formatearNumero(totales.m3_g2) + ' m³';
+                        estilo += 'text-align:center;';
                     } else if (posiciones.total_m3_descargados === index) {
                         contenido = formatearNumero(totales.total_descargado) + ' m³';
+                        estilo += 'text-align:center;';
                     } else if (posiciones.diferencia === index) {
                         contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)} m³`;
                         if (colorDiferenciaTotal) {
                             contenido = `<span class="${colorDiferenciaTotal}">${contenido}</span>`;
                         }
+                        estilo += 'text-align:center;';
+                    } else {
+                        contenido = '';
+                        estilo += 'text-align:center;';
                     }
                     
                     html += `<td style="${estilo}">${contenido}</td>`;
@@ -1166,6 +1179,51 @@
 
             html += `</tbody></table>`;
             return html;
+        }
+        function calcularAnchosColumnas(descargas, columnas) {
+            // Definir anchos base según tipo de columna
+            const anchosBase = {
+                // Columnas numéricas (compactas)
+                'index': 3,
+                'id_descarga': 4,
+                'folio': 6,
+                'fecha_carga': 6,
+                'fecha_descarga': 6,
+                'placas_tractocamion': 6,
+                'placas_gondola1': 6,
+                'placas_gondola2': 6,
+                'm3_cargados': 6,
+                'm3_descargados_g1': 6,
+                'm3_descargados_g2': 6,
+                'total_m3_descargados': 7,
+                'diferencia': 6,
+                'conciliado': 5,
+                
+                // Columnas de texto (más anchas)
+                'nombre_operador': 12,
+                'destino': 10,
+                'proveedor': 10,
+                
+                // Columnas para códigos largos (más anchas)
+                'ticket_g1': 12,
+                'ticket_g2': 12
+            };
+
+            // Calcular anchos totales
+            const anchos = [];
+            let anchoTotal = 0;
+            
+            columnas.forEach(key => {
+                const ancho = anchosBase[key] || 8; // Valor por defecto
+                anchos.push(ancho);
+                anchoTotal += ancho;
+            });
+
+            // Convertir a porcentajes para que sumen 100%
+            return anchos.map(ancho => {
+                const porcentaje = (ancho / anchoTotal) * 100;
+                return porcentaje.toFixed(1);
+            });
         }
         function cargarSelectorColumnasDescargas() {
             const cont = document.getElementById('selectorColumnasDescargas');
@@ -1366,50 +1424,78 @@
                         body {
                             font-family: Arial, sans-serif;
                             margin: 0;
-                            padding: 10px;
-                            font-size: 12px;
+                            padding: 5px;
+                            font-size: 10px;
                             color: #000;
                             width: 100%;
                         }
                         @media print {
                             @page {
-                                margin: 0.3cm;
+                                margin: 0.2cm;
                                 size: landscape;
                             }
                             
                             body {
-                                font-size: 10px !important;
+                                font-size: 8px !important;
                                 margin: 0 !important;
-                                padding: 5px !important;
+                                padding: 2px !important;
                             }
                             
                             table {
                                 width: 100% !important;
                                 max-width: 100% !important;
-                                font-size: 9px !important;
+                                font-size: 8px !important;
                                 table-layout: fixed !important;
                             }
                             
                             th, td {
-                                padding: 3px 4px !important;
+                                padding: 2px 3px !important;
                                 line-height: 1.1 !important;
                                 overflow: hidden;
                                 text-overflow: ellipsis;
+                                word-wrap: break-word;
                             }
                             
                             th {
                                 font-weight: bold;
                                 background-color: #B0B0B0 !important;
                                 color: black !important;
+                                font-size: 8px !important;
+                            }
+                            
+                            td {
+                                font-size: 8px !important;
                             }
                             
                             /* Estilo para diferencia positiva/negativa */
                             .diferencia-positiva {
                                 color: #155724 !important;
+                                font-weight: bold !important;
                             }
                             .diferencia-negativa {
                                 color: #721c24 !important;
+                                font-weight: bold !important;
                             }
+                            
+                            /* Para códigos largos */
+                            .ticket-code {
+                                font-family: 'Courier New', monospace !important;
+                                font-size: 7px !important;
+                                letter-spacing: 0.5px;
+                            }
+                            
+                            /* Ajustar anchos específicos */
+                            .col-index { width: 3% !important; }
+                            .col-id { width: 4% !important; }
+                            .col-folio { width: 6% !important; }
+                            .col-fecha { width: 6% !important; }
+                            .col-placas { width: 6% !important; }
+                            .col-m3 { width: 6% !important; }
+                            .col-operador { width: 12% !important; }
+                            .col-destino { width: 10% !important; }
+                            .col-proveedor { width: 10% !important; }
+                            .col-ticket { width: 12% !important; }
+                            .col-conciliado { width: 5% !important; }
                             
                             /* Para fila de totales */
                             tr:last-child {
@@ -1419,55 +1505,69 @@
                             
                             tr:last-child td {
                                 border-top: 2px solid #000 !important;
+                                font-size: 9px !important;
                             }
                         }
                         
-                        /* Estilos para pantalla */
+                        /* Estilos para pantalla (vista previa) */
                         table {
                             width: 100%;
                             border-collapse: collapse;
+                            table-layout: fixed;
                         }
                         
                         th {
                             background-color: #B0B0B0;
                             color: black;
-                            padding: 6px;
+                            padding: 4px;
                             text-align: center;
                             font-weight: bold;
+                            font-size: 9px;
                         }
                         
                         td {
-                            padding: 5px;
+                            padding: 3px 4px;
                             border: 1px solid #ddd;
                             vertical-align: middle;
+                            font-size: 9px;
+                        }
+                        
+                        .diferencia-positiva {
+                            color: #155724;
+                            font-weight: bold;
+                        }
+                        
+                        .diferencia-negativa {
+                            color: #721c24;
+                            font-weight: bold;
                         }
                         
                         h2, h3, h4 {
                             text-align: center;
-                            margin: 5px 0;
+                            margin: 3px 0;
                         }
                         
                         h2 {
-                            font-size: 16px;
+                            font-size: 14px;
                         }
                         
                         h3 {
-                            font-size: 14px;
+                            font-size: 12px;
                             color: #666;
                         }
                         
                         h4 {
-                            font-size: 12px;
+                            font-size: 10px;
                             color: #888;
                         }
                         
                         .logo {
                             text-align: center;
-                            margin-bottom: 10px;
+                            margin-bottom: 5px;
                         }
                         
                         .logo img {
-                            max-width: 200px;
+                            max-width: 180px;
                             height: auto;
                         }
                     </style>
@@ -1479,9 +1579,10 @@
             `);
             ventanaImpresion.document.close();
             
+            // Esperar a que se cargue el contenido antes de imprimir
             setTimeout(() => {
                 ventanaImpresion.print();
-            }, 1000);
+            }, 500);
         }
             function formatearNumero(numero) {
                 return new Intl.NumberFormat('es-MX', {
