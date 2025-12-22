@@ -206,8 +206,8 @@
                                         </button>
                                     </th>
                                     <th>
-                                        Proovedor
-                                        <button class="sort-btn text-light" onclick="ordenarPor('proovedor')">
+                                        Proveedor
+                                        <button class="sort-btn text-light" onclick="ordenarPor('proveedor')">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
@@ -319,7 +319,7 @@
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Proovedor..." id="filter-proovedor">
+                                            placeholder="Proveedor..." id="filter-proveedor">
                                     </td>
                                     <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-conciliado">
@@ -394,8 +394,8 @@
                                         <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">Proovedor</label>
-                                        <input type="text" class="form-control" id="nuevo-proovedor-info" readonly>
+                                        <label class="form-label">Proveedor</label>
+                                        <input type="text" class="form-control" id="nuevo-proveedor-info" readonly>
                                         <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
                                 </div>
@@ -761,7 +761,7 @@
                 const filtroDiferencia = document.getElementById('filter-diferencia').value;
                 const filtroTicketG1 = document.getElementById('filter-ticket-g1').value.toLowerCase();
                 const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
-                const filtroProovedor = document.getElementById('filter-proovedor').value.toLowerCase();
+                const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
                 const filtroConciliado = document.getElementById('filter-conciliado').value;
 
 
@@ -776,9 +776,9 @@
                         const folioNum = extraerNumeroFolio(descarga.folio);
                         cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                     }
-                    let cumpleProovedor = true;
-                    if (filtroProovedor) {
-                        cumpleProovedor = (descarga.proovedor || '').toLowerCase().includes(filtroProovedor);
+                    let cumpleProveedor = true;
+                    if (filtroProveedor) {
+                        cumpleProveedor = (descarga.proveedor || '').toLowerCase().includes(filtroProveedor);
                     }
 
                     let cumpleRangoFechaDescarga = true;
@@ -815,7 +815,7 @@
 
                     return (
                         cumpleRangoFolio &&
-                        cumpleProovedor &&
+                        cumpleProveedor &&
                         cumpleRangoFechaDescarga &&
                         cumpleRangoFechaCarga &&
                         cumpleConciliacion &&
@@ -1286,7 +1286,7 @@
                 diferencia: parseFloat(descarga.diferencia) || 0,
                 ticket_g1: descarga.ticket_g1 || '',
                 ticket_g2: descarga.ticket_g2 || '',
-                proovedor: descarga.proovedor || '', // AGREGAR PROVEEDOR
+                proveedor: descarga.proveedor || '', // AGREGAR PROVEEDOR
                 conciliado: descarga.conciliado ? 'Sí' : 'No'
             }));
             
@@ -1299,13 +1299,13 @@
             
             // 🔴 NUEVA LÓGICA: Proveedor en título solo si hay filtro
             let tituloProveedor = '';
-            const filtroProveedor = document.getElementById('filter-proovedor')?.value;
+            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
             
             // Solo agregar proveedor al título si el filtro NO está vacío
             if (filtroProveedor && filtroProveedor.trim() !== '') {
                 // Tomar el proveedor del primer elemento filtrado (si existe)
-                if (descargasAImprimir.length > 0 && descargasAImprimir[0].proovedor) {
-                    tituloProveedor = ` - ${descargasAImprimir[0].proovedor.trim()}`;
+                if (descargasAImprimir.length > 0 && descargasAImprimir[0].proveedor) {
+                    tituloProveedor = ` - ${descargasAImprimir[0].proveedor.trim()}`;
                 }
             }
             
