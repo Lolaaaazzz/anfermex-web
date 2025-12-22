@@ -902,7 +902,25 @@
                 btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Conciliar (${checkboxesSeleccionados.length})`;
             }
         }
-
+        function abrirModalImpresionDescargas(modo) {
+            modoImpresionDescargas = modo;
+            
+            // Si es modo seleccionados, verificar que haya descargas seleccionadas
+            if (modo === 'seleccionados') {
+                const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+                if (idsSeleccionados.length === 0) {
+                    mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+                    return;
+                }
+            }
+            
+            cargarSelectorColumnasDescargas();
+            
+            const modal = new bootstrap.Modal(
+                document.getElementById('modalImpresionDescargas')
+            );
+            modal.show();
+        }
         function imprimirSeleccionados() {
             abrirModalImpresionDescargas('seleccionados');
         }
