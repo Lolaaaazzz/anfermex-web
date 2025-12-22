@@ -20,83 +20,52 @@
                     <div class="d-flex align-items-center gap-2">
 
                         <div class="dropdown">
-                            <button class="btn btn-success dropdown-toggle" type="button"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false"
+                            <button class="btn btn-success dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown" aria-expanded="false" 
                                     id="dropdownGenerarDocumento">
                                 <i class="fas fa-file-export"></i> Generar Documento
                             </button>
-
                             <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#"
-                                    onclick="toggleSubmenu(event, 'submenuGeneral')">
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
                                         <i class="fas fa-file-excel"></i> Impresión General
                                     </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('general')">
+                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
+                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                        </a></li>
+                                    </ul>
                                 </li>
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#"
-                                    onclick="toggleSubmenu(event, 'submenuDestinos')">
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
                                         <i class="fas fa-file-excel"></i> Impresión por Destino
                                     </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('destino')">
+                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
+                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                        </a></li>
+                                    </ul>
                                 </li>
-                                <li>
-                                    <a class="dropdown-item dropdown-toggle" href="#"
-                                    onclick="toggleSubmenu(event, 'submenuSeleccionados')">
+                                <li class="dropdown-submenu">
+                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
                                         <i class="fas fa-file-excel"></i> Impresión por Selección
                                     </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('seleccionados')">
+                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
+                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                        </a></li>
+                                    </ul>
                                 </li>
-                                <li><hr class="dropdown-divider"></li>
                             </ul>
-
-                            <!-- Submenú General -->
-                            <div class="dropdown submenu-container" id="submenuGeneral" style="display:none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show">
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="imprimirTabla()">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-
-                            <!-- Submenú Destinos -->
-                            <div class="dropdown submenu-container" id="submenuDestinos" style="display:none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show">
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="imprimirPorDestino()">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-
-                            <!-- Submenú Seleccionados -->
-                            <div class="dropdown submenu-container" id="submenuSeleccionados" style="display:none;">
-                                <ul class="dropdown-menu dropdown-menu-dark show">
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="imprimirSeleccionados()">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-
                         </div>
                     </div>
                 </div>
@@ -237,6 +206,12 @@
                                         </button>
                                     </th>
                                     <th>
+                                        Proovedor
+                                        <button class="sort-btn text-light" onclick="ordenarPor('proovedor')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
                                         Conciliado
                                         <button class="sort-btn text-light" onclick="ordenarPor('conciliado')">
                                             <i class="fas fa-sort"></i>
@@ -343,6 +318,10 @@
                                             placeholder="Ticket G2..." id="filter-ticket-g2">
                                     </td>
                                     <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Proovedor..." id="filter-proovedor">
+                                    </td>
+                                    <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-conciliado">
                                             <option value="">Todos</option>
                                             <option value="si">Conciliados</option>
@@ -412,6 +391,11 @@
                                     <div class="mb-3">
                                         <label class="form-label">Placas Tracto</label>
                                         <input type="text" class="form-control" id="nuevo-placas-tracto-info" readonly>
+                                        <small class="text-muted">Se autocompleta al seleccionar folio</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Proovedor</label>
+                                        <input type="text" class="form-control" id="nuevo-proovedor-info" readonly>
                                         <small class="text-muted">Se autocompleta al seleccionar folio</small>
                                     </div>
                                 </div>
@@ -537,49 +521,37 @@
         </div>
 
         <!-- Modal Imprimir -->
-        <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
-            <div class="modal-dialog">
+        <div class="modal fade no-print" id="modalImpresionDescargas" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <h5 class="modal-title">
+                            <i class="fas fa-print"></i> Opciones de impresión
+                        </h5>
+                        <button class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Registros a imprimir:</label>
-                            <select class="form-select" id="cantidadImprimir">
-                                <option value="10">10 registros</option>
-                                <option value="20">20 registros</option>
-                                <option value="50">50 registros</option>
-                                <option value="all" selected>Todos los registros</option>
-                            </select>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
-                            <label class="form-check-label" for="incluirLogo">
-                                Incluir encabezado
-                            </label>
-                        </div>
+                        <h6>Columnas a imprimir</h6>
+                        <div class="row" id="selectorColumnasDescargas"></div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
-                            <i class="fas fa-print"></i> Imprimir
+                        <button class="btn btn-secondary" data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+                        <button class="btn btn-success" onclick="confirmarImpresion()">
+                            <i class="fas fa-file-pdf"></i> Generar PDF
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Área oculta para impresión -->
         <div id="areaImpresion" style="display: none;"></div>
 
-        <!-- Bootstrap JS -->
         <script src="/app/static/ExcelsExportación/ExcelDescargas.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
         <script>
-            // ====== CONFIGURACIÓN ======
             const API_BASE = '';
             let todasLasDescargas = [];
             let listaOperadoresFiltro = [];
@@ -587,11 +559,33 @@
             let ordenActual = { campo: null, ascendente: true };
             let datosPrecargados = false;
             let dividirPorEmpresa = false;
-
+            let modoImpresionDescargas = 'general';
+            let columnasImpresionSeleccionadasDescargas = [];
+            let descargasFiltradasActuales = [];
+            
+            const COLUMNAS_DESCARGAS = [
+                { key: 'index', label: '#', default: true },
+                { key: 'id_descarga', label: 'ID', default: true },
+                { key: 'folio', label: 'Folio', default: true },
+                { key: 'fecha_carga', label: 'Fecha Carga', default: true },
+                { key: 'fecha_descarga', label: 'Fecha Descarga', default: true },
+                { key: 'nombre_operador', label: 'Operador', default: true },
+                { key: 'placas_tractocamion', label: 'Placas Tracto', default: false },
+                { key: 'placas_gondola1', label: 'Placas G1', default: false },
+                { key: 'placas_gondola2', label: 'Placas G2', default: false },
+                { key: 'destino', label: 'Destino', default: true },
+                { key: 'm3_cargados', label: 'm³ Mina', default: true },
+                { key: 'm3_descargados_g1', label: 'm³ G1', default: true },
+                { key: 'm3_descargados_g2', label: 'm³ G2', default: true },
+                { key: 'total_m3_descargados', label: 'Total Descargado', default: true },
+                { key: 'diferencia', label: 'Diferencia', default: true },
+                { key: 'ticket_g1', label: 'Ticket G1', default: false },
+                { key: 'ticket_g2', label: 'Ticket G2', default: false },
+                { key: 'conciliado', label: 'Conciliado', default: true }
+            ];
 
             function imprimirPorDestino() {
-                dividirPorEmpresa = true;
-                imprimirTabla();
+                abrirModalImpresionDescargas('destino');
             }
             // ====== CARGAR DATOS ======
             async function cargarDescargas() {
@@ -628,6 +622,7 @@
             }
 
             function mostrarDescargas(descargas) {
+                descargasFiltradasActuales = [...descargas];
                 const tbody = document.getElementById('descargas-body');
                 const contador = document.getElementById('contador-registros');
                 
@@ -681,6 +676,7 @@
                             <td class="${claseDiferencia}">${simboloDiferencia}${formatearNumero(diferencia)} m³</td>
                             <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
                             <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
+                            <td>${escapeHtml(descarga.proovedor || '')}</td>
                             <td style="text-align: center;">
                                 ${descarga.conciliado ? 
                                     '<span class="badge bg-success"><i class="fas fa-check"></i> Conciliado</span>' : 
@@ -764,7 +760,9 @@
                 const filtroDiferencia = document.getElementById('filter-diferencia').value;
                 const filtroTicketG1 = document.getElementById('filter-ticket-g1').value.toLowerCase();
                 const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
+                const filtroProovedor = document.getElementById('filter-proovedor').value.toLowerCase();
                 const filtroConciliado = document.getElementById('filter-conciliado').value;
+
 
                 const descargasFiltradas = todasLasDescargas.filter(descarga => {
                     // Filtro por rango de folio
@@ -777,8 +775,11 @@
                         const folioNum = extraerNumeroFolio(descarga.folio);
                         cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
                     }
+                    let cumpleProovedor = true;
+                    if (filtroProovedor) {
+                        cumpleProovedor = (descarga.proovedor || '').toLowerCase().includes(filtroProovedor);
+                    }
 
-                    // Filtro por rango de fecha de descarga
                     let cumpleRangoFechaDescarga = true;
                     if (filtroFechaDesde) {
                         cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga >= filtroFechaDesde;
@@ -813,6 +814,7 @@
 
                     return (
                         cumpleRangoFolio &&
+                        cumpleProovedor &&
                         cumpleRangoFechaDescarga &&
                         cumpleRangoFechaCarga &&
                         cumpleConciliacion &&
@@ -855,7 +857,6 @@
                 document.getElementById('filter-conciliado').value = '';
                 mostrarDescargas(todasLasDescargas);
             }
-
 
             // ====== FUNCIONES PARA AUTOCOMPLETADO DE FILTROS ======
         function extraerDatosDeDescargasParaFiltros() {
@@ -901,27 +902,12 @@
             }
         }
 
-
         function imprimirSeleccionados() {
-            const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
-            
-            if (idsSeleccionados.length === 0) {
-                mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
-                return;
-            }
-            
-            const descargasSeleccionadas = todasLasDescargas.filter(descarga => 
-                idsSeleccionados.includes(descarga.id_descarga)
-            );
-            
-            if (descargasSeleccionadas.length === 0) {
-                mostrarMensaje('No se encontraron las descargas seleccionadas', 'danger');
-                return;
-            }
-            
-            prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, "DESCARGAS SELECCIONADAS");
+            abrirModalImpresionDescargas('seleccionados');
         }
-
+        function imprimirTabla() {
+            abrirModalImpresionDescargas('general');
+        }
         function prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, titulo = "DESCARGAS SELECCIONADAS") {
             const areaImpresion = document.getElementById('areaImpresion');
             
@@ -935,163 +921,227 @@
 
             areaImpresion.innerHTML = html;
         }
-        function generarTablaImpresion(descargas, inicioNumeracion = 0) {
+        function generarTablaImpresion(descargas, titulo = "", columnasSeleccionadas = null) {
             if (!descargas || descargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
             }
 
-            // Obtener fecha actual formateada
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
+            // Determinar qué columnas mostrar
+            const columnas = columnasSeleccionadas && columnasSeleccionadas.length > 0
+                ? columnasSeleccionadas
+                : COLUMNAS_DESCARGAS.filter(col => col.default).map(col => col.key);
 
             // Calcular totales
             const totales = descargas.reduce((acc, descarga) => {
-                const m3Cargados = parseFloat(descarga.m3_cargados) || 0;
-                const m3G1 = parseFloat(descarga.m3_descargados_g1) || 0;
-                const m3G2 = parseFloat(descarga.m3_descargados_g2) || 0;
-                const totalDescargado = parseFloat(descarga.total_m3_descargados) || 0;
-                
-                // INVERTIR DIFERENCIA: cargados - descargados
-                const diferenciaInvertida = m3Cargados - totalDescargado;
-                
-                acc.m3_cargados_total += m3Cargados;
-                acc.m3_g1_total += m3G1;
-                acc.m3_g2_total += m3G2;
-                acc.m3_descargados_total += totalDescargado;
-                acc.diferencia_total += diferenciaInvertida; // Usar diferencia invertida
-                acc.registros += 1;
+                acc.m3_cargados += descarga.m3_cargados || 0;
+                acc.m3_g1 += descarga.m3_descargados_g1 || 0;
+                acc.m3_g2 += descarga.m3_descargados_g2 || 0;
+                acc.total_descargado += descarga.total_m3_descargados || 0;
+                acc.diferencia_total += descarga.diferencia || 0;
                 return acc;
             }, { 
-                m3_cargados_total: 0,
-                m3_g1_total: 0,
-                m3_g2_total: 0,
-                m3_descargados_total: 0,
-                diferencia_total: 0,
-                registros: 0
+                m3_cargados: 0,
+                m3_g1: 0,
+                m3_g2: 0,
+                total_descargado: 0,
+                diferencia_total: 0
             });
+
+            // Calcular ancho de columna basado en número de columnas
+            const numColumnas = columnas.length;
+            const anchoPorColumna = 100 / numColumnas;
 
             let html = `
-            <div style="margin-bottom: 15px;">
-                <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}</h3>
-            </div>
-
-            <table border="1" cellpadding="4" cellspacing="0"
-                style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:5px;">
-                
+            <table border="1" cellpadding="6" cellspacing="0"
+                style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px; table-layout:fixed;">
                 <thead style="background:#B0B0B0;color:black;">
-                    <tr>
-                        <th style="width:30px;">#</th>
-                        <th style="width:70px;">Folio</th>
-                        <th style="width:70px;">Fecha Carga</th>
-                        <th style="width:70px;">Fecha Descarga</th>
-                        <th style="width:90px;">Operador</th>
-                        <th style="width:70px;">Tracto</th>
-                        <th style="width:70px;">Góndola 1</th>
-                        <th style="width:70px;">Góndola 2</th>
-                        <th style="width:80px;">Destino</th>
-                        <th style="width:70px;text-align:center;">m³ Cargados</th>
-                        <th style="width:60px;">m³ G1</th>
-                        <th style="width:60px;">m³ G2</th>
-                        <th style="width:80px;text-align:center;">Total Descargado</th>
-                        <th style="width:70px;">Diferencia</th>
-                        <th style="width:80px;">Ticket G1</th>
-                        <th style="width:80px;">Ticket G2</th>
-                    </tr>
-                </thead>
+                    <tr>`;
 
-                <tbody>
-            `;
-
-            // Filas de datos
-            descargas.forEach((d, index) => {
-                const m3Cargados = parseFloat(d.m3_cargados) || 0;
-                const totalDescargado = parseFloat(d.total_m3_descargados) || 0;
-                
-                // INVERTIR DIFERENCIA: cargados - descargados (positivo = sobró, negativo = faltó)
-                const diferenciaInvertida =totalDescargado- m3Cargados;
-                
-                // Determinar color de diferencia
-                let colorDiferencia = '#000';
-                if (diferenciaInvertida > 0) {
-                    colorDiferencia = '#155724'; // Verde para positivo (sobró)
-                } else if (diferenciaInvertida < 0) {
-                    colorDiferencia = '#721c24'; // Rojo para negativo (faltó)
+            // 🔹 HEADERS DINÁMICOS según columnas seleccionadas
+            columnas.forEach(key => {
+                const col = COLUMNAS_DESCARGAS.find(c => c.key === key);
+                if (col) {
+                    html += `<th style="padding:6px; text-align:center; width:${anchoPorColumna}%;">${col.label}</th>`;
                 }
-                
-                html += `
-                <tr>
-                    <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
-                    <td style="text-align:center;">${escapeHtml(d.folio || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
-                    <td>${escapeHtml(d.nombre_operador || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.placas_gondola2 || '')}</td>
-                    <td>${escapeHtml(d.destino || '')}</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(m3Cargados)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g1) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(parseFloat(d.m3_descargados_g2) || 0)} m³</td>
-                    <td style="text-align:center;font-weight:bold;">${formatearNumero(totalDescargado)} m³</td>
-                    <td style="text-align:center;font-weight:bold; color:${colorDiferencia}">
-                        ${diferenciaInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaInvertida)} m³
-                    </td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g1 || '')}</td>
-                    <td style="text-align:center;">${escapeHtml(d.ticket_g2 || '')}</td>
-                </tr>`;
             });
 
-            // Calcular diferencia total invertida
-            const diferenciaTotalInvertida =totales.m3_descargados_total - totales.m3_cargados_total;
-            
+            html += `
+                    </tr>
+                </thead>
+                <tbody>`;
 
-            // Determinar color para diferencia total
-            let colorDiferenciaTotal = '#000';
-            if (diferenciaTotalInvertida > 0) {
-                colorDiferenciaTotal = '#155724';
-            } else if (diferenciaTotalInvertida < 0) {
-                colorDiferenciaTotal = '#721c24';
+            // 🔹 FILAS DE DATOS
+            descargas.forEach((descarga, index) => {
+                // Calcular diferencia (descargados - cargados)
+                const diferencia = descarga.diferencia || 0;
+                const colorDiferencia = diferencia > 0 ? 'diferencia-positiva' : 
+                                    diferencia < 0 ? 'diferencia-negativa' : '';
+                
+                html += `<tr>`;
+
+                columnas.forEach(key => {
+                    let valor = '';
+                    let estiloCelda = `padding:6px; width:${anchoPorColumna}%;`;
+
+                    switch (key) {
+                        case 'index':
+                            valor = index + 1;
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${valor}</td>`;
+                            break;
+
+                        case 'id_descarga':
+                            html += `<td style="${estiloCelda}"><strong>${descarga.id_descarga}</strong></td>`;
+                            break;
+
+                        case 'folio':
+                            estiloCelda += 'font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.folio)}</td>`;
+                            break;
+
+                        case 'fecha_carga':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.fecha_carga)}</td>`;
+                            break;
+
+                        case 'fecha_descarga':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.fecha_descarga)}</td>`;
+                            break;
+
+                        case 'nombre_operador':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.nombre_operador)}</td>`;
+                            break;
+
+                        case 'placas_tractocamion':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_tractocamion)}</td>`;
+                            break;
+
+                        case 'placas_gondola1':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_gondola1)}</td>`;
+                            break;
+
+                        case 'placas_gondola2':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.placas_gondola2)}</td>`;
+                            break;
+
+                        case 'destino':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.destino)}</td>`;
+                            break;
+
+                        case 'm3_cargados':
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_cargados)} m³</td>`;
+                            break;
+
+                        case 'm3_descargados_g1':
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_descargados_g1)} m³</td>`;
+                            break;
+
+                        case 'm3_descargados_g2':
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.m3_descargados_g2)} m³</td>`;
+                            break;
+
+                        case 'total_m3_descargados':
+                            estiloCelda += 'text-align:center; font-weight:bold;';
+                            html += `<td style="${estiloCelda}">${formatearNumero(descarga.total_m3_descargados)} m³</td>`;
+                            break;
+
+                        case 'diferencia':
+                            estiloCelda += `text-align:center; font-weight:bold; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
+                            const signo = diferencia > 0 ? '+' : '';
+                            html += `<td style="${estiloCelda}">${signo}${formatearNumero(diferencia)} m³</td>`;
+                            break;
+
+                        case 'ticket_g1':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.ticket_g1)}</td>`;
+                            break;
+
+                        case 'ticket_g2':
+                            html += `<td style="${estiloCelda}">${escapeHtml(descarga.ticket_g2)}</td>`;
+                            break;
+
+                        case 'conciliado':
+                            estiloCelda += 'text-align:center;';
+                            html += `<td style="${estiloCelda}">${descarga.conciliado || 'No'}</td>`;
+                            break;
+                    }
+                });
+
+                html += `</tr>`;
+            });
+
+            // 🔹 FILA DE TOTALES (solo si hay columnas numéricas)
+            if (columnas.some(col => ['m3_cargados', 'm3_descargados_g1', 'm3_descargados_g2', 'total_m3_descargados', 'diferencia'].includes(col))) {
+                const signoDiferencia = totales.diferencia_total > 0 ? '+' : '';
+                const colorDiferenciaTotal = totales.diferencia_total > 0 ? 'diferencia-positiva' : 
+                                            totales.diferencia_total < 0 ? 'diferencia-negativa' : '';
+                
+                html += `
+                    <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
+                `;
+                
+                // Determinar posición de las columnas numéricas
+                const posiciones = {
+                    m3_cargados: columnas.indexOf('m3_cargados'),
+                    m3_descargados_g1: columnas.indexOf('m3_descargados_g1'),
+                    m3_descargados_g2: columnas.indexOf('m3_descargados_g2'),
+                    total_m3_descargados: columnas.indexOf('total_m3_descargados'),
+                    diferencia: columnas.indexOf('diferencia')
+                };
+                
+                // Crear celdas según las columnas visibles
+                columnas.forEach((key, index) => {
+                    let contenido = '';
+                    let estilo = 'padding:8px; text-align:center; font-weight:bold;';
+                    
+                    if (index === 0) {
+                        contenido = 'TOTALES GENERALES:';
+                        estilo = 'padding:8px; text-align:right; font-weight:bold;';
+                    } else if (posiciones.m3_cargados === index) {
+                        contenido = formatearNumero(totales.m3_cargados) + ' m³';
+                    } else if (posiciones.m3_descargados_g1 === index) {
+                        contenido = formatearNumero(totales.m3_g1) + ' m³';
+                    } else if (posiciones.m3_descargados_g2 === index) {
+                        contenido = formatearNumero(totales.m3_g2) + ' m³';
+                    } else if (posiciones.total_m3_descargados === index) {
+                        contenido = formatearNumero(totales.total_descargado) + ' m³';
+                    } else if (posiciones.diferencia === index) {
+                        contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)} m³`;
+                        if (colorDiferenciaTotal) {
+                            contenido = `<span class="${colorDiferenciaTotal}">${contenido}</span>`;
+                        }
+                    }
+                    
+                    html += `<td style="${estilo}">${contenido}</td>`;
+                });
+                
+                html += `</tr>`;
             }
 
-            html += `
-                <tr class="fila-totales" style="background-color:#E8E825">
-                    <td colspan="9"; text-align:right; font-weight:bold; padding:6px;">
-                        TOTALES GENERALES:
-                    </td>
-                    <td style="text-align:center; font-weight:bold;">
-                        ${formatearNumero(totales.m3_cargados_total)} m³
-                    </td>
-                    <td style="text-align:center; font-weight:bold;">
-                        ${formatearNumero(totales.m3_g1_total)} m³
-                    </td>
-                    <td style="text-align:center; font-weight:bold;">
-                        ${formatearNumero(totales.m3_g2_total)} m³
-                    </td>
-                    <td style="text-align:center; font-weight:bold;">
-                        ${formatearNumero(totales.m3_descargados_total)} m³
-                    </td>
-                    <td style="text-align:center; font-weight:bold; color:${colorDiferenciaTotal}">
-                        ${diferenciaTotalInvertida > 0 ? '+' : ''}${formatearNumero(diferenciaTotalInvertida)} m³
-                    </td>
-                    <td colspan="2" style="text-align:center; font-weight:bold;">
-                    </td>
-                </tr>
-            `;
-
+            html += `</tbody></table>`;
             return html;
         }
+        function cargarSelectorColumnasDescargas() {
+            const cont = document.getElementById('selectorColumnasDescargas');
+            cont.innerHTML = '';
 
-            // ====== FUNCIONES DE IMPRESIÓN ======
-            function imprimirTabla() {
-                const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-                modal.show();
-            }
-
+            COLUMNAS_DESCARGAS.forEach(col => {
+                cont.innerHTML += `
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input col-print-descarga" 
+                            type="checkbox" 
+                            value="${col.key}" 
+                            ${col.default ? 'checked' : ''}>
+                        <label class="form-check-label">
+                            ${col.label}
+                        </label>
+                    </div>
+                </div>
+                `;
+            });
+        }
         function confirmarImpresion() {
             const cantidad = document.getElementById('cantidadImprimir').value;
             const incluirLogo = document.getElementById('incluirLogo').checked;
@@ -1203,113 +1253,271 @@
             };
         }
 
-        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
+        function prepararImpresion(modo = 'general', descargasSeleccionadas = []) {
             const areaImpresion = document.getElementById('areaImpresion');
-                const fechaActual = new Date().toLocaleDateString('es-MX', {
+            
+            // Determinar qué descargas imprimir
+            let descargasAImprimir = [];
+            
+            if (modo === 'seleccionados') {
+                descargasAImprimir = descargasSeleccionadas;
+            } else if (descargasFiltradasActuales.length > 0) {
+                descargasAImprimir = [...descargasFiltradasActuales];
+            } else {
+                descargasAImprimir = [...todasLasDescargas];
+            }
+
+            // Transformar datos para impresión
+            const descargasFormateadas = descargasAImprimir.map(descarga => ({
+                id_descarga: descarga.id_descarga,
+                folio: descarga.folio || '',
+                fecha_carga: formatearFecha(descarga.fecha_carga),
+                fecha_descarga: formatearFecha(descarga.fecha_descarga),
+                nombre_operador: descarga.nombre_operador || '',
+                placas_tractocamion: descarga.placas_tractocamion || '',
+                placas_gondola1: descarga.placas_gondola1 || '',
+                placas_gondola2: descarga.placas_gondola2 || '',
+                destino: descarga.destino || 'N/A',
+                m3_cargados: parseFloat(descarga.m3_cargados) || 0,
+                m3_descargados_g1: parseFloat(descarga.m3_descargados_g1) || 0,
+                m3_descargados_g2: parseFloat(descarga.m3_descargados_g2) || 0,
+                total_m3_descargados: parseFloat(descarga.total_m3_descargados) || 0,
+                diferencia: parseFloat(descarga.diferencia) || 0,
+                ticket_g1: descarga.ticket_g1 || '',
+                ticket_g2: descarga.ticket_g2 || '',
+                proovedor: descarga.proovedor || '', // AGREGAR PROVEEDOR
+                conciliado: descarga.conciliado ? 'Sí' : 'No'
+            }));
+            
+            const fechaActual = new Date().toLocaleDateString('es-MX', {
                 weekday: 'long',
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric'
             });
-            // ✅ CORRECCIÓN: Usar los datos originales en lugar de extraer del DOM
-            let descargasAImprimir = [...todasLasDescargas];
             
-            // Aplicar filtros actuales si existen
-            const filasVisibles = document.querySelectorAll('#descargas-body tr:not(.text-center)');
-            if (filasVisibles.length > 0 && filasVisibles.length < todasLasDescargas.length) {
-                // Si hay filtros aplicados, usar solo las descargas visibles
-                const idsVisibles = Array.from(filasVisibles).map(fila => {
-                    const primeraCelda = fila.querySelector('td:first-child');
-                    return primeraCelda ? parseInt(primeraCelda.textContent) : null;
-                }).filter(id => id !== null);
-                
-                descargasAImprimir = todasLasDescargas.filter(descarga => 
-                    idsVisibles.includes(descarga.id_descarga)
-                );
+            // 🔴 NUEVA LÓGICA: Proveedor en título solo si hay filtro
+            let tituloProveedor = '';
+            const filtroProveedor = document.getElementById('filter-proovedor')?.value;
+            
+            // Solo agregar proveedor al título si el filtro NO está vacío
+            if (filtroProveedor && filtroProveedor.trim() !== '') {
+                // Tomar el proveedor del primer elemento filtrado (si existe)
+                if (descargasAImprimir.length > 0 && descargasAImprimir[0].proovedor) {
+                    tituloProveedor = ` - ${descargasAImprimir[0].proovedor.trim()}`;
+                }
             }
             
-            if (cantidad !== 'all') {
-                descargasAImprimir = descargasAImprimir.slice(0, parseInt(cantidad));
-            }
-
             let html = `<div style="font-family:Arial,sans-serif;">`;
 
-            if (!dividirPorEmpresa) {
-                // IMPRESIÓN GENERAL - CORREGIDA
-                if (incluirLogo) {
+            // === IMPRESIÓN GENERAL ===
+            if (modo === 'general') {
+                html += `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}${tituloProveedor}</h3>
+                    </div>
+                    ${generarTablaImpresion(descargasFormateadas, "REPORTE GENERAL DE DESCARGA", columnasImpresionSeleccionadasDescargas)}
+                `;
+            }
+            
+            // === IMPRESIÓN POR DESTINO ===
+            else if (modo === 'destino') {
+                // AGRUPAR POR DESTINO
+                const grupos = {};
+                descargasFormateadas.forEach(descarga => {
+                    const clave = descarga.destino || "SIN DESTINO";
+                    if (!grupos[clave]) grupos[clave] = [];
+                    grupos[clave].push(descarga);
+                });
+
+                html += `
+                    <div style="text-align:center; margin-bottom:15px;">
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas por Destino - ${fechaActual}${tituloProveedor}</h3>
+                    </div>
+                    <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
+                `;
+
+                for (const [nombreGrupo, registros] of Object.entries(grupos)) {
+                    const tituloGrupo = `DESTINO: ${nombreGrupo}`;
+                    
                     html += `
-                        <div style="text-align:center; margin-bottom:25px;">
-                            ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
+                        <div class="grupo-bloque" style="margin-bottom:25px;">
+                            <h2>${tituloGrupo}</h2>
+                            ${generarTablaImpresion(registros, tituloGrupo, columnasImpresionSeleccionadasDescargas)}
                         </div>
                     `;
                 }
-                
-                html += generarTablaImpresion(descargasAImprimir,0);
-                
+
                 html += `</div>`;
-                areaImpresion.innerHTML = html;
-                return;
             }
-
-            // === AGRUPAR POR DESTINO ===
-            const grupos = {};
-            descargasAImprimir.forEach(d => {
-                const destino = d.destino || "SIN DESTINO";
-                if (!grupos[destino]) grupos[destino] = [];
-                grupos[destino].push(d);
-            });
-
-            if (incluirLogo) {
+            
+            // === IMPRESIÓN POR SELECCIÓN ===
+            else if (modo === 'seleccionados') {
                 html += `
-                    <div style="text-align: center; padding: 10px 0; background: black; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
-                        <h1 style="color: #B0B0B0; margin: 10px 0;">ANFERMEX</h1>
-                        <h2 style="color: #666; margin: 5px 0;">REPORTE DE DESCARGAS POR DESTINO ${fechaActual}</h2>
+                    <div style="text-align:center; margin-bottom:15px;">
+                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                     </div>
+                    <div style="margin-bottom: 15px;">
+                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
+                        <h4 style="text-align:center; margin:5px 0; color: #666;">
+                            ${descargasSeleccionadas.length} descargas seleccionadas
+                        </h4>
+                    </div>
+                    ${generarTablaImpresion(descargasFormateadas, "DESCARGAS SELECCIONADAS", columnasImpresionSeleccionadasDescargas)}
                 `;
             }
 
-            for (const [destino, registros] of Object.entries(grupos)) {
-                html += `<h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; text-align: center; border-radius: 4px; margin-bottom: 15px;">DESTINO: ${destino}</h2>`;
-                html += generarTablaImpresion(registros,0);
-                
-                // ✅ TOTALES POR DESTINO
-                const totalesDestino = registros.reduce((a, d) => ({
-                    cargados: a.cargados + (parseFloat(d.m3_cargados) || 0),
-                    descargados: a.descargados + (parseFloat(d.total_m3_descargados) || 0),
-                    diferencia: a.diferencia + (parseFloat(d.diferencia) || 0)
-                }), { cargados: 0, descargados: 0, diferencia: 0 });
-
-                html += `
-                    <div style="margin-top: 10px; margin-bottom: 30px;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
-                            <tr style="background:#B0B0B0;color:black;">
-                                <th colspan="6" style="padding:8px;text-align:center;">TOTALES DESTINO: ${destino}</th>
-                            </tr>
-                            <tr>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">Registros:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 80px;">${registros.length}</td>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Cargados:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.cargados)} m³</td>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">m³ Descargados:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center; width: 120px;">${formatearNumero(totalesDestino.descargados)} m³</td>
-                            </tr>
-                            <tr>
-                                <td colspan="4" style="padding:8px;text-align:right;font-weight:bold;">Diferencia Total:</td>
-                                <td colspan="2" style="padding:8px;font-weight:bold;text-align:center; 
-                                    ${totalesDestino.diferencia > 0 ? 'background-color:#d4edda;color:#155724;' : 
-                                    totalesDestino.diferencia < 0 ? 'background-color:#f8d7da;color:#721c24;' : 
-                                    'background-color:#e2e3e5;color:#383d41;'}">
-                                    ${totalesDestino.diferencia > 0 ? '+' : ''}${formatearNumero(totalesDestino.diferencia)} m³
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                `;
-            }
-
+            html += `</div>`;
             areaImpresion.innerHTML = html;
+            
+            // Usar la función auxiliar para crear la ventana (similar a cargas)
+            crearVentanaImpresionDescargas(areaImpresion.innerHTML, `ANFERMEX - Reporte de Descargas`);
         }
-            // ====== FUNCIONES HELPER ======
+
+        function crearVentanaImpresionDescargas(contenidoHTML, tituloPagina) {
+            const ventanaImpresion = window.open('', '_blank');
+            
+            ventanaImpresion.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>${tituloPagina}</title>
+                    <style>
+                        * {
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                            color-adjust: exact !important;
+                            box-sizing: border-box;
+                        }
+                        body {
+                            font-family: Arial, sans-serif;
+                            margin: 0;
+                            padding: 10px;
+                            font-size: 12px;
+                            color: #000;
+                            width: 100%;
+                        }
+                        @media print {
+                            @page {
+                                margin: 0.3cm;
+                                size: landscape;
+                            }
+                            
+                            body {
+                                font-size: 10px !important;
+                                margin: 0 !important;
+                                padding: 5px !important;
+                            }
+                            
+                            table {
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                font-size: 9px !important;
+                                table-layout: fixed !important;
+                            }
+                            
+                            th, td {
+                                padding: 3px 4px !important;
+                                line-height: 1.1 !important;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                            }
+                            
+                            th {
+                                font-weight: bold;
+                                background-color: #B0B0B0 !important;
+                                color: black !important;
+                            }
+                            
+                            /* Estilo para diferencia positiva/negativa */
+                            .diferencia-positiva {
+                                color: #155724 !important;
+                            }
+                            .diferencia-negativa {
+                                color: #721c24 !important;
+                            }
+                            
+                            /* Para fila de totales */
+                            tr:last-child {
+                                background-color: #FFE12E !important;
+                                font-weight: bold !important;
+                            }
+                            
+                            tr:last-child td {
+                                border-top: 2px solid #000 !important;
+                            }
+                        }
+                        
+                        /* Estilos para pantalla */
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                        }
+                        
+                        th {
+                            background-color: #B0B0B0;
+                            color: black;
+                            padding: 6px;
+                            text-align: center;
+                            font-weight: bold;
+                        }
+                        
+                        td {
+                            padding: 5px;
+                            border: 1px solid #ddd;
+                            vertical-align: middle;
+                        }
+                        
+                        h2, h3, h4 {
+                            text-align: center;
+                            margin: 5px 0;
+                        }
+                        
+                        h2 {
+                            font-size: 16px;
+                        }
+                        
+                        h3 {
+                            font-size: 14px;
+                            color: #666;
+                        }
+                        
+                        h4 {
+                            font-size: 12px;
+                            color: #888;
+                        }
+                        
+                        .logo {
+                            text-align: center;
+                            margin-bottom: 10px;
+                        }
+                        
+                        .logo img {
+                            max-width: 200px;
+                            height: auto;
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${contenidoHTML}
+                </body>
+                </html>
+            `);
+            ventanaImpresion.document.close();
+            
+            setTimeout(() => {
+                ventanaImpresion.print();
+            }, 1000);
+        }
             function formatearNumero(numero) {
                 return new Intl.NumberFormat('es-MX', {
                     minimumFractionDigits: 2,
@@ -1553,7 +1761,25 @@
                     mostrarMensaje(error.message, 'danger');
                 }
             }
-
+        function obtenerDescargasSeleccionadas() {
+            const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+            
+            if (idsSeleccionados.length === 0) {
+                mostrarMensaje('No hay elementos seleccionados', 'warning');
+                return [];
+            }
+            
+            const descargasSeleccionadas = todasLasDescargas.filter(descarga => 
+                idsSeleccionados.includes(descarga.id_descarga)
+            );
+            
+            if (descargasSeleccionadas.length === 0) {
+                mostrarMensaje('No se encontraron las descargas seleccionadas', 'danger');
+                return [];
+            }
+            
+            return descargasSeleccionadas;
+        }
         function configurarAutocompletadoNuevaDescarga() {
             const selectFolioCarga = document.getElementById('nuevo-folio-carga');
             
@@ -1845,6 +2071,42 @@
                     input.addEventListener('keypress', function(e) {
                         if (e.key === 'Enter') aplicarFiltros();
                     });
+                });
+                    const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
+    
+                dropdownSubmenus.forEach(function(submenu) {
+                    const toggle = submenu.querySelector('.dropdown-toggle');
+                    const submenuList = submenu.querySelector('.dropdown-menu');
+                    
+                    toggle.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // Cerrar otros submenús abiertos
+                        document.querySelectorAll('.dropdown-submenu > .dropdown-menu.show').forEach(function(openSubmenu) {
+                            if (openSubmenu !== submenuList) {
+                                openSubmenu.classList.remove('show');
+                            }
+                        });
+                        
+                        // Alternar el submenú actual
+                        submenuList.classList.toggle('show');
+                        
+                        // Posicionar el submenú correctamente
+                        positionSubmenuDescargas(submenuList);
+                    });
+                    
+                    submenuList.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                    });
+                });
+                
+                document.addEventListener('click', function(e) {
+                    if (!e.target.closest('.dropdown-submenu')) {
+                        document.querySelectorAll('.dropdown-submenu > .dropdown-menu.show').forEach(function(submenu) {
+                            submenu.classList.remove('show');
+                        });
+                    }
                 });
             });
 
