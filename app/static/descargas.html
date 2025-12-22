@@ -1026,8 +1026,8 @@
                 html += `
                 <tr>
                     <td style="text-align:center;">${inicioNumeracion + index + 1}</td>
-                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
                     <td style="text-align:center;">${escapeHtml(d.folio || '')}</td>
+                    <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_carga))}</td>
                     <td style="text-align:center;">${escapeHtml(formatearFecha(d.fecha_descarga))}</td>
                     <td>${escapeHtml(d.nombre_operador || '')}</td>
                     <td style="text-align:center;">${escapeHtml(d.placas_tractocamion || '')}</td>
