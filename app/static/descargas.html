@@ -581,7 +581,8 @@
                 { key: 'diferencia', label: 'Diferencia', default: true },
                 { key: 'ticket_g1', label: 'Ticket G1', default: false },
                 { key: 'ticket_g2', label: 'Ticket G2', default: false },
-                { key: 'conciliado', label: 'Conciliado', default: true }
+                { key: 'conciliado', label: 'Conciliado', default: true },
+                { key: 'proveedor', label: 'Proveedor', default: false }
             ];
 
             function imprimirPorDestino() {
@@ -676,7 +677,7 @@
                             <td class="${claseDiferencia}">${simboloDiferencia}${formatearNumero(diferencia)} m³</td>
                             <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
                             <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
-                            <td>${escapeHtml(descarga.proovedor || '')}</td>
+                            <td>${escapeHtml(descarga.proveedor || '')}</td>
                             <td style="text-align: center;">
                                 ${descarga.conciliado ? 
                                     '<span class="badge bg-success"><i class="fas fa-check"></i> Conciliado</span>' : 
