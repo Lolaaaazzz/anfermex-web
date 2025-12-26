@@ -566,23 +566,23 @@
             
             const COLUMNAS_DESCARGAS = [
                 { key: 'index', label: '#', default: true, type: 'numero' },
-                { key: 'id_descarga', label: 'ID', default: true, type: 'numero' },
+                { key: 'id_descarga', label: 'ID', default: false, type: 'numero' },
                 { key: 'folio', label: 'Folio', default: true, type: 'texto-corto' },
-                { key: 'fecha_carga', label: 'Fecha Carga', default: true, type: 'fecha' },
+                { key: 'fecha_carga', label: 'Fecha Carga', default: false, type: 'fecha' },
                 { key: 'fecha_descarga', label: 'Fecha Descarga', default: true, type: 'fecha' },
                 { key: 'nombre_operador', label: 'Operador', default: true, type: 'texto-largo' },
-                { key: 'placas_tractocamion', label: 'Placas Tracto', default: false, type: 'texto-corto' },
-                { key: 'placas_gondola1', label: 'Placas G1', default: false, type: 'texto-corto' },
-                { key: 'placas_gondola2', label: 'Placas G2', default: false, type: 'texto-corto' },
+                { key: 'placas_tractocamion', label: 'Placas Tracto', default: true, type: 'texto-corto' },
+                { key: 'placas_gondola1', label: 'Placas G1', default: true, type: 'texto-corto' },
+                { key: 'placas_gondola2', label: 'Placas G2', default: true, type: 'texto-corto' },
                 { key: 'destino', label: 'Destino', default: true, type: 'texto-medio' },
                 { key: 'm3_cargados', label: 'm³ Mina', default: true, type: 'numero' },
                 { key: 'm3_descargados_g1', label: 'm³ G1', default: true, type: 'numero' },
                 { key: 'm3_descargados_g2', label: 'm³ G2', default: true, type: 'numero' },
                 { key: 'total_m3_descargados', label: 'Total Descargado', default: true, type: 'numero' },
                 { key: 'diferencia', label: 'Diferencia', default: true, type: 'numero' },
-                { key: 'ticket_g1', label: 'Ticket G1', default: false, type: 'codigo-largo' },
-                { key: 'ticket_g2', label: 'Ticket G2', default: false, type: 'codigo-largo' },
-                { key: 'conciliado', label: 'Conciliado', default: true, type: 'texto-corto' },
+                { key: 'ticket_g1', label: 'Ticket G1', default: true, type: 'codigo-largo' },
+                { key: 'ticket_g2', label: 'Ticket G2', default: true, type: 'codigo-largo' },
+                { key: 'conciliado', label: 'Conciliado', default: false, type: 'texto-corto' },
                 { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' }
             ];
 
@@ -1193,16 +1193,16 @@
                 'm3_cargados': 2,          
                 'm3_descargados_g1': 2,    
                 'm3_descargados_g2': 2,    
-                'total_m3_descargados': 2, 
+                'total_m3_descargados': 3, 
                 'diferencia': 2,         
                 'conciliado': 1,      
                 
-                'nombre_operador': 6,     
+                'nombre_operador': 7,     
                 'destino': 5,            
                 'proveedor': 5,           
                 
-                'ticket_g1': 12,           
-                'ticket_g2': 12            
+                'ticket_g1': 10,           
+                'ticket_g2': 10            
             };
 
             // Calcular anchos totales
