@@ -1059,9 +1059,8 @@
 
                         case 'nombre_operador':
                             valor = descarga.nombre_operador || '';
-                            // Nombre con elipsis si es muy largo
                             estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 20))}${valor.length > 20 ? '...' : ''}</td>`;
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 28))}${valor.length > 28 ? '...' : ''}</td>`;
                             break;
 
                         case 'placas_tractocamion':
