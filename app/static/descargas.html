@@ -212,6 +212,12 @@
                                         </button>
                                     </th>
                                     <th>
+                                        Observaciones
+                                        <button class="sort-btn text-light" onclick="ordenarPor('observaciones')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th>
                                         Conciliado
                                         <button class="sort-btn text-light" onclick="ordenarPor('conciliado')">
                                             <i class="fas fa-sort"></i>
@@ -320,6 +326,10 @@
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Proveedor..." id="filter-proveedor">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Observaciones..." id="filter-observaciones">
                                     </td>
                                     <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-conciliado">
@@ -434,6 +444,11 @@
                                         <label class="form-label">Ticket Góndola 2</label>
                                         <input type="text" class="form-control" id="nuevo-ticket-g2">
                                     </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Observaciones</label>
+                                        <textarea class="form-control" id="nuevo-observaciones" rows="2" 
+                                                placeholder="Observaciones adicionales..."></textarea>
+                                    </div>
                                 </div>
                             </div>
                         </form>
@@ -506,6 +521,12 @@
                                         <label class="form-label">Ticket Góndola 2</label>
                                         <input type="text" class="form-control" id="editar-ticket-g2">
                                     </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Observaciones</label>
+                                        <textarea class="form-control" id="editar-observaciones" rows="2" 
+                                                placeholder="Observaciones adicionales..."></textarea>
+                                    </div>
+
                                 </div>
                             </div>
                         </form>
@@ -679,6 +700,12 @@
                             <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
                             <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
                             <td>${escapeHtml(descarga.proveedor || '')}</td>
+                            <td>
+                                <div class="observaciones-cell" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                                    title="${escapeHtml(descarga.observaciones || '')}">
+                                    ${escapeHtml(descarga.observaciones || '')}
+                                </div>
+                            </td>
                             <td style="text-align: center;">
                                 ${descarga.conciliado ? 
                                     '<span class="badge bg-success"><i class="fas fa-check"></i> Conciliado</span>' : 
@@ -764,7 +791,7 @@
                 const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
                 const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
                 const filtroConciliado = document.getElementById('filter-conciliado').value;
-
+                const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
 
                 const descargasFiltradas = todasLasDescargas.filter(descarga => {
                     // Filtro por rango de folio
@@ -831,6 +858,7 @@
                         (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
                         (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
                         (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
+                        (filtroObservaciones === '' || (descarga.observaciones && descarga.observaciones.toLowerCase().includes(filtroObservaciones))) &&
                         (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
                     );
                 });
@@ -1815,10 +1843,10 @@
                     document.getElementById('editar-ticket-g1').value = descarga.ticket_g1 || '';
                     document.getElementById('editar-ticket-g2').value = descarga.ticket_g2 || '';
 
-                    // CORRECCIÓN: Mostrar información de folio y operador como readonly
                     document.getElementById('editar-folio-info').value = descarga.folio || '';
                     document.getElementById('editar-operador-info').value = descarga.nombre_operador || '';
                     document.getElementById('editar-m3-mina').value = descarga.m3_cargados || '';
+                    document.getElementById('editar-observaciones').value = descarga.observaciones || '';
 
                     // Mostrar modal
                     const modal = new bootstrap.Modal(document.getElementById('modalEditarDescarga'));
@@ -1946,7 +1974,8 @@
                         m3_descargados_g1: parseFloat(document.getElementById('editar-m3-gondola1').value),
                         m3_descargados_g2: parseFloat(document.getElementById('editar-m3-gondola2').value) || 0,
                         ticket_g1: document.getElementById('editar-ticket-g1').value,
-                        ticket_g2: document.getElementById('editar-ticket-g2').value
+                        ticket_g2: document.getElementById('editar-ticket-g2').value,
+                        observaciones: document.getElementById('editar-observaciones').value
                     };
 
                     // Validaciones CORREGIDAS - solo validar campos editables
@@ -2196,7 +2225,8 @@
                     m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
                     m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
                     ticket_g1: document.getElementById('nuevo-ticket-g1').value,
-                    ticket_g2: document.getElementById('nuevo-ticket-g2').value
+                    ticket_g2: document.getElementById('nuevo-ticket-g2').value,
+                    observaciones: document.getElementById('nuevo-observaciones').value.trim() || null
                 };
 
                 if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
