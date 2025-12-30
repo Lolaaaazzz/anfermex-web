@@ -328,8 +328,11 @@
                                             placeholder="Proveedor..." id="filter-proveedor">
                                     </td>
                                     <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Observaciones..." id="filter-observaciones">
+                                        <select class="form-control form-control-sm filter-input" id="filter-observaciones">
+                                            <option value="">Todas</option>
+                                            <option value="con">Con Observación</option>
+                                            <option value="sin">Sin Observación</option>
+                                        </select>
                                     </td>
                                     <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-conciliado">
@@ -700,11 +703,15 @@
                             <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
                             <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
                             <td>${escapeHtml(descarga.proveedor || '')}</td>
-                            <td>
-                                <div class="observaciones-cell" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
-                                    title="${escapeHtml(descarga.observaciones || '')}">
-                                    ${escapeHtml(descarga.observaciones || '')}
-                                </div>
+                            <td class="text-center">
+                                ${descarga.observaciones && descarga.observaciones.trim() !== '' ? 
+                                    `<span class="observacion-icon" 
+                                        title="${escapeHtml(descarga.observaciones)}"
+                                        data-bs-toggle="tooltip" 
+                                        data-bs-placement="left">
+                                        <i class="fas fa-sticky-note text-warning"></i>
+                                    </span>` : 
+                                    ''}
                             </td>
                             <td style="text-align: center;">
                                 ${descarga.conciliado ? 
@@ -858,7 +865,9 @@
                         (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
                         (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
                         (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
-                        (filtroObservaciones === '' || (descarga.observaciones && descarga.observaciones.toLowerCase().includes(filtroObservaciones))) &&
+                        (filtroObservaciones === '' || 
+                        (filtroObservaciones === 'con' && descarga.observaciones && descarga.observaciones.trim() !== '') ||
+                        (filtroObservaciones === 'sin' && (!descarga.observaciones || descarga.observaciones.trim() === ''))) &&
                         (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
                     );
                 });
@@ -885,6 +894,8 @@
                 document.getElementById('filter-ticket-g1').value = '';
                 document.getElementById('filter-ticket-g2').value = '';
                 document.getElementById('filter-conciliado').value = '';
+                document.getElementById('filter-proveedor').value = '';
+                document.getElementById('filter-observaciones').value = '';
                 mostrarDescargas(todasLasDescargas);
             }
 
