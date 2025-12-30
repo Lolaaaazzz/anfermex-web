@@ -452,7 +452,7 @@
                                             <i class="fas fa-info-circle text-info"></i> Observaciones
                                         </label>
                                         <textarea class="form-control" id="nuevo-observaciones" rows="2" 
-                                                placeholder="Se autocompletará con las observaciones de la carga, si las hay. Puedes modificarlas si es necesario."></textarea>
+                                                placeholder="Observaciones adicionales..."></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -1973,19 +1973,18 @@
                         console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
                     }
                     const observacionesTextarea = document.getElementById('nuevo-observaciones');
-                        if (observacionesTextarea && observaciones) {
+                    if (observacionesTextarea) {
+                        if (observaciones && observaciones.trim() !== '') {
                             observacionesTextarea.value = observaciones;
-                            console.log('✅ Observaciones autocompletadas:', observaciones);
-                            
-                            // Añadir un pequeño indicador visual de que son observaciones de la carga original
-                            const label = observacionesTextarea.previousElementSibling;
-                            if (label && label.tagName === 'LABEL') {
-                                const originalText = label.textContent;
-                                if (!originalText.includes('(de la carga)')) {
-                                    label.innerHTML = `<i class="fas fa-info-circle text-info"></i> ${originalText} <small class="text-muted">(de la carga)</small>`;
-                                }
-                            }
+                            // Opcional: añadir un indicador sutil de que son heredadas
+                            observacionesTextarea.classList.add('observaciones-heredadas');
+                            observacionesTextarea.title = "Observaciones heredadas de la carga original";
+                        } else {
+                            observacionesTextarea.value = "";
+                            observacionesTextarea.classList.remove('observaciones-heredadas');
+                            observacionesTextarea.title = "";
                         }
+                    }
                     console.log('🏢 Empresa vinculada:', idEmpresa);
                     
                 } else {
