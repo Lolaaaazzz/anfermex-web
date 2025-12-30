@@ -749,6 +749,8 @@
                         total_diferencia: descargas.total_diferencia
                     });
                 }
+                actualizarTooltips();
+                actualizarBotonesAccionesDescargas();
             }
             fetch('navbar.html')
                 .then(response => response.text())
@@ -776,6 +778,14 @@
 
                     return fetch(fullUrl, options);
             }
+            function actualizarTooltips() {
+                document.querySelectorAll('.observacion-icon').forEach(el => {
+                    new bootstrap.Tooltip(el);
+                });
+            }
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+                new bootstrap.Tooltip(el);
+            });
             // ====== FUNCIONES DE FILTROS ======
             function aplicarFiltros() {
                 const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
