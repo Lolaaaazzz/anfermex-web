@@ -32,6 +32,7 @@ class DescargaOut(BaseModel):
     destino: str
     conciliado: Optional[bool] = False
     proveedor: Optional[str] = None
+    observaciones: Optional[str] = None
     
 class DescargaCreate(BaseModel):
     id_carga: int
@@ -41,6 +42,7 @@ class DescargaCreate(BaseModel):
     m3_descargados_g2: Optional[float] = 0
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
+    observaciones: Optional[str] = None
 
 class DescargaUpdate(BaseModel):
     fecha_descarga: Optional[str] = None
@@ -49,6 +51,8 @@ class DescargaUpdate(BaseModel):
     m3_descargados_g2: Optional[float] = None
     ticket_g1: Optional[str] = None
     ticket_g2: Optional[str] = None
+    obtener_detalles_descarga: Optional[bool] = False
+    observaciones: Optional[str] = None
 
 class DescargasList(BaseModel):
     items: List[DescargaOut]
@@ -215,7 +219,8 @@ def listar_descargas(
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino,
                 d.conciliado,
-                c.proovedor_carga as proveedor
+                c.proovedor_carga as proveedor,
+                c.observaciones
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
@@ -264,7 +269,8 @@ def listar_descargas(
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
                 "conciliado": conciliado_val,
-                "proveedor": descarga.proveedor or ""
+                "proveedor": descarga.proveedor or "",
+                "observaciones": descarga.observaciones or ""
             })
             
             # Acumular totales
@@ -497,7 +503,7 @@ def crear_descarga(
             SELECT 
                 c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
                 c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa, c.origen_id
+                c.id_empresa, c.origen_id, c.observaciones
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
@@ -557,6 +563,18 @@ def crear_descarga(
             "origen_id": carga_data.origen_id
         })
         
+        if descarga.observaciones is not None:
+            query_update_obs = text("""
+                UPDATE cargasdescargas 
+                SET observaciones = :observaciones
+                WHERE id_carga = :id_carga
+            """)
+            
+            db.execute(query_update_obs, {
+                "observaciones": descarga.observaciones,
+                "id_carga": descarga.id_carga
+            })
+            
         db.commit()
         
         return {"ok": True, "message": "Descarga creada exitosamente"}
@@ -587,6 +605,8 @@ def actualizar_descarga(
         if not descarga_actual:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
+        id_carga = descarga_actual.id_carga  # ✅ Definir id_carga aquí
+        
         # Calcular los nuevos valores para m3_descargados
         m3_g1_final = descarga.m3_descargados_g1 if descarga.m3_descargados_g1 is not None else descarga_actual.m3_descargados_g1
         m3_g2_final = descarga.m3_descargados_g2 if descarga.m3_descargados_g2 is not None else descarga_actual.m3_descargados_g2
@@ -615,7 +635,7 @@ def actualizar_descarga(
         if descarga.ticket_g1 is not None:
             update_fields.append("codigo_barras_ticket_descarga = :ticket_g1")
             params["ticket_g1"] = descarga.ticket_g1
-            
+
         if descarga.ticket_g2 is not None:
             update_fields.append("codigo_barras_ticket_descarga_1 = :ticket_g2")
             params["ticket_g2"] = descarga.ticket_g2
@@ -623,6 +643,20 @@ def actualizar_descarga(
         # SIEMPRE actualizar m3_descargados (la suma total)
         update_fields.append("m3_descargados = :m3_descargados")
         params["m3_descargados"] = total_m3_descargados
+
+        # Si se proporcionan observaciones, actualizarlas en cargasdescargas
+        observaciones_actualizadas = False
+        if descarga.observaciones is not None:
+            query_update_observaciones = text("""
+                UPDATE cargasdescargas 
+                SET observaciones = :observaciones
+                WHERE id_carga = :id_carga
+            """)
+            db.execute(query_update_observaciones, {
+                "observaciones": descarga.observaciones,
+                "id_carga": id_carga
+            })
+            observaciones_actualizadas = True
 
         if update_fields:
             query_update = text(f"""
@@ -636,9 +670,13 @@ def actualizar_descarga(
             # Si se modificaron los m³, actualizar pagos_historial
             if any(field in ['m3_descargados_g1', 'm3_descargados_g2'] for field in update_fields):
                 # Actualizar pagos_historial
-                _actualizar_pagos_historial(db, descarga_actual.id_carga, total_m3_descargados)
+                _actualizar_pagos_historial(db, id_carga, total_m3_descargados)
         
-        return {"ok": True, "message": "Descarga actualizada exitosamente"}
+        mensaje = "Descarga actualizada exitosamente"
+        if observaciones_actualizadas:
+            mensaje += " y observaciones de la carga actualizadas"
+            
+        return {"ok": True, "message": mensaje}
         
     except HTTPException:
         db.rollback()
