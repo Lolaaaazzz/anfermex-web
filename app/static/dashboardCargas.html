@@ -178,7 +178,8 @@
                                     <button class="sort-btn text-light" onclick="ordenarPor('proovedor_carga')">
                                         <i class="fas fa-sort"></i>
                                     </button>
-                                </th>                                   
+                                </th>
+                                <th>Obs.</th>
                                 <th class="no-print">Acciones</th>  
                                 <th class="no-print">
                                     <!-- Checkbox para selección múltiple -->
@@ -325,6 +326,14 @@
                                     <input type="text" class="form-control form-control-sm filter-input" 
                                         placeholder="Proveedor..." id="filter-proveedor">
                                 </td>
+                                <td>
+                                    <select class="form-control form-control-sm filter-input" 
+                                            id="filter-observaciones">
+                                        <option value="">Todas</option>
+                                        <option value="con">Con observaciones</option>
+                                        <option value="sin">Sin observaciones</option>
+                                    </select>
+                                </td>
                                 <td class="no-print">
                                     <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
                                         <i class="fas fa-search"></i> Buscar
@@ -406,6 +415,13 @@
                                     <datalist id="lista-empresas">
                                         <!-- Las opciones se llenarán dinámicamente -->
                                     </datalist>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Observaciones</label>
+                                    <textarea class="form-control" id="nuevas-observaciones" 
+                                            rows="3" maxlength="500" 
+                                            placeholder="Observaciones opcionales..."></textarea>
+                                    <div class="form-text">Máximo 500 caracteres</div>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -550,6 +566,11 @@
                                     <input type="text" class="form-control" id="editar-proveedor" list="lista-proveedores-editar">
                                     <datalist id="lista-proveedores-editar">
                                 </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Observaciones</label>
+                                    <textarea name="observaciones" id="observacionesEditar"
+                                        class="form-control" maxlength="500"></textarea>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -581,6 +602,7 @@
             </div>
         </div>
     </div>
+
     <div id="areaImpresion" style="display: none;"></div>
     
     <div class="modal fade" id="modalImpresion" tabindex="-1">
@@ -647,6 +669,8 @@
             { key: 'origen', label: 'Origen', default: true },
             { key: 'destino', label: 'Destino', default: true },
             { key: 'estado', label: 'Estado', default: true },
+            { key: 'proveedor', label: 'Proveedor', default: false },
+            { key: 'observaciones', label: 'Observaciones', default: false }
         ];
 
         function imprimirPorEmpresa() {
@@ -1016,6 +1040,16 @@
                                     </div>`
                                 }
                             </td>
+                            <td class="text-center">
+                                ${carga.observaciones && carga.observaciones.trim() !== ''
+                                    ? `<i class="fas fa-sticky-note text-warning" 
+                                        style="cursor:pointer" 
+                                        onclick="verObservacion('${escapeHtml(carga.observaciones)}')"
+                                        title="${escapeHtml(carga.observaciones)}">
+                                    </i>`
+                                    : `<span class="text-muted">—</span>`
+                                }
+                            </td>
                             <td>${escapeHtml(carga.proovedor_carga || '')}</td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
@@ -1088,6 +1122,18 @@
                         (!fechaHasta || fechaCarga <= fechaHasta);
                 });
             }
+            const observacionesFiltro = document.getElementById('filter-observaciones')?.value.trim().toLowerCase();
+            if (observacionesFiltro) {
+                if (observacionesFiltro === 'con') {
+                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c => 
+                        c.observaciones && c.observaciones.trim() !== ''
+                    );
+                } else if (observacionesFiltro === 'sin') {
+                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c => 
+                        !c.observaciones || c.observaciones.trim() === ''
+                    );
+                }
+            }
 
             // === FILTRO DE OPERADOR ===
             const operadorFiltro = document.getElementById('filter-operador')?.value.trim().toLowerCase();
@@ -1144,6 +1190,7 @@
                     estadosSeleccionados.includes(c.estado_carga)
                 );
             }
+            
             // === ORDENAR SI EXISTE ORDEN ACTUAL ===
             if (ordenActual.campo) {
                 const asc = ordenActual.ascendente ? 1 : -1;
@@ -1156,6 +1203,43 @@
 
             // === MOSTRAR RESULTADOS ===
             mostrarCargas(cargasFiltradasActuales);
+        }
+        function verObservacion(observacion) {
+            const modalHTML = `
+                <div class="modal fade" id="modalObservacion" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-sticky-note text-warning"></i> Observaciones
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p style="white-space: pre-wrap;">${observacion}</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    Cerrar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Crear y mostrar el modal
+            const modalContainer = document.createElement('div');
+            modalContainer.innerHTML = modalHTML;
+            document.body.appendChild(modalContainer);
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalObservacion'));
+            modal.show();
+            
+            // Eliminar el modal después de cerrar
+            modalContainer.addEventListener('hidden.bs.modal', () => {
+                document.body.removeChild(modalContainer);
+            });
         }
         function cambiarEstado(cargaId, nuevoEstado) {
             console.log(`Iniciando cambio de estado: carga ${cargaId} a ${nuevoEstado}`);
@@ -2088,8 +2172,8 @@
                     origen_id: parseInt(document.getElementById('nuevo-origen').value),  
                     destino_id: parseInt(document.getElementById('nuevo-destino').value),
                     contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null,
+                    observaciones: document.getElementById('nuevas-observaciones').value,
                     proovedor_carga: document.getElementById('nuevo-proveedor').value
-
                 };
 
                 // Validaciones
@@ -2512,7 +2596,8 @@
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('editar-origen').value),
                     destino_id: parseInt(document.getElementById('editar-destino').value),
-                    proovedor_carga: document.getElementById('editar-proveedor').value
+                    proovedor_carga: document.getElementById('editar-proveedor').value,
+                    observaciones: document.getElementById('observacionesEditar').value
                 };
 
                 // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
@@ -2572,6 +2657,7 @@
                 document.getElementById('editar-hora-carga').value = carga.hora_carga ? carga.hora_carga.substring(0, 5) : '';
                 document.getElementById('editar-m3-cargados').value = carga.total_m3_cargados;
                 document.getElementById('editar-placas-tracto').value = carga.placas_tractocamion || '';
+                document.getElementById('observacionesEditar').value = carga.observaciones || '';
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
                 document.getElementById('editar-proveedor').value = carga.proovedor_carga || '';
@@ -2803,6 +2889,14 @@
                                 ${escapeHtml(carga.estado)}
                             </td>`;
                             break;
+                        
+                            case 'observaciones':
+                                estiloCelda += 'font-size: 9px; max-width: 150px;';
+                                const obsTexto = carga.observaciones || '';
+                                html += `<td style="${estiloCelda}" title="${escapeHtml(obsTexto)}">
+                                    ${obsTexto.length > 50 ? escapeHtml(obsTexto.substring(0, 50)) + '...' : escapeHtml(obsTexto)}
+                                </td>`;
+                                break;
                     }
                 });
 
