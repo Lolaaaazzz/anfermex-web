@@ -448,9 +448,11 @@
                                         <input type="text" class="form-control" id="nuevo-ticket-g2">
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">Observaciones</label>
+                                        <label class="form-label">
+                                            <i class="fas fa-info-circle text-info"></i> Observaciones
+                                        </label>
                                         <textarea class="form-control" id="nuevo-observaciones" rows="2" 
-                                                placeholder="Observaciones adicionales..."></textarea>
+                                                placeholder="Se autocompletará con las observaciones de la carga, si las hay. Puedes modificarlas si es necesario."></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -1728,17 +1730,18 @@
             const modal = new bootstrap.Modal(document.getElementById('modalNuevaDescarga'));
             modal.show();
             
-            // Limpiar formulario
             document.getElementById('formNuevaDescarga').reset();
             document.getElementById('alertaErrorDescarga').classList.add('d-none');
-            
-            // CORRECCIÓN: Establecer fecha actual ajustada
             const hoy = new Date();
             const hoyAjustado = ajustarFechaZonaHoraria(hoy.toISOString().split('T')[0]);
             document.getElementById('nueva-fecha-descarga').value = hoyAjustado;
             document.getElementById('nueva-hora-descarga').value = hoy.toTimeString().substring(0, 5);
             
-            // Cargar datos para los selects
+            const label = document.getElementById('nuevo-observaciones').previousElementSibling;
+            if (label && label.tagName === 'LABEL') {
+                label.innerHTML = '<i class="fas fa-info-circle text-info"></i> Observaciones';
+            }
+            
             cargarDatosParaNuevaDescarga();
         }
 
@@ -1774,6 +1777,7 @@
                                     data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
                                     data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
                                     data-empresa="${carga.id_empresa || ''}">
+                                    data-observaciones="${escapeHtml(carga.observaciones || '')}">
                                 ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
                         `;
@@ -1924,6 +1928,7 @@
                     const placasG1 = selectedOption.getAttribute('data-placas-g1');
                     const placasG2 = selectedOption.getAttribute('data-placas-g2');
                     const idEmpresa = selectedOption.getAttribute('data-empresa');
+                    const observaciones = selectedOption.getAttribute('data-observaciones');
                     
                     console.log('📊 Datos extraídos:', {
                         operadorId: operadorId,
@@ -1932,7 +1937,8 @@
                         placasTracto: placasTracto,
                         placasG1: placasG1,
                         placasG2: placasG2,
-                        idEmpresa: idEmpresa
+                        idEmpresa: idEmpresa,
+                        observaciones: observaciones
                     });
                     
                     // 1. MOSTRAR INFORMACIÓN DEL OPERADOR (solo lectura)
@@ -1967,7 +1973,20 @@
                         placasG2Info.value = placasG2;
                         console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
                     }
-                    
+                    const observacionesTextarea = document.getElementById('nuevo-observaciones');
+                        if (observacionesTextarea && observaciones) {
+                            observacionesTextarea.value = observaciones;
+                            console.log('✅ Observaciones autocompletadas:', observaciones);
+                            
+                            // Añadir un pequeño indicador visual de que son observaciones de la carga original
+                            const label = observacionesTextarea.previousElementSibling;
+                            if (label && label.tagName === 'LABEL') {
+                                const originalText = label.textContent;
+                                if (!originalText.includes('(de la carga)')) {
+                                    label.innerHTML = `<i class="fas fa-info-circle text-info"></i> ${originalText} <small class="text-muted">(de la carga)</small>`;
+                                }
+                            }
+                        }
                     console.log('🏢 Empresa vinculada:', idEmpresa);
                     
                 } else {
@@ -1978,6 +1997,7 @@
                     document.getElementById('nuevo-placas-tracto-info').value = '';
                     document.getElementById('nuevo-placas-g1-info').value = '';
                     document.getElementById('nuevo-placas-g2-info').value = '';
+                    document.getElementById('nuevo-observaciones').value = '';
                 }
             });
             
