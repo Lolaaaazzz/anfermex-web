@@ -37,7 +37,8 @@ class CargaOut(BaseModel):
     destino_nombre: str
     estado_carga: str
     proovedor_carga: Optional[str] = None
-    
+    observaciones: Optional[str] = None
+
 class EstadoCargaUpdate(BaseModel):
     estado_carga: str
 class CargaCreate(BaseModel):
@@ -56,7 +57,8 @@ class CargaCreate(BaseModel):
     destino_id: int
     contrato_id: Optional[int] = None
     proovedor_carga: Optional[str] = None
-    
+    observaciones: Optional[str] = None
+
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
     folio_mina: Optional[str] = None
@@ -72,6 +74,7 @@ class CargaUpdate(BaseModel):
     origen_id: Optional[int] = None
     destino_id: Optional[int] = None
     proovedor_carga: Optional[str] = None
+    observaciones: Optional[str] = None
 
 class CargasList(BaseModel):
     items: List[CargaOut]
@@ -183,6 +186,10 @@ def actualizar_carga(
             update_fields.append("fecha_carga = :fecha_carga")
             params["fecha_carga"] = carga.fecha_carga
             
+        if carga.observaciones is not None:
+            update_fields.append("observaciones = :observaciones")
+            params["observaciones"] = carga.observaciones
+        
         if carga.hora_carga is not None:
             update_fields.append("hora_carga = :hora_carga")
             params["hora_carga"] = carga.hora_carga
@@ -226,6 +233,8 @@ def actualizar_carga(
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
             
+        
+        
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
@@ -235,12 +244,12 @@ def actualizar_carga(
             params["proovedor_carga"] = carga.proovedor_carga
         
             # Actualizar también el destino si no se proporcionó explícitamente
-            if carga.destino is None:
-                query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
-                destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
-                if destino_nombre:
-                    update_fields.append("destino = :destino_nombre")
-                    params["destino_nombre"] = destino_nombre[0]
+        if carga.destino is None:
+            query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+            destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
+            if destino_nombre:
+                update_fields.append("destino = :destino_nombre")
+                params["destino_nombre"] = destino_nombre[0]
 
         # Si no hay campos para actualizar
         if not update_fields:
@@ -363,10 +372,11 @@ def actualizar_estado_carga(
 @router.get("/", response_model=CargasList)
 def listar_cargas(
     contrato_id: Optional[int] = Query(None),
+    observaciones_filtro: Optional[str] = Query(None, description="Filtro: 'con', 'sin', o cualquier texto"),
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener todas las cargas"""
+    """Obtener todas las cargas con filtros opcionales"""
     try:    
         # Consulta base
         base_query = """
@@ -393,26 +403,38 @@ def listar_cargas(
                 c.destino_id,
                 lo.lugares_nombre as origen_nombre,
                 ld.lugares_nombre as destino_nombre,
-                c.proovedor_carga
+                c.proovedor_carga,
+                c.observaciones
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
+            WHERE 1=1
         """
         
-        # Agregar filtro si se proporciona contrato_id
+        params = {}
+        
+        # Agregar filtro por contrato
         if contrato_id:
-            base_query += " WHERE c.contrato_id = :contrato_id"
+            base_query += " AND c.contrato_id = :contrato_id"
+            params["contrato_id"] = contrato_id
+        
+        # Agregar filtro por observaciones
+        if observaciones_filtro:
+            if observaciones_filtro.lower() == 'con':
+                base_query += " AND (c.observaciones IS NOT NULL AND c.observaciones != '')"
+            elif observaciones_filtro.lower() == 'sin':
+                base_query += " AND (c.observaciones IS NULL OR c.observaciones = '')"
+            else:
+                base_query += " AND c.observaciones LIKE :obs_filter"
+                params["obs_filter"] = f"%{observaciones_filtro}%"
         
         # Ordenar resultados
         base_query += " ORDER BY c.fecha_carga DESC, c.id_carga DESC"
-
+        
         # Ejecutar consulta
-        if contrato_id:
-            cargas = db.execute(text(base_query), {"contrato_id": contrato_id}).fetchall()
-        else:
-            cargas = db.execute(text(base_query)).fetchall()
+        cargas = db.execute(text(base_query), params).fetchall()
             
         items = []
         for carga in cargas:
@@ -439,7 +461,8 @@ def listar_cargas(
                 "origen_nombre": carga.origen_nombre or "N/A",
                 "destino_nombre": carga.destino_nombre or "N/A",
                 "estado_carga": carga.estado_carga or "Pendiente",
-                "proovedor_carga": carga.proovedor_carga or ""
+                "proovedor_carga": carga.proovedor_carga or "",
+                "observaciones": carga.observaciones or ""
             })
         
         return {"items": items, "total": len(items)}
@@ -638,11 +661,11 @@ def crear_carga(
             INSERT INTO cargasdescargas (
             folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proovedor_carga
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proovedor_carga, observaciones
             ) VALUES (
             :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proovedor_carga
+            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proovedor_carga, :observaciones
             )
         """)
 
@@ -663,7 +686,8 @@ def crear_carga(
             "origen_id": carga.origen_id, 
             "destino_id": carga.destino_id, 
             "contrato_id": carga.contrato_id,
-            "proovedor_carga": carga.proovedor_carga
+            "proovedor_carga": carga.proovedor_carga,
+            "observaciones": carga.observaciones
         })
         
         db.commit()
@@ -712,6 +736,10 @@ def actualizar_carga_completa(
             update_fields.append("hora_carga = :hora_carga")
             params["hora_carga"] = carga.hora_carga
             
+        if carga.observaciones is not None:
+            update_fields.append("observaciones = :observaciones")
+            params["observaciones"] = carga.observaciones
+    
         if carga.id_operador is not None:
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
