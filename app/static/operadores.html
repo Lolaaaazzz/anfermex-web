@@ -775,9 +775,13 @@
             });
 
             if (cantidad !== 'all') operadoresAImprimir = operadoresAImprimir.slice(0, parseInt(cantidad));
-
+            
             if (!dividirPorEmpresa) {
-                generarTablaImpresion(operadoresAImprimir, incluirLogo, "REPORTE GENERAL DE OPERADORES");
+                areaImpresion.innerHTML = generarTablaImpresion(
+                    operadoresAImprimir,
+                    incluirLogo,
+                    "REPORTE GENERAL DE OPERADORES"
+                );
                 return;
             }
 
