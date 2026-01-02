@@ -465,9 +465,7 @@
 
                 // Probar endpoints en orden
                 const endpoints = [
-                    '/api/operadores/',
                     '/api/losOperadores/',
-                    '/api/operadores',
                     '/api/losOperadores'
                 ];
 
@@ -760,7 +758,7 @@
             const filasVisibles = document.querySelectorAll('#operadores-body tr');
             let operadoresAImprimir = [];
 
-            filasVisibles.forEach(fila => {
+            filasVisibles.forEach(fila => { 
                 const celdas = fila.querySelectorAll('td');
                 if (celdas.length >= 8) {
                     operadoresAImprimir.push({
