@@ -175,6 +175,12 @@
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
+                                    <th>Estado
+                                        <button class="sort-btn text-light" onclick="ordenarPor('estado')">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+
                                     <th class="no-print">Acciones</th>
                                 </tr>
                             </thead>
@@ -221,6 +227,10 @@
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
                                             placeholder="Capacidad min" id="filter-capacidad-min" step="0.01" min="0">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" 
+                                            placeholder="Estado..." id="filter-estado">
                                     </td>
                                     <td class="no-print">
                                         <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
@@ -554,6 +564,7 @@
                         <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
                         <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
                         <td class="fw-bold">${operador.capacidad_carga_m3 ? formatearNumero(operador.capacidad_carga_m3) + ' m³' : ''}</td>
+                        <td>${operador.estado ? escapeHtml(operador.estado) : ''}</td>
                         <td class="no-print">
                             <div class="btn-group btn-group-sm">
                                 <button class="btn btn-outline-primary" onclick="editarOperador(${operador.numero_operador})" 
@@ -580,6 +591,7 @@
             const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
             const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
             const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
+            const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
 
             const operadoresFiltrados = todosLosOperadores.filter(operador => {
                 return (
@@ -589,7 +601,8 @@
                     (filtroPlacasTracto === '' || (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
                     (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
                     (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 && operador.capacidad_carga_m3 >= parseFloat(filtroCapacidadMin)))
+                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 && operador.capacidad_carga_m3 >= parseFloat(filtroCapacidadMin))) &&
+                    (filtroEstado === '' || (operador.estado && operador.estado.toLowerCase().includes(filtroEstado)))
                 );
             });
 
@@ -604,7 +617,7 @@
             document.getElementById('filter-placas-g1').value = '';
             document.getElementById('filter-placas-g2').value = '';
             document.getElementById('filter-capacidad-min').value = '';
-            
+            document.getElementById('filter-estado').value = '';
             mostrarOperadores(todosLosOperadores);
         }
 
@@ -774,7 +787,8 @@
                         placas_tracto: celdas[4].textContent,
                         placas_g1: celdas[5].textContent,
                         placas_g2: celdas[6].textContent,
-                        capacidad: celdas[7].textContent
+                        capacidad: celdas[7].textContent,
+                        estado: celdas[8].textContent
                     });
                 }
             });
@@ -900,6 +914,7 @@
                     <td>${escapeHtml(op.placas_g1)}</td>
                     <td>${escapeHtml(op.placas_g2)}</td>
                     <td style="text-align:center;">${op.capacidad}</td>
+                    <td>${escapeHtml(op.estado)}</td>
                 </tr>`;
             });
 
