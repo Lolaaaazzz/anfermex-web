@@ -24,7 +24,8 @@ class OperadorCreate(OperadorBase):
 
 class OperadorUpdate(OperadorBase):
     nombre_operador: Optional[str] = None
-    estado_operador: Optional[str] = None
+    estado: Optional[str] = None
+    
 class OperadorOut(OperadorBase):
     numero_operador: int
     nombre_empresa: Optional[str] = None
