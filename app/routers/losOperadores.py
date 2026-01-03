@@ -24,7 +24,7 @@ class OperadorCreate(OperadorBase):
 
 class OperadorUpdate(OperadorBase):
     nombre_operador: Optional[str] = None
-
+    estado_operador: Optional[str] = None
 class OperadorOut(OperadorBase):
     numero_operador: int
     nombre_empresa: Optional[str] = None
@@ -282,7 +282,8 @@ def obtener_operador(
                 o.placas_gondola1,
                 o.placas_gondola2,
                 o.capacidad_carga_m3,
-                e.nombre_empresa
+                e.nombre_empresa,
+                o.estado_operador
             FROM operadores o
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
             WHERE o.numero_operador = :operador_id
