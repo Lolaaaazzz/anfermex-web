@@ -653,6 +653,8 @@
         let cargasFiltradasActuales = [];
         let columnasImpresionSeleccionadas = [];
         let submenuAbierto = null;
+        let operadoresActivos = [];
+        let operadoresInactivos = [];
 
         const COLUMNAS_CARGAS = [
             { key: 'index', label: '#', default: true },
@@ -720,74 +722,54 @@
                 console.log('🔍 Error de conexión:', error);
             }
         }
-        // ====== PRECARGAR DATOS AL INICIAR ======
+        async function cargarOperadores() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/api/lascargas/operadores`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    listaOperadores = data.operadores || [];
+                    
+                    // Separar operadores activos e inactivos
+                    operadoresActivos = listaOperadores.filter(op => 
+                        op.estado === 'Activo' || op.estado_operador === 'Activo' || !op.estado
+                    );
+                    
+                    operadoresInactivos = listaOperadores.filter(op => 
+                        op.estado === 'Inactivo' || op.estado_operador === 'Inactivo'
+                    );
+                    
+                    console.log('Operadores cargados:', {
+                        total: listaOperadores.length,
+                        activos: operadoresActivos.length,
+                        inactivos: operadoresInactivos.length
+                    });
+                }
+            } catch (error) {
+                console.error('Error cargando operadores:', error);
+            }
+        }
+
         async function precargarDatosModal() {
             if (datosPrecargados || precargandoDatos) return;
             
             precargandoDatos = true;
             try {
                 const token = localStorage.getItem('token');
-                if (!token) {
-                    console.warn('No hay token disponible');
-                    return;
-                }
+                if (!token) return;
 
-                const headers = {
-                    'Authorization': 'Bearer ' + token
-                    // 👇 OJO: sin Content-Type, los GET no deben llevarlo
-                };
-
-                // === Cargar lugares ===
-                try {
-                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
-                    if (responseLug.ok) {
-                        const data = await responseLug.json();
-                        listaLugares = data.lugares || [];
-                        console.log('Lugares cargados:', listaLugares.length);
-                    } else {
-                        console.warn('Error cargando lugares:', responseLug.status);
-                        listaLugares = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de lugares:', error);
-                    listaLugares = [];
-                }
-
+                // Cargar operadores primero (para separarlos por estado)
+                await cargarOperadores(); // Nueva función que separa activos/inactivos
+                
+                // El resto del código sigue igual...
+                await cargarLugares();
+                await cargarEmpresas();
                 await cargarContratos();
-                // === Cargar operadores ===
-                try {
-                    const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
-                    if (responseOps.ok) {
-                        const data = await responseOps.json();
-                        listaOperadores = data.operadores || [];
-                        console.log('Operadores cargados:', listaOperadores.length);
-                    } else {
-                        console.warn('Error cargando operadores:', responseOps.status);
-                        listaOperadores = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de operadores:', error);
-                    listaOperadores = [];
-                }
-
-                // === Cargar empresas ===
-                try {
-                    const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, { headers });
-                    if (responseEmps.ok) {
-                        const data = await responseEmps.json();
-                        listaEmpresas = data.empresas || [];
-                        console.log('Empresas cargadas:', listaEmpresas.length);
-                    } else {
-                        console.warn('Error cargando empresas:', responseEmps.status);
-                        listaEmpresas = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de empresas:', error);
-                    listaEmpresas = [];
-                }
-
+                
                 datosPrecargados = true;
-                console.log('Datos precargados correctamente');
                 
             } catch (error) {
                 console.error('Error precargando datos:', error);
@@ -1950,33 +1932,116 @@
             const datalistNuevo = document.getElementById('lista-operadores');
             const datalistEditar = document.getElementById('lista-operadores-editar');
             
-            // Limpiar lists existentes
             datalistNuevo.innerHTML = '';
             datalistEditar.innerHTML = '';
             
-            if (listaOperadores.length === 0) {
-                console.warn('No hay operadores para llenar el datalist');
+            // Crear grupos: primero activos, luego inactivos
+            const grupos = [
+                { titulo: 'Activos', operadores: operadoresActivos, clase: 'text-success' },
+                { titulo: 'Inactivos', operadores: operadoresInactivos, clase: 'text-danger' }
+            ];
+            
+            grupos.forEach(grupo => {
+                if (grupo.operadores.length > 0) {
+
+                    const header = document.createElement('div');
+                    header.style.cssText = 'padding: 5px 10px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; font-weight: bold;';
+                    header.textContent = `--- ${grupo.titulo} (${grupo.operadores.length}) ---`;
+                    datalistNuevo.appendChild(header.cloneNode(true));
+                    datalistEditar.appendChild(header.cloneNode(true));
+                    
+                    // Agregar operadores del grupo
+                    grupo.operadores.forEach(operador => {
+                        const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                        const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${operador.estado || 'Activo'}`;
+                        
+                        // Crear opción para nuevo modal
+                        const optionNuevo = document.createElement('option');
+                        optionNuevo.value = textoCompleto;
+                        optionNuevo.setAttribute('data-completo', valorCompleto);
+                        optionNuevo.style.color = grupo.clase === 'text-success' ? '#198754' : '#dc3545';
+                        optionNuevo.title = `Estado: ${operador.estado || 'Activo'}`;
+                        datalistNuevo.appendChild(optionNuevo);
+                        
+                        // Crear opción para editar modal
+                        const optionEditar = document.createElement('option');
+                        optionEditar.value = textoCompleto;
+                        optionEditar.setAttribute('data-completo', valorCompleto);
+                        optionEditar.style.color = grupo.clase === 'text-success' ? '#198754' : '#dc3545';
+                        optionEditar.title = `Estado: ${operador.estado || 'Activo'}`;
+                        datalistEditar.appendChild(optionEditar);
+                    });
+                }
+            });
+            
+            console.log('Datalists ordenados por estado:', {
+                activos: operadoresActivos.length,
+                inactivos: operadoresInactivos.length
+            });
+        }
+        function filtrarOperadoresEditar() {
+            const input = document.getElementById('editar-operador');
+            const datalist = document.getElementById('lista-operadores-editar');
+            const valor = input.value.toLowerCase();
+
+            if (!valor) {
+                llenarDatalistOperadores();
                 return;
             }
             
-            // Crear opciones para cada operador
-            listaOperadores.forEach(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
-                
-                const optionNuevo = document.createElement('option');
-                optionNuevo.value = textoCompleto;
-                optionNuevo.setAttribute('data-completo', valorCompleto);
-                datalistNuevo.appendChild(optionNuevo);
-                
-                const optionEditar = document.createElement('option');
-                optionEditar.value = textoCompleto;
-                optionEditar.setAttribute('data-completo', valorCompleto);
-                datalistEditar.appendChild(optionEditar);
+            const todosOperadores = [...operadoresActivos, ...operadoresInactivos];
+            const operadoresFiltrados = todosOperadores.filter(operador => {
+                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
+                return textoBusqueda.includes(valor);
             });
             
-            console.log('Datalists de operadores llenados:', listaOperadores.length, 'operadores');
+            const filtradosActivos = operadoresFiltrados.filter(op => 
+                op.estado === 'Activo' || op.estado_operador === 'Activo' || !op.estado
+            );
+            const filtradosInactivos = operadoresFiltrados.filter(op => 
+                op.estado === 'Inactivo' || op.estado_operador === 'Inactivo'
+            );
+            
+            datalist.innerHTML = '';
+            
+            if (filtradosActivos.length > 0) {
+                const header = document.createElement('div');
+                header.style.cssText = 'padding: 5px 10px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; font-weight: bold; color: #198754;';
+                header.textContent = `--- Activos (${filtradosActivos.length}) ---`;
+                datalist.appendChild(header);
+                
+                filtradosActivos.forEach(operador => {
+                    agregarOpcionOperador(datalist, operador, 'success');
+                });
+            }
+            
+            if (filtradosInactivos.length > 0) {
+                const header = document.createElement('div');
+                header.style.cssText = 'padding: 5px 10px; background: #f8f9fa; border-bottom: 1px solid #dee2e6; font-weight: bold; color: #dc3545;';
+                header.textContent = `--- Inactivos (${filtradosInactivos.length}) ---`;
+                datalist.appendChild(header);
+                
+                filtradosInactivos.forEach(operador => {
+                    agregarOpcionOperador(datalist, operador, 'danger');
+                });
+            }
+            
+            if (operadoresFiltrados.length === 0) {
+                datalist.innerHTML = '<div style="padding: 10px; text-align: center; color: #6c757d;">No se encontraron operadores</div>';
+            }
         }
+        function agregarOpcionOperador(datalist, operador, estadoColor) {
+            const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+            const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${operador.estado || 'Activo'}`;
+            
+            const option = document.createElement('option');
+            option.value = textoCompleto;
+            option.setAttribute('data-completo', valorCompleto);
+            option.style.color = estadoColor === 'success' ? '#198754' : '#dc3545';
+            option.title = `Estado: ${operador.estado || 'Activo'}`;
+            datalist.appendChild(option);
+        }
+
         function buscarYFiltrarOperadores(input, tipo) {
             const valor = input.value.toLowerCase();
             const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
@@ -2034,59 +2099,91 @@
                 }
             }
         }
+        function limpiarCamposOperadorNuevo() {
+            const input = document.getElementById('nuevo-operador');
+            input.classList.remove('operador-activo', 'operador-inactivo');
+            document.getElementById('nuevas-placas-tracto').value = '';
+            document.getElementById('nuevas-placas-gondola1').value = '';
+            document.getElementById('nuevas-placas-gondola2').value = '';
+            document.getElementById('nueva-empresa').value = '';
+            input.removeAttribute('data-operador-id');
+            input.removeAttribute('data-empresa-id');
+            input.removeAttribute('data-estado');
+        }
+
+        function limpiarCamposOperadorEditar() {
+            const input = document.getElementById('editar-operador');
+            input.classList.remove('operador-activo', 'operador-inactivo');
+            document.getElementById('editar-placas-tracto').value = '';
+            document.getElementById('editar-placas-gondola1').value = '';
+            document.getElementById('editar-placas-gondola2').value = '';
+            document.getElementById('editar-empresa').value = '';
+            input.removeAttribute('data-operador-id');
+            input.removeAttribute('data-empresa-id');
+            input.removeAttribute('data-estado');
+        }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value.trim();
             if (!valor) return;
 
             console.log(`Procesando operador seleccionado: ${valor} (${tipo})`);
 
-            // Buscar en la lista de operadores
-            const operadorEncontrado = listaOperadores.find(operador => {
+            // Buscar en todos los operadores (activos + inactivos)
+            const todosOperadores = [...operadoresActivos, ...operadoresInactivos];
+            const operadorEncontrado = todosOperadores.find(operador => {
                 const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
                 return textoCompleto === valor;
             });
 
             if (!operadorEncontrado) {
                 console.warn("⚠️ No se encontró el operador seleccionado en la lista.");
+                
+                // Si es operador inactivo, mostrar advertencia
+                if (input.value.includes('(Inactivo)')) {
+                    mostrarMensaje('⚠️ Este operador está marcado como INACTIVO', 'warning');
+                }
                 return;
             }
 
-            console.log('✅ Operador encontrado:', operadorEncontrado);
+            console.log('✅ Operador encontrado:', {
+                ...operadorEncontrado,
+                estado: operadorEncontrado.estado || 'Activo'
+            });
 
-            // ====== Actualizar campos en el formulario según el tipo ======
+            // Verificar si el operador está inactivo
+            const esInactivo = operadorEncontrado.estado === 'Inactivo' || 
+                            operadorEncontrado.estado_operador === 'Inactivo';
+            
+            if (esInactivo) {
+                mostrarMensaje('⚠️ Este operador está marcado como INACTIVO', 'warning');
+                
+                // Agregar indicador visual de inactivo
+                input.classList.add('operador-inactivo');
+                input.classList.remove('operador-activo');
+            } else {
+                input.classList.add('operador-activo');
+                input.classList.remove('operador-inactivo');
+            }
+
+            // ====== Actualizar campos según el tipo ======
             if (tipo === 'nuevo') {
-                // Rellenar placas
                 document.getElementById('nuevas-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                 document.getElementById('nuevas-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                 document.getElementById('nuevas-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-
-                // 🧠 Rellenar empresa visual y guardar IDs
                 document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
                 input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-
-                console.log('Campos actualizados (nuevo):', {
-                    operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa
-                });
+                input.setAttribute('data-estado', operadorEncontrado.estado || 'Activo');
             }
 
             if (tipo === 'editar') {
-                // Para el modo edición
                 document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                 document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-
                 document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
                 input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-
-                console.log('Campos actualizados (editar):', {
-                    operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa
-                });
+                input.setAttribute('data-estado', operadorEncontrado.estado || 'Activo');
             }
         }
         function configurarBusquedaOperadores() {
@@ -2098,15 +2195,16 @@
                 
                 const tipo = index === 0 ? 'nuevo' : 'editar';
                 
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
+                // Limpiar estilos cuando se borra el input
+                input.addEventListener('input', function() {
+                    if (this.value === '') {
+                        if (tipo === 'nuevo') limpiarCamposOperadorNuevo();
+                        if (tipo === 'editar') limpiarCamposOperadorEditar();
+                    }
                 });
                 
                 input.addEventListener('blur', function() {
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
-                    }, 200);
+                    setTimeout(() => forzarSeleccionOperador(this, tipo), 200);
                 });
                 
                 input.addEventListener('keydown', function(e) {
@@ -2156,7 +2254,6 @@
                 // Obtener los textos seleccionados
                 const origenSelect = document.getElementById('nuevo-origen');
                 const destinoSelect = document.getElementById('nuevo-destino');
-                
                 const formData = {
                     folio: document.getElementById('nuevo-folio').value,
                     folio_mina: document.getElementById('nuevo-folio-mina').value,
