@@ -427,10 +427,11 @@
         let todosLosOperadores = [];
         let listaEmpresas = [];
         let listaEmpresasFiltro = [];
-        let ordenActual = { campo: null, ascendente: true };
+        let ordenActual = null;
         let dividirPorEmpresa = false;
+        let operadoresOriginal = [];  
+        let operadoresFiltrados = []; 
 
-        // ====== FUNCIÓN SECURE FETCH MEJORADA ======
         function secureFetch(path, options = {}) {
             // Si es una ruta relativa, construir URL completa
             if (!path.startsWith('http')) {
@@ -600,7 +601,7 @@
             const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
             const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
 
-            const operadoresFiltrados = todosLosOperadores.filter(operador => {
+            operadoresFiltrados = todosLosOperadores.filter(operador => {
                 return (
                     (filtroNombre === '' || (operador.nombre_operador && operador.nombre_operador.toLowerCase().includes(filtroNombre))) &&
                     (filtroTelefono === '' || (operador.numero_telefono && operador.numero_telefono.toLowerCase().includes(filtroTelefono))) &&
@@ -609,13 +610,13 @@
                     (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
                     (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
                     (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 && operador.capacidad_carga_m3 >= parseFloat(filtroCapacidadMin))) &&
-                    (filtroEstado === '' || (operador.estado && operador.estado.toLowerCase().includes(filtroEstado)))
+                    (filtroEstado === '' || (operador.estado_operador && operador.estado_operador.toLowerCase().includes(filtroEstado)))
                 );
             });
 
+            aplicarOrdenActual();
             mostrarOperadores(operadoresFiltrados);
         }
-
         function limpiarFiltros() {
             document.getElementById('filter-nombre').value = '';
             document.getElementById('filter-telefono').value = '';
@@ -702,7 +703,7 @@
                 ordenActual.ascendente = true;
             }
 
-            const operadoresOrdenados = [...todosLosOperadores].sort((a, b) => {
+            operadoresFiltrados.sort((a, b) => {
                 let valorA = a[campo];
                 let valorB = b[campo];
 
@@ -716,9 +717,13 @@
                 return 0;
             });
 
-            mostrarOperadores(operadoresOrdenados);
+            mostrarOperadores(operadoresFiltrados);
         }
+        function aplicarOrdenActual() {
+            if (!ordenActual.campo) return;
 
+            ordenarPor(ordenActual.campo);
+        }
         // ====== FUNCIONES DE IMPRESIÓN ======
         function imprimirTabla() {
             dividirPorEmpresa = false;
