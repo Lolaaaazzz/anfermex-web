@@ -470,13 +470,12 @@ def listar_cargas(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-# En app/routers/cargas.py, modifica el endpoint de operadores:
 @router.get("/operadores")
 def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de operadores con información de empresa"""
+    """Obtener lista de operadores con información de empresa y estado"""
     try:
         query = text("""
             SELECT 
@@ -486,10 +485,16 @@ def listar_operadores(
                 o.placas_gondola1,
                 o.placas_gondola2,
                 o.id_empresa,
-                e.nombre_empresa
+                e.nombre_empresa,
+                o.estado_operador,
+                CASE 
+                    WHEN o.estado_operador = 'ACTIVO' THEN 1
+                    WHEN o.estado_operador = 'INACTIVO' THEN 2
+                    ELSE 3
+                END as orden_estado
             FROM operadores o
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            ORDER BY o.nombre_operador
+            ORDER BY orden_estado, o.nombre_operador
         """)
         
         operadores = db.execute(query).fetchall()
@@ -503,13 +508,15 @@ def listar_operadores(
                     "placas_gondola1": op.placas_gondola1,
                     "placas_gondola2": op.placas_gondola2,
                     "id_empresa": op.id_empresa,
-                    "nombre_empresa": op.nombre_empresa
+                    "nombre_empresa": op.nombre_empresa,
+                    "estado": op.estado_operador or "ACTIVO" 
                 }
                 for op in operadores
             ]
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
 @router.get("/empresas")  # ✅ SIN carga_id
 def listar_empresas(
     db: Session = Depends(get_db),
