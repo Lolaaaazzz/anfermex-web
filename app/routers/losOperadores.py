@@ -28,7 +28,8 @@ class OperadorUpdate(OperadorBase):
 class OperadorOut(OperadorBase):
     numero_operador: int
     nombre_empresa: Optional[str] = None
-
+    estado: Optional[str] = None
+    
 class OperadoresList(BaseModel):
     operadores: List[OperadorOut]
     total: int
@@ -52,7 +53,8 @@ def listar_operadores(
                 o.placas_gondola1,
                 o.placas_gondola2,
                 o.capacidad_carga_m3,
-                e.nombre_empresa
+                e.nombre_empresa,
+                o.estado_operador
             FROM operadores o
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
             ORDER BY o.nombre_operador
@@ -71,7 +73,8 @@ def listar_operadores(
                     "placas_gondola1": op.placas_gondola1,
                     "placas_gondola2": op.placas_gondola2,
                     "capacidad_carga_m3": float(op.capacidad_carga_m3) if op.capacidad_carga_m3 else None,
-                    "nombre_empresa": op.nombre_empresa
+                    "nombre_empresa": op.nombre_empresa,
+                    "estado": op.estado_operador
                 }
                 for op in operadores
             ],
