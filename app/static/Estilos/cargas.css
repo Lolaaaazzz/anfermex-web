@@ -340,4 +340,26 @@ background-color: #ffe6e6 !important;
     .operador-tooltip:hover::after {
         opacity: 1;
     }
+    option[data-estado="INACTIVO"] {
+        color: #dc3545 !important;
+        background-color: #fff5f5 !important;
+    }
+
+    option[data-estado="ACTIVO"] {
+        color: #198754 !important;
+        background-color: #f0fff4 !important;
+    }
+
+    /* Estilo para input con operador inactivo */
+    .input-operador-inactivo {
+        color: #dc3545 !important;
+        background-color: #fff5f5 !important;
+        border-color: #dc3545 !important;
+    }
+
+    .input-operador-activo {
+        color: #198754 !important;
+        background-color: #f0fff4 !important;
+        border-color: #198754 !important;
+    }
 }
