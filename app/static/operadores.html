@@ -427,7 +427,10 @@
         let todosLosOperadores = [];
         let listaEmpresas = [];
         let listaEmpresasFiltro = [];
-        let ordenActual = null;
+        let ordenActual = {
+            campo: null,
+            ascendente: true
+        };
         let dividirPorEmpresa = false;
         let operadoresOriginal = [];  
         let operadoresFiltrados = []; 
@@ -546,7 +549,20 @@
         function mostrarOperadores(operadores) {
             const tbody = document.getElementById('operadores-body');
             const contador = document.getElementById('contador-registros');
-            
+
+            const total = todosLosOperadores.length;
+            const visibles = operadores.length;
+
+            if (visibles === total) {
+                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(visibles)} operadores`;
+            } else {
+                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(visibles)} de ${formatearNumero(total)} operadores`;
+            }
+
+            if (operadores !== todosLosOperadores) {
+                operadoresFiltrados = [...operadores];
+            }
+
             contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(operadores.length)} operadores`;
             
             if (operadores.length === 0) {
@@ -626,9 +642,17 @@
             document.getElementById('filter-placas-g2').value = '';
             document.getElementById('filter-capacidad-min').value = '';
             document.getElementById('filter-estado').value = '';
-            mostrarOperadores(todosLosOperadores);
+            
+            // Limpiar operadores filtrados
+            operadoresFiltrados = [];
+            
+            // Re-aplicar orden si existe
+            if (ordenActual.campo) {
+                ordenarPor(ordenActual.campo);
+            } else {
+                mostrarOperadores(todosLosOperadores);
+            }
         }
-
         // ====== FUNCIONES PARA AUTOCOMPLETADO DE FILTROS ======
         function extraerEmpresasDeOperadores() {
             if (todosLosOperadores.length === 0) return;
@@ -703,25 +727,54 @@
                 ordenActual.ascendente = true;
             }
 
-            operadoresFiltrados.sort((a, b) => {
+            // Si no hay operadores filtrados, usar todos
+            const operadoresAOrdenar = operadoresFiltrados.length > 0 ? operadoresFiltrados : todosLosOperadores;
+            
+            operadoresAOrdenar.sort((a, b) => {
                 let valorA = a[campo];
                 let valorB = b[campo];
+
+                // Manejar valores null o undefined
+                if (valorA === null || valorA === undefined) valorA = '';
+                if (valorB === null || valorB === undefined) valorB = '';
 
                 if (campo === 'capacidad_carga_m3') {
                     valorA = parseFloat(valorA) || 0;
                     valorB = parseFloat(valorB) || 0;
                 }
 
-                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                return 0;
+                // Ordenar numéricamente para números, alfabéticamente para texto
+                if (typeof valorA === 'number' && typeof valorB === 'number') {
+                    return ordenActual.ascendente ? valorA - valorB : valorB - valorA;
+                } else {
+                    // Convertir a string para comparación
+                    valorA = String(valorA).toLowerCase();
+                    valorB = String(valorB).toLowerCase();
+                    
+                    if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
+                    if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
+                    return 0;
+                }
             });
 
-            mostrarOperadores(operadoresFiltrados);
+            // Actualizar la variable correspondiente
+            if (operadoresFiltrados.length > 0) {
+                operadoresFiltrados = [...operadoresAOrdenar];
+            } else {
+                todosLosOperadores = [...operadoresAOrdenar];
+            }
+
+            mostrarOperadores(operadoresAOrdenar);
         }
         function aplicarOrdenActual() {
             if (!ordenActual.campo) return;
 
+            // Si no hay operadores filtrados, usar todos
+            const operadoresAOrdenar = operadoresFiltrados.length > 0 ? operadoresFiltrados : todosLosOperadores;
+            
+            if (operadoresAOrdenar.length === 0) return;
+            
+            // Usar la función ordenarPor para re-aplicar el orden
             ordenarPor(ordenActual.campo);
         }
         // ====== FUNCIONES DE IMPRESIÓN ======
