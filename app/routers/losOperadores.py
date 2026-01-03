@@ -198,6 +198,10 @@ def actualizar_operador(
             update_fields.append("capacidad_carga_m3 = :capacidad_carga_m3")
             params["capacidad_carga_m3"] = operador.capacidad_carga_m3
 
+        if operador.estado is not None:
+            update_fields.append("estado_operador = :estado_operador")
+            params["estado_operador"] = operador.estado
+        
         if not update_fields:
             raise HTTPException(status_code=400, detail="No se proporcionaron datos para actualizar")
 
