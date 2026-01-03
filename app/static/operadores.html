@@ -1,1213 +1,311 @@
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Operadores - ANFERMEX</title>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-        <style>
-            .navbar-brand { font-weight: 800; }
-            .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
-            .filter-input { font-size: 0.85rem; }
-            .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
-            .sort-btn:hover { background-color: #e9ecef; }
-            .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
-            
-            /* Dropdown styles para filtros */
-            .dropdown-filter {
-                position: relative;
-            }
-            .dropdown-menu-filter {
-                max-height: 300px;
-                overflow-y: auto;
-                width: 100%;
-            }
-            .dropdown-item-filter {
-                cursor: pointer;
-                font-size: 0.85rem;
-                padding: 0.375rem 0.75rem;
-            }
-            .dropdown-item-filter:hover {
-                background-color: #f8f9fa;
-            }
-            .dropdown-item-filter:active {
-                background-color: #0d6efd;
-                color: white;
-            }
-            .navbar-nav .nav-link {
-                color: #fff !important;
-                transition: 0.2s;
-            }
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List, Optional
+from pydantic import BaseModel
+from sqlalchemy import text
 
-            .navbar-nav .nav-link:hover,
-            .navbar-nav .nav-link.active {
-                background-color: rgba(255, 255, 255, 0.15);
-                border-radius: 0.5rem;
-            }
-            @media print {
-                body * {
-                    visibility: hidden;
-                    font-family: Arial, Helvetica, sans-serif;
+from ..db import get_db
+from ..auth import get_current_user
+
+router = APIRouter(prefix="/api/losOperadores", tags=["losOperadores"])
+
+# ====== Modelos ======
+class OperadorBase(BaseModel):
+    nombre_operador: str
+    numero_telefono: Optional[str] = None
+    id_empresa: Optional[int] = None
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    capacidad_carga_m3: Optional[float] = None
+
+class OperadorCreate(OperadorBase):
+    pass
+
+class OperadorUpdate(OperadorBase):
+    nombre_operador: Optional[str] = None
+
+class OperadorOut(OperadorBase):
+    numero_operador: int
+    nombre_empresa: Optional[str] = None
+    estado: Optional[str] = None
+    
+class OperadoresList(BaseModel):
+    operadores: List[OperadorOut]
+    total: int
+
+# ====== Endpoints ======
+
+@router.get("/", response_model=OperadoresList)
+def listar_operadores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener todos los operadores con información de empresa"""
+    try:
+        query = text("""
+            SELECT 
+                o.numero_operador,
+                o.nombre_operador,
+                o.numero_telefono,
+                o.id_empresa,
+                o.placas_tractocamion,
+                o.placas_gondola1,
+                o.placas_gondola2,
+                o.capacidad_carga_m3,
+                e.nombre_empresa,
+                o.estado_operador
+            FROM operadores o
+            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
+            ORDER BY o.nombre_operador
+        """)
+        
+        operadores = db.execute(query).fetchall()
+        
+        return {
+            "operadores": [
+                {
+                    "numero_operador": op.numero_operador,
+                    "nombre_operador": op.nombre_operador,
+                    "numero_telefono": op.numero_telefono,
+                    "id_empresa": op.id_empresa,
+                    "placas_tractocamion": op.placas_tractocamion,
+                    "placas_gondola1": op.placas_gondola1,
+                    "placas_gondola2": op.placas_gondola2,
+                    "capacidad_carga_m3": float(op.capacidad_carga_m3) if op.capacidad_carga_m3 else None,
+                    "nombre_empresa": op.nombre_empresa,
+                    "estado": op.estado_operador
                 }
-                @page {
-                    margin: 0.5cm;
-                    size: landscape;
-                }            
-                .no-print { display: none !important; }
-                .table { font-size: 12px; }
-                .header-print { 
-                    text-align: center; 
-                    margin-bottom: 20px; 
-                    border-bottom: 2px solid #000; 
-                    padding-bottom: 10px; 
+                for op in operadores
+            ],
+            "total": len(operadores)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/empresas")
+def listar_empresas(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de empresas para selects"""
+    try:
+        query = text("""
+            SELECT id_empresa, nombre_empresa 
+            FROM empresas 
+            ORDER BY nombre_empresa
+        """)
+        
+        empresas = db.execute(query).fetchall()
+        
+        return {
+            "empresas": [
+                {
+                    "id_empresa": emp.id_empresa,
+                    "nombre_empresa": emp.nombre_empresa
                 }
-                * {
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                }
-                table {
-                    border-collapse: collapse !important;
-                    width: 100% !important;
-                }
-                th, td {
-                    border: 1px solid #000 !important;
-                    padding: 8px !important;
-                }
-                #areaImpresion {
-                    position: absolute;
-                    left: 0;
-                    top: 0;
-                    width: 100%;
-                }            
-                #areaImpresion, #areaImpresion * {
-                    visibility: visible;
-                }
-            }
-        </style>
-    </head>
-    <body>
-        <!-- Incluir barra de navegación -->
-        <div id="navbar-placeholder"></div>
-        <div class="container-fluid mt-4">
-            <!-- Controles -->
-            <div class="row mb-3 no-print">
-                <div class="col-md-6">
-                    <button class="btn btn-success" onclick="imprimirTabla()">
-                        <i class="fas fa-print"></i> Imprimir General
-                    </button>
-                    <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                        <i class="fas fa-building"></i> Imprimir por Empresa
-                    </button>                    
-                    <span class="ms-3 text-muted" id="contador-registros">
-                        <i class="fas fa-database"></i> Cargando...
-                    </span>
-                </div>
-                <div class="col-md-6 text-end">
-                    <button class="btn btn-outline-primary" onclick="cargarOperadores()">
-                        <i class="fas fa-sync"></i> Actualizar
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                        <i class="fas fa-times"></i> Limpiar Filtros
-                    </button>
-                    <button class="btn btn-success btn-sm" onclick="mostrarModalNuevoOperador()">
-                        <i class="fas fa-plus"></i> Nuevo Operador
-                </div>
-            </div>
-
-            <!-- Tabla de operadores -->
-            <div class="card">
-                <div class="card-header no-print">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-list"></i> Lista de Operadores
-                    </h5>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped mb-0" id="tablaOperadores">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th>
-                                        ID
-                                        <button class="sort-btn text-light" onclick="ordenarPor('numero_operador')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Nombre
-                                        <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Teléfono
-                                        <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Empresa
-                                        <button class="sort-btn text-light" onclick="ordenarPor('nombre_empresa')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Placas Tracto
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Placas G1
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Placas G2
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Capacidad (m³)
-                                        <button class="sort-btn text-light" onclick="ordenarPor('capacidad_carga_m3')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>Estado
-                                        <button class="sort-btn text-light" onclick="ordenarPor('estado')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-
-                                    <th class="no-print">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody class="filter-row no-print">
-                                <tr>
-                                    <td><!-- ID --></td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Nombre..." id="filter-nombre">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Teléfono..." id="filter-telefono">
-                                    </td>
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar empresa..." 
-                                                id="filter-empresa"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarEmpresasFiltro()"
-                                                oninput="mostrarListaEmpresasFiltro()">
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas-filtro">
-                                                <div class="text-center text-muted">
-                                                    <small>Escriba para buscar empresas...</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas tracto..." id="filter-placas-tracto">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G1..." id="filter-placas-g1">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G2..." id="filter-placas-g2">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="Capacidad min" id="filter-capacidad-min" step="0.01" min="0">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Estado..." id="filter-estado">
-                                    </td>
-                                    <td class="no-print">
-                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                            <i class="fas fa-search"></i> Buscar
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            <tbody id="operadores-body">
-                                <tr>
-                                    <td colspan="9" class="text-center">Cargando...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Modal Nuevo Operador -->
-        <div class="modal fade no-print" id="modalNuevoOperador" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-plus"></i> Nuevo Operador</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="alertaErrorOperador" class="alert alert-danger d-none"></div>
-                        <form id="formNuevoOperador">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">Nombre del Operador *</label>
-                                        <input type="text" class="form-control" id="nuevo-nombre" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Número de Teléfono</label>
-                                        <input type="text" class="form-control" id="nuevo-telefono">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Empresa</label>
-                                        <select class="form-control" id="nuevo-empresa">
-                                            <option value="">Seleccionar empresa...</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas del Tractocamión</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-tracto">
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 1</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-g1">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 2</label>
-                                        <input type="text" class="form-control" id="nuevo-placas-g2">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Capacidad de Carga (m³)</label>
-                                        <input type="number" class="form-control" id="nuevo-capacidad" 
-                                            step="0.01" min="0">
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="button" class="btn btn-success" onclick="crearOperador()">
-                            <i class="fas fa-save"></i> Crear Operador
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Modal Editar Operador -->
-        <div class="modal fade no-print" id="modalEditarOperador" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Operador</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
-                        <form id="formEditarOperador">
-                            <input type="hidden" id="editar-id-operador">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">Nombre del Operador *</label>
-                                        <input type="text" class="form-control" id="editar-nombre" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Número de Teléfono</label>
-                                        <input type="text" class="form-control" id="editar-telefono">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Empresa</label>
-                                        <select class="form-control" id="editar-empresa">
-                                            <option value="">Seleccionar empresa...</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas del Tractocamión</label>
-                                        <input type="text" class="form-control" id="editar-placas-tracto">
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 1</label>
-                                        <input type="text" class="form-control" id="editar-placas-g1">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Placas Góndola 2</label>
-                                        <input type="text" class="form-control" id="editar-placas-g2">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Capacidad de Carga (m³)</label>
-                                        <input type="number" class="form-control" id="editar-capacidad" 
-                                            step="0.01" min="0">
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="button" class="btn btn-warning" onclick="actualizarOperador()">
-                            <i class="fas fa-save"></i> Actualizar Operador
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Modal Imprimir -->
-        <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-print"></i> Configurar Impresión</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Registros a imprimir:</label>
-                            <select class="form-select" id="cantidadImprimir">
-                                <option value="10">10 registros</option>
-                                <option value="20">20 registros</option>
-                                <option value="50">50 registros</option>
-                                <option value="all" selected>Todos los registros</option>
-                            </select>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="incluirLogo" checked>
-                            <label class="form-check-label" for="incluirLogo">
-                                Incluir encabezado
-                            </label>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="button" class="btn btn-primary" onclick="confirmarImpresion()">
-                            <i class="fas fa-print"></i> Imprimir
-                        </button>
-                        
-
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Área oculta para impresión -->
-        <div id="areaImpresion" style="display: none;"></div>
-
-        <!-- Bootstrap JS -->
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-        <script>
-// ====== CONFIGURACIÓN ======
-        const API_BASE = '';
-        let todosLosOperadores = [];
-        let listaEmpresas = [];
-        let listaEmpresasFiltro = [];
-        let ordenActual = { campo: null, ascendente: true };
-        let dividirPorEmpresa = false;
-
-        // ====== FUNCIÓN SECURE FETCH MEJORADA ======
-        function secureFetch(path, options = {}) {
-            // Si es una ruta relativa, construir URL completa
-            if (!path.startsWith('http')) {
-                // Usar el origen actual asegurando HTTPS
-                const base = window.location.origin;
-                path = `${base}${path.startsWith('/') ? path : '/' + path}`;
-            }
-            
-            // Forzar HTTPS si es HTTP
-            const url = path.replace('http://', 'https://');
-            
-            console.log('🔗 Fetch URL:', url);
-            
-            // Configuración por defecto
-            const defaultOptions = {
-                mode: 'cors',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...options.headers
-                }
-            };
-            
-            return fetch(url, { ...defaultOptions, ...options });
+                for emp in empresas
+            ]
         }
-        fetch('navbar.html')
-            .then(response => response.text())
-            .then(data => {
-            document.getElementById('navbar-placeholder').innerHTML = data;
-
-            // Marcar el enlace activo automáticamente
-            const path = window.location.pathname.split('/').pop();
-            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                if (link.href.includes(path)) {
-                link.classList.add('active');
-                }
-            });
-            })
-            .catch(err => console.error('Error cargando navbar:', err));
-        // ====== CARGAR DATOS ======
-        async function cargarOperadores() {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    window.location.href = '/app/static/index.html';
-                    return;
-                }
-
-                console.log('🔑 Token disponible');
-
-                // Probar endpoints en orden
-                const endpoints = [
-                    '/api/losOperadores/',
-                    '/api/losOperadores'
-                ];
-
-                let data;
-                let endpointUsado = '';
-
-                for (const endpoint of endpoints) {
-                    try {
-                        console.log(`🔍 Probando: ${endpoint}`);
-                        
-                        const response = await secureFetch(endpoint, {
-                            method: 'GET',
-                            headers: {
-                                'Authorization': 'Bearer ' + token,
-                                'Content-Type': 'application/json'
-                            },
-                            mode: 'cors'
-                        });
-                        
-                        console.log(`📊 Status: ${response.status} para ${endpoint}`);
-                        
-                        if (response.ok) {
-                            data = await response.json();
-                            endpointUsado = endpoint;
-                            console.log(`✅ ÉXITO en ${endpoint}`, data);
-                            break;
-                        }
-                    } catch (error) {
-                        console.log(`❌ Error en ${endpoint}:`, error.message);
-                        continue;
-                    }
-                }
-
-                if (!data) {
-                    throw new Error('No se pudo conectar con ningún endpoint de operadores');
-                }
-
-                todosLosOperadores = data.operadores || data.items || data;
-                console.log(`📦 ${todosLosOperadores.length} operadores cargados`);
-                mostrarOperadores(todosLosOperadores);
-                
-            } catch (error) {
-                console.error('💥 Error cargando operadores:', error);
-                mostrarError(`Error: ${error.message}`);
-            }
-        }
-
-        function mostrarError(mensaje) {
-            document.getElementById('operadores-body').innerHTML = 
-                `<tr><td colspan="9" class="text-center text-danger">
-                    <i class="fas fa-exclamation-triangle"></i><br>
-                    ${mensaje}<br>
-                    <button class="btn btn-sm btn-outline-primary mt-2" onclick="cargarOperadores()">
-                        <i class="fas fa-redo"></i> Reintentar
-                    </button>
-                </td></tr>`;
-        }
-
-        function mostrarOperadores(operadores) {
-            const tbody = document.getElementById('operadores-body');
-            const contador = document.getElementById('contador-registros');
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.post("/")
+def crear_operador(
+    operador: OperadorCreate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Crear nuevo operador"""
+    try:
+        # Insertar nuevo operador sin validar nombre duplicado
+        query_insert = text("""
+            INSERT INTO operadores (
+                nombre_operador, numero_telefono, id_empresa,
+                placas_tractocamion, placas_gondola1, placas_gondola2,
+                capacidad_carga_m3
+            ) VALUES (
+                :nombre_operador, :numero_telefono, :id_empresa,
+                :placas_tractocamion, :placas_gondola1, :placas_gondola2,
+                :capacidad_carga_m3
+            )
+        """)
+        
+        db.execute(query_insert, {
+            "nombre_operador": operador.nombre_operador,
+            "numero_telefono": operador.numero_telefono,
+            "id_empresa": operador.id_empresa,
+            "placas_tractocamion": operador.placas_tractocamion,
+            "placas_gondola1": operador.placas_gondola1,
+            "placas_gondola2": operador.placas_gondola2,
+            "capacidad_carga_m3": operador.capacidad_carga_m3
+        })
+        
+        db.commit()
+        
+        return {"ok": True, "message": "Operador creado exitosamente"}
+        
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.put("/{operador_id}")
+def actualizar_operador(
+    operador_id: int,
+    operador: OperadorUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar un operador"""
+    try:
+        # Verificar si el operador existe
+        query_check = text("SELECT numero_operador FROM operadores WHERE numero_operador = :operador_id")
+        existing = db.execute(query_check, {"operador_id": operador_id}).fetchone()
+        
+        if not existing:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        # Construir query de actualización dinámicamente (sin validación de nombre)
+        update_fields = []
+        params = {"operador_id": operador_id}
+        
+        if operador.nombre_operador is not None:
+            update_fields.append("nombre_operador = :nombre_operador")
+            params["nombre_operador"] = operador.nombre_operador
             
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(operadores.length)} operadores`;
+        if operador.numero_telefono is not None:
+            update_fields.append("numero_telefono = :numero_telefono")
+            params["numero_telefono"] = operador.numero_telefono
             
-            if (operadores.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="text-center text-muted py-4">
-                            <i class="fas fa-users fa-2x mb-2"></i><br>
-                            No hay operadores registrados
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
+        if operador.id_empresa is not None:
+            update_fields.append("id_empresa = :id_empresa")
+            params["id_empresa"] = operador.id_empresa
             
-            tbody.innerHTML = operadores.map(operador => {
-                return `
-                    <tr>
-                        <td class="fw-bold text-center">${operador.numero_operador}</td>
-                        <td>${escapeHtml(operador.nombre_operador)}</td>
-                        <td>${escapeHtml(operador.numero_telefono || '')}</td>
-                        <td>${escapeHtml(operador.nombre_empresa || '')}</td>
-                        <td>${escapeHtml(operador.placas_tractocamion || '')}</td>
-                        <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
-                        <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
-                        <td class="fw-bold">${operador.capacidad_carga_m3 ? formatearNumero(operador.capacidad_carga_m3) + ' m³' : ''}</td>
-                        <td>${operador.estado ? escapeHtml(operador.estado) : ''}</td>
-                        <td class="no-print">
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" onclick="editarOperador(${operador.numero_operador})" 
-                                        title="Editar operador">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-outline-danger" onclick="eliminarOperador(${operador.numero_operador})" 
-                                        title="Eliminar operador">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // ====== FUNCIONES DE FILTROS ======
-        function aplicarFiltros() {
-            const filtroNombre = document.getElementById('filter-nombre').value.toLowerCase();
-            const filtroTelefono = document.getElementById('filter-telefono').value.toLowerCase();
-            const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
-            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
-            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
-            const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
-            const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
-
-            const operadoresFiltrados = todosLosOperadores.filter(operador => {
-                return (
-                    (filtroNombre === '' || (operador.nombre_operador && operador.nombre_operador.toLowerCase().includes(filtroNombre))) &&
-                    (filtroTelefono === '' || (operador.numero_telefono && operador.numero_telefono.toLowerCase().includes(filtroTelefono))) &&
-                    (filtroEmpresa === '' || (operador.nombre_empresa && operador.nombre_empresa.toLowerCase().includes(filtroEmpresa))) &&
-                    (filtroPlacasTracto === '' || (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
-                    (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
-                    (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 && operador.capacidad_carga_m3 >= parseFloat(filtroCapacidadMin))) &&
-                    (filtroEstado === '' || (operador.estado && operador.estado.toLowerCase().includes(filtroEstado)))
-                );
-            });
-
-            mostrarOperadores(operadoresFiltrados);
-        }
-
-        function limpiarFiltros() {
-            document.getElementById('filter-nombre').value = '';
-            document.getElementById('filter-telefono').value = '';
-            document.getElementById('filter-empresa').value = '';
-            document.getElementById('filter-placas-tracto').value = '';
-            document.getElementById('filter-placas-g1').value = '';
-            document.getElementById('filter-placas-g2').value = '';
-            document.getElementById('filter-capacidad-min').value = '';
-            document.getElementById('filter-estado').value = '';
-            mostrarOperadores(todosLosOperadores);
-        }
-
-        // ====== FUNCIONES PARA AUTOCOMPLETADO DE FILTROS ======
-        function extraerEmpresasDeOperadores() {
-            if (todosLosOperadores.length === 0) return;
+        if operador.placas_tractocamion is not None:
+            update_fields.append("placas_tractocamion = :placas_tractocamion")
+            params["placas_tractocamion"] = operador.placas_tractocamion
             
-            const empresasUnicas = [...new Set(todosLosOperadores
-                .filter(op => op.nombre_empresa && op.nombre_empresa.trim() !== '')
-                .map(op => op.nombre_empresa.trim())
-            )].sort();
+        if operador.placas_gondola1 is not None:
+            update_fields.append("placas_gondola1 = :placas_gondola1")
+            params["placas_gondola1"] = operador.placas_gondola1
             
-            listaEmpresasFiltro = empresasUnicas;
-        }
-
-        async function cargarEmpresasFiltro() {
-            try {
-                if (todosLosOperadores.length > 0) {
-                    extraerEmpresasDeOperadores();
-                    mostrarListaEmpresasFiltro();
-                    return;
-                }
-                
-                listaEmpresasFiltro = [];
-                mostrarListaEmpresasFiltro();
-                
-            } catch (error) {
-                console.warn('Error cargando empresas para filtro:', error);
-                listaEmpresasFiltro = [];
-                mostrarListaEmpresasFiltro();
-            }
-        }
-
-        function mostrarListaEmpresasFiltro() {
-            const dropdown = document.getElementById('dropdown-empresas-filtro');
-            const filtro = document.getElementById('filter-empresa').value.toLowerCase();
+        if operador.placas_gondola2 is not None:
+            update_fields.append("placas_gondola2 = :placas_gondola2")
+            params["placas_gondola2"] = operador.placas_gondola2
             
-            if (listaEmpresasFiltro.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay empresas disponibles</small></div>';
-                return;
-            }
-            
-            const empresasFiltradas = listaEmpresasFiltro.filter(empresa => 
-                empresa.toLowerCase().includes(filtro)
-            );
-            
-            if (empresasFiltradas.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron empresas</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = empresasFiltradas.map(empresa => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarEmpresaFiltro('${empresa.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(empresa)}
-                </div>
-            `).join('');
+        if operador.capacidad_carga_m3 is not None:
+            update_fields.append("capacidad_carga_m3 = :capacidad_carga_m3")
+            params["capacidad_carga_m3"] = operador.capacidad_carga_m3
+
+        if operador.estado is not None:
+            update_fields.append("estado_operador = :estado_operador")
+            params["estado_operador"] = operador.estado
+        
+        if not update_fields:
+            raise HTTPException(status_code=400, detail="No se proporcionaron datos para actualizar")
+
+        query_update = text(f"""
+            UPDATE operadores 
+            SET {', '.join(update_fields)}
+            WHERE numero_operador = :operador_id
+        """)
+        
+        result = db.execute(query_update, params)
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        return {"ok": True, "message": "Operador actualizado exitosamente"}
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.delete("/{operador_id}")
+def eliminar_operador(
+    operador_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Eliminar un operador"""
+    try:
+        # Verificar si el operador existe
+        query_check = text("SELECT numero_operador FROM operadores WHERE numero_operador = :operador_id")
+        existing = db.execute(query_check, {"operador_id": operador_id}).fetchone()
+        
+        if not existing:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        # Verificar si el operador tiene cargas o descargas relacionadas
+        query_check_cargas = text("SELECT id_carga FROM cargasdescargas WHERE id_operador = :operador_id LIMIT 1")
+        tiene_cargas = db.execute(query_check_cargas, {"operador_id": operador_id}).fetchone()
+        
+        if tiene_cargas:
+            raise HTTPException(status_code=400, detail="No se puede eliminar el operador porque tiene cargas relacionadas")
+        
+        # Eliminar operador
+        query_delete = text("DELETE FROM operadores WHERE numero_operador = :operador_id")
+        result = db.execute(query_delete, {"operador_id": operador_id})
+        db.commit()
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        return {"ok": True, "message": "Operador eliminado exitosamente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/{operador_id}")
+def obtener_operador(
+    operador_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener un operador específico"""
+    try:
+        query = text("""
+            SELECT 
+                o.numero_operador,
+                o.nombre_operador,
+                o.numero_telefono,
+                o.id_empresa,
+                o.placas_tractocamion,
+                o.placas_gondola1,
+                o.placas_gondola2,
+                o.capacidad_carga_m3,
+                e.nombre_empresa
+            FROM operadores o
+            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
+            WHERE o.numero_operador = :operador_id
+        """)
+        
+        operador = db.execute(query, {"operador_id": operador_id}).fetchone()
+        
+        if not operador:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        return {
+            "numero_operador": operador.numero_operador,
+            "nombre_operador": operador.nombre_operador,
+            "numero_telefono": operador.numero_telefono,
+            "id_empresa": operador.id_empresa,
+            "placas_tractocamion": operador.placas_tractocamion,
+            "placas_gondola1": operador.placas_gondola1,
+            "placas_gondola2": operador.placas_gondola2,
+            "capacidad_carga_m3": float(operador.capacidad_carga_m3) if operador.capacidad_carga_m3 else None,
+            "nombre_empresa": operador.nombre_empresa
         }
-
-        function seleccionarEmpresaFiltro(nombre) {
-            document.getElementById('filter-empresa').value = nombre;
-            const dropdownElement = document.querySelector('#filter-empresa').closest('.dropdown-filter');
-            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-            if (dropdown) {
-                dropdown.hide();
-            }
-        }
-
-        // ====== FUNCIONES DE ORDENAMIENTO ======
-        function ordenarPor(campo) {
-            if (ordenActual.campo === campo) {
-                ordenActual.ascendente = !ordenActual.ascendente;
-            } else {
-                ordenActual.campo = campo;
-                ordenActual.ascendente = true;
-            }
-
-            const operadoresOrdenados = [...todosLosOperadores].sort((a, b) => {
-                let valorA = a[campo];
-                let valorB = b[campo];
-
-                if (campo === 'capacidad_carga_m3') {
-                    valorA = parseFloat(valorA) || 0;
-                    valorB = parseFloat(valorB) || 0;
-                }
-
-                if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                return 0;
-            });
-
-            mostrarOperadores(operadoresOrdenados);
-        }
-
-        // ====== FUNCIONES DE IMPRESIÓN ======
-        function imprimirTabla() {
-            dividirPorEmpresa = false;
-            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-            modal.show();
-        }
-
-        function imprimirPorEmpresa() {
-            dividirPorEmpresa = true;
-            const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
-            modal.show();
-        }
-
-        function confirmarImpresion() {
-            const cantidad = document.getElementById('cantidadImprimir').value;
-            const incluirLogo = document.getElementById('incluirLogo').checked;
-
-            prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa);
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById('modalImpresion'));
-            if (modal) modal.hide();
-
-            const areaImpresion = document.getElementById('areaImpresion');
-            const ventanaImpresion = window.open('', '_blank');
-
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>ANFERMEX - Reporte de Operadores</title>
-                    <style>
-                                body {
-                                    font-family: Arial, Helvetica, sans-serif;
-                                }
-                        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        @media print {
-                            @page { margin: 1cm; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                        }
-                        h2 {
-                            background-color: #BDBDBD
-                            ;
-                            color: white;
-                            padding: 6px 10px;
-                            text-align: center;
-                            border-radius: 5px;
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${areaImpresion.innerHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            setTimeout(() => ventanaImpresion.print(), 800);
-        }
-
-        function prepararImpresion(cantidad, incluirLogo, dividirPorEmpresa = false) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            const filasVisibles = document.querySelectorAll('#operadores-body tr');
-            let operadoresAImprimir = [];
-
-            filasVisibles.forEach(fila => { 
-                const celdas = fila.querySelectorAll('td');
-                if (celdas.length >= 8) {
-                    operadoresAImprimir.push({
-                        id: celdas[0].textContent,
-                        nombre: celdas[1].textContent,
-                        telefono: celdas[2].textContent,
-                        empresa: celdas[3].textContent.trim() || "SIN EMPRESA",
-                        placas_tracto: celdas[4].textContent,
-                        placas_g1: celdas[5].textContent,
-                        placas_g2: celdas[6].textContent,
-                        capacidad: celdas[7].textContent,
-                        estado: celdas[8].textContent
-                    });
-                }
-            });
-
-            if (cantidad !== 'all') operadoresAImprimir = operadoresAImprimir.slice(0, parseInt(cantidad));
-            
-            if (!dividirPorEmpresa) {
-                areaImpresion.innerHTML = generarTablaImpresion(
-                    operadoresAImprimir,
-                    incluirLogo,
-                    "REPORTE GENERAL DE OPERADORES"
-                );
-                return;
-            }
-
-            // AGRUPAR POR EMPRESA
-            const grupos = {};
-            operadoresAImprimir.forEach(op => {
-                if (!grupos[op.empresa]) grupos[op.empresa] = [];
-                grupos[op.empresa].push(op);
-            });
-
-            let html = `<div style="font-family:Arial,sans-serif;">`;
-
-            if (incluirLogo) {
-                html += `
-                    <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #BDBDBD
-                    ; margin-bottom: 20px;">
-                        <h1 style="color: #BDBDBD
-                        ; margin: 10px 0;">ANFERMEX</h1>
-                        <h2 style="color: #666; margin: 5px 0;">REPORTE DE OPERADORES POR EMPRESA</h2>
-                    </div>
-                `;
-            }
-
-            for (const [empresa, registros] of Object.entries(grupos)) {
-                html += `<h2>EMPRESA: ${empresa}</h2>`;
-                html += generarTablaImpresion(registros, false, null, true);
-                
-                html += `
-                    <div style="margin-top: 10px; margin-bottom: 30px;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;background:#f8f9fa;">
-                            <tr style="background:#BDBDBD
-                            ;color:white;">
-                                <th colspan="2" style="padding:8px;text-align:center;">RESUMEN EMPRESA: ${empresa}</th>
-                            </tr>
-                            <tr>
-                                <td style="padding:8px;text-align:right;font-weight:bold;">Total Operadores:</td>
-                                <td style="padding:8px;font-weight:bold;text-align:center;">${registros.length}</td>
-                            </tr>
-                        </table>
-                    </div>
-                `;
-            }
-
-            // Total general
-            html += `
-                <div style="margin-top:30px; border-top: 3px double #BDBDBD
-                ; padding-top: 20px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:13px;background:#e9ecef;">
-                        <tr style="background:#BDBDBD
-                        ;color:white;">
-                            <th colspan="2" style="padding:10px;text-align:center;font-size:14px;">TOTAL GENERAL DE TODAS LAS EMPRESAS</th>
-                        </tr>
-                        <tr>
-                            <td style="padding:10px;text-align:right;font-weight:bold;">Total Operadores:</td>
-                            <td style="padding:10px;font-weight:bold;text-align:center;">${operadoresAImprimir.length}</td>
-                        </tr>
-                    </table>
-                </div>
-                
-                <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #666;">
-                    <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
-                    <p>Tipo: Reporte por Empresa</p>
-                </div>
-            </div>`;
-
-            areaImpresion.innerHTML = html;
-        }
-
-        function generarTablaImpresion(operadores, incluirLogo, titulo = null, modoParcial = false) {
-            let html = '';
-
-            if (!modoParcial && titulo) {
-                const fecha = new Date().toLocaleDateString('es-MX');
-
-                html += `
-                    <div style="width:100%; text-align:center; margin-bottom:15px; object-fit:cover;">
-                        <img src="assets/anfermex_mineria.jpg"
-                            style="width:100%; height:90px; object-fit:contain; display:block; margin-bottom:8px; object-fit:cover;">
-                        
-                        <div style="font-size:14px; font-weight:bold;">
-                            Mina Santa Fé
-                        </div>
-
-                        <div style="font-size:12px; margin-top:2px;">
-                            Reporte de Operadores – ${fecha}
-                        </div>
-                    </div>
-                `;
-            }
-
-
-            html += `
-            <table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
-                <thead style="background:#BDBDBD
-                ;color:white;">
-                    <tr>
-                        <th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th>
-                        <th>Placas Tracto</th><th>Placas G1</th><th>Placas G2</th><th>Capacidad (m³)</th>
-                    </tr>
-                </thead>
-                <tbody>`;
-
-            operadores.forEach(op => {
-                html += `
-                <tr>
-                    <td>${op.id}</td>
-                    <td>${escapeHtml(op.nombre)}</td>
-                    <td>${escapeHtml(op.telefono)}</td>
-                    <td>${escapeHtml(op.empresa)}</td>
-                    <td>${escapeHtml(op.placas_tracto)}</td>
-                    <td>${escapeHtml(op.placas_g1)}</td>
-                    <td>${escapeHtml(op.placas_g2)}</td>
-                    <td style="text-align:center;">${op.capacidad}</td>
-                    <td>${escapeHtml(op.estado)}</td>
-                </tr>`;
-            });
-
-            html += `
-                </tbody>
-            </table>`;
-            
-            return html;
-        }
-
-        // ====== FUNCIONES PARA NUEVO OPERADOR ======
-        async function mostrarModalNuevoOperador() {
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevoOperador'));
-            modal.show();
-            
-            document.getElementById('formNuevoOperador').reset();
-            document.getElementById('alertaErrorOperador').classList.add('d-none');
-            
-            // Cargar empresas si no están cargadas
-            if (listaEmpresas.length === 0) {
-                await cargarEmpresas();
-            }
-            
-            // Llenar el select de empresas
-            const selectEmpresas = document.getElementById('nuevo-empresa');
-            selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>';
-            
-            if (listaEmpresas.length > 0) {
-                listaEmpresas.forEach(empresa => {
-                    const option = document.createElement('option');
-                    option.value = empresa.id_empresa;
-                    option.textContent = empresa.nombre_empresa;
-                    selectEmpresas.appendChild(option);
-                });
-                console.log('✅ Select de empresas llenado con', listaEmpresas.length, 'empresas');
-            } else {
-                console.warn('⚠️ No hay empresas disponibles para llenar el select');
-            }
-        }
-        async function cargarEmpresas() {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch('/api/losOperadores/empresas', {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                
-                if (response.ok) {
-                    const data = await response.json();
-                    listaEmpresas = data.empresas || [];
-                }
-            } catch (error) {
-                console.warn('Error cargando empresas:', error);
-            }
-        }
-
-        async function crearOperador() {
-            try {
-                const token = localStorage.getItem('token');
-                const formData = {
-                    nombre_operador: document.getElementById('nuevo-nombre').value.trim(),
-                    numero_telefono: document.getElementById('nuevo-telefono').value.trim() || null,
-                    id_empresa: document.getElementById('nuevo-empresa').value ? parseInt(document.getElementById('nuevo-empresa').value) : null,
-                    placas_tractocamion: document.getElementById('nuevo-placas-tracto').value.trim() || null,
-                    placas_gondola1: document.getElementById('nuevo-placas-g1').value.trim() || null,
-                    placas_gondola2: document.getElementById('nuevo-placas-g2').value.trim() || null,
-                    capacidad_carga_m3: document.getElementById('nuevo-capacidad').value ? parseFloat(document.getElementById('nuevo-capacidad').value) : null
-                };
-
-                if (!formData.nombre_operador) {
-                    throw new Error('El nombre del operador es obligatorio');
-                }
-
-                const response = await secureFetch('/api/losOperadores/', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al crear operador');
-                }
-
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoOperador'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                cargarOperadores();
-                
-            } catch (error) {
-                console.error('Error creando operador:', error);
-                const alerta = document.getElementById('alertaErrorOperador');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-
-        // ====== FUNCIONES PARA EDITAR OPERADOR ======
-        async function editarOperador(operadorId) {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-
-                if (!response.ok) {
-                    throw new Error('Operador no encontrado');
-                }
-
-                const operador = await response.json();
-
-                document.getElementById('editar-id-operador').value = operador.numero_operador;
-                document.getElementById('editar-nombre').value = operador.nombre_operador;
-                document.getElementById('editar-telefono').value = operador.numero_telefono || '';
-                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('editar-placas-g1').value = operador.placas_gondola1 || '';
-                document.getElementById('editar-placas-g2').value = operador.placas_gondola2 || '';
-                document.getElementById('editar-capacidad').value = operador.capacidad_carga_m3 || '';
-
-                if (listaEmpresas.length === 0) {
-                    await cargarEmpresas();
-                }
-                
-                const selectEmpresas = document.getElementById('editar-empresa');
-                selectEmpresas.innerHTML = '<option value="">Seleccionar empresa...</option>' +
-                    listaEmpresas.map(empresa => `
-                        <option value="${empresa.id_empresa}" ${empresa.id_empresa == operador.id_empresa ? 'selected' : ''}>
-                            ${escapeHtml(empresa.nombre_empresa)}
-                        </option>
-                    `).join('');
-
-                const modal = new bootstrap.Modal(document.getElementById('modalEditarOperador'));
-                modal.show();
-                
-                document.getElementById('alertaErrorEdicion').classList.add('d-none');
-
-            } catch (error) {
-                console.error('Error preparando edición:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-
-        async function actualizarOperador() {
-            try {
-                const token = localStorage.getItem('token');
-                const operadorId = document.getElementById('editar-id-operador').value;
-
-                const formData = {
-                    nombre_operador: document.getElementById('editar-nombre').value.trim(),
-                    numero_telefono: document.getElementById('editar-telefono').value.trim() || null,
-                    id_empresa: document.getElementById('editar-empresa').value ? parseInt(document.getElementById('editar-empresa').value) : null,
-                    placas_tractocamion: document.getElementById('editar-placas-tracto').value.trim() || null,
-                    placas_gondola1: document.getElementById('editar-placas-g1').value.trim() || null,
-                    placas_gondola2: document.getElementById('editar-placas-g2').value.trim() || null,
-                    capacidad_carga_m3: document.getElementById('editar-capacidad').value ? parseFloat(document.getElementById('editar-capacidad').value) : null
-                };
-
-                if (!formData.nombre_operador) {
-                    throw new Error('El nombre del operador es obligatorio');
-                }
-
-                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al actualizar operador');
-                }
-
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarOperador'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                cargarOperadores();
-                
-            } catch (error) {
-                console.error('Error actualizando operador:', error);
-                const alerta = document.getElementById('alertaErrorEdicion');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-
-        async function eliminarOperador(operadorId) {
-            if (!confirm('¿Estás seguro de que deseas eliminar este operador?')) {
-                return;
-            }
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch(`/api/losOperadores/${operadorId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al eliminar operador');
-                }
-
-                const result = await response.json();
-                mostrarMensaje(result.message, 'success');
-                cargarOperadores();
-                
-            } catch (error) {
-                console.error('Error eliminando operador:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-
-        // ====== FUNCIONES HELPER ======
-        function formatearNumero(numero) {
-            return new Intl.NumberFormat('es-MX', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(numero);
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function mostrarMensaje(mensaje, tipo) {
-            const toast = document.createElement('div');
-            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
-            toast.innerHTML = `
-                <div class="d-flex">
-                    <div class="toast-body">${mensaje}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            `;
-            
-            const container = document.createElement('div');
-            container.className = 'toast-container position-fixed top-0 end-0 p-3';
-            container.appendChild(toast);
-            document.body.appendChild(container);
-            
-            const bsToast = new bootstrap.Toast(toast);
-            bsToast.show();
-            
-            toast.addEventListener('hidden.bs.toast', () => container.remove());
-        }
-
-        // ====== INICIALIZACIÓN ======
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!localStorage.getItem('token')) {
-                window.location.href = '/app/static/index.html';
-                return;
-            }
-            
-            console.log('🚀 Inicializando módulo de operadores...');
-            console.log('📍 URL actual:', window.location.href);
-            
-            cargarOperadores();
-            
-            const dropdowns = document.querySelectorAll('.dropdown-filter');
-            dropdowns.forEach(dropdown => {
-                new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
-            });
-            
-            const filterInputs = document.querySelectorAll('.filter-input');
-            filterInputs.forEach(input => {
-                input.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') aplicarFiltros();
-                });
-            });
-        });
-
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'p') {
-                e.preventDefault();
-                imprimirTabla();
-            }
-        });
-        </script>
-    </body>
-    </html>
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
