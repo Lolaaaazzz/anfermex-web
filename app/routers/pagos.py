@@ -296,10 +296,7 @@ def revertir_pago(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-class ActualizarM3Request(BaseModel):
-    m3_descargados: float
-    m3_descargados_g1: Optional[float] = None
-    m3_descargados_g2: Optional[float] = None
+
 
 @router.put("/{pago_id}/actualizar-m3")
 def actualizar_m3_descargados(
