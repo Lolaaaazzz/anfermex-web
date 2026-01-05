@@ -2221,7 +2221,25 @@
                 nuevoMontoElement.style.color = '';
             }
         }
-        // En la función confirmarActualizacionM3, añade esta validación adicional:
+
+        function actualizarContadorObservacionesM3() {
+            const textarea = document.getElementById('observacionesEditarM3');
+            const contador = document.getElementById('contadorObservacionesM3');
+            const maxLength = 500;
+            
+            const currentLength = textarea.value.length;
+            contador.textContent = `${currentLength}/${maxLength}`;
+            
+            if (currentLength > maxLength * 0.9) {
+                contador.style.color = '#dc3545';
+                contador.style.fontWeight = 'bold';
+            } else if (currentLength > maxLength * 0.7) {
+                contador.style.color = '#ffc107';
+            } else {
+                contador.style.color = '#6c757d';
+            }
+        }
+
         async function confirmarActualizacionM3() {
             try {
                 const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;
@@ -3119,7 +3137,12 @@
                     }
                 }
             });
-    
+            document.addEventListener('DOMContentLoaded', function() {
+                const textareaObservaciones = document.getElementById('observacionesEditarM3');
+                if (textareaObservaciones) {
+                    textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
+                }
+            });
             // Pre-cargar listas después de un breve delay
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
