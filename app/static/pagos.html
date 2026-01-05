@@ -1252,29 +1252,39 @@
                     }
                 }
 
-                if (pasaFiltro && filtros.filtrosObservaciones.length > 0) {
+                if (pasaFiltro && filtros.filtrosObservaciones && filtros.filtrosObservaciones.length > 0) {
                     const tieneObservaciones = pago.observaciones && pago.observaciones.trim() !== '';
+                    const textoObservaciones = (pago.observaciones || '').toLowerCase();
                     
-                    // Verificar filtros de "con/sin" observaciones
-                    if (filtros.filtrosObservaciones.length === 2) {
-                        // Si ambos están seleccionados, pasa todos
-                    } else if (filtros.filtrosObservaciones.includes('con-observaciones') && !tieneObservaciones) {
-                        pasaFiltro = false;
-                    } else if (filtros.filtrosObservaciones.includes('sin-observaciones') && tieneObservaciones) {
-                        pasaFiltro = false;
-                    }
+                    const mostrarConObservaciones = filtros.filtrosObservaciones.includes('con-observaciones');
+                    const mostrarSinObservaciones = filtros.filtrosObservaciones.includes('sin-observaciones');
+                    const buscarPorTexto = filtros.buscarTextoObservaciones && filtros.textoBusquedaObservaciones;
                     
-                    // Si pasa el filtro anterior y hay búsqueda por texto
-                    if (pasaFiltro && filtros.buscarTextoObservaciones && filtros.textoBusquedaObservaciones) {
-                        if (tieneObservaciones) {
-                            const textoObservaciones = pago.observaciones.toLowerCase();
-                            if (!textoObservaciones.includes(filtros.textoBusquedaObservaciones)) {
-                                pasaFiltro = false;
+                    let pasaFiltroObservaciones = false;
+                    
+                    if (tieneObservaciones && mostrarConObservaciones) {
+                        if (buscarPorTexto) {
+                            if (textoObservaciones.includes(filtros.textoBusquedaObservaciones)) {
+                                pasaFiltroObservaciones = true;
                             }
                         } else {
-                            // Si no tiene observaciones pero estamos buscando texto, no pasa
-                            pasaFiltro = false;
+                            pasaFiltroObservaciones = true;
                         }
+                    }
+                    
+                    if (!tieneObservaciones && mostrarSinObservaciones) {
+                        pasaFiltroObservaciones = true;
+                    }
+                    
+                    if (buscarPorTexto && !pasaFiltroObservaciones) {
+
+                        if (tieneObservaciones && textoObservaciones.includes(filtros.textoBusquedaObservaciones)) {
+                            pasaFiltroObservaciones = true;
+                        }
+                    }
+                    
+                    if (!pasaFiltroObservaciones) {
+                        pasaFiltro = false;
                     }
                 }
 
@@ -2594,22 +2604,24 @@
                 document.getElementById('filter-observaciones-seleccionadas').value = 
                     valoresSeleccionados.join(',');
                 
-                // Actualizar texto del botón
+                // Actualizar texto del botón dropdown
                 const botonObservaciones = document.querySelector('[data-bs-toggle="dropdown"]');
-                if (valoresSeleccionados.length === 3) {
-                    botonObservaciones.textContent = 'Todas observaciones';
-                } else if (valoresSeleccionados.length === 0) {
-                    botonObservaciones.textContent = 'Ninguna observación';
-                } else {
-                    botonObservaciones.textContent = `${valoresSeleccionados.length} filtros`;
+                if (botonObservaciones) {
+                    if (valoresSeleccionados.length === 3) {
+                        botonObservaciones.textContent = 'Todas observaciones';
+                    } else if (valoresSeleccionados.length === 0) {
+                        botonObservaciones.textContent = 'Ninguna observación';
+                    } else {
+                        botonObservaciones.textContent = `${valoresSeleccionados.length} filtros`;
+                    }
                 }
                 
-                // Mostrar/ocultar búsqueda por texto
                 const buscarTexto = document.getElementById('filtro-buscar-texto').checked;
                 const busquedaContainer = document.getElementById('busqueda-texto-container');
-                busquedaContainer.style.display = buscarTexto ? 'block' : 'none';
+                if (busquedaContainer) {
+                    busquedaContainer.style.display = buscarTexto ? 'block' : 'none';
+                }
                 
-                // Aplicar filtros automáticamente
                 aplicarFiltros();
             }
 
@@ -2617,10 +2629,12 @@
                 const checkboxes = document.querySelectorAll('.observacion-checkbox');
                 checkboxes.forEach(cb => cb.checked = seleccionar);
                 
-                // Si se selecciona todo, activar también la búsqueda por texto
                 if (seleccionar) {
                     document.getElementById('filtro-buscar-texto').checked = true;
-                    document.getElementById('busqueda-texto-container').style.display = 'block';
+                    const busquedaContainer = document.getElementById('busqueda-texto-container');
+                    if (busquedaContainer) {
+                        busquedaContainer.style.display = 'block';
+                    }
                 }
                 
                 actualizarFiltroObservaciones();
@@ -3000,12 +3014,13 @@
                 document.getElementById('filter-fecha-creacion-hasta').value = ''; 
                 document.getElementById('filter-fecha-pago').value = '';
                 document.getElementById('filter-monto-min').value = '';
-                
+                document.getElementById('filtro-texto-observaciones').value = '';
+
                 // Limpiar selecciones múltiples
                 seleccionarTodasEmpresas(false);
                 seleccionarTodosOperadores(false);                
                 seleccionarTodosEstados(true);
-                
+                seleccionarTodasObservaciones(true);
                 // Resetear pagos filtrados y ordenamiento
                 pagosFiltradosActuales = [];
                 ordenActual = [];
@@ -3137,6 +3152,30 @@
                     textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
                 }
             });
+            const observacionCheckboxes = document.querySelectorAll('.observacion-checkbox');
+                observacionCheckboxes.forEach(checkbox => {
+                    checkbox.addEventListener('change', actualizarFiltroObservaciones);
+                });
+                
+                // Event listener para la búsqueda por texto en observaciones
+                const filtroTextoObservaciones = document.getElementById('filtro-texto-observaciones');
+                if (filtroTextoObservaciones) {
+                    filtroTextoObservaciones.addEventListener('input', function() {
+                        // Aplicar filtros con un pequeño retraso para evitar muchas llamadas
+                        clearTimeout(window.busquedaTimeout);
+                        window.busquedaTimeout = setTimeout(() => {
+                            aplicarFiltros();
+                        }, 300);
+                    });
+                }
+                
+                // Event listener para el checkbox de "buscar por texto"
+                const filtroBuscarTexto = document.getElementById('filtro-buscar-texto');
+                if (filtroBuscarTexto) {
+                    filtroBuscarTexto.addEventListener('change', function() {
+                        actualizarFiltroObservaciones();
+                    });
+                }
             // Pre-cargar listas después de un breve delay
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
