@@ -199,6 +199,31 @@
                 background-color: rgba(255, 255, 255, 0.15);
                 border-radius: 0.5rem;
             }
+            .observacion-badge {
+                padding: 4px 8px;
+                font-size: 0.85rem;
+                cursor: help;
+                transition: all 0.2s;
+            }
+            
+            .observacion-badge:hover {
+                transform: scale(1.1);
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            }
+            
+            .tooltip {
+                max-width: 300px !important;
+                white-space: pre-wrap !important;
+                word-wrap: break-word !important;
+            }
+            
+            .tooltip-inner {
+                text-align: left !important;
+                background-color: #fff3cd !important;
+                color: #856404 !important;
+                border: 1px solid #ffeaa7 !important;
+                max-width: 300px !important;
+            }
             @media print {
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
