@@ -125,6 +125,8 @@ def listar_pagos(
                 "estado": pago.estado or "pendiente",
                 "esta_pagado": esta_pagado,
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
+                "m3_descargados_g1": float(pago.m3_descargados_g1) if pago.m3_descargados_g1 else 0.0,
+                "m3_descargados_g2": float(pago.m3_descargados_g2) if pago.m3_descargados_g2 else 0.0,
                 "destino": pago.destino or "N/A",
                 "origen": pago.origen or "N/A",
                 "observaciones": observaciones,
