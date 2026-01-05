@@ -1959,19 +1959,57 @@
                 return;
             }
             
-            // Crear opciones para cada operador
-            listaOperadores.forEach(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
+            // Ordenar operadores: ACTIVOS primero, luego INACTIVOS
+            const operadoresOrdenados = [...listaOperadores].sort((a, b) => {
+                const estadoA = a.estado || 'ACTIVO';
+                const estadoB = b.estado || 'ACTIVO';
+                
+                // ACTIVO primero (valor menor)
+                const ordenEstado = {
+                    'ACTIVO': 1,
+                    'INACTIVO': 2
+                };
+                
+                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
+            });
+            
+            // Crear opciones para cada operador con estilos según estado
+            operadoresOrdenados.forEach(operador => {
+                const estado = operador.estado || 'ACTIVO';
+                const esActivo = estado === 'ACTIVO';
+                
+                // Texto con indicador de estado
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${!esActivo ? '[INACTIVO]' : ''}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
                 
                 const optionNuevo = document.createElement('option');
                 optionNuevo.value = textoCompleto;
                 optionNuevo.setAttribute('data-completo', valorCompleto);
+                optionNuevo.setAttribute('data-estado', estado);
+                
+                if (!esActivo) {
+                    optionNuevo.style.color = '#dc3545'; // Rojo para inactivos
+                    optionNuevo.style.backgroundColor = '#fff5f5'; // Fondo rojo claro
+                } else {
+                    optionNuevo.style.color = '#198754'; // Verde para activos
+                    optionNuevo.style.backgroundColor = '#f0fff4'; // Fondo verde claro
+                }
+                
                 datalistNuevo.appendChild(optionNuevo);
                 
                 const optionEditar = document.createElement('option');
                 optionEditar.value = textoCompleto;
                 optionEditar.setAttribute('data-completo', valorCompleto);
+                optionEditar.setAttribute('data-estado', estado);
+                
+                if (!esActivo) {
+                    optionEditar.style.color = '#dc3545';
+                    optionEditar.style.backgroundColor = '#fff5f5';
+                } else {
+                    optionEditar.style.color = '#198754';
+                    optionEditar.style.backgroundColor = '#f0fff4';
+                }
+                
                 datalistEditar.appendChild(optionEditar);
             });
             
@@ -1994,31 +2032,95 @@
                 return textoBusqueda.includes(valor);
             });
             
+            // Ordenar por estado
+            operadoresFiltrados.sort((a, b) => {
+                const estadoA = a.estado || 'ACTIVO';
+                const estadoB = b.estado || 'ACTIVO';
+                
+                const ordenEstado = {
+                    'ACTIVO': 1,
+                    'INACTIVO': 2
+                };
+                
+                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
+            });
+            
             // Actualizar el datalist con los resultados filtrados
             datalist.innerHTML = '';
             operadoresFiltrados.forEach(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
+                const estado = operador.estado || 'ACTIVO';
+                const esActivo = estado === 'ACTIVO';
+                
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${!esActivo ? '[INACTIVO]' : ''}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
                 
                 const option = document.createElement('option');
                 option.value = textoCompleto;
                 option.setAttribute('data-completo', valorCompleto);
+                option.setAttribute('data-estado', estado);
+                
+                if (!esActivo) {
+                    option.style.color = '#dc3545';
+                    option.style.backgroundColor = '#fff5f5';
+                } else {
+                    option.style.color = '#198754';
+                    option.style.backgroundColor = '#f0fff4';
+                }
+                
                 datalist.appendChild(option);
+            });
+        }
+        function actualizarEstiloInputOperador() {
+            const inputs = [
+                document.getElementById('nuevo-operador'),
+                document.getElementById('editar-operador')
+            ];
+            
+            inputs.forEach(input => {
+                if (!input) return;
+                
+                const valor = input.value.trim();
+                const operadorEncontrado = listaOperadores.find(operador => {
+                    const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${operador.estado === 'INACTIVO' ? '[INACTIVO]' : ''}`;
+                    return textoCompleto === valor;
+                });
+                
+                if (operadorEncontrado) {
+                    if (operadorEncontrado.estado === 'INACTIVO') {
+                        input.style.color = '#dc3545';
+                        input.style.backgroundColor = '#fff5f5';
+                        input.style.borderColor = '#dc3545';
+                        input.title = 'Operador INACTIVO';
+                    } else {
+                        input.style.color = '#198754';
+                        input.style.backgroundColor = '#f0fff4';
+                        input.style.borderColor = '#198754';
+                        input.title = 'Operador ACTIVO';
+                    }
+                } else {
+                    // Resetear estilos si no se encontró operador
+                    input.style.color = '';
+                    input.style.backgroundColor = '';
+                    input.style.borderColor = '';
+                    input.title = '';
+                }
             });
         }
         function forzarSeleccionOperador(input, tipo) {
             const valor = input.value.trim();
             if (!valor) return;
             
-            // Buscar coincidencia exacta
             const operadorEncontrado = listaOperadores.find(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                return textoCompleto === valor;
+                const textoBase = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const textoCompleto = `${textoBase} ${operador.estado === 'INACTIVO' ? '[INACTIVO]' : ''}`;
+                
+                // Buscar tanto con el indicador como sin él
+                return textoCompleto === valor || textoBase === valor;
             });
             
             if (operadorEncontrado) {
-                // Si hay coincidencia exacta, establecer el valor completo
-                const textoCompleto = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
+                // Si hay coincidencia, establecer el valor completo
+                const textoCompleto = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'} ${operadorEncontrado.estado === 'INACTIVO' ? '[INACTIVO]' : ''}`;
                 input.value = textoCompleto;
                 
                 // Procesar la selección
@@ -2034,6 +2136,70 @@
                 }
             }
         }
+        function limpiarCamposOperadorNuevo() {
+            document.getElementById('nuevas-placas-tracto').value = '';
+            document.getElementById('nuevas-placas-gondola1').value = '';
+            document.getElementById('nuevas-placas-gondola2').value = '';
+            document.getElementById('nueva-empresa').value = '';
+            
+            const input = document.getElementById('nuevo-operador');
+            input.style.color = '';
+            input.style.backgroundColor = '';
+            input.style.borderColor = '';
+            input.title = '';
+            input.removeAttribute('data-operador-id');
+            input.removeAttribute('data-empresa-id');
+            input.removeAttribute('data-operador-estado');
+        }
+
+        function limpiarCamposOperadorEditar() {
+            document.getElementById('editar-placas-tracto').value = '';
+            document.getElementById('editar-placas-gondola1').value = '';
+            document.getElementById('editar-placas-gondola2').value = '';
+            document.getElementById('editar-empresa').value = '';
+            
+            const input = document.getElementById('editar-operador');
+            input.style.color = '';
+            input.style.backgroundColor = '';
+            input.style.borderColor = '';
+            input.title = '';
+            input.removeAttribute('data-operador-id');
+            input.removeAttribute('data-empresa-id');
+            input.removeAttribute('data-operador-estado');
+        }
+        function configurarBusquedaOperadores() {
+            const inputNuevo = document.getElementById('nuevo-operador');
+            const inputEditar = document.getElementById('editar-operador');
+            
+            [inputNuevo, inputEditar].forEach((input, index) => {
+                if (!input) return;
+                
+                const tipo = index === 0 ? 'nuevo' : 'editar';
+                
+                input.addEventListener('input', function() {
+                    if (tipo === 'editar') {
+                        filtrarOperadoresEditar();
+                    }
+                    // Actualizar estilo mientras se escribe
+                    actualizarEstiloInputOperador();
+                });
+                
+                input.addEventListener('blur', function() {
+                    setTimeout(() => {
+                        forzarSeleccionOperador(this, tipo);
+                        actualizarEstiloInputOperador();
+                    }, 200);
+                });
+                
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        forzarSeleccionOperador(this, tipo);
+                        actualizarEstiloInputOperador();
+                    }
+                });
+            });
+        }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value.trim();
             if (!valor) return;
@@ -2042,7 +2208,7 @@
 
             // Buscar en la lista de operadores
             const operadorEncontrado = listaOperadores.find(operador => {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${operador.estado === 'INACTIVO' ? '[INACTIVO]' : ''}`;
                 return textoCompleto === valor;
             });
 
@@ -2052,6 +2218,24 @@
             }
 
             console.log('✅ Operador encontrado:', operadorEncontrado);
+            
+            // Actualizar estilo del input según estado
+            if (operadorEncontrado.estado === 'INACTIVO') {
+                input.style.color = '#dc3545';
+                input.style.backgroundColor = '#fff5f5';
+                input.style.borderColor = '#dc3545';
+                input.title = 'Operador INACTIVO';
+                
+                // Mostrar advertencia si el operador está inactivo
+                if (tipo === 'nuevo') {
+                    mostrarMensaje('⚠️ El operador seleccionado está INACTIVO. Verifica que sea correcto.', 'warning');
+                }
+            } else {
+                input.style.color = '#198754';
+                input.style.backgroundColor = '#f0fff4';
+                input.style.borderColor = '#198754';
+                input.title = 'Operador ACTIVO';
+            }
 
             // ====== Actualizar campos en el formulario según el tipo ======
             if (tipo === 'nuevo') {
@@ -2064,11 +2248,13 @@
                 document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
                 input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+                input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
 
                 console.log('Campos actualizados (nuevo):', {
                     operador_id: operadorEncontrado.numero_operador,
                     empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa
+                    empresa_nombre: operadorEncontrado.nombre_empresa,
+                    estado: operadorEncontrado.estado
                 });
             }
 
@@ -2081,11 +2267,13 @@
                 document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
                 input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+                input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
 
                 console.log('Campos actualizados (editar):', {
                     operador_id: operadorEncontrado.numero_operador,
                     empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa
+                    empresa_nombre: operadorEncontrado.nombre_empresa,
+                    estado: operadorEncontrado.estado
                 });
             }
         }
@@ -2329,17 +2517,41 @@
                 return textoBusqueda.includes(valor);
             });
             
+            // Ordenar por estado primero
+            operadoresFiltrados.sort((a, b) => {
+                const estadoA = a.estado || 'ACTIVO';
+                const estadoB = b.estado || 'ACTIVO';
+                
+                const ordenEstado = {
+                    'ACTIVO': 1,
+                    'INACTIVO': 2
+                };
+                
+                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
+            });
+            
             // Actualizar el datalist con los resultados filtrados
-            // ¡¡USAR EL MISMO FORMATO QUE EN NUEVO MODAL!!
             datalist.innerHTML = '';
             operadoresFiltrados.forEach(operador => {
-                // Mismo formato que en llenarDatalistOperadores
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}`;
+                const estado = operador.estado || 'ACTIVO';
+                const esActivo = estado === 'ACTIVO';
+                
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${!esActivo ? '[INACTIVO]' : ''}`;
+                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
                 
                 const option = document.createElement('option');
-                option.value = textoCompleto;  // ¡Mismo formato que nuevo!
+                option.value = textoCompleto;
                 option.setAttribute('data-completo', valorCompleto);
+                option.setAttribute('data-estado', estado);
+                
+                if (!esActivo) {
+                    option.style.color = '#dc3545';
+                    option.style.backgroundColor = '#fff5f5';
+                } else {
+                    option.style.color = '#198754';
+                    option.style.backgroundColor = '#f0fff4';
+                }
+                
                 datalist.appendChild(option);
             });
         }
