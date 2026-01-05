@@ -78,6 +78,8 @@ def listar_pagos(
                 ph.estado,
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
+                COALESCE(d.m3_descargados_g1, 0) as m3_descargados_g1,
+                COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,
                 COALESCE(lo.lugares_nombre, 'N/A') as origen,
                 c.observaciones as observaciones
