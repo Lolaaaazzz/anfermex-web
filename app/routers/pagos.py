@@ -23,6 +23,8 @@ class PagoOut(BaseModel):
     estado: str
     esta_pagado: bool 
     m3_descargados: float
+    m3_descargados_g1: float
+    m3_descargados_g2: float
     destino: str 
     origen: str
     numero_fila: int  
