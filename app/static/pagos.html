@@ -1420,7 +1420,8 @@
                     const m3Descargados = parseFloat(pago.m3_descargados) || 0;
                     const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
                     const estado = pago.estado || 'Pendiente';
-                    
+                    const tieneObservaciones = pago.observaciones && pago.observaciones.trim() !== '';
+
                     return `
                         <tr>
                             <td class="fw-bold text-center">${index + 1}</td>
