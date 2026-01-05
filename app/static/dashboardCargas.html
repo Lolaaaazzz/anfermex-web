@@ -1959,8 +1959,7 @@
                 return;
             }
             
-            // Ordenar operadores: ACTIVOS primero, luego INACTIVOS
-            const operadoresOrdenados = [...listaOperadores].sort((a, b) => {
+            const operadoresOrdenados = [...listaOperadores].sort((a, b)    => {
                 const estadoA = a.estado || 'ACTIVO';
                 const estadoB = b.estado || 'ACTIVO';
                 
