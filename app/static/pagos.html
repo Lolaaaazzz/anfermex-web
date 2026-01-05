@@ -2182,23 +2182,25 @@
             const montoActual = parseFloat(pago.monto) || 0;
             const m3Actuales = parseFloat(pago.m3_descargados) || 0;
             
-            let nuevoMonto = 0;
+            let nuevoMonto = montoActual;
             
-            if (m3Actuales > 0) {
-                // Calcular tarifa por m³ y aplicar a los nuevos m³ TOTALES
+            if (m3Actuales > 0 && nuevosM3Total > 0) {
+                // Calcular tarifa por m³ y aplicar a los nuevos m³
                 const tarifaPorM3 = montoActual / m3Actuales;
                 nuevoMonto = tarifaPorM3 * nuevosM3Total;
-            } else {
-                nuevoMonto = montoActual;
             }
             
             // Mostrar el nuevo monto estimado
-            document.getElementById('nuevoMontoEstimado').value = `$${formatearNumero(nuevoMonto)}`;
+            const nuevoMontoElement = document.getElementById('nuevoMontoEstimado');
+            nuevoMontoElement.value = `$${formatearNumero(nuevoMonto)}`;
             
             // Resaltar si hay cambios
-            const nuevoMontoElement = document.getElementById('nuevoMontoEstimado');
+            const m3G1Actual = parseFloat(pago.m3_descargados_g1) || 0;
+            const m3G2Actual = parseFloat(pago.m3_descargados_g2) || 0;
+            const hayCambiosG1 = Math.abs(nuevoM3G1 - m3G1Actual) > 0.001;
+            const hayCambiosG2 = Math.abs(nuevoM3G2 - m3G2Actual) > 0.001;
             
-            if (nuevosM3Total !== m3Actuales) {
+            if (hayCambiosG1 || hayCambiosG2) {
                 nuevoMontoElement.style.fontWeight = 'bold';
                 nuevoMontoElement.style.color = '#198754';
                 
