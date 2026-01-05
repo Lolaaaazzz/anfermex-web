@@ -2603,19 +2603,7 @@
                 // Actualizar campo oculto
                 document.getElementById('filter-observaciones-seleccionadas').value = 
                     valoresSeleccionados.join(',');
-                
-                // Actualizar texto del botón dropdown
-                const botonObservaciones = document.querySelector('[data-bs-toggle="dropdown"]');
-                if (botonObservaciones) {
-                    if (valoresSeleccionados.length === 3) {
-                        botonObservaciones.textContent = 'Todas observaciones';
-                    } else if (valoresSeleccionados.length === 0) {
-                        botonObservaciones.textContent = 'Ninguna observación';
-                    } else {
-                        botonObservaciones.textContent = `${valoresSeleccionados.length} filtros`;
-                    }
-                }
-                
+                                
                 const buscarTexto = document.getElementById('filtro-buscar-texto').checked;
                 const busquedaContainer = document.getElementById('busqueda-texto-container');
                 if (busquedaContainer) {
