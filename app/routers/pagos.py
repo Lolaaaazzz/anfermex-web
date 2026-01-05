@@ -26,6 +26,7 @@ class PagoOut(BaseModel):
     destino: str 
     origen: str
     numero_fila: int  
+    observaciones: Optional[str] = None
     
 class PagosList(BaseModel):
     items: List[PagoOut]
@@ -33,11 +34,13 @@ class PagosList(BaseModel):
 
 class PagoUpdate(BaseModel):
     fecha_pago: str
+    observaciones: Optional[str] = None
     
 class ActualizarM3Request(BaseModel):
     m3_descargados: float
     m3_descargados_g1: Optional[float] = None
     m3_descargados_g2: Optional[float] = None
+    observaciones: Optional[str] = None
 
 class PagosMultiplesCreate(BaseModel):
     pago_ids: List[int]
@@ -76,7 +79,8 @@ def listar_pagos(
                 COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
                 COALESCE(d.m3_descargados, 0) as m3_descargados,
                 COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,
-                COALESCE(lo.lugares_nombre, 'N/A') as origen
+                COALESCE(lo.lugares_nombre, 'N/A') as origen,
+                c.observaciones as observaciones
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
@@ -99,6 +103,7 @@ def listar_pagos(
         for index, pago in enumerate(pagos, 1):
             monto = float(pago.monto) if pago.monto else 0.0
             esta_pagado = bool(pago.esta_pagado)
+            observaciones = pago.observaciones if pago.observaciones else ""
             
             total_general += monto
             if esta_pagado:
@@ -120,6 +125,7 @@ def listar_pagos(
                 "m3_descargados": float(pago.m3_descargados) if pago.m3_descargados else 0.0,
                 "destino": pago.destino or "N/A",
                 "origen": pago.origen or "N/A",
+                "observaciones": observaciones,
                 "numero_fila": index
             })
         
@@ -297,7 +303,8 @@ def actualizar_m3_descargados(
     user: dict = Depends(get_current_user)
 ):
     """
-    Actualizar los m³ descargados diferenciando por góndola y recalcular el monto del pago
+    Actualizar los m³ descargados diferenciando por góndola, recalcular el monto del pago
+    y actualizar observaciones
     """
     try:
         # 1. Obtener información del pago, viaje y tarifa
@@ -314,7 +321,8 @@ def actualizar_m3_descargados(
                 t.distancia_km,
                 t.multiplicador,
                 c.origen_id,
-                d.destino_id
+                d.destino_id,
+                c.observaciones as observaciones_actuales  -- ← NUEVO
             FROM pagos_historial ph
             LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
@@ -343,17 +351,34 @@ def actualizar_m3_descargados(
         """)
         
         db.execute(query_update_descargas, {
-            "m3_descargados": m3_totales,  # Suma total de ambos
+            "m3_descargados": m3_totales,
             "m3_descargados_g1": m3_g1,
             "m3_descargados_g2": m3_g2,
             "id_descarga": info_pago.id_descarga
         })
         
-        # 4. Recalcular el monto basado en la tarifa y nuevos m³ TOTALES
+        # 4. Actualizar observaciones si se proporcionan
+        actualizo_observaciones = False
+        if payload.observaciones is not None:
+            query_update_observaciones = text("""
+                UPDATE cargasdescargas 
+                SET observaciones = :observaciones
+                WHERE id_carga = :carga_id
+            """)
+            
+            observaciones_val = payload.observaciones if payload.observaciones.strip() != "" else None
+            
+            result_obs = db.execute(query_update_observaciones, {
+                "observaciones": observaciones_val,
+                "carga_id": info_pago.carga_id
+            })
+            
+            actualizo_observaciones = result_obs.rowcount > 0
+        
+        # 5. Recalcular el monto basado en la tarifa y nuevos m³ TOTALES
         nuevo_monto = 0.0
         
         if info_pago.tarifa_id and info_pago.distancia_km is not None and info_pago.multiplicador is not None:
-            # Convertir a float para evitar problemas de tipo
             distancia_km = float(info_pago.distancia_km)
             multiplicador = float(info_pago.multiplicador)
             nuevo_monto = distancia_km * multiplicador * m3_totales
@@ -382,7 +407,7 @@ def actualizar_m3_descargados(
                 multiplicador = float(tarifa_actual.multiplicador)
                 nuevo_monto = distancia_km * multiplicador * m3_totales
         
-        # 5. Actualizar el monto en pagos_historial
+        # 6. Actualizar el monto en pagos_historial
         query_update_pago = text("""
             UPDATE pagos_historial 
             SET monto = :nuevo_monto
@@ -396,9 +421,13 @@ def actualizar_m3_descargados(
         
         db.commit()
         
+        mensaje = "m³ y monto actualizados correctamente"
+        if actualizo_observaciones:
+            mensaje += " y observaciones actualizadas"
+        
         return {
             "ok": True, 
-            "message": "m³ y monto actualizados correctamente",
+            "message": mensaje,
             "nuevo_monto": nuevo_monto,
             "m3_anteriores": {
                 "total": float(info_pago.m3_actual),
@@ -409,7 +438,10 @@ def actualizar_m3_descargados(
                 "total": m3_totales,
                 "g1": m3_g1,
                 "g2": m3_g2
-            }
+            },
+            "observaciones_anteriores": info_pago.observaciones_actuales,
+            "observaciones_nuevas": payload.observaciones if payload.observaciones is not None else info_pago.observaciones_actuales,
+            "actualizo_observaciones": actualizo_observaciones
         }
         
     except HTTPException:
