@@ -60,6 +60,26 @@
     background: #6f7f5f;
     border-radius: 2px;
     }
+    .lugares-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    }
+
+    /* Zona con scroll */
+    .table-container {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    }
+
+    /* Para que el header quede visible al hacer scroll */
+    .table-container thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    }
   </style>
 </head>
 <body>
@@ -75,7 +95,7 @@
 
     <div class="layout-content">
 
-      <div class="green-top"></div>
+      <div class="green-top" id="TarifasDashboard"></div>
 
       <div class="controls">
         <button class="btn btn-warning btn-sm px-4">Botón</button>
@@ -83,10 +103,34 @@
 
       <div class="green-bottom">
         <div class="row h-100 g-4">
-          <div class="col-md-6 h-100">
-            <div class="box-green h-100"></div>
-          </div>
-          <div class="col-md-6 h-100">
+            <div class="lugares-wrapper">
+
+            <h5 class="mb-2">
+                <i class="fas fa-map-marker-alt"></i> Lugares
+            </h5>
+
+            <div class="table-container">
+                <table class="table table-sm table-striped table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                    <th>#</th>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-lugares">
+                    <tr>
+                    <td colspan="4" class="text-center text-muted">
+                        Cargando lugares...
+                    </td>
+                    </tr>
+                </tbody>
+                </table>
+            </div>
+
+            </div>
+          <div class="col-md-6 h-100" id="CalculadoraTarifa">
             <div class="box-green h-100"></div>
           </div>
         </div>
@@ -116,6 +160,61 @@
         window.location.href = '/app/static/index.html';
       }
     });
+    async function cargarLugares() {
+    try {
+        const token = localStorage.getItem('token');
+
+        const res = await fetch('/api/lugares', {
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+        });
+
+        if (!res.ok) {
+        throw new Error('Error cargando lugares');
+        }
+
+        const data = await res.json();
+        const items = data.items || [];
+
+        const tbody = document.getElementById('tabla-lugares');
+
+        if (!items.length) {
+        tbody.innerHTML = `
+            <tr>
+            <td colspan="4" class="text-center text-muted">
+                No hay lugares registrados
+            </td>
+            </tr>`;
+        return;
+        }
+
+        tbody.innerHTML = items.map((lugar, index) => `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${lugar.id}</td>
+            <td>${lugar.nombre}</td>
+            <td>
+            <span class="badge ${lugar.tipo === 'Mina' ? 'bg-primary' : 'bg-secondary'}">
+                ${lugar.tipo}
+            </span>
+            </td>
+        </tr>
+        `).join('');
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById('tabla-lugares').innerHTML = `
+        <tr>
+            <td colspan="4" class="text-center text-danger">
+            Error cargando lugares
+            </td>
+        </tr>`;
+    }
+    }
+
+    document.addEventListener('DOMContentLoaded', cargarLugares);
   </script>
 
 </body>
