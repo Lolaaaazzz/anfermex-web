@@ -648,9 +648,28 @@ def crear_carga(
         if existing:
             raise HTTPException(status_code=400, detail="El folio ya existe")
         
-        # Obtener nombre del operador
-        query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
+        # Obtener información del operador y verificar estado
+        query_operador = text("""
+            SELECT nombre_operador, estado_operador 
+            FROM operadores 
+            WHERE numero_operador = :id_operador
+        """)
         operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
+        
+        if not operador:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        nombre_operador = operador[0]
+        estado_operador = operador[1]
+        
+        # ✅ Si el operador está INACTIVO, marcarlo como ACTIVO
+        if estado_operador == 'INACTIVO':
+            query_activar_operador = text("""
+                UPDATE operadores 
+                SET estado_operador = 'ACTIVO' 
+                WHERE numero_operador = :id_operador
+            """)
+            db.execute(query_activar_operador, {"id_operador": carga.id_operador})
         
         # ✅ Obtener nombres de origen y destino desde la tabla lugares
         query_origen = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
@@ -671,7 +690,6 @@ def crear_carga(
             :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proovedor_carga, :observaciones
             )
         """)
-
         
         db.execute(query_insert, {
             "folio": carga.folio,
@@ -679,7 +697,7 @@ def crear_carga(
             "folio_mina": carga.folio_mina,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "nombre_operador": operador[0] if operador else "N/A",
+            "nombre_operador": nombre_operador,
             "placas_tractocamion": carga.placas_tractocamion,
             "placas_gondola1": carga.placas_gondola1,
             "placas_gondola2": carga.placas_gondola2,
@@ -695,7 +713,11 @@ def crear_carga(
         
         db.commit()
         
-        return {"ok": True, "message": "Carga creada exitosamente"}
+        return {
+            "ok": True, 
+            "message": "Carga creada exitosamente",
+            "operador_reactivado": estado_operador == 'INACTIVO'
+        }
         
     except HTTPException:
         raise
