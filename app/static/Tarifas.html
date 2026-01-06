@@ -67,6 +67,16 @@
     max-width: 45%;
     display: flex;
     }
+    .lugares-header {
+    display: flex;
+    align-items: center;
+    position: relative;
+    margin-bottom: 8px;
+    }
+    .lugares-header button {
+    position: absolute;
+    left: 0;
+    }
     .col-calculadora {
     height: 100%;
     flex: 0 0 45%;
@@ -105,17 +115,19 @@
 
       <div class="green-top" id="TarifasDashboard"></div>
 
-      <div class="controls">
-        <button class="btn btn-warning btn-sm px-4">Botón</button>
-      </div>
 
       <div class="green-bottom">
         <div class="row h-100 g-4">
             <div class="lugares-wrapper">
+                <div class="lugares-header">
+                    <button class="btn btn-warning btn-sm">
+                    <i class="fas fa-plus"></i> Nuevo
+                    </button>
 
-                <h5 class="mb-2">
+                    <h5 class="lugares-title">
                     <i class="fas fa-map-marker-alt"></i> Lugares
-                </h5>
+                    </h5>
+                </div>
 
                 <div class="table-container">
                     <table class="table table-sm table-striped table-hover mb-0">
