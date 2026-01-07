@@ -239,10 +239,10 @@
             mostrarErrorLugar('Debes capturar nombre y tipo');
             return;
             }
-
+0
             const token = localStorage.getItem('token');
 
-            const res = await fetch('/api/lugares', {
+            const res = await fetch('/api/', {
             method: 'POST',
             headers: {
                 'Authorization': 'Bearer ' + token,
