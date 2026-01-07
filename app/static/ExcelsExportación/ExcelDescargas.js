@@ -106,18 +106,30 @@
             const selectedIds = this.getSelectedDescargasIds();
             
             if (selectedIds.length === 0) {
-                this.showMessage('No hay Descargas seleccionados para exportar', 'warning');
+                this.showMessage('No hay descargas seleccionadas para exportar', 'warning');
                 return false;
             }
 
             try {
                 const table = document.getElementById('tablaDescargas');
+                if (!table) {
+                    throw new Error("No se encontró la tabla 'tablaDescargas'");
+                }
+
                 const filteredRows = this.filterSelectedRows(table, selectedIds);
+                
+                if (filteredRows.length === 0) {
+                    this.showMessage('No se encontraron los registros seleccionados', 'warning');
+                    return false;
+                }
+
+                console.log(`Exportando ${filteredRows.length} filas seleccionadas`, filteredRows);
+                
                 const tableData = this.extractDataFromRows(filteredRows);
                 
                 await this.generateExcelFile(
                     tableData, 
-                    `Descargas_Seleccionados_${this.getCurrentDate()}.xlsx`,
+                    `Descargas_Seleccionadas_${this.getCurrentDate()}.xlsx`,
                     { 
                         title: `Descargas Seleccionadas (${selectedIds.length} registros)`,
                         filters: this.getCurrentFilters()
@@ -404,20 +416,19 @@
         }
 
         extractCellContent(cell) {
-            if (cell.cellIndex === 0) {
-                return this.cleanText(cell.textContent);
-            }
+            // Si es una celda vacía
+            if (!cell) return '';
             
+            // Folio - mantener formato original
             if (cell.cellIndex === 1) {
                 const folioText = this.cleanText(cell.textContent);
                 if (!folioText) return '';
-                if (/^0\d+$/.test(folioText)) {
-                    return `="${folioText}"`;
-                }
                 return folioText;
             }
             
+            // Celdas con m³ (cargado, m3g1, m3g2, descargados, diferencia)
             if (cell.cellIndex === 9 || cell.cellIndex === 10 || cell.cellIndex === 11 || cell.cellIndex === 12 || cell.cellIndex === 13) {
+                // Buscar elemento con clase fw-bold que contiene el número
                 const m3Element = cell.querySelector('.fw-bold');
                 if (m3Element) {
                     const m3Text = m3Element.textContent.replace(' m³', '').trim();
@@ -426,7 +437,7 @@
                 return this.parseNumber(cell.textContent);
             }
             
-            
+            // Texto normal
             return this.cleanText(cell.textContent);
         }
 
@@ -470,16 +481,16 @@
             const dataRows = table.querySelectorAll('tbody tr:not(.filter-row)');
             const filteredRows = [];
             
-            let isFirstRow = true;
-            
             dataRows.forEach(row => {
-                if (isFirstRow) {
-                    isFirstRow = false;
+                // Verificar si es fila de datos (no cabecera ni filtros)
+                if (row.classList.contains('filter-row') || 
+                    row.querySelector('td')?.colSpan === '14' || 
+                    row.textContent.includes('Cargando')) {
                     return;
                 }
                 
                 const checkbox = row.querySelector('.seleccion-descarga');
-                if (checkbox && checkbox.checked) {
+                if (checkbox && selectedIds.includes(parseInt(checkbox.value))) {
                     filteredRows.push(row);
                 }
             });
@@ -489,48 +500,121 @@
 
         extractDataFromRows(rows) {
             const data = {
-                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2"],
+                headers: ["#", "Folio", "Fecha Carga", "Fecha Descarga", "Operador", "Tracto", "G1", "G2", "Destino", "Cargado", "M3 G1", "M3 G2", "Descargados", "DIF", "TICKET G1", "TICKET G2", "Proveedor", "Observaciones", "Conciliado"],
                 rows: [],
                 totals: []
             };
 
             let contadorFila = 1;
-            let totalGeneralMonto = 0;
-            let totalGeneralM3 = 0;
+            let totalGeneralCargado = 0;
+            let totalGeneralG1 = 0;
+            let totalGeneralG2 = 0;
+            let totalGeneralDescargados = 0;
+            let totalGeneralDif = 0;
 
             rows.forEach((row) => {
                 const cells = row.querySelectorAll('td');
                 const rowData = [];
                 
-                if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
-                if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
-                if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
-                if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
-                if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
-                if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
-                if (cells[7]) {
-                    const m3Value = this.parseNumber(this.extractCellContent(cells[7]));
-                    rowData.push(m3Value);
-                    totalGeneralM3 += m3Value;
+                // Extraer datos según los índices CORRECTOS de tu tabla
+                if (cells[0]) rowData.push(contadorFila++); // # (auto-numeración)
+                if (cells[1]) rowData.push(this.extractCellContent(cells[1])); // Folio
+                if (cells[2]) rowData.push(this.extractCellContent(cells[2])); // Fecha Carga
+                if (cells[3]) rowData.push(this.extractCellContent(cells[3])); // Fecha Descarga
+                if (cells[4]) rowData.push(this.extractCellContent(cells[4])); // Operador
+                if (cells[5]) rowData.push(this.extractCellContent(cells[5])); // Tracto
+                if (cells[6]) rowData.push(this.extractCellContent(cells[6])); // G1
+                if (cells[7]) rowData.push(this.extractCellContent(cells[7])); // G2
+                if (cells[8]) rowData.push(this.extractCellContent(cells[8])); // Destino
+                
+                // m³ Cargados (Mina)
+                if (cells[9]) {
+                    const cargado = this.parseNumber(this.extractCellContent(cells[9]));
+                    rowData.push(cargado);
+                    totalGeneralCargado += cargado;
+                } else {
+                    rowData.push(0);
                 }
-                if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+                
+                // m³ G1
+                if (cells[10]) {
+                    const m3g1 = this.parseNumber(this.extractCellContent(cells[10]));
+                    rowData.push(m3g1);
+                    totalGeneralG1 += m3g1;
+                } else {
+                    rowData.push(0);
+                }
+                
+                // m³ G2
                 if (cells[11]) {
-                    const montoValue = this.parseNumber(this.extractCellContent(cells[11]));
-                    rowData.push(montoValue);
-                    totalGeneralMonto += montoValue;
+                    const m3g2 = this.parseNumber(this.extractCellContent(cells[11]));
+                    rowData.push(m3g2);
+                    totalGeneralG2 += m3g2;
+                } else {
+                    rowData.push(0);
                 }
-                if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+                
+                // Total Descargados (G1 + G2)
+                const m3g1 = this.parseNumber(this.extractCellContent(cells[10] || 0));
+                const m3g2 = this.parseNumber(this.extractCellContent(cells[11] || 0));
+                const totalDescargados = m3g1 + m3g2;
+                rowData.push(totalDescargados);
+                totalGeneralDescargados += totalDescargados;
+                
+                // Diferencia
+                if (cells[13]) {
+                    const diferencia = this.parseNumber(this.extractCellContent(cells[13]));
+                    rowData.push(diferencia);
+                    totalGeneralDif += diferencia;
+                } else {
+                    rowData.push(0);
+                }
+                
+                // Tickets
+                if (cells[14]) rowData.push(this.extractCellContent(cells[14])); // TICKET G1
+                if (cells[15]) rowData.push(this.extractCellContent(cells[15])); // TICKET G2
+                
+                // Proveedor
+                if (cells[16]) rowData.push(this.extractCellContent(cells[16])); // Proveedor
+                
+                // Observaciones
+                if (cells[17]) {
+                    const observacionElement = cells[17].querySelector('.observacion-icon');
+                    const observaciones = observacionElement ? 
+                        observacionElement.getAttribute('title') || '' : '';
+                    rowData.push(observaciones);
+                } else {
+                    rowData.push('');
+                }
+                
+                // Conciliado
+                if (cells[18]) {
+                    const conciliadoText = cells[18].textContent || '';
+                    rowData.push(conciliadoText.includes('Conciliado') ? 'Sí' : 'No');
+                } else {
+                    rowData.push('No');
+                }
 
-                // Insertar número de fila
-                rowData[0] = contadorFila++;
-
-                if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
+                if (rowData.length > 0) {
                     data.rows.push(rowData);
                 }
             });
 
-            // Agregar total general para seleccionados también
-            data.totals = this.crearFilaTotalGeneral(totalGeneralMonto, totalGeneralM3);
+            // Agregar total general
+            if (rows.length > 0) {
+                data.totals = [
+                    [
+                        '', '', '', '', '', '', '', '',
+                        'TOTALES:',
+                        this.formatearNumero(totalGeneralCargado),
+                        this.formatearNumero(totalGeneralG1),
+                        this.formatearNumero(totalGeneralG2),
+                        this.formatearNumero(totalGeneralDescargados),
+                        this.formatearNumero(totalGeneralDif),
+                        '', '', '', '', ''
+                    ]
+                ];
+            }
 
             return data;
         }
@@ -684,7 +768,16 @@
         }
         getSelectedDescargasIds() {
             const checkboxes = document.querySelectorAll('.seleccion-descarga:checked');
-            return Array.from(checkboxes).map(cb => parseInt(cb.value));
+            const ids = [];
+            
+            checkboxes.forEach(cb => {
+                const value = parseInt(cb.value);
+                if (!isNaN(value)) {
+                    ids.push(value);
+                }
+            });
+            
+            return ids;
         }
 
         getCurrentFilters() {
