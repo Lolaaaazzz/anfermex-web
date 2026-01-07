@@ -58,10 +58,10 @@ def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get
             fecha_inicio,
             fecha_fin
         FROM tarifas
-        Inner JOIN lugares o ON o.lugares_id = origen_id
-        Inner JOIN lugares d ON d.lugares_id = destino_id
-        WHERE origen_id = :o
-          AND destino_id = :d
+        Inner JOIN lugares o ON o.lugares_id = t.origen_id
+        Inner JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.origen_id = :o
+          AND t.destino_id = :d
         ORDER BY fecha_inicio DESC
     """), {"o": origen_id, "d": destino_id}).mappings().all()
 
@@ -81,11 +81,11 @@ def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(ge
             fecha_inicio,
             fecha_fin
         FROM tarifas
-        INNER JOIN lugares o ON o.lugares_id = origen_id
-        INNER JOIN lugares d ON d.lugares_id = destino_id
-        WHERE origen_id = :o
-          AND destino_id = :d
-          AND fecha_fin IS NULL
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.origen_id = :o
+          AND t.destino_id = :d
+          AND t.fecha_fin IS NULL
         LIMIT 1
     """), {"o": origen_id, "d": destino_id}).mappings().first()
 
