@@ -295,6 +295,49 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="modalTarifa" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-route"></i> Editar Tarifa
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="alerta-tarifa" class="alert alert-danger d-none"></div>
+
+        <input type="hidden" id="edit-tarifa-id">
+
+        <div class="mb-3">
+          <label class="form-label">Distancia (km)</label>
+          <input type="number" step="0.01" id="edit-distancia" class="form-control">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Multiplicador</label>
+          <input type="number" step="0.01" id="edit-multiplicador" class="form-control">
+        </div>
+
+        <div class="alert alert-info small mb-0">
+          Al guardar, esta tarifa se cerrará y se creará una nueva versión.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button class="btn btn-primary" onclick="guardarEdicionTarifa()">
+          <i class="fas fa-save"></i> Guardar cambios
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
   <script>
@@ -386,9 +429,8 @@
             <td>${t.multiplicador}</td>
             <td>Desde ${t.fecha_inicio}</td>
             <td>
-              <button class="btn btn-sm btn-primary">
-                <i class="fas fa-edit"></i>
-              </button>
+            <button class="btn btn-sm btn-primary"
+              onclick="abrirModalEditarTarifa(${t.tarifa_id}, ${t.distancia_km}, ${t.multiplicador})">
             </td>
           </tr>
         `;
@@ -426,58 +468,103 @@
     alerta.classList.remove('d-none');
     }
     async function cargarLugares() {
-    try {
+      try {
+          const token = localStorage.getItem('token');
+
+          const res = await fetch('/api/lugares', {
+          headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+          }
+          });
+
+          if (!res.ok) {
+          throw new Error('Error cargando lugares');
+          }
+
+          const data = await res.json();
+          const items = data.items || [];
+
+          const tbody = document.getElementById('tabla-lugares');
+
+          if (!items.length) {
+          tbody.innerHTML = `
+              <tr>
+              <td colspan="4" class="text-center text-muted">
+                  No hay lugares registrados
+              </td>
+              </tr>`;
+          return;
+          }
+
+          tbody.innerHTML = items.map((lugar, index) => `
+          <tr>
+              <td>${index + 1}</td>
+              <td>${lugar.id}</td>
+              <td>${lugar.nombre}</td>
+              <td>
+              <span class="badge ${lugar.tipo === 'Mina' ? 'bg-primary' : 'bg-secondary'}">
+                  ${lugar.tipo}
+              </span>
+              </td>
+          </tr>
+          `).join('');
+
+      } catch (err) {
+          console.error(err);
+          document.getElementById('tabla-lugares').innerHTML = `
+          <tr>
+              <td colspan="4" class="text-center text-danger">
+              Error cargando lugares
+              </td>
+          </tr>`;
+      }
+    }
+    function abrirModalEditarTarifa(id, distancia, multiplicador){
+      document.getElementById('edit-tarifa-id').value = id;
+      document.getElementById('edit-distancia').value = distancia;
+      document.getElementById('edit-multiplicador').value = multiplicador;
+
+      document.getElementById('alerta-tarifa').classList.add('d-none');
+
+      modalTarifa.show();
+    }
+    async function guardarEdicionTarifa(){
+      try {
+        const id = document.getElementById('edit-tarifa-id').value;
+        const distancia = parseFloat(document.getElementById('edit-distancia').value);
+        const multiplicador = parseFloat(document.getElementById('edit-multiplicador').value);
+
+        if(!distancia || !multiplicador){
+          mostrarErrorTarifa('Debes capturar distancia y multiplicador');
+          return;
+        }
+
         const token = localStorage.getItem('token');
 
-        const res = await fetch('/api/lugares', {
-        headers: {
+        const res = await fetch(`/api/tarifas/${id}`, {
+          method: 'PUT',
+          headers: {
             'Authorization': 'Bearer ' + token,
             'Content-Type': 'application/json'
-        }
+          },
+          body: JSON.stringify({
+            distancia_km: distancia,
+            multiplicador: multiplicador
+          })
         });
 
-        if (!res.ok) {
-        throw new Error('Error cargando lugares');
+        if(!res.ok){
+          const err = await res.json();
+          throw new Error(err.detail || 'Error al actualizar tarifa');
         }
 
-        const data = await res.json();
-        const items = data.items || [];
+        modalTarifa.hide();
+        cargarTarifas();   // 🔁 refresca tabla
 
-        const tbody = document.getElementById('tabla-lugares');
-
-        if (!items.length) {
-        tbody.innerHTML = `
-            <tr>
-            <td colspan="4" class="text-center text-muted">
-                No hay lugares registrados
-            </td>
-            </tr>`;
-        return;
-        }
-
-        tbody.innerHTML = items.map((lugar, index) => `
-        <tr>
-            <td>${index + 1}</td>
-            <td>${lugar.id}</td>
-            <td>${lugar.nombre}</td>
-            <td>
-            <span class="badge ${lugar.tipo === 'Mina' ? 'bg-primary' : 'bg-secondary'}">
-                ${lugar.tipo}
-            </span>
-            </td>
-        </tr>
-        `).join('');
-
-    } catch (err) {
-        console.error(err);
-        document.getElementById('tabla-lugares').innerHTML = `
-        <tr>
-            <td colspan="4" class="text-center text-danger">
-            Error cargando lugares
-            </td>
-        </tr>`;
-    }
-
+      } catch(err){
+        mostrarErrorTarifa(err.message);
+      }
     }
     async function cargarTarifas() {
       try {
@@ -561,9 +648,15 @@
         `;
       }
     }
-
+    function mostrarErrorTarifa(msg){
+      const alerta = document.getElementById('alerta-tarifa');
+      alerta.textContent = msg;
+      alerta.classList.remove('d-none');
+    }
     document.addEventListener('DOMContentLoaded', () => {
       modalLugar = new bootstrap.Modal(document.getElementById('modalLugar'));
+      modalTarifa = new bootstrap.Modal(document.getElementById('modalTarifa'));
+
       cargarLugares();
       cargarTarifas();
     });
