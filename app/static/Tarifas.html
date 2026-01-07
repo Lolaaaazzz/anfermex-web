@@ -53,7 +53,8 @@
     }
 
     .green-bottom {
-    flex: 4;                 /* 40% */
+    flex: 4;
+    min-height: 0;
     }
 
     /* cajas internas */
@@ -63,6 +64,7 @@
     }
     .lugares-wrapper {
     height: 100%;
+    max-height: 100%;
     flex-direction: column;
     flex: 0 0 45%;
     max-width: 45%;
@@ -89,16 +91,22 @@
     }
     /* Zona con scroll */
     .table-container {
+    height: 320px; 
     flex: 1;
     overflow-y: auto;
     border: 1px solid #dee2e6;
     border-radius: 4px;
     }
-
-    /* Para que el header quede visible al hacer scroll */
+    .table-container tbody tr {
+      height: 36px;             
+    }
+    .table-container td {
+      vertical-align: middle;
+    }
     .table-container thead th {
     position: sticky;
     top: 0;
+    background: #212529;
     z-index: 2;
     }
   </style>
