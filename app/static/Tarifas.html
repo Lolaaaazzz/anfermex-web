@@ -593,8 +593,8 @@
           tarifa_id: t.tarifas_id,
           origen_id: t.origen_id,
           destino_id: t.destino_id,
-          origen: t.origen_id,     // luego lo cambiamos por nombre
-          destino: t.destino_id,   // luego lo cambiamos por nombre
+          origen_nombre: t.origen_nombre,
+          destino_nombre: t.destino_nombre,
           distancia_km: t.distancia_km,
           multiplicador: t.multiplicador,
           fecha_inicio: t.fecha_inicio
@@ -625,8 +625,8 @@
             .forEach(h => {
               historicas.push({
                 tarifa_id: h.tarifas_id,
-                origen: h.origen_id,
-                destino: h.destino_id,
+                origen_nombre: h.origen_nombre,
+                destino_nombre: h.destino_nombre,
                 distancia_km: h.distancia_km,
                 multiplicador: h.multiplicador,
                 fecha_inicio: h.fecha_inicio,
