@@ -26,16 +26,20 @@ class TarifaUpdate(BaseModel):
 def list_tarifas_vigentes(db: Session = Depends(get_db)):
     rows = db.execute(text("""
         SELECT 
-            tarifas_id,
-            origen_id,
-            destino_id,
-            distancia_km,
-            multiplicador,
-            fecha_inicio,
-            fecha_fin
-        FROM tarifas
-        WHERE fecha_fin IS NULL
-        ORDER BY origen_id, destino_id
+            t.tarifas_id,
+            t.origen_id,
+            o.lugares_nombre  AS origen_nombre,
+            t.destino_id,
+            d.lugares_nombre  AS destino_nombre,
+            t.distancia_km,
+            t.multiplicador,
+            t.fecha_inicio,
+            t.fecha_fin
+        FROM tarifas t
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.fecha_fin IS NULL
+        ORDER BY o.lugares_nombre, d.lugares_nombre
     """)).mappings().all()
 
     return {"items": [dict(r) for r in rows]}
@@ -45,13 +49,17 @@ def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get
     rows = db.execute(text("""
         SELECT 
             tarifas_id,
+            o.lugares_nombre AS origen_nombre,
             origen_id,
+            d.lugares_nombre AS destino_nombre,
             destino_id,
             distancia_km,
             multiplicador,
             fecha_inicio,
             fecha_fin
         FROM tarifas
+        Inner JOIN lugares o ON o.lugares_id = origen_id
+        Inner JOIN lugares d ON d.lugares_id = destino_id
         WHERE origen_id = :o
           AND destino_id = :d
         ORDER BY fecha_inicio DESC
@@ -65,12 +73,16 @@ def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(ge
         SELECT 
             tarifas_id,
             origen_id,
+            o.lugares_nombre AS origen_nombre,
             destino_id,
+            d.lugares_nombre AS destino_nombre,
             distancia_km,
             multiplicador,
             fecha_inicio,
             fecha_fin
         FROM tarifas
+        INNER JOIN lugares o ON o.lugares_id = origen_id
+        INNER JOIN lugares d ON d.lugares_id = destino_id
         WHERE origen_id = :o
           AND destino_id = :d
           AND fecha_fin IS NULL
