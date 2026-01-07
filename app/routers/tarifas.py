@@ -48,39 +48,37 @@ def list_tarifas_vigentes(db: Session = Depends(get_db)):
 def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
     rows = db.execute(text("""
         SELECT 
-            tarifas_id,
+            t.tarifas_id,
+            t.origen_id,
             o.lugares_nombre AS origen_nombre,
-            origen_id,
+            t.destino_id,
             d.lugares_nombre AS destino_nombre,
-            destino_id,
-            distancia_km,
-            multiplicador,
-            fecha_inicio,
-            fecha_fin
-        FROM tarifas
-        Inner JOIN lugares o ON o.lugares_id = t.origen_id
-        Inner JOIN lugares d ON d.lugares_id = t.destino_id
+            t.distancia_km,
+            t.multiplicador,
+            t.fecha_inicio,
+            t.fecha_fin
+        FROM tarifas t
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
         WHERE t.origen_id = :o
           AND t.destino_id = :d
-        ORDER BY fecha_inicio DESC
+        ORDER BY t.fecha_inicio DESC
     """), {"o": origen_id, "d": destino_id}).mappings().all()
-
-    return {"items": [dict(r) for r in rows]}
 
 @router.get("/vigente/{origen_id}/{destino_id}")
 def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
     row = db.execute(text("""
         SELECT 
-            tarifas_id,
-            origen_id,
+            t.tarifas_id,
+            t.origen_id,
             o.lugares_nombre AS origen_nombre,
-            destino_id,
+            t.destino_id,
             d.lugares_nombre AS destino_nombre,
-            distancia_km,
-            multiplicador,
-            fecha_inicio,
-            fecha_fin
-        FROM tarifas
+            t.distancia_km,
+            t.multiplicador,
+            t.fecha_inicio,
+            t.fecha_fin
+        FROM tarifas t
         INNER JOIN lugares o ON o.lugares_id = t.origen_id
         INNER JOIN lugares d ON d.lugares_id = t.destino_id
         WHERE t.origen_id = :o
