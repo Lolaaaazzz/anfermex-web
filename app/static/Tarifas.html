@@ -1,667 +1,213 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nueva Vista - ANFERMEX</title>
-
-  <!-- Bootstrap -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-  <style>
-    .navbar-brand { font-weight: 800; }
-
-    .navbar-nav .nav-link {
-      color: #fff !important;
-      transition: 0.2s;
-    }
-    html, body {
-    height: 100%;
-    margin: 0;
-    }
-
-    /* ===== CONTENEDOR GENERAL ===== */
-    .layout-root {
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    }
-
-    /* botones */
-    .controls {
-    margin: 10px 0;
-    }
-
-    /* ===== ZONA QUE SE REPARTE ===== */
-    .layout-content {
-    flex: 1;                 /* ocupa SOLO lo que queda bajo el navbar */
-    display: flex;
-    flex-direction: column;
-    margin-left: 2%;
-    margin-right: 2%;
-    margin-bottom: 2%;
-    }
-
-    /* ===== BLOQUES VERDES ===== */
-    .green-top {
-    flex: 4;                 /* 40% */
-    background: #6f7f5f;
-    margin-bottom: 12px;
-    }
-
-    .green-bottom {
-    flex: 4;
-    min-height: 0;
-    }
-
-    /* cajas internas */
-    .box-green {
-    background: #6f7f5f;
-    border-radius: 2px;
-    }
-    .lugares-wrapper {
-    height: 100%;
-    max-height: 100%;
-    flex-direction: column;
-    flex: 0 0 45%;
-    max-width: 45%;
-    display: flex;
-    }
-    .lugares-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    margin-bottom: 8px;
-    width: 100%;
-    }
-    .lugares-header button {
-    position: absolute;
-    left: 0;
-    }
-    .col-calculadora {
-    height: 100%;
-    flex: 0 0 45%;
-    max-width: 45%;
-    margin-left: 2%;
-    display: flex;
-    }
-    /* Zona con scroll */
-    .table-container {
-    height: 320px; 
-    flex: 1;
-    overflow-y: auto;
-    border: 1px solid #dee2e6;
-    border-radius: 4px;
-    }
-    .table-container tbody tr {
-      height: 36px;             
-    }
-    .table-container td {
-      vertical-align: middle;
-    }
-    .table-container thead th {
-    position: sticky;
-    top: 0;
-    background: #212529;
-    z-index: 2;
-    }
-  .tarifas-wrapper{
-  height:100%;
-  display:flex;
-  flex-direction:column;
-  }
-
-  .tarifas-header{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    position:relative;
-    margin-bottom:8px;
-  }
-
-  .tarifas-header button{
-    position:absolute;
-    left:0;
-  }
-
-  /* contenedor con scroll */
-  .tarifas-table-container{
-    flex:1;
-    overflow-y:auto;
-    border:1px solid #dee2e6;
-    border-radius:4px;
-    background:#fff;
-  }
-
-  /* separar históricas */
-  .tr-separador td{
-    background:#f1f1f1;
-    font-weight:700;
-    text-align:center;
-    color:#666;
-  }
-
-  /* tarifas históricas */
-  .tr-historica{
-    background:#f8f9fa;
-    color:#777;
-  }
-
-  .tr-historica .btn{
-    display:none; /* no se editan */
-  }
-
-  /* tarifas vigentes */
-  .tr-vigente{
-    background:#eaf6ff;
-  }
-  </style>
-</head>
-<body>
-
-  <div class="layout-root">
-
-    <!-- NAVBAR dentro del layout -->
-    <div id="navbar-placeholder"></div>
-
-    <div class="controls">
-      <button class="btn btn-warning btn-sm px-4">Botón</button>
-    </div>
-
-    <div class="layout-content">
-
-      <div class="green-top" id="TarifasDashboard">
-        <div class="tarifas-wrapper">
-          <div class="tarifas-header">
-            <button class="btn btn-warning btn-sm">
-              <i class="fas fa-plus"></i> Nueva tarifa
-            </button>
-
-            <h5>
-              <i class="fas fa-route"></i> Tarifas
-            </h5>
-          </div>
-
-          <!-- Tabla con scroll -->
-          <div class="tarifas-table-container">
-            <table class="table table-sm table-hover mb-0">
-              <thead class="table-dark">
-                <tr>
-                  <th>#</th>
-                  <th>Origen</th>
-                  <th>Destino</th>
-                  <th>Km</th>
-                  <th>Multiplicador</th>
-                  <th>Vigencia</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody id="tabla-tarifas">
-                <tr>
-                  <td colspan="7" class="text-center text-muted">
-                    Cargando tarifas...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-        </div>
-      </div>
-
-      <div class="green-bottom">
-        <div class="row h-100 g-4">
-            <div class="lugares-wrapper">
-                <div class="lugares-header">
-                    <button class="btn btn-warning btn-sm" onclick="abrirModalLugar()">
-                    <i class="fas fa-plus"></i> Nuevo
-                    </button>
-                    <h5 class="lugares-title">
-                    <i class="fas fa-map-marker-alt"></i> Lugares
-                    </h5>
-                </div>
-
-                <div class="table-container">
-                    <table class="table table-sm table-striped table-hover mb-0">
-                    <thead class="table-dark">
-                        <tr>
-                        <th>#</th>
-                        <th>ID</th>
-                        <th>Nombre</th>
-                        <th>Tipo</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabla-lugares">
-                        <tr>
-                        <td colspan="4" class="text-center text-muted">
-                            Cargando lugares...
-                        </td>
-                        </tr>
-                    </tbody>
-                    </table>
-                </div>
-
-            </div>
-            <div class="col-calculadora">
-                <div class="box-green h-100"></div>
-            </div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-  <div class="modal fade" id="modalLugar" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-
-      <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fas fa-map-marker-alt"></i> Nuevo Lugar
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body">
-        <div id="alerta-lugar" class="alert alert-danger d-none"></div>
-
-        <div class="mb-3">
-          <label class="form-label">Nombre del lugar</label>
-          <input type="text" id="nuevo-lugar-nombre" class="form-control" placeholder="Ej. Mina Santa Fe">
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">Tipo de lugar</label>
-          <select id="nuevo-lugar-tipo" class="form-select">
-            <option value="">Selecciona...</option>
-            <option value="Mina">Mina</option>
-            <option value="Tiro">Tiro</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">
-          Cancelar
-        </button>
-        <button class="btn btn-primary" onclick="crearLugar()">
-          <i class="fas fa-save"></i> Guardar
-        </button>
-      </div>
-
-    </div>
-  </div>
-</div>
-<div class="modal fade" id="modalTarifa" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-
-      <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fas fa-route"></i> Editar Tarifa
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body">
-        <div id="alerta-tarifa" class="alert alert-danger d-none"></div>
-
-        <input type="hidden" id="edit-tarifa-id">
-
-        <div class="mb-3">
-          <label class="form-label">Distancia (km)</label>
-          <input type="number" step="0.01" id="edit-distancia" class="form-control">
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">Multiplicador</label>
-          <input type="number" step="0.01" id="edit-multiplicador" class="form-control">
-        </div>
-
-        <div class="alert alert-info small mb-0">
-          Al guardar, esta tarifa se cerrará y se creará una nueva versión.
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">
-          Cancelar
-        </button>
-        <button class="btn btn-primary" onclick="guardarEdicionTarifa()">
-          <i class="fas fa-save"></i> Guardar cambios
-        </button>
-      </div>
-
-    </div>
-  </div>
-</div>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-  <script>
-    let modalLugar;
-    fetch('navbar.html')
-      .then(response => response.text())
-      .then(data => {
-        document.getElementById('navbar-placeholder').innerHTML = data;
-
-        const path = window.location.pathname.split('/').pop();
-        document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-          if (link.href.includes(path)) {
-            link.classList.add('active');
-          }
-        });
-      })
-      .catch(err => console.error('Error cargando navbar:', err));
-
-    document.addEventListener('DOMContentLoaded', function () {
-      if (!localStorage.getItem('token')) {
-        window.location.href = '/app/static/index.html';
-      }
-    });
-    function abrirModalLugar() {
-        document.getElementById('nuevo-lugar-nombre').value = '';
-        document.getElementById('nuevo-lugar-tipo').value = '';
-        document.getElementById('alerta-lugar').classList.add('d-none');
-        modalLugar.show();
-    }
-    async function crearLugar() {
-        try {
-            const nombre = document.getElementById('nuevo-lugar-nombre').value.trim();
-            const tipo   = document.getElementById('nuevo-lugar-tipo').value;
-
-            if (!nombre || !tipo) {
-            mostrarErrorLugar('Debes capturar nombre y tipo');
-            return;
-            }
-0
-            const token = localStorage.getItem('token');
-
-            const res = await fetch('/api/', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ nombre, tipo })
-            });
-
-            if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.detail || 'Error al crear lugar');
-            }
-
-            modalLugar.hide();
-            cargarLugares(); // refrescar tabla
-
-        } catch (err) {
-            mostrarErrorLugar(err.message);
-        }
-    }
-    function renderTarifas(data){
-      const tbody = document.getElementById('tabla-tarifas');
-
-      const vigentes   = data.vigentes   || [];
-      const historicas = data.historicas || [];
-
-      if(!vigentes.length && !historicas.length){
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="text-center text-muted">
-              No hay tarifas registradas
-            </td>
-          </tr>`;
-        return;
-      }
-
-      let html = '';
-
-      // ===== VIGENTES =====
-      vigentes.forEach((t, i) => {
-        html += `
-          <tr class="tr-vigente">
-            <td>${i+1}</td>
-            <td>${t.origen_nombre}</td>
-            <td>${t.destino_nombre}</td>
-            <td>${t.distancia_km}</td>
-            <td>${t.multiplicador}</td>
-            <td>Desde ${t.fecha_inicio}</td>
-            <td>
-            <button class="btn btn-sm btn-primary"
-              onclick="abrirModalEditarTarifa(${t.tarifa_id}, ${t.distancia_km}, ${t.multiplicador})">
-            </td>
-          </tr>
-        `;
-      });
-
-      // ===== SEPARADOR =====
-      if(historicas.length){
-        html += `
-          <tr class="tr-separador">
-            <td colspan="7">HISTÓRICAS</td>
-          </tr>
-        `;
-      }
-
-      // ===== HISTÓRICAS =====
-      historicas.forEach((t, i) => {
-        html += `
-          <tr class="tr-historica">
-            <td>${i+1}</td>
-            <td>${t.origen_nombre}</td>
-            <td>${t.destino_nombre}</td>
-            <td>${t.distancia_km}</td>
-            <td>${t.multiplicador}</td>
-            <td>${t.fecha_inicio} → ${t.fecha_fin}</td>
-            <td></td>
-          </tr>
-        `;
-      });
-
-      tbody.innerHTML = html;
-    }
-    function mostrarErrorLugar(msg) {
-    const alerta = document.getElementById('alerta-lugar');
-    alerta.textContent = msg;
-    alerta.classList.remove('d-none');
-    }
-    async function cargarLugares() {
-      try {
-          const token = localStorage.getItem('token');
-
-          const res = await fetch('/api/lugares', {
-          headers: {
-              'Authorization': 'Bearer ' + token,
-              'Content-Type': 'application/json'
-          }
-          });
-
-          if (!res.ok) {
-          throw new Error('Error cargando lugares');
-          }
-
-          const data = await res.json();
-          const items = data.items || [];
-
-          const tbody = document.getElementById('tabla-lugares');
-
-          if (!items.length) {
-          tbody.innerHTML = `
-              <tr>
-              <td colspan="4" class="text-center text-muted">
-                  No hay lugares registrados
-              </td>
-              </tr>`;
-          return;
-          }
-
-          tbody.innerHTML = items.map((lugar, index) => `
-          <tr>
-              <td>${index + 1}</td>
-              <td>${lugar.id}</td>
-              <td>${lugar.nombre}</td>
-              <td>
-              <span class="badge ${lugar.tipo === 'Mina' ? 'bg-primary' : 'bg-secondary'}">
-                  ${lugar.tipo}
-              </span>
-              </td>
-          </tr>
-          `).join('');
-
-      } catch (err) {
-          console.error(err);
-          document.getElementById('tabla-lugares').innerHTML = `
-          <tr>
-              <td colspan="4" class="text-center text-danger">
-              Error cargando lugares
-              </td>
-          </tr>`;
-      }
-    }
-    function abrirModalEditarTarifa(id, distancia, multiplicador){
-      document.getElementById('edit-tarifa-id').value = id;
-      document.getElementById('edit-distancia').value = distancia;
-      document.getElementById('edit-multiplicador').value = multiplicador;
-
-      document.getElementById('alerta-tarifa').classList.add('d-none');
-
-      modalTarifa.show();
-    }
-    async function guardarEdicionTarifa(){
-      try {
-        const id = document.getElementById('edit-tarifa-id').value;
-        const distancia = parseFloat(document.getElementById('edit-distancia').value);
-        const multiplicador = parseFloat(document.getElementById('edit-multiplicador').value);
-
-        if(!distancia || !multiplicador){
-          mostrarErrorTarifa('Debes capturar distancia y multiplicador');
-          return;
-        }
-
-        const token = localStorage.getItem('token');
-
-        const res = await fetch(`/api/tarifas/${id}`, {
-          method: 'PUT',
-          headers: {
-            'Authorization': 'Bearer ' + token,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            distancia_km: distancia,
-            multiplicador: multiplicador
-          })
-        });
-
-        if(!res.ok){
-          const err = await res.json();
-          throw new Error(err.detail || 'Error al actualizar tarifa');
-        }
-
-        modalTarifa.hide();
-        cargarTarifas();   // 🔁 refresca tabla
-
-      } catch(err){
-        mostrarErrorTarifa(err.message);
-      }
-    }
-    async function cargarTarifas() {
-      try {
-        const token = localStorage.getItem('token');
-
-        // 1. Traer tarifas vigentes
-        const resV = await fetch('/api/tarifas/vigentes', {
-          headers: {
-            'Authorization': 'Bearer ' + token,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (!resV.ok) throw new Error('Error cargando tarifas vigentes');
-
-        const dataV = await resV.json();
-        const vigentesRaw = dataV.items || [];
-
-        if (!vigentesRaw.length) {
-          renderTarifas({ vigentes: [], historicas: [] });
-          return;
-        }
-
-        // 2. Mapear vigentes al formato del frontend
-        const vigentes = vigentesRaw.map(t => ({
-          tarifa_id: t.tarifas_id,
-          origen_id: t.origen_id,
-          destino_id: t.destino_id,
-          origen: t.origen_id,     // luego lo cambiamos por nombre
-          destino: t.destino_id,   // luego lo cambiamos por nombre
-          distancia_km: t.distancia_km,
-          multiplicador: t.multiplicador,
-          fecha_inicio: t.fecha_inicio
-        }));
-
-        // 3. Traer historiales por cada ruta
-        let historicas = [];
-
-        for (const t of vigentesRaw) {
-          const resH = await fetch(
-            `/api/tarifas/historial/${t.origen_id}/${t.destino_id}`,
-            {
-              headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-              }
-            }
-          );
-
-          if (!resH.ok) continue;
-
-          const dataH = await resH.json();
-          const items = dataH.items || [];
-
-          // quitamos la vigente de la lista histórica
-          items
-            .filter(h => h.fecha_fin !== null)
-            .forEach(h => {
-              historicas.push({
-                tarifa_id: h.tarifas_id,
-                origen: h.origen_id,
-                destino: h.destino_id,
-                distancia_km: h.distancia_km,
-                multiplicador: h.multiplicador,
-                fecha_inicio: h.fecha_inicio,
-                fecha_fin: h.fecha_fin
-              });
-            });
-        }
-
-        renderTarifas({ vigentes, historicas });
-
-      } catch (err) {
-        console.error(err);
-        document.getElementById('tabla-tarifas').innerHTML = `
-          <tr>
-            <td colspan="7" class="text-center text-danger">
-              Error cargando tarifas
-            </td>
-          </tr>
-        `;
-      }
-    }
-    function mostrarErrorTarifa(msg){
-      const alerta = document.getElementById('alerta-tarifa');
-      alerta.textContent = msg;
-      alerta.classList.remove('d-none');
-    }
-    document.addEventListener('DOMContentLoaded', () => {
-      modalLugar = new bootstrap.Modal(document.getElementById('modalLugar'));
-      modalTarifa = new bootstrap.Modal(document.getElementById('modalTarifa'));
-
-      cargarLugares();
-      cargarTarifas();
-    });
-
-  </script>
-
-</body>
-</html>
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+from pydantic import BaseModel
+from typing import Optional, List
+from datetime import date
+
+from ..db import get_db
+from ..deps import role_required  # si luego quieres RBAC
+
+router = APIRouter(prefix="/api/tarifas", tags=["tarifas"])
+
+class TarifaIn(BaseModel):
+    origen_id: int
+    destino_id: int
+    distancia_km: float
+    multiplicador: float
+    fecha_inicio: Optional[date] = None   # default 2024-01-01
+
+
+class TarifaUpdate(BaseModel):
+    distancia_km: float
+    multiplicador: float
+    
+@router.get("/vigentes")
+def list_tarifas_vigentes(db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT 
+            t.tarifas_id,
+            t.origen_id,
+            o.lugares_nombre  AS origen_nombre,
+            t.destino_id,
+            d.lugares_nombre  AS destino_nombre,
+            t.distancia_km,
+            t.multiplicador,
+            t.fecha_inicio,
+            t.fecha_fin
+        FROM tarifas t
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.fecha_fin IS NULL
+        ORDER BY o.lugares_nombre, d.lugares_nombre
+    """)).mappings().all()
+
+    return {"items": [dict(r) for r in rows]}
+
+@router.get("/historial/{origen_id}/{destino_id}")
+def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT 
+            tarifas_id,
+            o.lugares_nombre AS origen_nombre,
+            origen_id,
+            d.lugares_nombre AS destino_nombre,
+            destino_id,
+            distancia_km,
+            multiplicador,
+            fecha_inicio,
+            fecha_fin
+        FROM tarifas
+        Inner JOIN lugares o ON o.lugares_id = t.origen_id
+        Inner JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.origen_id = :o
+          AND t.destino_id = :d
+        ORDER BY fecha_inicio DESC
+    """), {"o": origen_id, "d": destino_id}).mappings().all()
+
+    return {"items": [dict(r) for r in rows]}
+
+@router.get("/vigente/{origen_id}/{destino_id}")
+def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
+    row = db.execute(text("""
+        SELECT 
+            tarifas_id,
+            origen_id,
+            o.lugares_nombre AS origen_nombre,
+            destino_id,
+            d.lugares_nombre AS destino_nombre,
+            distancia_km,
+            multiplicador,
+            fecha_inicio,
+            fecha_fin
+        FROM tarifas
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
+        WHERE t.origen_id = :o
+          AND t.destino_id = :d
+          AND t.fecha_fin IS NULL
+        LIMIT 1
+    """), {"o": origen_id, "d": destino_id}).mappings().first()
+
+    if not row:
+        raise HTTPException(status_code=404, detail="No existe tarifa vigente")
+
+    return dict(row)
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def crear_tarifa(data: TarifaIn, db: Session = Depends(get_db)):
+    fecha_inicio = data.fecha_inicio or date(2024, 1, 1)
+
+    # Validar que no exista tarifa vigente
+    existe = db.execute(text("""
+        SELECT 1 FROM tarifas
+        WHERE origen_id = :o
+          AND destino_id = :d
+          AND fecha_fin IS NULL
+    """), {"o": data.origen_id, "d": data.destino_id}).first()
+
+    if existe:
+        raise HTTPException(
+            status_code=409,
+            detail="Ya existe una tarifa vigente para esta ruta"
+        )
+
+    db.execute(text("""
+        INSERT INTO tarifas (
+            origen_id,
+            destino_id,
+            distancia_km,
+            multiplicador,
+            fecha_inicio,
+            fecha_fin
+        ) VALUES (
+            :o, :d, :km, :mult, :fi, NULL
+        )
+    """), {
+        "o": data.origen_id,
+        "d": data.destino_id,
+        "km": data.distancia_km,
+        "mult": data.multiplicador,
+        "fi": fecha_inicio
+    })
+
+    db.commit()
+    return {"message": "Tarifa creada correctamente"}
+
+@router.put("/{tarifa_id}")
+def update_tarifa(tarifa_id: int, data: TarifaUpdate, db: Session = Depends(get_db)):
+    # Obtener tarifa actual
+    actual = db.execute(text("""
+        SELECT *
+        FROM tarifas
+        WHERE tarifas_id = :id
+    """), {"id": tarifa_id}).mappings().first()
+
+    if not actual:
+        raise HTTPException(status_code=404, detail="Tarifa no encontrada")
+
+    if actual["fecha_fin"] is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="No se puede editar una tarifa histórica"
+        )
+
+    hoy = date.today()
+
+    # 1. Cerrar tarifa actual
+    db.execute(text("""
+        UPDATE tarifas
+        SET fecha_fin = :fin
+        WHERE tarifas_id = :id
+    """), {"fin": hoy, "id": tarifa_id})
+
+    # 2. Crear nueva versión
+    db.execute(text("""
+        INSERT INTO tarifas (
+            origen_id,
+            destino_id,
+            distancia_km,
+            multiplicador,
+            fecha_inicio,
+            fecha_fin
+        ) VALUES (
+            :o, :d, :km, :mult, :fi, NULL
+        )
+    """), {
+        "o": actual["origen_id"],
+        "d": actual["destino_id"],
+        "km": data.distancia_km,
+        "mult": data.multiplicador,
+        "fi": hoy
+    })
+
+    db.commit()
+    return {"message": "Tarifa actualizada (nueva versión creada)"}
+
+@router.delete("/{tarifa_id}")
+def delete_tarifa(tarifa_id: int, db: Session = Depends(get_db)):
+    # Verificar existencia
+    existe = db.execute(text("""
+        SELECT 1 FROM tarifas WHERE tarifas_id = :id
+    """), {"id": tarifa_id}).first()
+
+    if not existe:
+        raise HTTPException(status_code=404, detail="Tarifa no encontrada")
+
+    # Verificar que no esté en pagos_historial
+    usada = db.execute(text("""
+        SELECT 1 FROM pagos_historial WHERE tarifa_id = :id LIMIT 1
+    """), {"id": tarifa_id}).first()
+
+    if usada:
+        raise HTTPException(
+            status_code=400,
+            detail="No se puede eliminar una tarifa que ya fue usada en pagos"
+        )
+
+    db.execute(text("""
+        DELETE FROM tarifas WHERE tarifas_id = :id
+    """), {"id": tarifa_id})
+
+    db.commit()
+    return {"message": "Tarifa eliminada correctamente"}
