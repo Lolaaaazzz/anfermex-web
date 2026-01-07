@@ -6,12 +6,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
 
 # Routers
-from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos
+from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos, lugares
 from app.routers.Lascargas import router as lascargas_router
 from app.routers.lasdescargas import router as lasdescargas_router
 from app.routers.losOperadores import router as losOperadores_router
 from app.routers.lasEmpresas import router as lasEmpresas_router
 from app.routers.lugares import router as lugares_router
+from app.routers.tarifas import router as tarifas_router
 APP_TITLE = "ANFERMEX Web"
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 
@@ -53,18 +54,19 @@ def panel():
     return RedirectResponse(url="/app/static/dashboard.html", status_code=307)
 
 # ---------- Routers REST ----------
-app.include_router(auth.router)        # /api/auth/...
-app.include_router(cargas.router)      # /api/cargas/...
-app.include_router(descargas.router)   # /api/descargas/...
-app.include_router(operadores.router)  # /api/operadores/...
-app.include_router(empresas.router)    # /api/empresas/...
-app.include_router(reportes.router)    # /api/reportes/...
+app.include_router(auth.router)
+app.include_router(cargas.router)    
+app.include_router(descargas.router)  
+app.include_router(operadores.router)  
+app.include_router(empresas.router)   
+app.include_router(reportes.router)    
 app.include_router(pagos.router)
 app.include_router(lasdescargas_router)
 app.include_router(lascargas_router)
 app.include_router(losOperadores_router)
 app.include_router(lasEmpresas_router)
 app.include_router(lugares_router)
+app.include_router(tarifas_router)
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
