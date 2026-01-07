@@ -65,6 +65,8 @@ def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get
         ORDER BY t.fecha_inicio DESC
     """), {"o": origen_id, "d": destino_id}).mappings().all()
 
+    return {"items": [dict(r) for r in rows]}
+
 @router.get("/vigente/{origen_id}/{destino_id}")
 def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
     row = db.execute(text("""
