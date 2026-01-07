@@ -483,19 +483,72 @@
       try {
         const token = localStorage.getItem('token');
 
-        const res = await fetch('/api/tarifas', {
+        // 1. Traer tarifas vigentes
+        const resV = await fetch('/api/tarifas/vigentes', {
           headers: {
             'Authorization': 'Bearer ' + token,
             'Content-Type': 'application/json'
           }
         });
 
-        if (!res.ok) {
-          throw new Error('Error cargando tarifas');
+        if (!resV.ok) throw new Error('Error cargando tarifas vigentes');
+
+        const dataV = await resV.json();
+        const vigentesRaw = dataV.items || [];
+
+        if (!vigentesRaw.length) {
+          renderTarifas({ vigentes: [], historicas: [] });
+          return;
         }
 
-        const data = await res.json();
-        renderTarifas(data);
+        // 2. Mapear vigentes al formato del frontend
+        const vigentes = vigentesRaw.map(t => ({
+          tarifa_id: t.tarifas_id,
+          origen_id: t.origen_id,
+          destino_id: t.destino_id,
+          origen: t.origen_id,     // luego lo cambiamos por nombre
+          destino: t.destino_id,   // luego lo cambiamos por nombre
+          distancia_km: t.distancia_km,
+          multiplicador: t.multiplicador,
+          fecha_inicio: t.fecha_inicio
+        }));
+
+        // 3. Traer historiales por cada ruta
+        let historicas = [];
+
+        for (const t of vigentesRaw) {
+          const resH = await fetch(
+            `/api/tarifas/historial/${t.origen_id}/${t.destino_id}`,
+            {
+              headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+              }
+            }
+          );
+
+          if (!resH.ok) continue;
+
+          const dataH = await resH.json();
+          const items = dataH.items || [];
+
+          // quitamos la vigente de la lista histórica
+          items
+            .filter(h => h.fecha_fin !== null)
+            .forEach(h => {
+              historicas.push({
+                tarifa_id: h.tarifas_id,
+                origen: h.origen_id,
+                destino: h.destino_id,
+                distancia_km: h.distancia_km,
+                multiplicador: h.multiplicador,
+                fecha_inicio: h.fecha_inicio,
+                fecha_fin: h.fecha_fin
+              });
+            });
+        }
+
+        renderTarifas({ vigentes, historicas });
 
       } catch (err) {
         console.error(err);
