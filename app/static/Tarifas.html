@@ -171,7 +171,7 @@
       <div class="green-top" id="TarifasDashboard">
         <div class="tarifas-wrapper">
           <div class="tarifas-header">
-            <button class="btn btn-warning btn-sm">
+            <button class="btn btn-warning btn-sm" onclick="abrirModalNuevaTarifa">
               <i class="fas fa-plus"></i> Nueva tarifa
             </button>
 
@@ -289,6 +289,53 @@
     </div>
   </div>
 </div>
+  <div class="modal fade" id="modalLugar" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-map-marker-alt"></i> Nueva Tarifa
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="alerta-tarifa" class="alert alert-danger d-none"></div>
+
+        <div class="mb-3">
+          <label class="form-label">Lugar de origen</label>
+          <select id="nueva-origen" class="form-select">
+            <option value="">Selecciona...</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Lugar de destino</label>
+          <select id="nueva-destino" class="form-select">
+            <option value="">Selecciona...</option>
+          </select>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">kilometraje</label>
+        <input type="Number" id="nuevo-kilometraje" class="form-control">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Tarifa</label>
+        <input type="Number" id="nuevo-multiplicador" class="form-control">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button class="btn btn-primary" onclick="crearLugarTarifa()">
+          <i class="fas fa-save"></i> Guardar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
 <div class="modal fade" id="modalTarifa" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
@@ -336,6 +383,7 @@
 
   <script>
     let modalLugar;
+    let modalTarifa;
     fetch('navbar.html')
       .then(response => response.text())
       .then(data => {
@@ -361,6 +409,14 @@
         document.getElementById('alerta-lugar').classList.add('d-none');
         modalLugar.show();
     }
+    function abrirModalNuevaTarifa() {
+        document.getElementById('nueva-origen').value = '';
+        document.getElementById('nueva-destino').value = '';
+        document.getElementById('nuevo-kilometraje').value = '';
+        document.getElementById('nuevo-multiplicador').value = '';
+        document.getElementById('alerta-tarifa').classList.add('d-none');
+        modalTarifa.show();
+    } 
     async function crearLugar() {
         try {
             const nombre = document.getElementById('nuevo-lugar-nombre').value.trim();
@@ -393,6 +449,40 @@
         } catch (err) {
             mostrarErrorLugar(err.message);
         }
+    }
+    async function crearTarifa(){
+      try {
+        const oridenId = document.getElementById('nueva-origen').value;
+        const destinoId = document.getElementById('nueva-destino').value;
+        const distancia = parseFloat(document.getElementById('nuevo-kilometraje').value);
+        const multiplicador = parseFloat(document.getElementById('nuevo-multiplicador').value);
+        if(!oridenId || !destinoId || !distancia || !multiplicador){
+          mostrarErrorTarifa('Debes capturar todos los datos');
+          return;
+        }
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/tarifas', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            origen_id: oridenId,
+            destino_id: destinoId,
+            distancia_km: distancia,
+            multiplicador: multiplicador
+          })
+        });
+        if(!res.ok){
+          const err = await res.json();
+          throw new Error(err.detail || 'Error al crear tarifa'); 
+      }
+      modalTarifa.hide();
+      cargarTarifas();
+      } catch(err){
+        mostrarErrorTarifa(err.message);
+      }
     }
     function renderTarifas(data){
       const tbody = document.getElementById('tabla-tarifas');
@@ -460,6 +550,39 @@
     const alerta = document.getElementById('alerta-lugar');
     alerta.textContent = msg;
     alerta.classList.remove('d-none');
+    }
+    async function cargarOpcionesTarifa() {
+      try {
+          const token = localStorage.getItem('token');
+
+          const res = await fetch('/api/lugares', {
+          headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+          }
+          });
+          if (!res.ok) {
+          throw new Error('Error cargando lugares');
+          }
+          const data = await res.json();
+          const items = data.items || [];
+          const origenSelect = document.getElementById('nueva-origen');
+          const destinoSelect = document.getElementById('nueva-destino');
+
+          origenSelect.innerHTML = '<option value="">Selecciona...</option>';
+          destinoSelect.innerHTML = '<option value="">Selecciona...</option>';
+          items.forEach((lugar) => {
+            const option = `<option value="${lugar.id}">${lugar.nombre}</option>`;
+
+            if(lugar.tipo === 'Mina'){
+              origenSelect.innerHTML += option;
+            } else if(lugar.tipo === 'Tiro'){
+              destinoSelect.innerHTML += option;
+            }
+          });
+      } catch (err) {
+          console.error(err);
+      }
     }
     async function cargarLugares() {
       try {
