@@ -289,7 +289,7 @@
     </div>
   </div>
 </div>
-  <div class="modal fade" id="modalLugar" tabindex="-1">
+  <div class="modal fade" id="modalNuevoLugar" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
 
@@ -384,6 +384,7 @@
   <script>
     let modalLugar;
     let modalTarifa;
+    let modalNuevaTarifa;
     fetch('navbar.html')
       .then(response => response.text())
       .then(data => {
@@ -415,7 +416,7 @@
         document.getElementById('nuevo-kilometraje').value = '';
         document.getElementById('nuevo-multiplicador').value = '';
         document.getElementById('alerta-tarifa').classList.add('d-none');
-        modalTarifa.show();
+        modalNuevaTarifa.show();
     } 
     async function crearLugar() {
         try {
@@ -478,7 +479,7 @@
           const err = await res.json();
           throw new Error(err.detail || 'Error al crear tarifa'); 
       }
-      modalTarifa.hide();
+      modalNuevaTarifa.hide();
       cargarTarifas();
       } catch(err){
         mostrarErrorTarifa(err.message);
@@ -773,7 +774,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       modalLugar = new bootstrap.Modal(document.getElementById('modalLugar'));
       modalTarifa = new bootstrap.Modal(document.getElementById('modalTarifa'));
-
+      modalNuevaTarifa = new bootstrap.Modal(document.getElementById('modalNuevoLugar'));
       cargarLugares();
       cargarTarifas();
     });
