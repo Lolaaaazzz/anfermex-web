@@ -573,11 +573,15 @@
           origenSelect.innerHTML = '<option value="">Selecciona...</option>';
           destinoSelect.innerHTML = '<option value="">Selecciona...</option>';
           items.forEach((lugar) => {
-            const option = `<option value="${lugar.id}">${lugar.nombre}</option>`;
+            const id = lugar.lugares_id;
+            const nombre = lugar.lugares_nombre;
+            const tipo = lugar.lugares_tipo;
 
-            if(lugar.tipo === 'Mina'){
+            const option = `<option value="${id}">${nombre} (${tipo})</option>`;
+
+            if(tipo === 'Mina'){
               origenSelect.innerHTML += option;
-            } else if(lugar.tipo === 'Tiro'){
+            } else if(tipo === 'Tiro'){
               destinoSelect.innerHTML += option;
             }
           });
