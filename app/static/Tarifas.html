@@ -171,7 +171,7 @@
       <div class="green-top" id="TarifasDashboard">
         <div class="tarifas-wrapper">
           <div class="tarifas-header">
-            <button class="btn btn-warning btn-sm" onclick="abrirModalNuevaTarifa">
+            <button class="btn btn-warning btn-sm" onclick="abrirModalNuevaTarifa()">
               <i class="fas fa-plus"></i> Nueva tarifa
             </button>
 
@@ -289,7 +289,7 @@
     </div>
   </div>
 </div>
-  <div class="modal fade" id="modalNuevoLugar" tabindex="-1">
+  <div class="modal fade" id="modalNuevaTarifa" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
 
@@ -774,7 +774,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       modalLugar = new bootstrap.Modal(document.getElementById('modalLugar'));
       modalTarifa = new bootstrap.Modal(document.getElementById('modalTarifa'));
-      modalNuevaTarifa = new bootstrap.Modal(document.getElementById('modalNuevoLugar'));
+      modalNuevaTarifa = new bootstrap.Modal(document.getElementById('modalNuevaTarifa'));
       cargarLugares();
       cargarTarifas();
     });
