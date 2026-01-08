@@ -416,6 +416,8 @@
         document.getElementById('nuevo-kilometraje').value = '';
         document.getElementById('nuevo-multiplicador').value = '';
         document.getElementById('alerta-tarifa').classList.add('d-none');
+        cargarOpcionesTarifa();
+
         modalNuevaTarifa.show();
     } 
     async function crearLugar() {
@@ -453,11 +455,11 @@
     }
     async function crearTarifa(){
       try {
-        const oridenId = document.getElementById('nueva-origen').value;
+        const origenId = document.getElementById('nueva-origen').value;
         const destinoId = document.getElementById('nueva-destino').value;
         const distancia = parseFloat(document.getElementById('nuevo-kilometraje').value);
         const multiplicador = parseFloat(document.getElementById('nuevo-multiplicador').value);
-        if(!oridenId || !destinoId || !distancia || !multiplicador){
+        if(!origenId || !destinoId || !distancia || !multiplicador){
           mostrarErrorTarifa('Debes capturar todos los datos');
           return;
         }
@@ -469,7 +471,7 @@
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            origen_id: oridenId,
+            origen_id: origenId,
             destino_id: destinoId,
             distancia_km: distancia,
             multiplicador: multiplicador
