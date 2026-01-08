@@ -328,7 +328,7 @@
         <button class="btn btn-secondary" data-bs-dismiss="modal">
           Cancelar
         </button>
-        <button class="btn btn-primary" onclick="crearLugarTarifa()">
+        <button class="btn btn-primary" onclick="crearTarifa()">
           <i class="fas fa-save"></i> Guardar
         </button>
       </div>
@@ -575,9 +575,9 @@
           origenSelect.innerHTML = '<option value="">Selecciona...</option>';
           destinoSelect.innerHTML = '<option value="">Selecciona...</option>';
           items.forEach((lugar) => {
-            const id = lugar.lugares_id;
-            const nombre = lugar.lugares_nombre;
-            const tipo = lugar.lugares_tipo;
+            const id = lugar.id;
+            const nombre = lugar.nombre;
+            const tipo = lugar.tipo;
 
             const option = `<option value="${id}">${nombre} (${tipo})</option>`;
 
