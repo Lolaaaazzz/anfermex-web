@@ -211,9 +211,9 @@
                                     <!-- Folio: inputs apilados (primero arriba, segundo abajo) -->
                                     <div class="d-flex flex-column">
                                         <input type="number" class="form-control form-control-sm mb-1 filter-input" 
-                                            placeholder="Desde" id="filter-folio-desde" min="0">
+                                            placeholder="Desde" id="filter-folio-desde" min="0" oninput="aplicarFiltros()">
                                         <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="Hasta" id="filter-folio-hasta" min="0">
+                                            placeholder="Hasta" id="filter-folio-hasta" min="0" oninput="aplicarFiltros()">
                                     </div>
                                     <small class="text-muted">Rango folios</small>
                                 </td>
@@ -221,9 +221,9 @@
                                     <!-- Folio Mina: inputs apilados (primero arriba, segundo abajo) -->
                                     <div class="d-flex flex-column">
                                         <input type="text" class="form-control form-control-sm mb-1 filter-input" 
-                                            placeholder="Desde" id="filter-folio-mina-desde">
+                                            placeholder="Desde" id="filter-folio-mina-desde" oninput="aplicarFiltros()>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Hasta" id="filter-folio-mina-hasta">
+                                            placeholder="Hasta" id="filter-folio-mina-hasta" oninput="aplicarFiltros()>
                                     </div>
                                     <small class="text-muted">Rango folios mina</small>
                                 </td>
@@ -231,9 +231,9 @@
                                     <!-- Fecha y hora: inputs apilados date -->
                                     <div class="d-flex flex-column">
                                         <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-desde">
+                                                placeholder="Desde" id="filter-fecha-desde" oninput="aplicarFiltros()">
                                         <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-hasta">
+                                                placeholder="Hasta" id="filter-fecha-hasta" oninput="aplicarFiltros()">
                                     </div>
                                     <small class="text-muted">Fecha de carga</small>
                                 </td>
@@ -246,7 +246,7 @@
                                             data-bs-toggle="dropdown"
                                             aria-expanded="false"
                                             onfocus="cargarOperadoresFiltro()"
-                                            oninput="mostrarListaOperadoresFiltro()">
+                                            oninput="mostrarListaOperadoresFiltro(); aplicarFiltros()">
                                         <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
                                             <div class="text-center text-muted">
                                                 <small>Escriba para buscar operadores...</small>
@@ -256,23 +256,23 @@
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Teléfono..." id="filter-telefono-operador">
+                                        placeholder="Teléfono..." id="filter-telefono-operador" oninput="aplicarFiltros()">
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas tracto..." id="filter-placas-tracto">
+                                        placeholder="Placas tracto..." id="filter-placas-tracto" oninput="aplicarFiltros()">
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G1..." id="filter-placas-g1">
+                                        placeholder="Placas G1..." id="filter-placas-g1" oninput="aplicarFiltros()">
                                 </td>
                                 <td>
                                     <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G2..." id="filter-placas-g2">
+                                        placeholder="Placas G2..." id="filter-placas-g2" oninput="aplicarFiltros()">
                                 </td>
                                 <td>
                                     <input type="number" class="form-control form-control-sm filter-input" 
-                                        placeholder="m³ min" id="filter-m3-min" step="0.01" min="0">
+                                        placeholder="m³ min" id="filter-m3-min" step="0.01" min="0" oninput="aplicarFiltros()">
                                 </td>
                                 <td>
                                     <div class="dropdown-filter">
@@ -283,7 +283,7 @@
                                             data-bs-toggle="dropdown"
                                             aria-expanded="false"
                                             onfocus="cargarOrigenesFiltro()"
-                                            oninput="mostrarListaOrigenesFiltro()">
+                                            oninput="mostrarListaOrigenesFiltro(); aplicarFiltros()">
                                         <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-origenes-filtro">
                                             <div class="text-center text-muted">
                                                 <small>Escriba para buscar orígenes...</small>
@@ -300,7 +300,7 @@
                                             data-bs-toggle="dropdown"
                                             aria-expanded="false"
                                             onfocus="cargarDestinosFiltro()"
-                                            oninput="mostrarListaDestinosFiltro()">
+                                            oninput="mostrarListaDestinosFiltro(); aplicarFiltros()">
                                         <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-destinos-filtro">
                                             <div class="text-center text-muted">
                                                 <small>Escriba para buscar destinos...</small>
