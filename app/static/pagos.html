@@ -456,7 +456,10 @@
                 </div>
             </div>
         </div>
-
+        <div class="d-flex justify-content-between align-items-center p-2">
+            <div id="info-paginacion" class="text-muted small"></div>
+            <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
+        </div>
         <!-- Los modales se mantienen igual -->     
         <!-- Modal Imprimir -->
         <div class="modal fade no-print" id="modalImpresion" tabindex="-1">
@@ -489,6 +492,18 @@
                             <i class="fas fa-print"></i> Imprimir
                         </button>
                     </div>
+                         <div class="d-flex align-items-center gap-2 ms-3">
+                            <label class="mb-0 fw-semibold">Elementos a mostrar:</label>
+                            <input 
+                                type="number" 
+                                id="input-limit" 
+                                class="form-control form-control-sm" 
+                                style="width: 120px"
+                                placeholder="1000"
+                                value="1000"
+                                min="1"
+                                oninput="actualizarPaginacion()">
+                        </div>
                 </div>
             </div>
         </div>
@@ -649,6 +664,8 @@
             <script src="https://cdn.jsdelivr.net/npm/xlsx-spreadsheet@1.0.0/dist/xlsx-spreadsheet.min.js"></script>
                         <script>
                 // ====== CONFIGURACIÓN ======
+                let paginaActual = 1;
+                let elementosPorPagina = 1000;
                 const API_BASE = '';
                 let pagoSeleccionadoId = null;
                 let todosLosPagos = [];
@@ -3082,6 +3099,68 @@
         function imprimirTabla() {
             const modal = new bootstrap.Modal(document.getElementById('modalImpresion'));
             modal.show();
+        }
+        function actualizarPaginacion() {
+            const input = document.getElementById('input-limit');
+            const valor = parseInt(input.value);
+
+            if (!valor || valor <= 0) {
+                elementosPorPagina = null;
+            } else {
+                elementosPorPagina = valor;
+            }
+
+            paginaActual = 1;
+            renderizarTabla();
+        }
+        function renderizarTabla() {
+            const datos = pagosFiltradosActuales.length
+                ? pagosFiltradosActuales
+                : todosLosPagos;
+
+            let datosAMostrar = datos;
+
+            // Aplicar límite solo si existe
+            if (elementosPorPagina) {
+                const inicio = (paginaActual - 1) * elementosPorPagina;
+                const fin = inicio + elementosPorPagina;
+                datosAMostrar = datos.slice(inicio, fin);
+            }
+
+            mostrarPagos(datosAMostrar);
+            renderizarControlesPaginacion(datos.length);
+        }
+        function renderizarControlesPaginacion(totalElementos) {
+            const info = document.getElementById('info-paginacion');
+            const contenedor = document.getElementById('controles-paginacion');
+
+            // Si no hay límite → no hay paginación
+            if (!elementosPorPagina) {
+                info.textContent = `Mostrando todos los ${totalElementos} registros`;
+                contenedor.innerHTML = '';
+                return;
+            }
+
+            const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
+
+            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
+
+            contenedor.innerHTML = `
+                <button class="btn btn-outline-secondary" 
+                    ${paginaActual === 1 ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual - 1})">
+                    «
+                </button>
+                <button class="btn btn-outline-secondary" 
+                    ${paginaActual === totalPaginas ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual + 1})">
+                    »
+                </button>
+            `;
+        }
+        function cambiarPagina(nuevaPagina) {
+            paginaActual = nuevaPagina;
+            renderizarTabla();
         }
         document.addEventListener('DOMContentLoaded', function() {
             if (!localStorage.getItem('token')) {
