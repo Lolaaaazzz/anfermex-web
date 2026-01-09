@@ -245,27 +245,27 @@
                                     <td>
                                         <div class="d-flex flex-column">
                                             <input type="number" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-folio-desde" min="0">
+                                                placeholder="Desde" id="filter-folio-desde" min="0" onclick="aplicarFiltros()">
                                             <input type="number" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-folio-hasta" min="0">
+                                                placeholder="Hasta" id="filter-folio-hasta" min="0" onclick="aplicarFiltros()">
                                         </div>
                                         <small class="text-muted">Rango folios</small>
                                     </td>
                                     <td>
                                         <div class="d-flex flex-column">
                                             <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-carga-desde">
+                                                placeholder="Desde" id="filter-fecha-carga-desde" onclick="aplicarFiltros()">
                                             <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-carga-hasta">
+                                                placeholder="Hasta" id="filter-fecha-carga-hasta" onclick="aplicarFiltros()">
                                         </div>
                                         <small class="text-muted">Fecha carga</small>
                                     </td>
                                     <td>
                                         <div class="d-flex flex-column">
                                             <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-desde">
+                                                placeholder="Desde" id="filter-fecha-desde" onclick="aplicarFiltros()">
                                             <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-hasta">
+                                                placeholder="Hasta" id="filter-fecha-hasta" onclick="aplicarFiltros()">
                                         </div>
                                         <small class="text-muted">Fecha descarga</small>
                                     </td>
@@ -278,7 +278,7 @@
                                                 data-bs-toggle="dropdown"
                                                 aria-expanded="false"
                                                 onfocus="cargarOperadoresFiltro()"
-                                                oninput="mostrarListaOperadoresFiltro()">
+                                                oninput="mostrarListaOperadoresFiltro(); aplicarFiltros()">
                                             <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
                                                 <div class="text-center text-muted">
                                                     <small>Escriba para buscar operadores...</small>
@@ -288,35 +288,35 @@
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas tracto..." id="filter-placas-tracto">
+                                            placeholder="Placas tracto..." id="filter-placas-tracto" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G1..." id="filter-placas-g1">
+                                            placeholder="Placas G1..." id="filter-placas-g1" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G2..." id="filter-placas-g2">
+                                            placeholder="Placas G2..." id="filter-placas-g2" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Destino..." id="filter-destino">
+                                            placeholder="Destino..." id="filter-destino" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-mina-min" step="0.01" min="0">
+                                            placeholder="m³ min" id="filter-m3-mina-min" step="0.01" min="0" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-g1-min" step="0.01" min="0">
+                                            placeholder="m³ min" id="filter-m3-g1-min" step="0.01" min="0" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-g2-min" step="0.01" min="0">
+                                            placeholder="m³ min" id="filter-m3-g2-min" step="0.01" min="0" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="Total min" id="filter-total-min" step="0.01" min="0">
+                                            placeholder="Total min" id="filter-total-min" step="0.01" min="0" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-diferencia">
@@ -328,15 +328,15 @@
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Ticket G1..." id="filter-ticket-g1">
+                                            placeholder="Ticket G1..." id="filter-ticket-g1" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Ticket G2..." id="filter-ticket-g2">
+                                            placeholder="Ticket G2..." id="filter-ticket-g2" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Proveedor..." id="filter-proveedor">
+                                            placeholder="Proveedor..." id="filter-proveedor" onclick="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <select class="form-control form-control-sm filter-input" id="filter-observaciones">
