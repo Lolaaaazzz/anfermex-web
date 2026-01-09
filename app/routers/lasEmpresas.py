@@ -52,18 +52,78 @@ def listar_empresas(db=Depends(get_db), user: dict = Depends(get_current_user)):
 
 @router.get("/{id_empresa}", response_model=Dict)
 def obtener_empresa(id_empresa: int, db=Depends(get_db), user: dict = Depends(get_current_user)):
-    query = text("""
-        SELECT id_empresa, nombre_empresa, plazo_credito_dias,
-               numero_cuenta_bancaria, banco, titular_empresa, numero_telefono
-        FROM empresas
-        WHERE id_empresa = :id_empresa
-    """)
-    row = db.execute(query, {"id_empresa": id_empresa}).fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail="Empresa no encontrada")
-    return dict(row)
-
-
+    try:
+        print(f"🔍 Buscando empresa con ID: {id_empresa}")
+        
+        query = text("""
+            SELECT id_empresa, nombre_empresa, plazo_credito_dias,
+                   numero_cuenta_bancaria, banco, titular_empresa, numero_telefono
+            FROM empresas
+            WHERE id_empresa = :id_empresa
+        """)
+        
+        result = db.execute(query, {"id_empresa": id_empresa})
+        row = result.fetchone()
+        
+        print(f"📊 Tipo de resultado: {type(result)}")
+        print(f"📊 Tipo de row: {type(row)}")
+        
+        if not row:
+            print(f"❌ No se encontró empresa con ID {id_empresa}")
+            raise HTTPException(status_code=404, detail="Empresa no encontrada")
+        
+        # DIFERENTES FORMAS DE OBTENER LOS DATOS
+        print("\n=== MÉTODO 1: Acceso por índice ==")
+        print(f"row[0] (id_empresa): {row[0] if row else 'N/A'}")
+        print(f"row[1] (nombre_empresa): {row[1] if row else 'N/A'}")
+        
+        print("\n=== MÉTODO 2: Acceso por nombre de columna ==")
+        print(f"row.id_empresa: {row.id_empresa if hasattr(row, 'id_empresa') else 'No tiene atributo'}")
+        print(f"row.nombre_empresa: {row.nombre_empresa if hasattr(row, 'nombre_empresa') else 'No tiene atributo'}")
+        
+        print("\n=== MÉTODO 3: Usando _mapping ==")
+        if hasattr(row, '_mapping'):
+            print(f"row._mapping: {row._mapping}")
+            print(f"Claves en _mapping: {list(row._mapping.keys())}")
+        
+        print("\n=== MÉTODO 4: Intentar dict() ==")
+        try:
+            empresa_dict = dict(row)
+            print(f"dict(row): {empresa_dict}")
+            print(f"Claves: {list(empresa_dict.keys())}")
+        except Exception as e:
+            print(f"Error con dict(row): {e}")
+        
+        print("\n=== MÉTODO 5: Usar row._asdict() si existe ==")
+        if hasattr(row, '_asdict'):
+            empresa_dict = row._asdict()
+            print(f"row._asdict(): {empresa_dict}")
+        
+        # DECIDIR QUÉ MÉTODO USAR PARA RETORNAR
+        if hasattr(row, '_mapping'):
+            empresa_dict = dict(row._mapping)
+        elif hasattr(row, '_asdict'):
+            empresa_dict = row._asdict()
+        else:
+            # Intentar construir manualmente
+            empresa_dict = {
+                "id_empresa": row[0],
+                "nombre_empresa": row[1],
+                "plazo_credito_dias": row[2],
+                "numero_cuenta_bancaria": row[3],
+                "banco": row[4],
+                "titular_empresa": row[5],
+                "numero_telefono": row[6]
+            }
+        
+        print(f"\n✅ Retornando: {empresa_dict}")
+        return empresa_dict
+        
+    except Exception as e:
+        print(f"💥 Error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
 @router.post("/")
 def crear_empresa(payload: EmpresaBase, db=Depends(get_db), user: dict = Depends(get_current_user)):
     try:
