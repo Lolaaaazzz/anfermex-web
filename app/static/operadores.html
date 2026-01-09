@@ -227,6 +227,8 @@
                                     <td>
                                         <input type="number" class="form-control form-control-sm filter-input" 
                                             placeholder="Capacidad min" id="filter-capacidad-min" step="0.01" min="0" oninput="aplicarFiltros()">
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="Capacidad max" id="filter-capacidad-max" step="0.01" min="0" oninput="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
@@ -615,6 +617,7 @@
             const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
             const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
             const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
+            const filtroCapacidadMax = document.getElementById('filter-capacidad-max').value;
             const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
 
             operadoresFiltrados = todosLosOperadores.filter(operador => {
@@ -625,7 +628,8 @@
                     (filtroPlacasTracto === '' || (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
                     (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
                     (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 && operador.capacidad_carga_m3 >= parseFloat(filtroCapacidadMin))) &&
+                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) >= parseFloat(filtroCapacidadMin))) &&
+                    (filtroCapacidadMax === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) <= parseFloat(filtroCapacidadMax))) &&
                     (filtroEstado === '' || (operador.estado_operador && operador.estado_operador.toLowerCase().includes(filtroEstado)))
                 );
             });
@@ -641,6 +645,7 @@
             document.getElementById('filter-placas-g1').value = '';
             document.getElementById('filter-placas-g2').value = '';
             document.getElementById('filter-capacidad-min').value = '';
+            document.getElementById('filter-capacidad-max').value = '';
             document.getElementById('filter-estado').value = '';
             
             // Limpiar operadores filtrados
