@@ -650,7 +650,7 @@
 
                     const data = await response.json();
                     todasLasDescargas = data.items;
-                    cargasFiltradasActuales = [];
+                    descargasFiltradasActuales = [];
                     paginaActual = 1;
                     renderizarTabla();
                     
@@ -2441,8 +2441,8 @@
             renderizarTabla();
         }
         function renderizarTabla() {
-            const datos = cargasFiltradasActuales.length
-                ? cargasFiltradasActuales
+            const datos = descargasFiltradasActuales.length
+                ? descargasFiltradasActuales
                 : todasLasDescargas;
 
             let datosAMostrar = datos;
