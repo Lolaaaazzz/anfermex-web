@@ -56,7 +56,18 @@
                                 </li>
                             </ul>
                         </div>
-
+                         <div class="d-flex align-items-center gap-2 ms-3">
+                            <label class="mb-0 fw-semibold">Elementos a mostrar:</label>
+                            <input 
+                                type="number" 
+                                id="input-limit" 
+                                class="form-control form-control-sm" 
+                                style="width: 120px"
+                                placeholder="1000"
+                                value="1000"
+                                min="1"
+                                oninput="actualizarPaginacion()">
+                        </div>
                         <div class="dropdown submenu-container" id="submenuGeneral" style="display: none;">
                             <ul class="dropdown-menu dropdown-menu-dark show" style="min-width: 200px;">
                                 <li><a class="dropdown-item" href="#" onclick="imprimirTabla()">
@@ -492,18 +503,6 @@
                             <i class="fas fa-print"></i> Imprimir
                         </button>
                     </div>
-                         <div class="d-flex align-items-center gap-2 ms-3">
-                            <label class="mb-0 fw-semibold">Elementos a mostrar:</label>
-                            <input 
-                                type="number" 
-                                id="input-limit" 
-                                class="form-control form-control-sm" 
-                                style="width: 120px"
-                                placeholder="1000"
-                                value="1000"
-                                min="1"
-                                oninput="actualizarPaginacion()">
-                        </div>
                 </div>
             </div>
         </div>
