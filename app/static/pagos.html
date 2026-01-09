@@ -223,8 +223,8 @@
                                     <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id"></td>
                                     <td>
                                         <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
-                                            <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde">
-                                            <input type="number" class="form-control form-control-sm" placeholder="Hasta" id="filter-folio-hasta">
+                                            <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde" oninput="aplicarFiltros()">
+                                            <input type="number" class="form-control form-control-sm" placeholder="Hasta" id="filter-folio-hasta" oninput="aplicarFiltros">
                                         </div>
                                         <small class="text-muted">Rango de folios</small>
                                     </td>     
@@ -237,7 +237,7 @@
                                                 data-bs-toggle="dropdown"
                                                 aria-expanded="false"
                                                 onfocus="cargarOperadores()"
-                                                oninput="mostrarListaOperadores()"
+                                                oninput="mostrarListaOperadores(); aplicarFiltros()"
                                                 readonly>
                                             <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -270,7 +270,7 @@
                                                 data-bs-toggle="dropdown"
                                                 aria-expanded="false"
                                                 onfocus="cargarEmpresas()"
-                                                oninput="mostrarListaEmpresas()"
+                                                oninput="mostrarListaEmpresas(); aplicarFiltros()"
                                                 readonly>
                                             <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -281,7 +281,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="mb-2">
-                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas()">
+                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas(); aplicarFiltros()">
                                                 </div>
                                                 <div id="lista-empresas" style="max-height: 200px; overflow-y: auto;">
                                                     <div class="text-center text-muted">
@@ -298,18 +298,19 @@
                                         <input type="text" 
                                             class="form-control form-control-sm filter-input" 
                                             placeholder="Filtrar origen..." 
-                                            id="filter-origen">
+                                            id="filter-origen"
+                                            oninput="aplicarFiltros()">
                                     </td>
                                     </td>                                        
-                                    <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01"></td>
+                                    <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino" oninput="aplicarFiltros()"></td>
+                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01" oninput="aplicarFiltros()"></td>
                                     <td>
                                         <div class="row g-1">
                                             <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde" oninput="aplicarFiltros()">
                                             </div>
                                             <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta" oninput="aplicarFiltros()">
                                             </div>
                                         </div>
                                         <small class="text-muted">Fecha Registro</small>
@@ -318,17 +319,17 @@
                                     <div class="row g-1">
                                             <div class="col-6">
                                                 <input type="date" class="form-control form-control-sm filter-input" 
-                                                    placeholder="Desde" id="filter-fecha-carga-desde">
+                                                    placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
                                             </div>
                                             <div class="col-6">
                                                 <input type="date" class="form-control form-control-sm filter-input" 
-                                                    placeholder="Hasta" id="filter-fecha-carga-hasta">
+                                                    placeholder="Hasta" id="filter-fecha-carga-hasta" oninput="aplicarFiltros()">
                                             </div>
                                         </div>
                                         <small class="text-muted">Fecha Carga</small>
                                     </td>
                                     <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="0.01"></td>
+                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="1000" oninput="aplicarFiltros()"></td>
                                     <td>
                                         <div class="dropdown">
                                             <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
