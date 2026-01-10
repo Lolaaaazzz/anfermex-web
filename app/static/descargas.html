@@ -736,11 +736,11 @@
                             <td>${escapeHtml(descarga.placas_gondola1 || '')}</td> 
                             <td>${escapeHtml(descarga.placas_gondola2 || '')}</td>
                             <td>${escapeHtml(descarga.destino || '')}</td>  <!-- NUEVA COLUMNA DESTINO -->
-                            <td class="fw-bold">${formatearNumero(m3Cargados)} m³</td>
-                            <td class="fw-bold">${formatearNumero(m3Gondola1)} m³</td>
-                            <td class="fw-bold">${formatearNumero(m3Gondola2)} m³</td>
-                            <td class="fw-bold text-primary">${formatearNumero(totalM3)} m³</td>
-                            <td class="${claseDiferencia}">${simboloDiferencia}${formatearNumero(diferencia)} m³</td>
+                            <td class="fw-bold">${formatearNumero(m3Cargados)}</td>
+                            <td class="fw-bold">${formatearNumero(m3Gondola1)}</td>
+                            <td class="fw-bold">${formatearNumero(m3Gondola2)}</td>
+                            <td class="fw-bold text-primary">${formatearNumero(totalM3)}</td>
+                            <td class="${claseDiferencia}">${simboloDiferencia}${formatearNumero(diferencia)}</td>
                             <td>${escapeHtml(descarga.ticket_g1 || '')}</td>
                             <td>${escapeHtml(descarga.ticket_g2 || '')}</td>
                             <td>${escapeHtml(descarga.proveedor || '')}</td>
@@ -1171,7 +1171,7 @@
                         case 'm3_descargados_g1':
                         case 'm3_descargados_g2':
                         case 'total_m3_descargados':
-                            valor = formatearNumero(descarga[key] || 0) + ' m³';
+                            valor = formatearNumero(descarga[key] || 0);
                             estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
                             html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
@@ -1180,7 +1180,7 @@
                             valor = formatearNumero(descarga.diferencia || 0);
                             const signo = descarga.diferencia > 0 ? '+' : '';
                             estiloCelda += `text-align:center; font-weight:bold; padding:3px 2px; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
-                            html += `<td style="${estiloCelda}">${signo}${valor} m³</td>`;
+                            html += `<td style="${estiloCelda}">${signo}${valor}</td>`;
                             break;
 
                         case 'ticket_g1':
@@ -1238,19 +1238,19 @@
                         contenido = 'TOTALES:';
                         estilo += 'text-align:right;';
                     } else if (posiciones.m3_cargados === index) {
-                        contenido = formatearNumero(totales.m3_cargados) + ' m³';
+                        contenido = formatearNumero(totales.m3_cargados);
                         estilo += 'text-align:center;';
                     } else if (posiciones.m3_descargados_g1 === index) {
-                        contenido = formatearNumero(totales.m3_g1) + ' m³';
+                        contenido = formatearNumero(totales.m3_g1);
                         estilo += 'text-align:center;';
                     } else if (posiciones.m3_descargados_g2 === index) {
-                        contenido = formatearNumero(totales.m3_g2) + ' m³';
+                        contenido = formatearNumero(totales.m3_g2);
                         estilo += 'text-align:center;';
                     } else if (posiciones.total_m3_descargados === index) {
-                        contenido = formatearNumero(totales.total_descargado) + ' m³';
+                        contenido = formatearNumero(totales.total_descargado);
                         estilo += 'text-align:center;';
                     } else if (posiciones.diferencia === index) {
-                        contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)} m³`;
+                        contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)}`;
                         if (colorDiferenciaTotal) {
                             contenido = `<span class="${colorDiferenciaTotal}">${contenido}</span>`;
                         }
