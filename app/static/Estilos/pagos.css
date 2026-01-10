@@ -225,6 +225,7 @@
                 max-width: 300px !important;
             }
             @media print {
+                body { font-family: Arial, sans-serif; }
                 .no-print { display: none !important; }
                 .table { font-size: 12px; }
                 * {
