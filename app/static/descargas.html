@@ -570,6 +570,26 @@
                         </h5>
                         <button class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
+                    <div class="mb-4">
+                        <h6>Fecha para el reporte</h6>
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label">Fecha a mostrar en el reporte</label>
+                                <input type="date" class="form-control" id="fecha-reporte" 
+                                    value="" required>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" 
+                                        id="usar-fecha-actual" checked>
+                                    <label class="form-check-label" for="usar-fecha-actual">
+                                        Usar fecha actual automáticamente
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Selecciona la fecha que aparecerá en el encabezado del reporte</small>
+                    </div>
                     <div class="modal-body">
                         <h6>Columnas a imprimir</h6>
                         <div class="row" id="selectorColumnasDescargas"></div>
@@ -591,6 +611,7 @@
 
         <script src="/app/static/ExcelsExportación/ExcelDescargas.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="/app/static/ScriptsGenerales/obtencionFecha.js"></script>
 
         <script>
             let paginaActual = 1;
@@ -605,7 +626,7 @@
             let modoImpresionDescargas = 'general';
             let columnasImpresionSeleccionadasDescargas = [];
             let descargasFiltradasActuales = [];
-            
+            let fechaReportePersonalizada = null;
             const COLUMNAS_DESCARGAS = [
                 { key: 'index', label: '#', default: true, type: 'numero' },
                 { key: 'id_descarga', label: 'ID', default: false, type: 'numero' },
@@ -1010,7 +1031,7 @@
             }
             
             cargarSelectorColumnasDescargas();
-            
+            configurarFechaModal();
             const modal = new bootstrap.Modal(
                 document.getElementById('modalImpresionDescargas')
             );
@@ -1378,14 +1399,7 @@
                 conciliado: descarga.conciliado ? 'Sí' : 'No'
             }));
             
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
-            
-            // Proveedor en título solo si hay filtro
+            const fechaReporte = obtenerFechaReporteFormateada();            
             let tituloProveedor = '';
             const filtroProveedor = document.getElementById('filter-proveedor')?.value;
             
@@ -1405,7 +1419,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaReporte}${tituloProveedor}</h3>
                     </div>
                     ${generarTablaImpresion(descargasFormateadas, "REPORTE GENERAL DE DESCARGA", columnasImpresionSeleccionadasDescargas)}
                 `;
@@ -1427,7 +1441,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas por Destino - ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas por Destino - ${fechaReporte}${tituloProveedor}</h3>
                     </div>
                     <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
                 `;
@@ -1454,7 +1468,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
                         <h4 style="text-align:center; margin:5px 0; color: #666;">
                             ${descargasSeleccionadas.length} descargas seleccionadas
                         </h4>
