@@ -22,15 +22,15 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
                                 <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
+                                    <a class="dropdown-item dropdown-toggle" href="#">
                                         <i class="fas fa-file-excel"></i> Impresión General
                                     </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <a class="dropdown-item" onclick="abrirModalImpresion('general')">
-                                        Generar PDF
-                                        </a>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                    <ul class="dropdown-menu dropdown-menu-dark submenu">
+                                        <li><a class="dropdown-item" onclick="abrirModalImpresion('general')">
+                                            <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
+                                        </a></li>
+                                        <li><a class="dropdown-item" onclick="generarExcelGeneral()">
+                                            <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
                                         </a></li>
                                     </ul>
                                 </li>
@@ -3577,45 +3577,36 @@
                     if (e.key === 'Enter') aplicarFiltros();
                 });
             });
-            const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
-            
-            dropdownSubmenus.forEach(function(submenu) {
+
+            const submenus = document.querySelectorAll('.dropdown-submenu');
+            submenus.forEach(submenu => {
                 const toggle = submenu.querySelector('.dropdown-toggle');
-                const submenuList = submenu.querySelector('.dropdown-menu');
-                
-                // Al hacer clic en el toggle del submenú
-                toggle.addEventListener('click', function(e) {
+                const menu = submenu.querySelector('.dropdown-menu');
+
+                toggle.addEventListener('click', function (e) {
                     e.preventDefault();
                     e.stopPropagation();
-                    
-                    // Cerrar otros submenús abiertos
-                    document.querySelectorAll('.dropdown-submenu > .dropdown-menu.show').forEach(function(openSubmenu) {
-                        if (openSubmenu !== submenuList) {
-                            openSubmenu.classList.remove('show');
-                        }
-                    });
-                    
-                    // Alternar el submenú actual
-                    submenuList.classList.toggle('show');
-                    
-                    // Posicionar el submenú correctamente
-                    positionSubmenu(submenuList);
-                });
-                
-                // Prevenir que el submenú se cierre al hacer clic dentro de él
-                submenuList.addEventListener('click', function(e) {
-                    e.stopPropagation();
+
+                    // cerrar otros submenús
+                    document.querySelectorAll('.dropdown-submenu .dropdown-menu.show')
+                        .forEach(openMenu => {
+                            if (openMenu !== menu) {
+                                openMenu.classList.remove('show');
+                            }
+                        });
+
+                    // alternar actual
+                    menu.classList.toggle('show');
                 });
             });
-            
-            // Cerrar submenús al hacer clic fuera
-            document.addEventListener('click', function(e) {
-                if (!e.target.closest('.dropdown-submenu')) {
-                    document.querySelectorAll('.dropdown-submenu > .dropdown-menu.show').forEach(function(submenu) {
-                        submenu.classList.remove('show');
-                    });
-                }
-            });
+
+            // cerrar todo al hacer click fuera
+            document.addEventListener('click', function () {
+                document.querySelectorAll('.dropdown-submenu .dropdown-menu.show')
+                    .forEach(menu => menu.classList.remove('show'));
+    });
+
+
         });
 
         const modalConfirmacion = document.getElementById('modalConfirmacionEstado');
