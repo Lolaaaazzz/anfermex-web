@@ -1746,7 +1746,7 @@
                                 <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                                 <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
                                 <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)}</td>
                                 <td colspan="3" style="padding:8px;"></td>
                             </tr>
                         </table>
@@ -1822,7 +1822,7 @@
                                 <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
                                 <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
                                 <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)} m³</td>
+                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)}</td>
                                 <td colspan="3" style="padding:8px;"></td>
                             </tr>
                         </table>
@@ -3147,7 +3147,7 @@
                         case 'm3':
                             estiloCelda += 'text-align:center; font-weight:bold;';
                             html += `<td style="${estiloCelda}">
-                                ${formatearNumero(carga.m3)} m³
+                                ${formatearNumero(carga.m3)}
                             </td>`;
                             break;
 
@@ -3227,7 +3227,7 @@
                             </tr>
                             <tr style="background-color: #e9ecef;">
                                 <td colspan="9" style="padding:4px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                                <td style="padding:4px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)} m³</td>
+                                <td style="padding:4px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)}</td>
                             </tr>
                         </table>
                     </div>
@@ -3295,7 +3295,7 @@
                             <td style="padding:8px; text-align:right; font-weight:bold;">TOTAL REGISTROS:</td>
                             <td style="padding:8px; font-weight:bold; text-align:center; width: 100px;">${cargasGrupo.length}</td>
                             <td style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:center; width: 150px;">${formatearNumero(totalGrupo)} m³</td>
+                            <td style="padding:8px; font-weight:bold; text-align:center; width: 150px;">${formatearNumero(totalGrupo)}</td>
                         </tr>
                     </table>
                 </div>
