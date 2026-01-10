@@ -113,11 +113,8 @@ background-color: #ffe6e6 !important;
 }
 
 .dropdown-submenu > .dropdown-menu {
-    top: 0;
-    left: 100%;
-    margin-top: -6px;
-    margin-left: -1px;
-    border-radius: 0 6px 6px 6px;
+    position: static; 
+    margin-left: 15px; 
     display: none;
 }
 
