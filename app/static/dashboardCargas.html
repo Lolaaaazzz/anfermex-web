@@ -622,32 +622,54 @@
     <div id="areaImpresion" style="display: none;"></div>
     
     <div class="modal fade" id="modalImpresion" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-print"></i> Opciones de impresión
+                    </h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
 
-        <div class="modal-header">
-            <h5 class="modal-title">
-            <i class="fas fa-print"></i> Opciones de impresión
-            </h5>
-            <button class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
+                <div class="modal-body">
+                    <!-- NUEVO: Selector de fecha -->
+                    <div class="mb-4">
+                        <h6>Fecha para el reporte</h6>
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label">Fecha a mostrar en el reporte</label>
+                                <input type="date" class="form-control" id="fecha-reporte" 
+                                    value="" required>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" 
+                                        id="usar-fecha-actual" checked>
+                                    <label class="form-check-label" for="usar-fecha-actual">
+                                        Usar fecha actual automáticamente
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Selecciona la fecha que aparecerá en el encabezado del reporte</small>
+                    </div>
 
-        <div class="modal-body">
-            <h6>Columnas a imprimir</h6>
-            <div class="row" id="selectorColumnas"></div>
-        </div>
+                    <hr class="mb-4">
 
-        <div class="modal-footer">
-            <button class="btn btn-secondary" data-bs-dismiss="modal">
-            Cancelar
-            </button>
-            <button class="btn btn-success" onclick="confirmarDesdeModal()">
-            <i class="fas fa-file-pdf"></i> Generar PDF
-            </button>
-        </div>
+                    <h6>Columnas a imprimir</h6>
+                    <div class="row" id="selectorColumnas"></div>
+                </div>
 
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button class="btn btn-success" onclick="confirmarDesdeModal()">
+                        <i class="fas fa-file-pdf"></i> Generar PDF
+                    </button>
+                </div>
+            </div>
         </div>
-    </div>
     </div>
     <script src="/app/static/ExcelsExportación/ExcelCargas.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -655,6 +677,7 @@
     <script>
         let paginaActual = 1;
         let elementosPorPagina = 1000;
+        let fechaReportePersonalizada = null;
         const API_BASE = '';
         let listaOperadores = [];
         let listaEmpresas = [];
@@ -1609,6 +1632,7 @@
                 cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
             }
 
+
             // Transformar los datos para impresión
             const cargasFormateadas = cargasAImprimir.map(carga => ({
                 id: carga.id_carga,
@@ -1627,15 +1651,8 @@
                 empresa: carga.nombre_empresa || '',
                 proveedor: carga.proovedor_carga || '' // Mantener para uso interno si es necesario
             }));
-            
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
-            
-            // 🔴 NUEVA LÓGICA: Proveedor en título solo si hay filtro
+        
+            const fechaReporte = obtenerFechaReporteFormateada();            
             let tituloProveedor = '';
             const filtroProveedor = document.getElementById('filter-proveedor')?.value;
             
@@ -1647,11 +1664,6 @@
                 }
             }
             
-            console.log('📊 Datos para impresión:', cargasFormateadas);
-            console.log('🔧 Columnas seleccionadas:', columnasImpresionSeleccionadas);
-            console.log('📝 Modo de impresión:', modo);
-            console.log('🔍 Filtro proveedor:', filtroProveedor);
-            console.log('🏷️ Título proveedor:', tituloProveedor);
 
             // === IMPRESIÓN GENERAL ===
             if (modo === 'general') {
@@ -1661,7 +1673,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaReporte}${tituloProveedor}</h3>
                     </div>
                     ${generarTablaCargas(cargasFormateadas, "REPORTE GENERAL DE CARGAS", 'general', columnasImpresionSeleccionadas)}
                 `;
@@ -1687,7 +1699,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Destino - ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Destino - ${fechaReporte}${tituloProveedor}</h3>
                     </div>
                     <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
                 `;
@@ -1763,7 +1775,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Empresa - ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Empresa - ${fechaReporte}${tituloProveedor}</h3>
                     </div>
                     <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
                 `;
@@ -1831,7 +1843,7 @@
                     </div>
                     <div style="margin-bottom: 15px;">
                         <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
+                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
                         <h4 style="text-align:center; margin:5px 0; color: #666;">
                             ${cargasSeleccionadas.length} cargas seleccionadas
                         </h4>
@@ -3001,12 +3013,7 @@
                 proveedor: carga.proovedor_carga || ''
             }));
             
-            const fechaActual = new Date().toLocaleDateString('es-MX', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            });
+            const fechaReporte = obtenerFechaReporteFormateada();
             
             let tituloProveedor = '';
             const filtroProveedor = document.getElementById('filter-proveedor')?.value;
@@ -3025,7 +3032,7 @@
                 </div>
                 <div style="margin-bottom: 15px;">
                     <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaActual}${tituloProveedor}</h3>
+                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
                     <h4 style="text-align:center; margin:5px 0; color: #666;">
                         ${cargasSeleccionadas.length} cargas seleccionadas
                     </h4>
@@ -3384,16 +3391,38 @@
             if (modo === 'seleccionados') {
                 const cargasSeleccionadas = obtenerCargasSeleccionadas();
                 if (cargasSeleccionadas.length === 0) {
-                    return; // Ya se mostró el mensaje en obtenerCargasSeleccionadas
+                    return;
                 }
             }
             
             cargarSelectorColumnas();
+            configurarFechaModal(); // <-- Nueva línea
             
             const modal = new bootstrap.Modal(
                 document.getElementById('modalImpresion')
             );
             modal.show();
+        }
+        function obtenerFechaReporteFormateada() {
+            if (!fechaReportePersonalizada) {
+                // Si no hay fecha personalizada, usar fecha actual
+                const hoy = new Date();
+                return hoy.toLocaleDateString('es-MX', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+            
+            // Formatear la fecha personalizada
+            const fecha = new Date(fechaReportePersonalizada);
+            return fecha.toLocaleDateString('es-MX', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
         }
         function cargarSelectorColumnas() {
         const cont = document.getElementById('selectorColumnas');
@@ -3533,6 +3562,36 @@
             paginaActual = nuevaPagina;
             renderizarTabla();
         }
+        function configurarFechaModal() {
+            const fechaInput = document.getElementById('fecha-reporte');
+            const usarFechaActualCheck = document.getElementById('usar-fecha-actual');
+            
+            // Establecer fecha actual por defecto
+            const hoy = new Date();
+            const fechaHoy = hoy.toISOString().split('T')[0];
+            fechaInput.value = fechaHoy;
+            fechaReportePersonalizada = fechaHoy;
+            
+            // Configurar evento para el checkbox
+            usarFechaActualCheck.addEventListener('change', function() {
+                if (this.checked) {
+                    fechaInput.value = fechaHoy;
+                    fechaInput.disabled = false;
+                }
+            });
+            
+            // Configurar evento para el input de fecha
+            fechaInput.addEventListener('change', function() {
+                fechaReportePersonalizada = this.value;
+            });
+            
+            // Configurar evento para cuando cambia la fecha manualmente
+            fechaInput.addEventListener('input', function() {
+                usarFechaActualCheck.checked = false;
+                fechaReportePersonalizada = this.value;
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             const token = localStorage.getItem('token');
             if (!token) {
