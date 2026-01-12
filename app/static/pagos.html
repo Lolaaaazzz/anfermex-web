@@ -734,7 +734,6 @@
 
                         if (response.ok) {
                             const data = await response.json();
-                            // ✅ FILTRAR EMPRESAS QUE NO TENGAN NOMBRE VÁLIDO
                             listaEmpresas = data
                                 .filter(empresa => empresa.nombre_empresa && empresa.nombre_empresa.trim() !== '')
                                 .map(empresa => ({
@@ -768,7 +767,7 @@
                 async function cargarProveedores() {
                     try {
                         const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/pagos/proveedores`, {  // CAMBIADO
+                        const response = await fetch(`${API_BASE}/api/pagos/proveedores`, {
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
@@ -778,7 +777,7 @@
 
                         if (response.ok) {
                             const data = await response.json();
-                            // Filtrar proveedores que tengan nombre válido
+                            console.log('Data received:', data); 
                             listaProveedores = data
                                 .filter(proveedor => proveedor.proveedor_nombre && proveedor.proveedor_nombre.trim() !== '')
                                 .map(proveedor => ({
