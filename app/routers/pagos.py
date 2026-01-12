@@ -73,8 +73,9 @@ def listar_pagos(
                 COALESCE(c.folio, 'SIN-FOLIO') as folio,
                 COALESCE(o.nombre_operador, 'N/A') as operador, 
                 COALESCE(emp.nombre_empresa, 'N/A') as empresa,
+                COALESCE(prov.nombre_proveedor, 'N/A') as proveedor,
                 ph.fecha_creacion,
-                c.fecha_carga,  -- ✅ NUEVO: Fecha de carga
+                c.fecha_carga,
                 ph.fecha_pago,
                 ph.monto,
                 ph.estado,
@@ -90,6 +91,7 @@ def listar_pagos(
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
+            LEFT JOIN proveedores prov on c.proveedor_id = prov.id_proveedor
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id
@@ -120,6 +122,7 @@ def listar_pagos(
                 "folio": pago.folio,
                 "operador": pago.operador,
                 "empresa": pago.empresa,
+                "proveedor": pago.proveedor,
                 "fecha_creacion": str(pago.fecha_creacion) if pago.fecha_creacion else "",
                 "fecha_carga": str(pago.fecha_carga) if pago.fecha_carga else "",  # ✅ NUEVO
                 "fecha_pago": str(pago.fecha_pago) if pago.fecha_pago else "Pendiente",
@@ -191,6 +194,23 @@ def marcar_como_pagado(
         raise
     except Exception as e:
         db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/proveedores")
+def listar_proveedores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de todos los proveedores"""
+    try:
+        query = text("SELECT proveedor_id, proveedor_nombre FROM proveedores ORDER BY proveedor_nombre")
+        proveedores = db.execute(query).fetchall()
+        
+        return [
+            {"proveedor_id": prov.proveedor_id, "proveedor_nombre": prov.proveedor_nombre}
+            for prov in proveedores
+        ]
+    except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/empresas")
