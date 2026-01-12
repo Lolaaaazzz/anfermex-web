@@ -73,7 +73,7 @@ def listar_pagos(
                 COALESCE(c.folio, 'SIN-FOLIO') as folio,
                 COALESCE(o.nombre_operador, 'N/A') as operador, 
                 COALESCE(emp.nombre_empresa, 'N/A') as empresa,
-                COALESCE(prov.nombre_proveedor, 'N/A') as proveedor,
+                COALESCE(prov.proveedor_nombre, 'N/A') as proveedor,
                 ph.fecha_creacion,
                 c.fecha_carga,
                 ph.fecha_pago,
