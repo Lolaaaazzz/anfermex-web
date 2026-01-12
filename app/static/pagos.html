@@ -768,7 +768,7 @@
                 async function cargarProveedores() {
                     try {
                         const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/pagos/proveedores/`, {
+                        const response = await fetch(`${API_BASE}/api/pagos/proveedores`, {  // CAMBIADO
                             method: 'GET',
                             headers: {
                                 'Authorization': 'Bearer ' + token,
