@@ -91,7 +91,7 @@ def listar_pagos(
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
-            LEFT JOIN proveedores prov on c.proveedor_id = prov.id_proveedor
+            LEFT JOIN proveedores prov on c.proveedor_id = prov.proveedor_id
             LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
             LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id
