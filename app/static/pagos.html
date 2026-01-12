@@ -1503,8 +1503,6 @@
         async function cargarPagos() {
             try {
                 const token = localStorage.getItem('token');
-                console.log('Token:', token);
-
                 if (!token) {
                     window.location.href = '/app/static/index.html';
                     return;
