@@ -16,6 +16,7 @@ class PagoOut(BaseModel):
     folio: str
     operador: str
     empresa: str
+    proveedor: str
     fecha_creacion: str
     fecha_carga: str 
     fecha_pago: Optional[str] = None
