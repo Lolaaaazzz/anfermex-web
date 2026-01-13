@@ -1,0 +1,170 @@
+async function cargarProveedores(endpoint, variableName, callback) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'GET',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            
+            // Procesar los datos
+            const listaProcesada = data
+                .filter(proveedor => proveedor.proveedor_nombre && proveedor.proveedor_nombre.trim() !== '')
+                .map(proveedor => ({
+                    id: proveedor.proveedor_id,
+                    nombre: proveedor.proveedor_nombre.trim(),
+                    seleccionado: false
+                }));
+            
+            // Guardar en la variable global especificada
+            window[variableName] = listaProcesada;
+            
+            console.log(`✅ ${variableName} cargados:`, listaProcesada.length);
+            
+            // Ejecutar callback si existe
+            if (callback && typeof callback === 'function') {
+                callback(listaProcesada);
+            }
+            
+            return listaProcesada;
+        } else {
+            console.warn(`⚠️ Error cargando proveedores desde ${endpoint}`);
+            window[variableName] = [];
+            return [];
+        }
+    } catch (error) {
+        console.warn(`⚠️ Error cargando proveedores:`, error);
+        window[variableName] = [];
+        return [];
+    }
+}
+function mostrarListaProveedores(containerId, lista, prefix = '') {
+    const listaContainer = document.getElementById(containerId);
+    if (!listaContainer) {
+        console.error(`❌ Contenedor ${containerId} no encontrado`);
+        return;
+    }
+
+    const proveedoresValidos = lista.filter(proveedor => 
+        proveedor.nombre && proveedor.nombre.trim() !== '' && proveedor.nombre !== 'null'
+    );
+
+    const searchInput = document.getElementById(`${prefix}search-proveedor`);
+    const proveedoresFiltrados = searchInput ? 
+        proveedoresValidos.filter(proveedor => 
+            proveedor.nombre.toLowerCase().includes(searchInput.value.toLowerCase())
+        ) : proveedoresValidos;
+
+    if (proveedoresFiltrados.length === 0) {
+        listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron proveedores</small></div>';
+        return;
+    }
+
+    listaContainer.innerHTML = proveedoresFiltrados.map(proveedor => `
+        <div class="form-check">
+            <input class="form-check-input ${prefix}proveedor-checkbox" type="checkbox" 
+                value="${proveedor.id}" 
+                id="${prefix}proveedor-${proveedor.id}"
+                data-nombre="${escapeHtml(proveedor.nombre)}"
+                ${proveedor.seleccionado ? 'checked' : ''}
+                onchange="toggleProveedor('${prefix}', ${proveedor.id}, this.checked)">
+            <label class="form-check-label w-100" for="${prefix}proveedor-${proveedor.id}" style="cursor: pointer;">
+                ${escapeHtml(proveedor.nombre)}
+            </label>
+        </div>
+    `).join('');
+
+    actualizarContadorProveedores(prefix, lista);
+    actualizarInputProveedor(prefix, lista);
+}
+function toggleProveedor(prefix, id, seleccionado) {
+    // Determinar qué lista usar según el prefix
+    let lista;
+    if (prefix === 'pagos-') {
+        lista = window.listaProveedoresPagos;
+    } else if (prefix === 'cargas-') {
+        lista = window.listaProveedoresCargas;
+    } else {
+        console.error('❌ Prefix no reconocido:', prefix);
+        return;
+    }
+
+    if (!lista) {
+        console.error(`❌ Lista para ${prefix} no encontrada`);
+        return;
+    }
+
+    const proveedor = lista.find(p => p.id == id);
+    if (proveedor) {
+        proveedor.seleccionado = seleccionado;
+        console.log(`✅ Proveedor "${proveedor.nombre}" → seleccionado: ${seleccionado}`);
+    }
+
+    actualizarContadorProveedores(prefix, lista);
+    actualizarInputProveedor(prefix, lista);
+    
+    // Llamar a la función de filtrado correspondiente
+    if (prefix === 'pagos-' && window.aplicarFiltros) {
+        aplicarFiltros();
+    } else if (prefix === 'cargas-' && window.filtrarCargas) {
+        filtrarCargas();
+    }
+}
+function actualizarContadorProveedores(prefix, lista) {
+    const contador = document.getElementById(`${prefix}contador-proveedores`);
+    if (contador) {
+        const count = lista.filter(p => p.seleccionado).length;
+        contador.textContent = `${count} seleccionado${count !== 1 ? 's' : ''}`;
+    }
+}
+function actualizarInputProveedor(prefix, lista) {
+    const input = document.getElementById(`${prefix}filter-proveedor`);
+    if (!input) return;
+    
+    const proveedoresSeleccionados = lista.filter(p => p.seleccionado);
+    
+    if (proveedoresSeleccionados.length === 0) {
+        input.value = '';
+        input.placeholder = 'Filtrar proveedor...';
+    } else if (proveedoresSeleccionados.length === 1) {
+        input.value = proveedoresSeleccionados[0].nombre;
+    } else {
+        input.value = `${proveedoresSeleccionados.length} proveedores seleccionados`;
+    }
+}
+
+function seleccionarTodosProveedores(prefix, seleccionar) {
+    let lista;
+    if (prefix === 'pagos-') {
+        lista = window.listaProveedoresPagos;
+    } else if (prefix === 'cargas-') {
+        lista = window.listaProveedoresCargas;
+    }
+
+    if (!lista) return;
+
+    lista.forEach(proveedor => {
+        proveedor.seleccionado = seleccionar;
+    });
+
+    const containerId = `${prefix}lista-proveedores`;
+    mostrarListaProveedores(containerId, lista, prefix);
+    
+    // Aplicar filtros
+    if (prefix === 'pagos-' && window.aplicarFiltros) {
+        aplicarFiltros();
+    } else if (prefix === 'cargas-' && window.filtrarCargas) {
+        filtrarCargas();
+    }
+}
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
