@@ -65,19 +65,44 @@ function mostrarListaProveedores(containerId, lista, prefix = '') {
         return;
     }
 
-    listaContainer.innerHTML = proveedoresFiltrados.map(proveedor => `
-        <div class="form-check">
-            <input class="form-check-input ${prefix}proveedor-checkbox" type="checkbox" 
-                value="${proveedor.id}" 
-                id="${prefix}proveedor-${proveedor.id}"
-                data-nombre="${escapeHtml(proveedor.nombre)}"
-                ${proveedor.seleccionado ? 'checked' : ''}
-                onchange="toggleProveedor('${prefix}', ${proveedor.id}, this.checked)">
-            <label class="form-check-label w-100" for="${prefix}proveedor-${proveedor.id}" style="cursor: pointer;">
-                ${escapeHtml(proveedor.nombre)}
-            </label>
-        </div>
-    `).join('');
+    // Limpiar el contenedor primero
+    listaContainer.innerHTML = '';
+    
+    // Crear elementos DOM en lugar de usar innerHTML
+    proveedoresFiltrados.forEach(proveedor => {
+        const formCheckDiv = document.createElement('div');
+        formCheckDiv.className = 'form-check';
+        
+        const input = document.createElement('input');
+        input.className = `form-check-input ${prefix}proveedor-checkbox`;
+        input.type = 'checkbox';
+        input.value = proveedor.id;
+        input.id = `${prefix}proveedor-${proveedor.id}`;
+        
+        // Usar dataset para almacenar datos
+        input.dataset.nombre = proveedor.nombre;
+        input.dataset.proveedorId = proveedor.id;
+        input.dataset.prefix = prefix;
+        
+        if (proveedor.seleccionado) {
+            input.checked = true;
+        }
+        
+        // Usar addEventListener en lugar de onchange
+        input.addEventListener('change', function() {
+            toggleProveedor(this.dataset.prefix, this.dataset.proveedorId, this.checked);
+        });
+        
+        const label = document.createElement('label');
+        label.className = 'form-check-label w-100';
+        label.htmlFor = `${prefix}proveedor-${proveedor.id}`;
+        label.style.cursor = 'pointer';
+        label.textContent = proveedor.nombre;
+        
+        formCheckDiv.appendChild(input);
+        formCheckDiv.appendChild(label);
+        listaContainer.appendChild(formCheckDiv);
+    });
 
     actualizarContadorProveedores(prefix, lista);
     actualizarInputProveedor(prefix, lista);
