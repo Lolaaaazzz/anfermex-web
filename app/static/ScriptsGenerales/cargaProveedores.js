@@ -107,7 +107,7 @@ function mostrarListaProveedores(containerId, lista, prefix = '') {
     actualizarContadorProveedores(prefix, lista);
     actualizarInputProveedor(prefix, lista);
 }
-function toggleProveedor(prefix, id, seleccionado) {
+function toggleProveedor(prefix, nombreProveedor, seleccionado) {
     // Determinar qué lista usar según el prefix
     let lista;
     if (prefix === 'pagos-') {
@@ -124,27 +124,19 @@ function toggleProveedor(prefix, id, seleccionado) {
         return;
     }
 
-    // Buscar el proveedor usando comparación flexible
-    const proveedor = lista.find(p => {
-        // Si ambos son números, comparar como números
-        if (!isNaN(id) && !isNaN(p.id)) {
-            return parseInt(p.id) == parseInt(id);
-        }
-        // Si no, comparar como strings
-        return p.id.toString() === id.toString();
-    });
+    // Buscar el proveedor por NOMBRE, no por ID
+    const proveedor = lista.find(p => p.nombre === nombreProveedor);
     
     if (proveedor) {
         proveedor.seleccionado = seleccionado;
         console.log(`✅ Proveedor "${proveedor.nombre}" → seleccionado: ${seleccionado}`);
     } else {
-        console.error(`❌ Proveedor con ID ${id} no encontrado en lista`);
+        console.error(`❌ Proveedor "${nombreProveedor}" no encontrado en lista`);
     }
 
     actualizarContadorProveedores(prefix, lista);
     actualizarInputProveedor(prefix, lista);
     
-    // Llamar a la función de filtrado correspondiente
     if (prefix === 'pagos-' && window.aplicarFiltros) {
         aplicarFiltros();
     } else if (prefix === 'cargas-' && window.filtrarCargas) {
