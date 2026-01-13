@@ -339,30 +339,42 @@
                                             <input type="text" 
                                                 class="form-control form-control-sm filter-input" 
                                                 placeholder="Filtrar proveedor..." 
-                                                id="filter-proveedor"
+                                                id="pagos-filter-proveedor"
                                                 data-bs-toggle="dropdown"
                                                 aria-expanded="false"
-                                                onfocus="cargarProveedores()"
-                                                oninput="mostrarListaProveedores(); aplicarFiltros()"
+                                                onfocus="cargarProveedoresPagos()"
+                                                oninput="mostrarListaProveedoresPagos(); aplicarFiltros()"
                                                 readonly>
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-proveedores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" 
+                                                id="dropdown-pagos-proveedores" 
+                                                style="min-width: 300px; max-height: 300px; overflow-y: auto;">
                                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                                     <h6 class="mb-0">Seleccionar Proveedores</h6>
                                                     <div>
-                                                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosProveedores(true)">Todos</button>
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosProveedores(false)">Ninguno</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                            onclick="seleccionarTodosProveedoresPagos(true)">
+                                                            Todos
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
+                                                            onclick="seleccionarTodosProveedoresPagos(false)">
+                                                            Ninguno
+                                                        </button>
                                                     </div>
                                                 </div>
                                                 <div class="mb-2">
-                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar proveedor..." id="search-proveedor" oninput="filtrarListaProveedores()">
+                                                    <input type="text" 
+                                                        class="form-control form-control-sm" 
+                                                        placeholder="Buscar proveedor..." 
+                                                        id="pagos-search-proveedor" 
+                                                        oninput="filtrarListaProveedoresPagos()">
                                                 </div>
-                                                <div id="lista-proveedores" style="max-height: 200px; overflow-y: auto;">
+                                                <div id="pagos-lista-proveedores" style="max-height: 200px; overflow-y: auto;">
                                                     <div class="text-center text-muted">
                                                         <small>Cargando proveedores...</small>
                                                     </div>
                                                 </div>
                                                 <div class="mt-2 pt-2 border-top">
-                                                    <small class="text-muted" id="contador-proveedores">0 seleccionados</small>
+                                                    <small class="text-muted" id="pagos-contador-proveedores">0 seleccionados</small>
                                                 </div>
                                             </div>
                                         </div>
@@ -699,6 +711,7 @@
             <script src="/app/static/ExcelsExportación/ExcelPagos.js"></script>
             <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
             <script src="https://cdn.jsdelivr.net/npm/xlsx-spreadsheet@1.0.0/dist/xlsx-spreadsheet.min.js"></script>
+            <script src ="/app/static/ScriptsGenerales/cargaProveedores.js"></script>
                         <script>
                 // ====== CONFIGURACIÓN ======
                 let paginaActual = 1;
@@ -715,7 +728,7 @@
                 let empresasSeleccionadas = [];
                 let submenuAbierto = null;
                 let operadoresSeleccionados = [];
-                let listaProveedores = [];
+                let listaProveedoresPagos = [];
                 function imprimirPorEmpresa(){
                     dividirPorEmpresas = true;
                     imprimirTabla();
@@ -764,133 +777,29 @@
                     
                     mostrarListaEmpresas();
                 }
-                async function cargarProveedores() {
-                    try {
-                        const token = localStorage.getItem('token');
-                        const response = await fetch(`${API_BASE}/api/pagos/proveedores`, {
-                            method: 'GET',
-                            headers: {
-                                'Authorization': 'Bearer ' + token,
-                                'Content-Type': 'application/json'
-                            }
-                        });
-
-                        if (response.ok) {
-                            const data = await response.json();
-                            console.log('Data received:', data); 
-                            listaProveedores = data
-                                .filter(proveedor => proveedor.proveedor_nombre && proveedor.proveedor_nombre.trim() !== '')
-                                .map(proveedor => ({
-                                    id: proveedor.proveedor_id,
-                                    nombre: proveedor.proveedor_nombre.trim(),
-                                    seleccionado: false
-                                }));
-                            console.log('✅ Proveedores cargados:', listaProveedores);
-                        } else {
-                            // Fallback: extraer de los datos de pagos
-                            if (todosLosPagos.length > 0) {
-                                const proveedoresUnicos = [...new Set(todosLosPagos
-                                    .filter(pago => pago.proveedor && pago.proveedor.trim() !== '')
-                                    .map(pago => pago.proveedor.trim())
-                                )].sort();
-                                
-                                listaProveedores = proveedoresUnicos.map((nombre, index) => ({
-                                    id: index + 1,
-                                    nombre: nombre,
-                                    seleccionado: false
-                                }));
-                            }
+                async function cargarProveedoresPagos() {
+                    return await cargarProveedores(
+                        '/api/pagos/proveedores',           // Endpoint específico
+                        'listaProveedoresPagos',           // Nombre de variable
+                        function(proveedores) {
+                            mostrarListaProveedoresPagos(); // Callback específico
                         }
-                    } catch (error) {
-                        console.warn('Error cargando proveedores:', error);
-                        listaProveedores = [];
-                    }
-                    
-                    mostrarListaProveedores();
+                    );
                 }
-            function mostrarListaProveedores() {
-                const listaContainer = document.getElementById('lista-proveedores');
-                if (!listaContainer) return;
-
-                const proveedoresValidos = listaProveedores.filter(proveedor => 
-                    proveedor.nombre && proveedor.nombre.trim() !== '' && proveedor.nombre !== 'null'
-                );
-
-                const proveedoresFiltrados = proveedoresValidos.filter(proveedor => 
-                    proveedor.nombre.toLowerCase().includes(document.getElementById('search-proveedor').value.toLowerCase())
-                );
-
-                if (proveedoresFiltrados.length === 0) {
-                    listaContainer.innerHTML = '<div class="text-center text-muted"><small>No se encontraron proveedores</small></div>';
-                    return;
+                function mostrarListaProveedoresPagos() {
+                    mostrarListaProveedores(
+                        'pagos-lista-proveedores',  
+                        listaProveedoresPagos,       
+                        'pagos-'             
+                    );
                 }
-
-                listaContainer.innerHTML = proveedoresFiltrados.map(proveedor => `
-                    <div class="form-check">
-                        <input class="form-check-input proveedor-checkbox" type="checkbox" 
-                            value="${proveedor.id}" 
-                            id="proveedor-${proveedor.id}"
-                            data-nombre="${escapeHtml(proveedor.nombre)}"
-                            ${proveedor.seleccionado ? 'checked' : ''}
-                            onchange="toggleProveedor(${proveedor.id}, this.checked)">
-                        <label class="form-check-label w-100" for="proveedor-${proveedor.id}" style="cursor: pointer;">
-                            ${escapeHtml(proveedor.nombre)}
-                        </label>
-                    </div>
-                `).join('');
-
-                actualizarContadorProveedores();
-                actualizarInputProveedor();
+            function seleccionarTodosProveedoresPagos(seleccionar) {
+                seleccionarTodosProveedores('pagos-', seleccionar);
             }
-            function toggleProveedor(id, seleccionado) {
-                const checkbox = document.getElementById(`proveedor-${id}`);
-                const nombre = checkbox ? checkbox.getAttribute('data-nombre') : '';
-
-                if (!nombre || nombre === 'null') {
-                    console.error('❌ Error: Nombre de proveedor es null o inválido');
-                    checkbox.checked = false;
-                    return;
-                }
-
-                const proveedor = listaProveedores.find(p => p.id === id);
-                if (proveedor) {
-                    proveedor.seleccionado = seleccionado;
-                }
-
-                console.log(`🏭 Proveedor "${nombre}" → seleccionado: ${seleccionado}`);
-                
-                actualizarContadorProveedores();
-                actualizarInputProveedor();
-                aplicarFiltros();
+            function filtrarListaProveedoresPagos() {
+                mostrarListaProveedoresPagos();
             }
-            function seleccionarTodosProveedores(seleccionar) {
-                listaProveedores.forEach(proveedor => {
-                    proveedor.seleccionado = seleccionar;
-                });
-                mostrarListaProveedores();
-                aplicarFiltros();
-            }
-            function filtrarListaProveedores() {
-                mostrarListaProveedores();
-            }
-            function actualizarContadorProveedores() {
-                const contador = document.getElementById('contador-proveedores');
-                const count = listaProveedores.filter(p => p.seleccionado).length;
-                contador.textContent = `${count} seleccionado${count !== 1 ? 's' : ''}`;
-            }
-            function actualizarInputProveedor() {
-                const input = document.getElementById('filter-proveedor');
-                const proveedoresSeleccionados = listaProveedores.filter(p => p.seleccionado);
-                
-                if (proveedoresSeleccionados.length === 0) {
-                    input.value = '';
-                    input.placeholder = 'Filtrar proveedor...';
-                } else if (proveedoresSeleccionados.length === 1) {
-                    input.value = proveedoresSeleccionados[0].nombre;
-                } else {
-                    input.value = `${proveedoresSeleccionados.length} proveedores seleccionados`;
-                }
-            }
+            
             function mostrarListaEmpresas() {
                 const listaContainer = document.getElementById('lista-empresas');
                 if (!listaContainer) return;
