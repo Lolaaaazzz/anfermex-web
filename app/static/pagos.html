@@ -1188,8 +1188,10 @@
             const filtrosObservaciones = document.getElementById('filter-observaciones-seleccionadas').value.split(',');
             const buscarTextoObservaciones = document.getElementById('filtro-buscar-texto').checked;
             const textoBusqueda = document.getElementById('filtro-texto-observaciones').value.toLowerCase();
-            const proveedoresValidos = listaProveedoresPagos.filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '').map(p => p.nombre);
-            const filtros = {
+            const proveedoresValidos = listaProveedoresPagos
+            .filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '')
+            .map(p => p.nombre.trim().toLowerCase());
+                const filtros = {
                 id: document.getElementById('filter-id').value,
                 folioDesde: folioDesde ? Number(folioDesde) : null,
                 folioHasta: folioHasta ? Number(folioHasta) : null,
@@ -1236,21 +1238,14 @@
                         pasaFiltro = false;
                     }
                 }
-                if (filtros.proveedores.length > 0 && pasaFiltro) {
-                    const proveedorPago = (pago.proveedor || '').trim().toLowerCase();
-                    
-                    if (!proveedorPago) {
-                        pasaFiltro = false;
-                    } else {
-                        const encontroProveedor = filtros.proveedores.some(proveedorFiltro => {
-                            const proveedorFiltroClean = (proveedorFiltro || '').trim().toLowerCase();
-                            return proveedorPago === proveedorFiltroClean;
-                        });
-                        
-                        if (!encontroProveedor) {
-                            pasaFiltro = false;
-                        }
-                    }
+                if (filtros.proveedores.length > 0) {
+                const proveedorPago = (pago.proveedor || '')
+                    .trim()
+                    .toLowerCase();
+
+                if (!filtros.proveedores.includes(proveedorPago)) {
+                    pasaFiltro = false;
+                }
                 }
                 // 3. FILTRO POR EMPRESAS
                 if (filtros.empresas.length > 0 && pasaFiltro) {
