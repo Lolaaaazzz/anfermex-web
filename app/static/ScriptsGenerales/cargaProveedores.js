@@ -65,31 +65,31 @@ function mostrarListaProveedores(containerId, lista, prefix = '') {
         return;
     }
 
-    // Limpiar el contenedor primero
+    // Limpiar contenedor primero
     listaContainer.innerHTML = '';
     
-    // Crear elementos DOM en lugar de usar innerHTML
+    // Crear elementos DOM manualmente
     proveedoresFiltrados.forEach(proveedor => {
         const formCheckDiv = document.createElement('div');
         formCheckDiv.className = 'form-check';
         
-        const input = document.createElement('input');
-        input.className = `form-check-input ${prefix}proveedor-checkbox`;
-        input.type = 'checkbox';
-        input.value = proveedor.id;
-        input.id = `${prefix}proveedor-${proveedor.id}`;
+        const checkbox = document.createElement('input');
+        checkbox.className = `form-check-input ${prefix}proveedor-checkbox`;
+        checkbox.type = 'checkbox';
+        checkbox.value = proveedor.id;
+        checkbox.id = `${prefix}proveedor-${proveedor.id}`;
         
-        // Usar dataset para almacenar datos
-        input.dataset.nombre = proveedor.nombre;
-        input.dataset.proveedorId = proveedor.id;
-        input.dataset.prefix = prefix;
+        // Usar dataset para almacenar los datos
+        checkbox.dataset.prefix = prefix;
+        checkbox.dataset.proveedorId = proveedor.id;
+        checkbox.dataset.nombre = proveedor.nombre;
         
         if (proveedor.seleccionado) {
-            input.checked = true;
+            checkbox.checked = true;
         }
         
-        // Usar addEventListener en lugar de onchange
-        input.addEventListener('change', function() {
+        // Usar addEventListener en lugar de onchange inline
+        checkbox.addEventListener('change', function() {
             toggleProveedor(this.dataset.prefix, this.dataset.proveedorId, this.checked);
         });
         
@@ -99,7 +99,7 @@ function mostrarListaProveedores(containerId, lista, prefix = '') {
         label.style.cursor = 'pointer';
         label.textContent = proveedor.nombre;
         
-        formCheckDiv.appendChild(input);
+        formCheckDiv.appendChild(checkbox);
         formCheckDiv.appendChild(label);
         listaContainer.appendChild(formCheckDiv);
     });
@@ -124,10 +124,21 @@ function toggleProveedor(prefix, id, seleccionado) {
         return;
     }
 
-    const proveedor = lista.find(p => p.id == id);
+    // Buscar el proveedor usando comparación flexible
+    const proveedor = lista.find(p => {
+        // Si ambos son números, comparar como números
+        if (!isNaN(id) && !isNaN(p.id)) {
+            return parseInt(p.id) == parseInt(id);
+        }
+        // Si no, comparar como strings
+        return p.id.toString() === id.toString();
+    });
+    
     if (proveedor) {
         proveedor.seleccionado = seleccionado;
         console.log(`✅ Proveedor "${proveedor.nombre}" → seleccionado: ${seleccionado}`);
+    } else {
+        console.error(`❌ Proveedor con ID ${id} no encontrado en lista`);
     }
 
     actualizarContadorProveedores(prefix, lista);
