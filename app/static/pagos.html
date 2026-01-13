@@ -114,7 +114,6 @@
                         </span>
                     </div>
                 </div>
-            <!-- Tabla de pagos -->
             <div class="card">
                 <div class="card-header no-print">
                     <h5 class="card-title mb-0">
@@ -779,10 +778,10 @@
                 }
                 async function cargarProveedoresPagos() {
                     return await cargarProveedores(
-                        '/api/pagos/proveedores',           // Endpoint específico
-                        'listaProveedoresPagos',           // Nombre de variable
+                        '/api/pagos/proveedores',     
+                        'listaProveedoresPagos',         
                         function(proveedores) {
-                            mostrarListaProveedoresPagos(); // Callback específico
+                            mostrarListaProveedoresPagos();
                         }
                     );
                 }
@@ -3315,7 +3314,7 @@
                 }
                 setTimeout(() => {
                     if (listaProveedores.length === 0) {
-                        cargarProveedores();
+                        cargarProveedoresPagos();
                     }
                 }, 1500);
             });
@@ -3350,6 +3349,9 @@
                 }
                 if (listaOperadores.length === 0) {
                     cargarOperadores();
+                }
+                if (listaProveedores.length === 0) {
+                    cargarProveedoresPagos();
                 }
             }, 1000);
             inicializarDropdowns();
