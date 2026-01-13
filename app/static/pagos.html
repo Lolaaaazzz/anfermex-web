@@ -1100,7 +1100,7 @@
             )].sort();
             listaOperadores = operadoresUnicos.map(nombre => ({ nombre }));
 
-            listaProveedores = proveedoresUnicos.map(nombre => ({ 
+            listaProveedoresPagos = proveedoresUnicos.map(nombre => ({ 
                 id: nombre, 
                 nombre: nombre, 
                 seleccionado: false 
@@ -1188,7 +1188,7 @@
             const filtrosObservaciones = document.getElementById('filter-observaciones-seleccionadas').value.split(',');
             const buscarTextoObservaciones = document.getElementById('filtro-buscar-texto').checked;
             const textoBusqueda = document.getElementById('filtro-texto-observaciones').value.toLowerCase();
-            const proveedoresValidos = listaProveedores.filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '').map(p => p.nombre);
+            const proveedoresValidos = listaProveedoresPagos.filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '').map(p => p.nombre);
             const filtros = {
                 id: document.getElementById('filter-id').value,
                 folioDesde: folioDesde ? Number(folioDesde) : null,
@@ -3313,7 +3313,7 @@
                     textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
                 }
                 setTimeout(() => {
-                    if (listaProveedores.length === 0) {
+                    if (listaProveedoresPagos.length === 0) {
                         cargarProveedoresPagos();
                     }
                 }, 1500);
@@ -3350,7 +3350,7 @@
                 if (listaOperadores.length === 0) {
                     cargarOperadores();
                 }
-                if (listaProveedores.length === 0) {
+                if (listaProveedoresPagos.length === 0) {
                     cargarProveedoresPagos();
                 }
             }, 1000);
