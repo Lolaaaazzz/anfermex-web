@@ -781,6 +781,11 @@
                         '/api/pagos/proveedores',     
                         'listaProveedoresPagos',         
                         function(proveedores) {
+                            // Asegurar que los IDs sean strings para evitar problemas
+                            proveedores.forEach(p => {
+                                p.id = String(p.id); // Convertir a string
+                            });
+                            console.log('✅ Proveedores procesados:', proveedores);
                             mostrarListaProveedoresPagos();
                         }
                     );
