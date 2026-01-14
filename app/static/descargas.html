@@ -229,8 +229,8 @@
                                         </button>
                                     </th>
                                     <th>
-                                        Conciliado
-                                        <button class="sort-btn text-light" onclick="ordenarPor('conciliado')">
+                                        Conciliación
+                                        <button class="sort-btn text-light" onclick="ordenarPor('concilio_numero')">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
@@ -645,7 +645,7 @@
                 { key: 'diferencia', label: 'Diferencia', default: true, type: 'numero' },
                 { key: 'ticket_g1', label: 'Ticket G1', default: true, type: 'codigo-largo' },
                 { key: 'ticket_g2', label: 'Ticket G2', default: true, type: 'codigo-largo' },
-                { key: 'conciliado', label: 'Conciliado', default: false, type: 'texto-corto' },
+                { key: 'concilio_numero', label: 'Concilio', default: true, type: 'numero' },
                 { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' }
             ];
 
@@ -755,8 +755,10 @@
                                     ''}
                             </td>
                             <td style="text-align: center;">
-                                ${descarga.conciliado ? 
-                                    '<span class="badge bg-success"><i class="fas fa-check"></i> Conciliado</span>' : 
+                                ${descarga.concilio_numero ? 
+                                    `<span class="badge bg-success" title="Conciliado en Concilio ${descarga.concilio_numero}">
+                                        <i class="fas fa-check"></i> Concilio ${descarga.concilio_numero}
+                                    </span>` : 
                                     '<span class="badge bg-secondary"><i class="fas fa-times"></i> Pendiente</span>'}
                             </td>
                             <td class="no-print">
@@ -876,9 +878,9 @@
                     }
                     let cumpleConciliacion = true;
                     if (filtroConciliado === 'si') {
-                        cumpleConciliacion = descarga.conciliado === true;
+                        cumpleConciliacion = descarga.concilio_numero !== null && descarga.concilio_numero !== undefined;
                     } else if (filtroConciliado === 'no') {
-                        cumpleConciliacion = descarga.conciliado === false;
+                        cumpleConciliacion = descarga.concilio_numero === null || descarga.concilio_numero === undefined;
                     }
                     // Filtro por rango de fecha de carga (NUEVO)
                     let cumpleRangoFechaCarga = true;
@@ -1191,8 +1193,8 @@
                             html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
-                        case 'conciliado':
-                            valor = descarga.conciliado ? 'Sí' : 'No';
+                        case 'concilio_numero':
+                            valor = descarga.concilio_numero || '';
                             estiloCelda += 'text-align:center; padding:3px 2px;';
                             html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
@@ -2415,7 +2417,20 @@
                 return;
             }
             
-            if (!confirm(`¿Marcar ${idsSeleccionados.length} descarga(s) como conciliada(s)?`)) {
+            // Pedir el número de concilio
+            const numeroConcilio = prompt(`Ingrese el número de concilio para ${idsSeleccionados.length} descarga(s):`, "");
+            
+            if (numeroConcilio === null) {
+                return; // Usuario canceló
+            }
+            
+            const numero = parseInt(numeroConcilio);
+            if (isNaN(numero) || numero <= 0) {
+                mostrarMensaje('Número de concilio inválido. Debe ser un número positivo.', 'danger');
+                return;
+            }
+            
+            if (!confirm(`¿Marcar ${idsSeleccionados.length} descarga(s) en Concilio ${numero}?`)) {
                 return;
             }
 
@@ -2427,7 +2442,10 @@
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({ ids_descargas: idsSeleccionados })
+                    body: JSON.stringify({ 
+                        ids_descargas: idsSeleccionados,
+                        concilio_numero: numero  // NUEVO
+                    })
                 });
 
                 if (!response.ok) {
@@ -2436,7 +2454,7 @@
                 }
 
                 const result = await response.json();
-                mostrarMensaje(`${result.conciliadas} descarga(s) marcada(s) como conciliada(s)`, 'success');
+                mostrarMensaje(result.message, 'success');
                 cargarDescargas();
                 
             } catch (error) {
@@ -2509,4 +2527,4 @@
 
         </script>
     </body>
-    </html>
+    </html> 
