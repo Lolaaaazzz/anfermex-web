@@ -54,6 +54,51 @@
             background-color: rgba(255, 255, 255, 0.15);
             border-radius: 0.5rem;
             }
+            .dropdown-filter .form-control {
+                cursor: pointer;
+            }
+
+            .dropdown-menu-filter {
+                z-index: 1060;
+            }
+
+            .checkbox-conciliacion {
+                display: flex;
+                align-items: center;
+                padding: 4px 8px;
+                margin: 2px 0;
+                border-radius: 4px;
+                cursor: pointer;
+                transition: background-color 0.2s;
+            }
+
+            .checkbox-conciliacion:hover {
+                background-color: rgba(0, 0, 0, 0.1);
+            }
+
+            .checkbox-conciliacion input {
+                margin-right: 8px;
+                cursor: pointer;
+            }
+
+            .checkbox-conciliacion label {
+                margin-bottom: 0;
+                cursor: pointer;
+                flex-grow: 1;
+            }
+
+            .checkbox-conciliacion .badge {
+                font-size: 0.7em;
+                margin-left: 8px;
+            }
+
+            #concilio-seleccionados {
+                font-size: 0.8em;
+            }
+
+            #concilio-seleccionados .badge {
+                margin: 1px;
+            }
             @page {
                 margin: 0.5cm;
                 size: A4 landscape !important;
