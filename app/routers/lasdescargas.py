@@ -31,6 +31,7 @@ class DescargaOut(BaseModel):
     ticket_g2: Optional[str] = None
     destino: str
     conciliado: Optional[bool] = False
+    concilio_numero: Optional[int] = None
     proveedor: Optional[str] = None
     observaciones: Optional[str] = None
     
@@ -71,6 +72,7 @@ class CargaDisponible(BaseModel):
 
 class ConciliarLoteIn(BaseModel):
     ids_descargas: list[int]
+    concilio_numero: Optional[int] = None
 
 class OperadorSelect(BaseModel):
     nombre_operador: str
@@ -219,6 +221,7 @@ def listar_descargas(
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino,
                 d.conciliado,
+                d.concilio_numero,
                 c.proovedor_carga as proveedor,
                 c.observaciones
             FROM descargas d
@@ -248,7 +251,8 @@ def listar_descargas(
             
             # Manejar el campo conciliado (puede ser None en registros antiguos)
             conciliado_val = bool(descarga.conciliado) if descarga.conciliado is not None else False
-            
+            concilio_numero_val = descarga.concilio_numero if descarga.concilio_numero is not None else None
+
             items.append({
                 "id_descarga": descarga.id_descarga,
                 "id_carga": descarga.id_carga,
@@ -269,6 +273,7 @@ def listar_descargas(
                 "ticket_g2": descarga.ticket_g2,
                 "destino": descarga.destino or "N/A",
                 "conciliado": conciliado_val,
+                "concilio_numero": concilio_numero_val,
                 "proveedor": descarga.proveedor or "",
                 "observaciones": descarga.observaciones or ""
             })
@@ -297,11 +302,15 @@ def listar_descargas(
 @router.put("/{id_descarga}/conciliar")
 def conciliar_descarga_individual(
     id_descarga: int,
+    concilio_numero: int,  # NUEVO: Recibir número como query parameter
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Marcar una descarga como conciliada"""
+    """Marcar una descarga como conciliada con número específico"""
     try:
+        if not concilio_numero or concilio_numero <= 0:
+            raise HTTPException(status_code=400, detail="Número de concilio inválido")
+        
         # Verificar si existe
         query_check = text("""
             SELECT id_descarga 
@@ -313,20 +322,28 @@ def conciliar_descarga_individual(
         if not descarga_existente:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        # Actualizar estado de conciliación (TINYINT(1) = 1 para true)
+        # Actualizar ambas columnas
         query_update = text("""
             UPDATE descargas 
-            SET conciliado = 1 
+            SET conciliado = 1,
+                concilio_numero = :concilio_numero 
             WHERE id_descarga = :id
         """)
         
-        result = db.execute(query_update, {"id": id_descarga})
+        result = db.execute(query_update, {
+            "id": id_descarga,
+            "concilio_numero": concilio_numero
+        })
         db.commit()
         
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
             
-        return {"ok": True, "message": "Descarga marcada como conciliada"}
+        return {
+            "ok": True, 
+            "concilio_numero": concilio_numero,
+            "message": f"Descarga marcada como conciliada en Concilio {concilio_numero}"
+        }
         
     except Exception as e:
         db.rollback()
@@ -377,19 +394,24 @@ def conciliar_descargas_lote(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Conciliar múltiples descargas a la vez"""
+    """Conciliar múltiples descargas a la vez con número de concilio"""
     try:
         if not payload.ids_descargas:
             raise HTTPException(status_code=400, detail="No se proporcionaron IDs de descargas")
         
+        if not payload.concilio_numero or payload.concilio_numero <= 0:
+            raise HTTPException(status_code=400, detail="Número de concilio inválido")
+        
         # Usar parámetros nombrados para seguridad
         placeholders = ', '.join([f':id_{i}' for i in range(len(payload.ids_descargas))])
         params = {f'id_{i}': id_val for i, id_val in enumerate(payload.ids_descargas)}
+        params['concilio_numero'] = payload.concilio_numero
         
-        # Actualizar todas las descargas seleccionadas (establecer conciliado = 1)
+        # Actualizar ambas columnas: conciliado = 1 y concilio_numero
         query_update = text(f"""
             UPDATE descargas 
-            SET conciliado = 1 
+            SET conciliado = 1, 
+                concilio_numero = :concilio_numero 
             WHERE id_descarga IN ({placeholders})
         """)
         
@@ -399,7 +421,8 @@ def conciliar_descargas_lote(
         return {
             "ok": True, 
             "conciliadas": result.rowcount,
-            "message": f"{result.rowcount} descarga(s) marcada(s) como conciliada(s)"
+            "concilio_numero": payload.concilio_numero,
+            "message": f"{result.rowcount} descarga(s) marcada(s) en Concilio {payload.concilio_numero}"
         }
         
     except Exception as e:
