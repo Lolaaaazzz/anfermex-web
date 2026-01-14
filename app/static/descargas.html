@@ -858,104 +858,113 @@
                 new bootstrap.Tooltip(el);
             });
             // ====== FUNCIONES DE FILTROS ======
-            function aplicarFiltros() {
-                const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
-                const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
-                const filtroFechaCargaDesde = document.getElementById('filter-fecha-carga-desde').value;
-                const filtroFechaCargaHasta = document.getElementById('filter-fecha-carga-hasta').value;
-                const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
-                const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
-                const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-                const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-                const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
-                const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
-                const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
-                const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value;
-                const filtroM3G1Min = document.getElementById('filter-m3-g1-min').value;
-                const filtroM3G2Min = document.getElementById('filter-m3-g2-min').value;
-                const filtroTotalMin = document.getElementById('filter-total-min').value;
-                const filtroDiferencia = document.getElementById('filter-diferencia').value;
-                const filtroTicketG1 = document.getElementById('filter-ticket-g1').value.toLowerCase();
-                const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
-                const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
-                const filtroConciliado = document.getElementById('filter-conciliado').value;
-                const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
-                const filtroConciliaciones = conciliacionesSeleccionadasFiltro;
+        function aplicarFiltros() {
+            const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
+            const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
+            const filtroFechaCargaDesde = document.getElementById('filter-fecha-carga-desde').value;
+            const filtroFechaCargaHasta = document.getElementById('filter-fecha-carga-hasta').value;
+            const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
+            const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
+            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
+            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
+            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
+            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
+            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
+            const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value;
+            const filtroM3G1Min = document.getElementById('filter-m3-g1-min').value;
+            const filtroM3G2Min = document.getElementById('filter-m3-g2-min').value;
+            const filtroTotalMin = document.getElementById('filter-total-min').value;
+            const filtroDiferencia = document.getElementById('filter-diferencia').value;
+            const filtroTicketG1 = document.getElementById('filter-ticket-g1').value.toLowerCase();
+            const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
+            const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
+            const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
+            
+            // CORRECCIÓN: Usar conciliacionesSeleccionadasFiltro directamente
+            const filtroConciliaciones = conciliacionesSeleccionadasFiltro;
 
-                const descargasFiltradas = todasLasDescargas.filter(descarga => {
-                    // Filtro por rango de folio
-                    let cumpleRangoFolio = true;
-                    if (filtroFolioDesde && descarga.folio) {
-                        const folioNum = extraerNumeroFolio(descarga.folio);
-                        cumpleRangoFolio = cumpleRangoFolio && folioNum >= parseInt(filtroFolioDesde);
-                    }
-                    if (filtroFolioHasta && descarga.folio) {
-                        const folioNum = extraerNumeroFolio(descarga.folio);
-                        cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
-                    }
-                    let cumpleProveedor = true;
-                    if (filtroProveedor) {
-                        cumpleProveedor = (descarga.proveedor || '').toLowerCase().includes(filtroProveedor);
-                    }
+            const descargasFiltradas = todasLasDescargas.filter(descarga => {
+                // Filtro por rango de folio
+                let cumpleRangoFolio = true;
+                if (filtroFolioDesde && descarga.folio) {
+                    const folioNum = extraerNumeroFolio(descarga.folio);
+                    cumpleRangoFolio = cumpleRangoFolio && folioNum >= parseInt(filtroFolioDesde);
+                }
+                if (filtroFolioHasta && descarga.folio) {
+                    const folioNum = extraerNumeroFolio(descarga.folio);
+                    cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
+                }
+                
+                let cumpleProveedor = true;
+                if (filtroProveedor) {
+                    cumpleProveedor = (descarga.proveedor || '').toLowerCase().includes(filtroProveedor);
+                }
 
-                    let cumpleRangoFechaDescarga = true;
-                    if (filtroFechaDesde) {
-                        cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga >= filtroFechaDesde;
-                    }
-                    if (filtroFechaHasta) {
-                        cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
-                    }
-                    let cumpleConciliaciones = true;
-                    if (filtroConciliaciones.length > 0) {
-                        // Si hay conciliaciones seleccionadas, filtrar por ellas
-                        cumpleConciliaciones = filtroConciliaciones.includes(descarga.concilio_numero);
-                    }
-                    // Filtro por rango de fecha de carga (NUEVO)
-                    let cumpleRangoFechaCarga = true;
-                    if (filtroFechaCargaDesde && descarga.fecha_carga) {
-                        cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga >= filtroFechaCargaDesde;
-                    }
-                    if (filtroFechaCargaHasta && descarga.fecha_carga) {
-                        cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga <= filtroFechaCargaHasta;
-                    }
+                let cumpleRangoFechaDescarga = true;
+                if (filtroFechaDesde) {
+                    cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga >= filtroFechaDesde;
+                }
+                if (filtroFechaHasta) {
+                    cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
+                }
+                
+                // CORRECCIÓN: Filtro por conciliaciones seleccionadas
+                let cumpleConciliaciones = true;
+                if (filtroConciliaciones.length > 0) {
+                    // Si hay conciliaciones seleccionadas, filtrar por ellas
+                    // IMPORTANTE: Manejar tanto descargas con concilio_numero como sin él
+                    const numeroConcilio = descarga.concilio_numero;
+                    cumpleConciliaciones = numeroConcilio !== null && 
+                                        numeroConcilio !== undefined && 
+                                        filtroConciliaciones.includes(numeroConcilio);
+                }
+                
+                // Filtro por rango de fecha de carga
+                let cumpleRangoFechaCarga = true;
+                if (filtroFechaCargaDesde && descarga.fecha_carga) {
+                    cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga >= filtroFechaCargaDesde;
+                }
+                if (filtroFechaCargaHasta && descarga.fecha_carga) {
+                    cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga <= filtroFechaCargaHasta;
+                }
 
-                    // Calcular total y diferencia para filtros
-                    const totalM3 = (parseFloat(descarga.m3_descargados_g1) || 0) + 
-                                (parseFloat(descarga.m3_descargados_g2) || 0);
-                    const diferencia = parseFloat(descarga.diferencia) || 0;
+                // Calcular total y diferencia para filtros
+                const totalM3 = (parseFloat(descarga.m3_descargados_g1) || 0) + 
+                            (parseFloat(descarga.m3_descargados_g2) || 0);
+                const diferencia = parseFloat(descarga.diferencia) || 0;
 
-                    // Determinar tipo de diferencia
-                    let tipoDiferencia = 'cero';
-                    if (diferencia > 0) tipoDiferencia = 'positiva';
-                    else if (diferencia < 0) tipoDiferencia = 'negativa';
+                // Determinar tipo de diferencia
+                let tipoDiferencia = 'cero';
+                if (diferencia > 0) tipoDiferencia = 'positiva';
+                else if (diferencia < 0) tipoDiferencia = 'negativa';
 
-                    return (
-                        cumpleRangoFolio &&
-                        cumpleProveedor &&
-                        cumpleRangoFechaDescarga &&
-                        cumpleRangoFechaCarga &&
-                        cumpleConciliacion &&
-                        (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
-                        (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
-                        (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
-                        (filtroPlacasG2 === '' || (descarga.placas_gondola2 && descarga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                        (filtroDestino === '' || (descarga.destino && descarga.destino.toLowerCase().includes(filtroDestino))) &&
-                        (filtroM3CargadosMin === '' || descarga.m3_cargados >= parseFloat(filtroM3CargadosMin)) &&
-                        (filtroM3G1Min === '' || descarga.m3_descargados_g1 >= parseFloat(filtroM3G1Min)) &&
-                        (filtroM3G2Min === '' || descarga.m3_descargados_g2 >= parseFloat(filtroM3G2Min)) &&
-                        (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
-                        (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
-                        (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
-                        (filtroObservaciones === '' || 
-                        (filtroObservaciones === 'con' && descarga.observaciones && descarga.observaciones.trim() !== '') ||
-                        (filtroObservaciones === 'sin' && (!descarga.observaciones || descarga.observaciones.trim() === ''))) &&
-                        (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
-                    );
-                });
+                // CORRECCIÓN: Incluir todas las condiciones en el return
+                return (
+                    cumpleRangoFolio &&
+                    cumpleProveedor &&
+                    cumpleRangoFechaDescarga &&
+                    cumpleRangoFechaCarga &&
+                    cumpleConciliaciones && // <-- CORREGIDO: usar cumpleConciliaciones
+                    (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
+                    (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
+                    (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
+                    (filtroPlacasG2 === '' || (descarga.placas_gondola2 && descarga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
+                    (filtroDestino === '' || (descarga.destino && descarga.destino.toLowerCase().includes(filtroDestino))) &&
+                    (filtroM3CargadosMin === '' || descarga.m3_cargados >= parseFloat(filtroM3CargadosMin)) &&
+                    (filtroM3G1Min === '' || descarga.m3_descargados_g1 >= parseFloat(filtroM3G1Min)) &&
+                    (filtroM3G2Min === '' || descarga.m3_descargados_g2 >= parseFloat(filtroM3G2Min)) &&
+                    (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
+                    (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
+                    (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
+                    (filtroObservaciones === '' || 
+                    (filtroObservaciones === 'con' && descarga.observaciones && descarga.observaciones.trim() !== '') ||
+                    (filtroObservaciones === 'sin' && (!descarga.observaciones || descarga.observaciones.trim() === ''))) &&
+                    (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
+                );
+            });
 
-                mostrarDescargas(descargasFiltradas);
-            }
-
+            mostrarDescargas(descargasFiltradas);
+        }
             function limpiarFiltros() {
                 document.getElementById('filter-folio-desde').value = '';
                 document.getElementById('filter-folio-hasta').value = '';
@@ -974,7 +983,6 @@
                 document.getElementById('filter-diferencia').value = '';
                 document.getElementById('filter-ticket-g1').value = '';
                 document.getElementById('filter-ticket-g2').value = '';
-                document.getElementById('filter-conciliado').value = '';
                 document.getElementById('filter-proveedor').value = '';
                 document.getElementById('filter-observaciones').value = '';
                 limpiarFiltroConciliaciones();
