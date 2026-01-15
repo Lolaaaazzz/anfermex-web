@@ -208,7 +208,7 @@
                 if (DestinoActual !== fila.destino) {
                     if (DestinoActual !== null) {
                         // Agregar subtotal anterior. Se pasa 'null' para el # de fila y evitar que se numere.
-                        data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, null, subtotalCargado));
+                        data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, subtotalCargado));
                         data.rows.push([]); // Línea en blanco después del subtotal
                     }
                     
@@ -242,7 +242,7 @@
                 totalGeneralCargado += fila.cargado;
                 if (index === datosOrdenados.length - 1) {
                     // Agregar último subtotal. Se pasa 'null' para el # de fila y evitar que se numere.
-                    data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, null, subtotalDestinoDif, subtotalDestinoG1, subtotalDestinoG2, subtotalCargado));
+                    data.rows.push(this.crearFilaSubtotalDestino(subtotalDestinoActualm3, subtotalCargado));
                 }
             });
 
@@ -344,7 +344,7 @@
                         tracto: this.extractCellContent(cells[7]),
                         g1: this.extractCellContent(cells[8]),
                         g2: this.extractCellContent(cells[9]),
-                        cargado: this.extractCellContent(cells[10]),
+                        cargado: this.parseNumber(this.extractCellContent(cells[10])),
                         origen: this.extractCellContent(cells[11]),
                         destino: this.extractCellContent(cells[12]),
                         estado: this.extractCellContent(cells[13]),
