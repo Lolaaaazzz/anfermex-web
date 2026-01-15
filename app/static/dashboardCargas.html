@@ -1650,7 +1650,7 @@
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
                 empresa: carga.nombre_empresa || '',
-                proveedor: carga.proovedor_carga || '' // Mantener para uso interno si es necesario
+                proveedor: carga.proovedor_carga || '' 
             }));
         
             const fechaReporte = obtenerFechaReporteFormateada();            
@@ -3166,13 +3166,18 @@
                             </td>`;
                             break;
                         
-                            case 'observaciones':
-                                estiloCelda += 'font-size: 9px; max-width: 150px;';
-                                const obsTexto = carga.observaciones || '';
-                                html += `<td style="${estiloCelda}" title="${escapeHtml(obsTexto)}">
-                                    ${obsTexto.length > 50 ? escapeHtml(obsTexto.substring(0, 50)) + '...' : escapeHtml(obsTexto)}
+                        case 'proveedor':
+                            html += `<td style="${estiloCelda}">${escapeHtml(carga.proveedor || '')}</td>`;
+                            break;
+
+                        case 'observaciones':
+                            estiloCelda += 'font-size: 9px; max-width: 150px;';
+                            const obsTexto = carga.observaciones || '';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(obsTexto)}">
+                                ${obsTexto.length > 50 ? escapeHtml(obsTexto.substring(0, 50)) + '...' : escapeHtml(obsTexto)}
                                 </td>`;
                                 break;
+                            
                     }
                 });
 
