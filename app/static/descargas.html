@@ -908,15 +908,18 @@
                     cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
                 }
                 
-                // CORRECCIÓN: Filtro por conciliaciones seleccionadas
+                    // CORRECCIÓN: Filtro por conciliaciones seleccionadas
                 let cumpleConciliaciones = true;
                 if (filtroConciliaciones.length > 0) {
-                    // Si hay conciliaciones seleccionadas, filtrar por ellas
-                    // IMPORTANTE: Manejar tanto descargas con concilio_numero como sin él
-                    const numeroConcilio = descarga.concilio_numero;
-                    cumpleConciliaciones = numeroConcilio !== null && 
-                                        numeroConcilio !== undefined && 
-                                        filtroConciliaciones.includes(numeroConcilio);
+                    if(filtroConciliaciones.includes(null)) {
+                        cumpleConciliaciones = descarga.concilio_numero === null || 
+                        descarga.concilio_numero === undefined;
+                    } else {
+                        const numeroConcilio = descarga.concilio_numero;
+                        cumpleConciliaciones = numeroConcilio !== null && 
+                        numeroConcilio !== undefined && 
+                        filtroConciliaciones.includes(numeroConcilio);
+                    }
                 }
                 
                 // Filtro por rango de fecha de carga
@@ -2553,15 +2556,28 @@
         function extraerNumerosConciliacionFiltro() {
             if (todasLasDescargas.length === 0) return;
             
-            // Extraer números únicos de conciliación (excluyendo null/undefined)
-            const numerosUnicos = [...new Set(todasLasDescargas
+            // Extraer números únicos de conciliación (incluyendo null como pendientes)
+            const numerosConcilio = [...new Set(todasLasDescargas
                 .filter(descarga => descarga.concilio_numero !== null && descarga.concilio_numero !== undefined)
                 .map(descarga => descarga.concilio_numero)
-                .sort((a, b) => a - b) // Ordenar numéricamente
+                .sort((a, b) => a - b)
             )];
             
-            numerosConciliacionDisponibles = numerosUnicos;
-            console.log('Números de conciliación disponibles:', numerosConciliacionDisponibles);
+            // Contar pendientes (sin concilio)
+            const pendientes = todasLasDescargas.filter(descarga => 
+                descarga.concilio_numero === null || descarga.concilio_numero === undefined
+            ).length;
+            
+            // Almacenar como objetos con tipo para diferenciar
+            numerosConciliacionDisponibles = [
+                { tipo: 'pendiente', label: 'Pendientes (sin concilio)', valor: null, conteo: pendientes },
+                ...numerosConcilio.map(num => ({
+                    tipo: 'concilio',
+                    label: `Concilio ${num}`,
+                    valor: num,
+                    conteo: 0 // Se calculará después
+                }))
+            ];
         }
 
         // Función para cargar y mostrar la lista de conciliaciones
@@ -2583,93 +2599,103 @@
             const input = document.getElementById('filter-conciliado-input');
             const terminoBusqueda = input ? input.value.toLowerCase() : '';
             
-            if (numerosConciliacionDisponibles.length === 0) {
-                lista.innerHTML = '<div class="text-center text-muted"><small>No hay conciliaciones registradas</small></div>';
-                return;
-            }
-            
-            // Filtrar por búsqueda
-            const conciliacionesFiltradas = numerosConciliacionDisponibles.filter(numero => 
-                terminoBusqueda === '' || numero.toString().includes(terminoBusqueda)
-            );
-            
-            if (conciliacionesFiltradas.length === 0) {
-                lista.innerHTML = '<div class="text-center text-muted"><small>No se encontraron conciliaciones</small></div>';
-                return;
-            }
-            
-            // Contar cuántas descargas hay por concilio
             const conteoPorConcilio = {};
             todasLasDescargas.forEach(descarga => {
-                if (descarga.concilio_numero) {
+                if (descarga.concilio_numero !== null && descarga.concilio_numero !== undefined) {
                     conteoPorConcilio[descarga.concilio_numero] = (conteoPorConcilio[descarga.concilio_numero] || 0) + 1;
                 }
             });
             
-            // Generar HTML para cada concilio
-            lista.innerHTML = conciliacionesFiltradas.map(numero => {
-                const conteo = conteoPorConcilio[numero] || 0;
-                const estaSeleccionado = conciliacionesSeleccionadasFiltro.includes(numero);
+            // Filtrar por búsqueda
+            const opcionesFiltradas = numerosConciliacionDisponibles.filter(opcion => 
+                terminoBusqueda === '' || 
+                opcion.label.toLowerCase().includes(terminoBusqueda) ||
+                (opcion.valor && opcion.valor.toString().includes(terminoBusqueda))
+            );
+            
+            if (opcionesFiltradas.length === 0) {
+                lista.innerHTML = '<div class="text-center text-muted"><small>No se encontraron conciliaciones</small></div>';
+                return;
+            }
+            
+            // Generar HTML para cada opción
+            lista.innerHTML = opcionesFiltradas.map(opcion => {
+                const conteo = opcion.tipo === 'pendiente' 
+                    ? opcion.conteo 
+                    : conteoPorConcilio[opcion.valor] || 0;
+                
+                const estaSeleccionado = opcion.tipo === 'pendiente'
+                    ? conciliacionesSeleccionadasFiltro.includes(null)
+                    : conciliacionesSeleccionadasFiltro.includes(opcion.valor);
+                
+                const idUnico = opcion.tipo === 'pendiente' 
+                    ? 'concilio-pendiente' 
+                    : `concilio-${opcion.valor}`;
                 
                 return `
-                    <div class="checkbox-conciliacion">
-                        <input type="checkbox" 
-                            id="concilio-${numero}" 
-                            value="${numero}"
-                            ${estaSeleccionado ? 'checked' : ''}
-                            onchange="toggleConciliacionFiltro(${numero})">
-                        <label for="concilio-${numero}" class="flex-grow-1">
-                            Concilio ${numero}
-                        </label>
-                        <span class="badge bg-secondary">${conteo}</span>
+                    <div class="checkbox-conciliacion d-flex align-items-center justify-content-between mb-1 p-1">
+                        <div class="d-flex align-items-center">
+                            <input type="checkbox" 
+                                id="${idUnico}" 
+                                value="${opcion.valor !== null ? opcion.valor : 'pendiente'}"
+                                ${estaSeleccionado ? 'checked' : ''}
+                                onchange="toggleConciliacionFiltro(${opcion.valor !== null ? opcion.valor : 'null'})"
+                                style="margin-right: 8px;">
+                            <label for="${idUnico}" class="mb-0">
+                                ${opcion.label}
+                            </label>
+                        </div>
+                        <span class="badge ${opcion.tipo === 'pendiente' ? 'bg-warning' : 'bg-secondary'}">
+                            ${conteo}
+                        </span>
                     </div>
                 `;
             }).join('');
             
-            // Actualizar badge de seleccionados
             actualizarBadgeConciliacionesSeleccionadas();
         }
 
-        // Función para alternar selección de un concilio
-        function toggleConciliacionFiltro(numero) {
-            const index = conciliacionesSeleccionadasFiltro.indexOf(numero);
+        function toggleConciliacionFiltro(valor) {
+            const valorReal = valor === 'null' || valor === null ? null : valor;
+            
+            const index = conciliacionesSeleccionadasFiltro.findIndex(item => 
+                item === valorReal || (item === null && valorReal === null)
+            );
             
             if (index === -1) {
-                // Agregar si no está seleccionado
-                conciliacionesSeleccionadasFiltro.push(numero);
+                conciliacionesSeleccionadasFiltro.push(valorReal);
             } else {
-                // Quitar si ya está seleccionado
                 conciliacionesSeleccionadasFiltro.splice(index, 1);
             }
             
-            // Ordenar numéricamente
-            conciliacionesSeleccionadasFiltro.sort((a, b) => a - b);
+            conciliacionesSeleccionadasFiltro.sort((a, b) => {
+                if (a === null && b === null) return 0;
+                if (a === null) return -1;
+                if (b === null) return 1;
+                return a - b;
+            });
             
             console.log('Conciliaciones seleccionadas:', conciliacionesSeleccionadasFiltro);
             
-            // Actualizar visualización
             actualizarBadgeConciliacionesSeleccionadas();
             
-            // Aplicar filtros automáticamente (opcional)
             aplicarFiltros();
         }
 
         // Función para seleccionar/deseleccionar todos
         function seleccionarTodasConciliaciones(seleccionar) {
             if (seleccionar) {
-                conciliacionesSeleccionadasFiltro = [...numerosConciliacionDisponibles];
-            } else {
+                const todosValores = numerosConciliacionDisponibles.map(opcion => opcion.valor);
+                conciliacionesSeleccionadasFiltro = todosValores;
+            } else {    
                 conciliacionesSeleccionadasFiltro = [];
             }
             
-            // Actualizar checkboxes
             mostrarListaConciliacionesFiltro();
             
-            // Aplicar filtros
             aplicarFiltros();
         }
 
-        // Función para actualizar los badges de seleccionados
         function actualizarBadgeConciliacionesSeleccionadas() {
             const container = document.getElementById('concilio-seleccionados');
             
@@ -2678,15 +2704,31 @@
                 return;
             }
             
-            // Mostrar los primeros 3 concilios seleccionados
-            const mostrar = conciliacionesSeleccionadasFiltro.slice(0, 3);
-            const extras = conciliacionesSeleccionadasFiltro.length - 3;
+            // Separar pendientes de concilios numéricos
+            const pendientesSeleccionados = conciliacionesSeleccionadasFiltro.includes(null);
+            const conciliosNumericos = conciliacionesSeleccionadasFiltro.filter(item => item !== null);
+            
+            // Mostrar los primeros 3 elementos seleccionados
+            const mostrar = [];
+            
+            if (pendientesSeleccionados) {
+                mostrar.push({ tipo: 'pendiente', label: 'Pendientes' });
+            }
+            
+            const mostrarConcilios = conciliosNumericos.slice(0, 3);
+            mostrarConcilios.forEach(num => {
+                mostrar.push({ tipo: 'concilio', label: `Concilio ${num}` });
+            });
+            
+            const extras = Math.max(0, conciliosNumericos.length - 3);
             
             container.innerHTML = `
                 <small class="text-muted d-block mb-1">Seleccionados:</small>
-                ${mostrar.map(numero => 
-                    `<span class="badge bg-primary">Concilio ${numero}</span>`
-                ).join(' ')}
+                ${mostrar.map(item => 
+                    `<span class="badge ${item.tipo === 'pendiente' ? 'bg-warning' : 'bg-primary'} me-1 mb-1">
+                        ${item.label}
+                    </span>`
+                ).join('')}
                 ${extras > 0 ? `<span class="badge bg-info">+${extras} más</span>` : ''}
             `;
         }
