@@ -396,7 +396,7 @@
         crearFilaSubtotalDestino(subtotalCargado, numeroFila) {
             return [
                 numeroFila === null ? '' : numeroFila, // Si es null, usa cadena vacía
-                '', '', '', '', '', '', '','',
+                '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(subtotalCargado),
                 '', ''
@@ -406,7 +406,7 @@
         crearFilaTotalGeneral(totalGeneralCargado) {
             return [
                 [  
-                '', '', '', '', '', '', '','',
+                '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
                 '', ''
@@ -457,14 +457,14 @@
                 if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
                 if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
                 if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
-                if (cells[8]) {
-                    const m3Value = this.parseNumber(this.extractCellContent(cells[8]));
+                if (cells[8]) rowData.push(this.extractCellContent(cells[8]));
+                if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+                if (cells[10]) rowData.push(this.extractCellContent(cells[10]));
+                if (cells[11]) {
+                    const m3Value = this.parseNumber(this.extractCellContent(cells[11]));
                     rowData.push(m3Value);
                     totalGeneralM3 += m3Value;
                 }
-                if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
-                if (cells[10]) rowData.push(this.extractCellContent(cells[10]));
-                if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
                 if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
                 if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
