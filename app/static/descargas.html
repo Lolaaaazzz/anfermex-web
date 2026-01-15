@@ -90,7 +90,9 @@
                             placeholder="1000"
                             value="1000"
                             min="1"
-                            onchange="actualizarPaginacion()">
+                            onchange="actualizarPaginacion()"
+                            oninput="aplicarFiltros()"
+                            >
                     </div>
                         <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
                             <i class="fas fa-times"></i> Limpiar Filtros
