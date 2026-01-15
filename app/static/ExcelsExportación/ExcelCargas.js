@@ -193,7 +193,7 @@
 
         prepararDatosConSubtotalesYEncabezadosPorDestino(datosOrdenados) {
             const data = {
-                headers: ["#","ID", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Cargado","Origen","Destino","Estado"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -225,15 +225,18 @@
                     contadorFilaDestino++,
                     fila.id,
                     fila.folio,
+                    fila.folio_mina,
                     fila.fecha,
                     fila.operador,
+                    fila.telefono,
                     fila.tracto,
                     fila.g1,
                     fila.g2,
                     fila.cargado,
                     fila.origen,
                     fila.destino,
-                    fila.estado
+                    fila.estado,
+                    fila.proveedor || ''
                 ]);
                 subtotalCargado += fila.cargado;
                 totalGeneralCargado += fila.cargado;
@@ -254,7 +257,7 @@
 
         prepararDatosContinuos(datos) {
             const data = {
-                headers: ["#","ID", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Cargado","Origen","Destino","Estado"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -268,15 +271,18 @@
                     contadorFila++,
                     fila.id,
                     fila.folio,
+                    fila.folio_mina,
                     fila.fecha,
                     fila.operador,
+                    fila.telefono,
                     fila.tracto,
                     fila.g1,
                     fila.g2,
                     fila.cargado,
                     fila.origen,
                     fila.destino,
-                    fila.estado
+                    fila.estado,
+                    fila.proveedor || ''
                 ]);
                 totalGeneralCargado += fila.cargado;
             });
@@ -331,15 +337,18 @@
                         numero: this.extractCellContent(cells[0]),
                         id: this.extractCellContent(cells[1]),
                         folio: this.extractCellContent(cells[2]),
-                        fecha: this.extractCellContent(cells[3]),
-                        operador: this.extractCellContent(cells[4]),
-                        tracto: this.extractCellContent(cells[5]),
-                        g1: this.extractCellContent(cells[6]),
-                        g2: this.extractCellContent(cells[7]),
-                        cargado: this.extractCellContent(cells[8]),
-                        origen: this.extractCellContent(cells[9]),
-                        destino: this.extractCellContent(cells[10]),
-                        estado: this.extractCellContent(cells[11]),
+                        folio_mina: this.extractCellContent(cells[3]),
+                        fecha: this.extractCellContent(cells[4]),
+                        operador: this.extractCellContent(cells[5]),
+                        telefono: this.extractCellContent(cells[6]),
+                        tracto: this.extractCellContent(cells[7]),
+                        g1: this.extractCellContent(cells[8]),
+                        g2: this.extractCellContent(cells[9]),
+                        cargado: this.extractCellContent(cells[10]),
+                        origen: this.extractCellContent(cells[11]),
+                        destino: this.extractCellContent(cells[12]),
+                        estado: this.extractCellContent(cells[13]),
+                        proveedor: this.extractCellContent(cells[14])
                     };
                     
                     todosLosDatos.push(filaData);
@@ -400,6 +409,7 @@
                 '', '', '', '', '', '', '','',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
+                '', ''
                 ]
             ];
         }
@@ -427,7 +437,7 @@
 
         extractDataFromRows(rows) {
             const data = {
-                headers: ["#","ID", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Cargado","Origen","Destino","Estado"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -455,7 +465,10 @@
                 if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
                 if (cells[10]) rowData.push(this.extractCellContent(cells[10]));
                 if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
-
+                if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+                if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
+                if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
+                data.rows.push(rowData);
             });
 
             // Agregar total general para seleccionados también
@@ -466,7 +479,7 @@
 
         extractTableData(table, options) {
             const data = {
-                headers: ["#","ID", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Cargado","Origen","Destino","Estado"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -494,6 +507,8 @@
                 if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
                 if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+                if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
+                if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
 
                 if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
                     data.rows.push(rowData);
