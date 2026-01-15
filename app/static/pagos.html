@@ -2122,7 +2122,7 @@
                 const celdas = fila.querySelectorAll('td');
                 if (celdas.length >= 14) {
                     // ✅ CORREGIDO: Extraer datos REALES del pago, no del badge visual
-                    const checkbox = celdas[13].querySelector('.seleccion-pago');
+                    const checkbox = celdas[14].querySelector('.seleccion-pago');
                     const estaPagado = checkbox ? checkbox.getAttribute('data-estado-actual') === 'pagado' : false;
                     
                     // ✅ DETERMINAR ESTADO BASADO EN DATOS REALES
