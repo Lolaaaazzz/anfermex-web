@@ -317,7 +317,7 @@
              */
         prepararDatosConSubtotalesYEncabezadosPorEmpresa(datosOrdenados) {
                 const data = {
-                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Proveedor", "Estado"],
                     rows: [],
                     totals: []
                 };
@@ -377,6 +377,7 @@
                         fila.m3,
                         fila.fechaCarga,
                         fila.monto,
+                        fila.proveedor || '',
                         fila.estado
                     ]);
 
@@ -421,7 +422,7 @@
             }
             prepararDatosContinuos(datos) {
                 const data = {
-                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Proveedor", "Estado"],
                     rows: [],
                     totals: []
                 };
@@ -442,6 +443,7 @@
                         fila.m3,
                         fila.fechaCarga,
                         fila.monto,
+                        fila.proveedor || '',
                         fila.estado
                     ]);
 
@@ -508,7 +510,8 @@
                             m3: this.parseNumber(this.extractCellContent(cells[7])),
                             fechaCarga: this.extractCellContent(cells[9]),
                             monto: this.parseNumber(this.extractCellContent(cells[11])),
-                            estado: this.extractCellContent(cells[12])
+                            proveedor: this.extractCellContent(cells[12]),
+                            estado: this.extractCellContent(cells[13])
                         };
                         
                         todosLosDatos.push(filaData);
@@ -649,7 +652,7 @@
 
             extractDataFromRows(rows) {
                 const data = {
-                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Proveedor", "Estado"],
                     rows: [],
                     totals: []
                 };
@@ -697,7 +700,7 @@
 
             extractTableData(table, options) {
                 const data = {
-                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Estado"],
+                    headers: ["#", "Folio", "Operador", "Empresa", "Origen", "Destino", "m3", "Fecha de carga", "Monto", "Proveedor", "Estado"],
                     rows: [],
                     totals: []
                 };
@@ -725,6 +728,7 @@
                     if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
                     if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
                     if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+                    if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
 
                     if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
                         data.rows.push(rowData);
