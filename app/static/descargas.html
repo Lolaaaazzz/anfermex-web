@@ -90,7 +90,7 @@
                             placeholder="1000"
                             value="1000"
                             min="1"
-                            oninput="actualizarPaginacion()">
+                            onchange="actualizarPaginacion()">
                     </div>
                         <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
                             <i class="fas fa-times"></i> Limpiar Filtros
@@ -2531,7 +2531,7 @@
             const valor = parseInt(input.value);
 
             if (!valor || valor <= 0) {
-                elementosPorPagina = null; // null = sin límite
+                elementosPorPagina = null;
             } else {
                 elementosPorPagina = valor;
             }
