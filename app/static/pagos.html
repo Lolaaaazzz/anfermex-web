@@ -2122,23 +2122,16 @@
                 const celdas = fila.querySelectorAll('td');
                 if (celdas.length >= 14) {
                     // ✅ CORREGIDO: Extraer datos REALES del pago, no del badge visual
-                    const checkbox = celdas[14].querySelector('.seleccion-pago');
-                    const estaPagado = checkbox ? checkbox.getAttribute('data-estado-actual') === 'pagado' : false;
+                    const checkbox = celdas[13];
+                    const estaPagado = celdaEstado.querySelector('.badge-estado');
                     
                     // ✅ DETERMINAR ESTADO BASADO EN DATOS REALES
-                    let estado = 'Pendiente';
-                    if (estaPagado) {
-                        estado = 'Pagado';
+                    let estadoTexto  = 'Pendiente';
+                    if (badgeEstado) {
+                        estadoTexto = badgeEstado.textContent.trim();
                     } else {
-                        // Si no está pagado, verificar la fecha de pago
-                        const fechaPagoCelda = celdas[10].textContent.trim();
-                        if (fechaPagoCelda === 'Pendiente' || !fechaPagoCelda) {
-                            estado = 'Pendiente';
-                        } else {
-                            // Aquí podrías agregar lógica para "Próximo a pagar" o "Expirado"
-                            // basado en la fecha actual vs fecha límite
-                            estado = 'Pendiente'; // Por defecto
-                        }
+                        // Fallback: extraer texto de la celda si no hay badge
+                        estadoTexto = celdaEstado.textContent.trim();
                     }
                     
                     pagosAImprimir.push({
@@ -2153,8 +2146,8 @@
                         fecha_pago: celdas[10].textContent.trim(),
                         monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         proveedor: celdas[12].textContent.trim(),
-                        estado: estado,
-                        esta_pagado: estaPagado
+                        estado: estadoTexto,
+                        esta_pagado: estadoTexto === 'Pagado' || estadoTexto.includes('Pagado')
 
                     });
                 }
