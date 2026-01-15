@@ -214,7 +214,7 @@
 
         prepararDatosConSubtotalesYEncabezadosPorDestino(datosOrdenados) {
             const data = {
-                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2"],
+                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -269,7 +269,8 @@
                     fila.descargados,
                     fila.diferencia,
                     fila.ticketg1,
-                    fila.ticketg2
+                    fila.ticketg2,
+                    fila.proveedor
                 ]);
 
                 subtotalDestinoActualm3 += fila.descargados;
@@ -302,7 +303,7 @@
 
         prepararDatosContinuos(datos) {
             const data = {
-                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2"],
+                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -331,7 +332,8 @@
                     fila.descargados,
                     fila.diferencia,
                     fila.ticketg1,
-                    fila.ticketg2
+                    fila.ticketg2,
+                    fila.proveedor
                 ]);
                 totalGeneralM3 += fila.descargados;
                 totalGeneralDiferencia += fila.diferencia;
@@ -405,7 +407,7 @@
                         diferencia: this.extractCellContent(cells[13]),
                         ticketg1: this.extractCellContent(cells[14]),
                         ticketg2: this.extractCellContent(cells[15]),
-
+                        proveedor: this.extractCellContent(cells[16])
                     };
                     
                     todosLosDatos.push(filaData);
@@ -459,7 +461,7 @@
                 this.formatearNumero(subtotalDestinoG2),
                 this.formatearNumero(subtotal),
                 this.formatearNumero(subtotalDestinoDif),
-                '', ''
+                '', '', ''
             ];
         }
 
@@ -473,6 +475,7 @@
                 this.formatearNumero(totalGeneralG2),
                 this.formatearNumero(totalGeneralM3),
                 this.formatearNumero(totalGeneralDiferencia),
+                '', '', ''
                 ]
             ];
         }
@@ -621,7 +624,7 @@
 
         extractTableData(table, options) {
             const data = {
-                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2"],
+                headers: ["#", "Folio", "Fecha", "Operador", "Tracto", "G1","G2", "Destino", "Cargado", "M3 G1","M3 G2","Descargados","DIF", "TICKET G1", "TICKET G2", "Proveedor"],
                 rows: [],
                 totals: []
             };
@@ -640,15 +643,22 @@
                 const rowData = [];
                 
                 if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
+                if (cells[1]) rowData.push(this.extractCellContent(cells[1]));
                 if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
                 if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
                 if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
                 if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
                 if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
                 if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+                if (cells[8]) rowData.push(this.extractCellContent(cells[8]));
                 if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+                if (cells[10]) rowData.push(this.extractCellContent(cells[10]));
                 if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
+                if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
+                if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
+                if (cells[15]) rowData.push(this.extractCellContent(cells[15]));
+                if (cells[16]) rowData.push(this.extractCellContent(cells[16]));
 
                 if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
                     data.rows.push(rowData);
