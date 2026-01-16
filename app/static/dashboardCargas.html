@@ -187,7 +187,7 @@
                                 </th>
                                 <th>
                                     Proveedor de Carga
-                                    <button class="sort-btn text-light" onclick="ordenarPor('proovedor_carga')">
+                                    <button class="sort-btn text-light" onclick="ordenarPor('proveedor_carga')">
                                         <i class="fas fa-sort"></i>
                                     </button>
                                 </th>
@@ -1100,7 +1100,7 @@
                                     </div>`
                                 }
                             </td>
-                            <td>${escapeHtml(carga.proovedor_carga || '')}</td>
+                            <td>${escapeHtml(carga.proveedor_carga || '')}</td>
                             <td class="text-center">
                                 ${carga.observaciones && carga.observaciones.trim() !== ''
                                     ? `<i class="fas fa-sticky-note text-warning" 
@@ -1219,7 +1219,7 @@
             const proveedorFiltro = document.getElementById('filter-proveedor')?.value.trim().toLowerCase();
                 if (proveedorFiltro) {
                     cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                        (c.proovedor_carga || '').toLowerCase().includes(proveedorFiltro)
+                        (c.proveedor_carga || '').toLowerCase().includes(proveedorFiltro)
                     );
                 }
             // === FILTRO m³ MÍNIMO ===
@@ -1667,7 +1667,7 @@
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
                 empresa: carga.nombre_empresa || '',
-                proveedor: carga.proovedor_carga || '' 
+                proveedor: carga.proveedor_carga || '' 
             }));
         
             const fechaReporte = obtenerFechaReporteFormateada();            
@@ -1677,8 +1677,8 @@
             // Solo agregar proveedor al título si el filtro NO está vacío
             if (filtroProveedor && filtroProveedor.trim() !== '') {
                 // Tomar el proveedor del primer elemento filtrado (si existe)
-                if (cargasAImprimir.length > 0 && cargasAImprimir[0].proovedor_carga) {
-                    tituloProveedor = ` - ${cargasAImprimir[0].proovedor_carga.trim()}`;
+                if (cargasAImprimir.length > 0 && cargasAImprimir[0].proveedor_carga) {
+                    tituloProveedor = ` - ${cargasAImprimir[0].proveedor_carga.trim()}`;
                 }
             }
             
@@ -2964,10 +2964,10 @@
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
                 const selectProveedor = document.getElementById('editar-proveedor');
-                if (carga.proovedor_carga && listaProveedores.length > 0) {
+                if (carga.proveedor_carga && listaProveedores.length > 0) {
                     // Buscar el proveedor por nombre en la lista
                     const proveedorEncontrado = listaProveedores.find(
-                        p => p.proveedor_nombre === carga.proovedor_carga
+                        p => p.proveedor_nombre === carga.proveedor_carga
                     );
                     if (proveedorEncontrado) {
                         selectProveedor.value = proveedorEncontrado.proveedor_id;
@@ -3041,7 +3041,7 @@
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
                 empresa: carga.nombre_empresa || '',
-                proveedor: carga.proovedor_carga || ''
+                proveedor: carga.proveedor_carga || ''
             }));
             
             const fechaReporte = obtenerFechaReporteFormateada();
@@ -3052,8 +3052,8 @@
             // Solo agregar proveedor al título si el filtro NO está vacío
             if (filtroProveedor && filtroProveedor.trim() !== '') {
                 // Tomar el proveedor del primer elemento filtrado (si existe)
-                if (cargasSeleccionadas.length > 0 && cargasSeleccionadas[0].proovedor_carga) {
-                    tituloProveedor = ` - ${cargasSeleccionadas[0].proovedor_carga.trim()}`;
+                if (cargasSeleccionadas.length > 0 && cargasSeleccionadas[0].proveedor_carga) {
+                    tituloProveedor = ` - ${cargasSeleccionadas[0].proveedor_carga.trim()}`;
                 }
             }
             
