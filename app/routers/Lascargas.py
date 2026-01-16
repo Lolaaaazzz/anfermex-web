@@ -421,7 +421,7 @@ def listar_cargas(
                 c.destino_id,
                 lo.lugares_nombre as origen_nombre,
                 ld.lugares_nombre as destino_nombre,
-                c.proovedor_carga,
+                c.proveedor_nombre as proveedor_carga,
                 c.observaciones
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
@@ -479,7 +479,7 @@ def listar_cargas(
                 "origen_nombre": carga.origen_nombre or "N/A",
                 "destino_nombre": carga.destino_nombre or "N/A",
                 "estado_carga": carga.estado_carga or "Pendiente",
-                "proovedor_carga": carga.proovedor_carga or "",
+                "proveedor_carga": carga.proveedor_carga or "",
                 "observaciones": carga.observaciones or ""
             })
         
