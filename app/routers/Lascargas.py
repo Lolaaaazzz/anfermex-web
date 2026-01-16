@@ -38,7 +38,11 @@ class CargaOut(BaseModel):
     estado_carga: str
     proovedor_carga: Optional[str] = None
     observaciones: Optional[str] = None
-
+    
+class ProveedorSelect(BaseModel):
+    proveedor_id: int
+    proveedor_nombre: str
+    
 class EstadoCargaUpdate(BaseModel):
     estado_carga: str
 class CargaCreate(BaseModel):
@@ -56,7 +60,7 @@ class CargaCreate(BaseModel):
     origen_id: int
     destino_id: int
     contrato_id: Optional[int] = None
-    proovedor_carga: Optional[str] = None
+    proveedor_id: Optional[int] = None
     observaciones: Optional[str] = None
 
 class CargaUpdate(BaseModel):
@@ -73,7 +77,7 @@ class CargaUpdate(BaseModel):
     total_m3_cargados: Optional[float] = None
     origen_id: Optional[int] = None
     destino_id: Optional[int] = None
-    proovedor_carga: Optional[str] = None
+    proveedor_id: Optional[int] = None
     observaciones: Optional[str] = None
 
 class CargasList(BaseModel):
@@ -145,6 +149,25 @@ def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
         return None
 
 # ====== Endpoints ======
+
+@router.get("/proveedores")
+def listar_proveedores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de proveedores"""
+    try:
+        query = text("SELECT proveedor_id, proveedor_nombre FROM proveedores ORDER BY proveedor_nombre")
+        proveedores = db.execute(query).fetchall()
+        
+        return {
+            "proveedores": [
+                {"proveedor_id": p.proveedor_id, "proveedor_nombre": p.proveedor_nombre}
+                for p in proveedores
+            ]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.put("/{carga_id}")
 def actualizar_carga(
@@ -233,23 +256,20 @@ def actualizar_carga(
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
             
-        
-        
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
         
-        if carga.proovedor_carga is not None:
-            update_fields.append("proovedor_carga = :proovedor_carga")
-            params["proovedor_carga"] = carga.proovedor_carga
-        
-            # Actualizar también el destino si no se proporcionó explícitamente
-        if carga.destino is None:
-            query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
-            destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
-            if destino_nombre:
-                update_fields.append("destino = :destino_nombre")
-                params["destino_nombre"] = destino_nombre[0]
+        if carga.proveedor_id is not None:
+            update_fields.append("proveedor_id = :proveedor_id")
+            params["proveedor_id"] = carga.proveedor_id
+            
+            # Obtener nombre del proveedor y actualizar columna temporal
+            query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
+            proveedor = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
+            if proveedor:
+                update_fields.append("proovedor_carga = :nombre_proveedor")
+                params["nombre_proveedor"] = proveedor[0]
 
         # Si no hay campos para actualizar
         if not update_fields:
@@ -263,6 +283,8 @@ def actualizar_carga(
         """)
         db.execute(query_update, params)
         db.commit()
+        
+        # Actualizar descargas relacionadas si es necesario
         try:
             if carga.destino_id is not None or carga.origen_id is not None:
                 # Verificar si existe descarga relacionada
@@ -678,16 +700,22 @@ def crear_carga(
         query_destino = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
         destino_nombre = db.execute(query_destino, {"destino_id": carga.destino_id}).fetchone()
         
-        # Insertar nueva carga
+        nombre_proveedor = ""
+        if carga.proveedor_id:
+            query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
+            proveedor_result = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
+        if proveedor_result:
+            nombre_proveedor = proveedor_result[0]
+
         query_insert = text("""
             INSERT INTO cargasdescargas (
             folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proovedor_carga, observaciones
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id,proovedor_carga observaciones
             ) VALUES (
             :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proovedor_carga, :observaciones
+            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proveedor_id, :proovedor_carga, :observaciones
             )
         """)
         
@@ -707,7 +735,8 @@ def crear_carga(
             "origen_id": carga.origen_id, 
             "destino_id": carga.destino_id, 
             "contrato_id": carga.contrato_id,
-            "proovedor_carga": carga.proovedor_carga,
+            "proveedor_id": carga.proveedor_id,
+            "proovedor_carga": nombre_proveedor,
             "observaciones": carga.observaciones
         })
         
