@@ -268,7 +268,7 @@ def actualizar_carga(
             query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
             proveedor = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
             if proveedor:
-                update_fields.append("proovedor_carga = :nombre_proveedor")
+                update_fields.append("proveedor_carga = :nombre_proveedor")
                 params["nombre_proveedor"] = proveedor[0]
 
         # Si no hay campos para actualizar
@@ -712,11 +712,11 @@ def crear_carga(
             INSERT INTO cargasdescargas (
             folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id,proovedor_carga observaciones
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id, proveedor_carga observaciones
             ) VALUES (
             :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proveedor_id, :proovedor_carga, :observaciones
+            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proveedor_id, :proveedor_carga, :observaciones
             )
         """)
         
@@ -737,7 +737,7 @@ def crear_carga(
             "destino_id": carga.destino_id, 
             "contrato_id": carga.contrato_id,
             "proveedor_id": carga.proveedor_id,
-            "proovedor_carga": nombre_proveedor,
+            "proveedor_carga": nombre_proveedor,
             "observaciones": carga.observaciones
         })
         
