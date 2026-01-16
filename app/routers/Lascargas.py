@@ -712,7 +712,7 @@ def crear_carga(
             INSERT INTO cargasdescargas (
             folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
             placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id, proveedor_carga observaciones
+            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id, proveedor_carga, observaciones
             ) VALUES (
             :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
             :placas_tractocamion, :placas_gondola1, :placas_gondola2,
