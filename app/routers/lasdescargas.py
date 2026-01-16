@@ -222,11 +222,12 @@ def listar_descargas(
                 COALESCE(d.destino, c.destino) as destino,
                 d.conciliado,
                 d.concilio_numero,
-                c.proovedor_carga as proveedor,
+                p.proveedor_nombre as proveedor,
                 c.observaciones
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            Left JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
         
