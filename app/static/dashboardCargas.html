@@ -472,7 +472,9 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Proveedor *</label>
-                                    <input type="text" class="form-control" id="nuevo-proveedor" list="lista-proveedores">
+                                    <select class="form-control" id="nuevo-proveedor">
+                                        <option value="">Seleccionar proveedor...</option>
+                                    </select>                                
                                 </div>
                             </div>
                         </div>
@@ -579,8 +581,9 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Proveedor *</label>
-                                    <input type="text" class="form-control" id="editar-proveedor" list="lista-proveedores-editar">
-                                    <datalist id="lista-proveedores-editar">
+                                    <select class="form-control" id="editar-proveedor">
+                                        <option value="">Seleccionar proveedor...</option>
+                                    </select>
                                 </div>
                                 <div class="mb-2">
                                     <label class="form-label">Observaciones</label>
@@ -695,6 +698,7 @@
         let cargasFiltradasActuales = [];
         let columnasImpresionSeleccionadas = [];
         let submenuAbierto = null;
+        let listaProveedores = [];
 
         const COLUMNAS_CARGAS = [
             { key: 'index', label: '#', default: true },
@@ -827,7 +831,20 @@
                     console.warn('Error en petición de empresas:', error);
                     listaEmpresas = [];
                 }
-
+                try {
+                    const responseProv = await fetch(`${API_BASE}/api/lascargas/proveedores`, { headers });
+                    if (responseProv.ok) {
+                        const data = await responseProv.json();
+                        listaProveedores = data.proveedores || [];
+                        console.log('Proveedores cargados:', listaProveedores.length);
+                    } else {
+                        console.warn('Error cargando proveedores:', responseProv.status);
+                        listaProveedores = [];
+                    }
+                } catch (error) {
+                    console.warn('Error en petición de proveedores:', error);
+                    listaProveedores = [];
+                }
                 datosPrecargados = true;
                 console.log('Datos precargados correctamente');
                 
@@ -1859,46 +1876,27 @@
         }
         // ====== FUNCIONES PARA NUEVA CARGA ======
         async function mostrarModalNuevaCarga() {
-            // Mostrar el modal inmediatamente
             const modal = new bootstrap.Modal(document.getElementById('modalNuevaCarga'));
             modal.show();
             
-            // Limpiar formulario
             document.getElementById('formNuevaCarga').reset();
             document.getElementById('alertaErrorCarga').classList.add('d-none');
             
-            // ✅ CORRECCIÓN: Obtener fecha local de manera confiable
             const hoy = new Date();
-            
-            // Obtener componentes de fecha local (no UTC)
             const año = hoy.getFullYear();
-            const mes = String(hoy.getMonth() + 1).padStart(2, '0'); // Meses van de 0-11
+            const mes = String(hoy.getMonth() + 1).padStart(2, '0');
             const dia = String(hoy.getDate()).padStart(2, '0');
-            
-            // Formato YYYY-MM-DD para input type="date"
             const fechaLocal = `${año}-${mes}-${dia}`;
-            
-            // Obtener hora local
             const horas = String(hoy.getHours()).padStart(2, '0');
             const minutos = String(hoy.getMinutes()).padStart(2, '0');
             const horaLocal = `${horas}:${minutos}`;
             
-            // Establecer valores
             document.getElementById('nueva-fecha-carga').value = fechaLocal;
             document.getElementById('nueva-hora-carga').value = horaLocal;
             
-            console.log('Fecha establecida:', {
-                fechaLocal,
-                horaLocal,
-                fechaOriginal: hoy.toString(),
-                fechaISO: hoy.toISOString()
-            });
-            
-            // Cargar datos en segundo plano (si no están precargados)
             if (!datosPrecargados) {
                 await cargarDatosParaNuevaCarga();
             } else {
-                // Si ya están precargados, solo llenar los selects
                 llenarSelectsConDatosPrecargados();
             }
         }
@@ -1933,7 +1931,31 @@
                 });
             }
         }
-
+        function llenarSelectProveedores() {
+            // Para formulario nuevo
+            const selectNuevo = document.getElementById('nuevo-proveedor');
+            selectNuevo.innerHTML = '<option value="">Seleccionar proveedor...</option>';
+            
+            // Para formulario editar
+            const selectEditar = document.getElementById('editar-proveedor');
+            selectEditar.innerHTML = '<option value="">Seleccionar proveedor...</option>';
+            
+            if (listaProveedores.length > 0) {
+                listaProveedores.forEach(proveedor => {
+                    // Para formulario nuevo
+                    const optionNuevo = document.createElement('option');
+                    optionNuevo.value = proveedor.proveedor_id;
+                    optionNuevo.textContent = proveedor.proveedor_nombre;
+                    selectNuevo.appendChild(optionNuevo);
+                    
+                    // Para formulario editar
+                    const optionEditar = document.createElement('option');
+                    optionEditar.value = proveedor.proveedor_id;
+                    optionEditar.textContent = proveedor.proveedor_nombre;
+                    selectEditar.appendChild(optionEditar);
+                });
+            }
+        }
         async function cargarDatosParaNuevaCarga() {
             try {
                 const token = localStorage.getItem('token');
@@ -2410,9 +2432,10 @@
             try {
                 const token = localStorage.getItem('token');
                 
-                // Obtener los textos seleccionados
+                // Obtener los valores seleccionados
                 const origenSelect = document.getElementById('nuevo-origen');
                 const destinoSelect = document.getElementById('nuevo-destino');
+                const proveedorSelect = document.getElementById('nuevo-proveedor');
                 
                 const formData = {
                     folio: document.getElementById('nuevo-folio').value,
@@ -2424,18 +2447,17 @@
                     placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
                     placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
                     id_empresa: parseInt(document.getElementById('nuevo-operador').getAttribute('data-empresa-id')) || null,
-                    destino: destinoSelect.selectedOptions[0]?.text || '', // Texto del destino
+                    destino: destinoSelect.selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('nuevo-origen').value),  
                     destino_id: parseInt(document.getElementById('nuevo-destino').value),
                     contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null,
                     observaciones: document.getElementById('nuevas-observaciones').value,
-                    proovedor_carga: document.getElementById('nuevo-proveedor').value
+                    proveedor_id: proveedorSelect.value ? parseInt(proveedorSelect.value) : null  // Nuevo campo
                 };
 
                 // Validaciones
                 const camposFaltantes = [];
-
                 if (!formData.folio) camposFaltantes.push("Folio");
                 if (!formData.fecha_carga) camposFaltantes.push("Fecha de carga");
                 if (!formData.id_operador || isNaN(formData.id_operador)) camposFaltantes.push("Operador");
@@ -2445,10 +2467,9 @@
                 if (!formData.destino_id || isNaN(formData.destino_id)) camposFaltantes.push("Destino");
 
                 if (camposFaltantes.length > 0) {
-                const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
-                throw new Error(mensajeError);
+                    const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
+                    throw new Error(mensajeError);
                 }
-
 
                 const response = await fetch(`${API_BASE}/api/lascargas/`, {
                     method: 'POST',
@@ -2877,7 +2898,8 @@
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('editar-origen').value),
                     destino_id: parseInt(document.getElementById('editar-destino').value),
-                    proovedor_carga: document.getElementById('editar-proveedor').value,
+                    proveedor_id: document.getElementById('editar-proveedor').value ? 
+                                parseInt(document.getElementById('editar-proveedor').value) : null,  // Nuevo campo
                     observaciones: document.getElementById('observacionesEditar').value
                 };
 
@@ -2941,8 +2963,16 @@
                 document.getElementById('observacionesEditar').value = carga.observaciones || '';
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
-                document.getElementById('editar-proveedor').value = carga.proovedor_carga || '';
-                // ✅ CONFIGURAR OPERADOR (igual que en nueva carga)
+                const selectProveedor = document.getElementById('editar-proveedor');
+                if (carga.proovedor_carga && listaProveedores.length > 0) {
+                    // Buscar el proveedor por nombre en la lista
+                    const proveedorEncontrado = listaProveedores.find(
+                        p => p.proveedor_nombre === carga.proovedor_carga
+                    );
+                    if (proveedorEncontrado) {
+                        selectProveedor.value = proveedorEncontrado.proveedor_id;
+                    }
+                }     
                 const inputOperador = document.getElementById('editar-operador');
                 if (carga.id_operador) {
                     const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
