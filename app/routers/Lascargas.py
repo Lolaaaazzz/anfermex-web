@@ -36,7 +36,7 @@ class CargaOut(BaseModel):
     origen_nombre: str
     destino_nombre: str
     estado_carga: str
-    proovedor_carga: Optional[str] = None
+    proveedor_carga: Optional[str] = None
     observaciones: Optional[str] = None
     
 class ProveedorSelect(BaseModel):
