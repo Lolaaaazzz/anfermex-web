@@ -837,6 +837,8 @@
                         const data = await responseProv.json();
                         listaProveedores = data.proveedores || [];
                         console.log('Proveedores cargados:', listaProveedores.length);
+                        
+                        llenarSelectProveedores();
                     } else {
                         console.warn('Error cargando proveedores:', responseProv.status);
                         listaProveedores = [];
@@ -930,7 +932,23 @@
             if (dropdown) {
                 dropdown.hide();
             }
-        }        
+        }
+        async function cargarProveedores() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/api/lascargas/proveedores`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    listaProveedores = data.proveedores || [];
+                    llenarSelectProveedores();
+                }
+            } catch (error) {
+                console.error('Error cargando proveedores:', error);
+            }
+        }       
         async function cargarCargas() {
             try {
                 const token = localStorage.getItem('token');
@@ -2936,7 +2954,11 @@
         async function editarCargaCompleta(cargaId) {
             try {
                 const token = localStorage.getItem('token');
-                
+                if (listaProveedores.length === 0) {
+                    await cargarProveedores();
+                } else {
+                    llenarSelectProveedores();
+                }
                 // Buscar la carga específica
                 const carga = todasLasCargas.find(c => c.id_carga === cargaId);
                 if (!carga) {
@@ -2964,15 +2986,19 @@
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
                 const selectProveedor = document.getElementById('editar-proveedor');
-                if (carga.proveedor_carga && listaProveedores.length > 0) {
-                    // Buscar el proveedor por nombre en la lista
+                if (carga.proveedor_id && listaProveedores.length > 0) {
+                    // Buscar el proveedor por ID en la lista
                     const proveedorEncontrado = listaProveedores.find(
-                        p => p.proveedor_nombre === carga.proveedor_carga
+                        p => p.proveedor_id == carga.proveedor_id
                     );
                     if (proveedorEncontrado) {
                         selectProveedor.value = proveedorEncontrado.proveedor_id;
+                    } else {
+                        console.warn('Proveedor no encontrado en lista:', carga.proveedor_id);
                     }
-                }     
+                } else {
+                    selectProveedor.value = ''; // Limpiar si no hay proveedor
+                } 
                 const inputOperador = document.getElementById('editar-operador');
                 if (carga.id_operador) {
                     const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
@@ -3074,6 +3100,7 @@
             // Usar la función auxiliar para crear la ventana
             crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte de Cargas Seleccionadas");
         }
+        
         function generarTablaCargas(cargas, titulo = "", modo = 'general', columnasSeleccionadas = null) {
             if (!cargas || cargas.length === 0) {
                 return '<p>No hay registros para mostrar</p>';
