@@ -421,13 +421,14 @@ def listar_cargas(
                 c.destino_id,
                 lo.lugares_nombre as origen_nombre,
                 ld.lugares_nombre as destino_nombre,
-                c.proveedor_nombre as proveedor_carga,
+                p.proveedor_nombre as proveedor_carga,
                 c.observaciones
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
+            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE 1=1
         """
         
