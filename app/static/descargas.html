@@ -1853,6 +1853,7 @@
                                     data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
                                     data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
                                     data-empresa="${carga.id_empresa || ''}">
+                                    data-proveedor="${escapeHtml(carga.proveedor || '')}">
                                 ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
                         `;
@@ -2003,9 +2004,10 @@
                     const placasG1 = selectedOption.getAttribute('data-placas-g1');
                     const placasG2 = selectedOption.getAttribute('data-placas-g2');
                     const idEmpresa = selectedOption.getAttribute('data-empresa');
+                    const proveedor = selectedOption.getAttribute('data-proveedor'); // NUEVO
                     const observaciones = selectedOption.getAttribute('data-observaciones');
                     
-                    console.log('📊 Datos extraídos:', {
+                    console.log('📊 Datos extraídos con proveedor:', {
                         operadorId: operadorId,
                         m3Cargados: m3Cargados,
                         nombreOperador: nombreOperador,
@@ -2013,6 +2015,7 @@
                         placasG1: placasG1,
                         placasG2: placasG2,
                         idEmpresa: idEmpresa,
+                        proveedor: proveedor, // NUEVO
                         observaciones: observaciones
                     });
                     
@@ -2030,29 +2033,40 @@
                         console.log('✅ m³ Mina autocompletado:', m3Cargados);
                     }
                     
-                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS (NUEVO)
-                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
+                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS
+                    const placasTractoInfo = document.getElementById('nuevo-placas-tractocamion-info');
                     if (placasTractoInfo && placasTracto) {
                         placasTractoInfo.value = placasTracto;
                         console.log('✅ Placas tracto autocompletadas:', placasTracto);
                     }
                     
-                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
+                    const placasG1Info = document.getElementById('nuevo-placas-gondola1-info');
                     if (placasG1Info && placasG1) {
                         placasG1Info.value = placasG1;
                         console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
                     }
                     
-                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
+                    const placasG2Info = document.getElementById('nuevo-placas-gondola2-info');
                     if (placasG2Info && placasG2) {
                         placasG2Info.value = placasG2;
                         console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
                     }
+                    
+                    // 4. AUTOCOMPLETAR PROVEEDOR (CORRECCIÓN IMPORTANTE)
+                    const proveedorInfo = document.getElementById('nuevo-proveedor-info');
+                    if (proveedorInfo && proveedor) {
+                        proveedorInfo.value = proveedor;
+                        console.log('✅ Proveedor autocompletado:', proveedor);
+                    } else if (proveedorInfo) {
+                        proveedorInfo.value = ''; // Limpiar si no hay proveedor
+                        console.log('⚠️ No hay proveedor para esta carga');
+                    }
+                    
+                    // 5. AUTOCOMPLETAR OBSERVACIONES (si existen)
                     const observacionesTextarea = document.getElementById('nuevo-observaciones');
                     if (observacionesTextarea) {
                         if (observaciones && observaciones.trim() !== '') {
                             observacionesTextarea.value = observaciones;
-                            // Opcional: añadir un indicador sutil de que son heredadas
                             observacionesTextarea.classList.add('observaciones-heredadas');
                             observacionesTextarea.title = "Observaciones heredadas de la carga original";
                         } else {
@@ -2061,6 +2075,7 @@
                             observacionesTextarea.title = "";
                         }
                     }
+                    
                     console.log('🏢 Empresa vinculada:', idEmpresa);
                     
                 } else {
@@ -2068,9 +2083,10 @@
                     // Limpiar campos si no hay selección válida
                     document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
-                    document.getElementById('nuevo-placas-tracto-info').value = '';
-                    document.getElementById('nuevo-placas-g1-info').value = '';
-                    document.getElementById('nuevo-placas-g2-info').value = '';
+                    document.getElementById('nuevo-placas-tractocamion-info').value = '';
+                    document.getElementById('nuevo-placas-gondola1-info').value = '';
+                    document.getElementById('nuevo-placas-gondola2-info').value = '';
+                    document.getElementById('nuevo-proveedor-info').value = ''; // Limpiar proveedor
                     document.getElementById('nuevo-observaciones').value = '';
                 }
             });
