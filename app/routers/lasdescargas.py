@@ -451,6 +451,7 @@ def listar_cargas_sin_descarga(
                 c.proovedor_carga
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
