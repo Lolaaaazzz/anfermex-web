@@ -448,7 +448,7 @@ def listar_cargas_sin_descarga(
                 c.placas_tractocamion,  
                 c.placas_gondola1,       
                 c.placas_gondola2,
-                c.proovedor_carga
+                c.proovedor_carga as proveedor
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
@@ -470,7 +470,7 @@ def listar_cargas_sin_descarga(
                     "placas_tractocamion": carga.placas_tractocamion,  
                     "placas_gondola1": carga.placas_gondola1,        
                     "placas_gondola2": carga.placas_gondola2,
-                    "proovedor_carga": carga.proovedor_carga
+                    "proveedor": carga.proveedor
                 }
                 for carga in cargas
             ]
