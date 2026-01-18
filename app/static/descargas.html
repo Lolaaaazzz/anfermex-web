@@ -1852,7 +1852,7 @@
                                     data-placas-tracto="${escapeHtml(carga.placas_tractocamion || '')}"
                                     data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
                                     data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
-                                    data-empresa="${carga.id_empresa || ''}">
+                                    data-empresa="${carga.id_empresa || ''}"
                                     data-proveedor="${escapeHtml(carga.proveedor || '')}">
                                 ${carga.folio} - ${carga.nombre_operador} - ${formatearNumero(carga.total_m3_cargados)} m³ - ${carga.destino}
                             </option>
@@ -2015,7 +2015,7 @@
                         placasG1: placasG1,
                         placasG2: placasG2,
                         idEmpresa: idEmpresa,
-                        proveedor: proveedor, // NUEVO
+                        proveedor: proveedor,
                         observaciones: observaciones
                     });
                     
