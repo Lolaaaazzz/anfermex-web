@@ -2034,19 +2034,19 @@
                     }
                     
                     // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS
-                    const placasTractoInfo = document.getElementById('nuevo-placas-tractocamion-info');
+                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
                     if (placasTractoInfo && placasTracto) {
                         placasTractoInfo.value = placasTracto;
                         console.log('✅ Placas tracto autocompletadas:', placasTracto);
                     }
                     
-                    const placasG1Info = document.getElementById('nuevo-placas-gondola1-info');
+                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
                     if (placasG1Info && placasG1) {
                         placasG1Info.value = placasG1;
                         console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
                     }
                     
-                    const placasG2Info = document.getElementById('nuevo-placas-gondola2-info');
+                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
                     if (placasG2Info && placasG2) {
                         placasG2Info.value = placasG2;
                         console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
@@ -2083,9 +2083,9 @@
                     // Limpiar campos si no hay selección válida
                     document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
-                    document.getElementById('nuevo-placas-tractocamion-info').value = '';
-                    document.getElementById('nuevo-placas-gondola1-info').value = '';
-                    document.getElementById('nuevo-placas-gondola2-info').value = '';
+                    document.getElementById('nuevo-placas-tracto-info').value = '';
+                    document.getElementById('nuevo-placas-g1-info').value = '';
+                    document.getElementById('nuevo-placas-g2-info').value = '';
                     document.getElementById('nuevo-proveedor-info').value = ''; // Limpiar proveedor
                     document.getElementById('nuevo-observaciones').value = '';
                 }
