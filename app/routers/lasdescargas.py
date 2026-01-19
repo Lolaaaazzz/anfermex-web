@@ -780,48 +780,55 @@ def eliminar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar descarga y resetear el estado de la carga a 'Pendiente'"""
+    """Elimina la descarga y regresa la carga al estado 'Pendiente'"""
     try:
-
+        # 1. OBTENER EL ID DE LA CARGA ANTES DE BORRAR NADA
+        # Es vital hacerlo primero porque después de borrar la descarga perderemos el vínculo
         query_info = text("""
             SELECT id_carga FROM descargas WHERE id_descarga = :descarga_id
         """)
         resultado = db.execute(query_info, {"descarga_id": descarga_id}).fetchone()
         
         if not resultado:
-            raise HTTPException(status_code=404, detail="La descarga no existe")
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
         id_carga_relacionada = resultado.id_carga
 
-
+        # 2. LIMPIEZA DE TABLAS RELACIONADAS (VIAJES Y PAGOS)
         query_viaje = text("SELECT viajes_id FROM viajes WHERE descarga_id = :descarga_id")
         viaje = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchone()
 
         if viaje:
+            # Borrar historial de pagos primero
             db.execute(text("DELETE FROM pagos_historial WHERE viaje_id = :v_id"), {"v_id": viaje.viajes_id})
+            # Borrar el viaje
             db.execute(text("DELETE FROM viajes WHERE viajes_id = :v_id"), {"v_id": viaje.viajes_id})
 
-        # 3. BORRAR LA DESCARGA
+        # 3. ELIMINAR EL REGISTRO DE DESCARGA
         db.execute(text("DELETE FROM descargas WHERE id_descarga = :descarga_id"), {"descarga_id": descarga_id})
 
-        query_update_carga = text("""
+        # 4. ACTUALIZAR EL ESTADO DE LA CARGA (LA CLAVE)
+        # Aquí forzamos el string a 'Pendiente' en la tabla cargasdescargas
+        query_update_estado = text("""
             UPDATE cargasdescargas 
             SET estado_carga = 'Pendiente' 
             WHERE id_carga = :id_carga
         """)
-        db.execute(query_update_carga, {"id_carga": id_carga_relacionada})
+        db.execute(query_update_estado, {"id_carga": id_carga_relacionada})
 
+        # 5. COMMIT DE LA TRANSACCIÓN
+        # Esto asegura que si algo falla arriba, nada se borra. Si todo sale bien, todo se guarda.
         db.commit()
         
         return {
             "ok": True, 
-            "message": f"Descarga eliminada. La carga {id_carga_relacionada} ahora está Pendiente."
+            "message": f"Descarga eliminada. La carga {id_carga_relacionada} ha vuelto a estado Pendiente."
         }
         
     except Exception as e:
         db.rollback()
-        print(f"Error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"No se pudo completar la operación: {str(e)}")
+        print(f"ERROR EN ELIMINAR_DESCARGA: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al procesar la eliminación: {str(e)}")
 
 @router.get("/{descarga_id}/detalles")
 def obtener_detalles_descarga(
