@@ -782,20 +782,22 @@ def eliminar_descarga(
 ):
     """Eliminar una descarga y liberar la carga relacionada"""
     try:
-        query_check = text("""
-            SELECT d.id_descarga, d.id_carga, c.folio, c.estado_carga
+        # 1. PRIMERO: Obtener y guardar el id_carga ANTES de eliminar
+        query_obtener_carga = text("""
+            SELECT d.id_carga, c.folio, c.estado_carga
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             WHERE d.id_descarga = :descarga_id
         """)
-        existing = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
+        carga_info = db.execute(query_obtener_carga, {"descarga_id": descarga_id}).fetchone()
         
-        if not existing:
+        if not carga_info:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        id_carga = existing.id_carga
-        folio = existing.folio
+        id_carga = carga_info.id_carga
+        folio = carga_info.folio
         
+        # 2. Obtener viaje relacionado (si existe)
         query_viaje = text("""
             SELECT viajes_id 
             FROM viajes 
@@ -808,32 +810,38 @@ def eliminar_descarga(
                 text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
                 {"viaje_id": viaje[0]}
             )
+            # Eliminar el viaje
             db.execute(
                 text("DELETE FROM viajes WHERE descarga_id = :descarga_id"),
                 {"descarga_id": descarga_id}
             )
 
+        # 4. AHORA eliminar la descarga
         result = db.execute(
             text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
             {"descarga_id": descarga_id}
         )
         
         if result.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+            raise HTTPException(status_code=404, detail="Descarga no encontrada después de obtener datos")
 
+        # 5. ACTUALIZAR EL ESTADO DE LA CARGA usando el id_carga que guardamos
         query_actualizar_carga = text("""
             UPDATE cargasdescargas 
-            SET estado_carga = 'Pendiente de descarga'
+            SET estado_carga = 'Pendiente'
             WHERE id_carga = :id_carga
         """)
+        
         db.execute(query_actualizar_carga, {"id_carga": id_carga})
-
+        
+        # 6. Confirmar todos los cambios en una sola transacción
         db.commit()
 
         return {
             "ok": True, 
             "message": f"Descarga eliminada exitosamente. Carga {folio} ahora está disponible para nueva descarga.",
-            "folio_carga": folio
+            "folio_carga": folio,
+            "id_carga_liberada": id_carga
         }
 
     except HTTPException:
