@@ -448,7 +448,7 @@ def listar_cargas_sin_descarga(
                 c.placas_tractocamion,  
                 c.placas_gondola1,       
                 c.placas_gondola2,
-                c.proovedor_carga as proveedor
+                p.proveedor_nombre as proveedor
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
@@ -780,20 +780,22 @@ def eliminar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar una descarga y sus relaciones"""
+    """Eliminar una descarga y liberar la carga relacionada"""
     try:
-        # Verificar si existe
         query_check = text("""
-            SELECT id_descarga, id_carga 
-            FROM descargas 
-            WHERE id_descarga = :descarga_id
+            SELECT d.id_descarga, d.id_carga, c.folio, c.estado_carga
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            WHERE d.id_descarga = :descarga_id
         """)
         existing = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
         
         if not existing:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        # Obtener viaje relacionado
+        id_carga = existing.id_carga
+        folio = existing.folio
+        
         query_viaje = text("""
             SELECT viajes_id 
             FROM viajes 
@@ -801,7 +803,6 @@ def eliminar_descarga(
         """)
         viaje = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchone()
 
-        # Si existe viaje, eliminar su historial y el viaje
         if viaje:
             db.execute(
                 text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
@@ -812,7 +813,6 @@ def eliminar_descarga(
                 {"descarga_id": descarga_id}
             )
 
-        # Finalmente eliminar la descarga
         result = db.execute(
             text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
             {"descarga_id": descarga_id}
@@ -821,11 +821,23 @@ def eliminar_descarga(
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
 
+        query_actualizar_carga = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = 'Pendiente de descarga'
+            WHERE id_carga = :id_carga
+        """)
+        db.execute(query_actualizar_carga, {"id_carga": id_carga})
+
         db.commit()
 
-        return {"ok": True, "message": "Descarga eliminada exitosamente"}
+        return {
+            "ok": True, 
+            "message": f"Descarga eliminada exitosamente. Carga {folio} ahora está disponible para nueva descarga.",
+            "folio_carga": folio
+        }
 
     except HTTPException:
+        db.rollback()
         raise
     except Exception as e:
         db.rollback()
