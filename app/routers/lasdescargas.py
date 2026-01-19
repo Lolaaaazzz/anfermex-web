@@ -780,9 +780,7 @@ def eliminar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar una descarga y liberar la carga relacionada"""
     try:
-        # 1. PRIMERO: Obtener y guardar el id_carga ANTES de eliminar
         query_obtener_carga = text("""
             SELECT d.id_carga, c.folio, c.estado_carga
             FROM descargas d
@@ -815,8 +813,13 @@ def eliminar_descarga(
                 text("DELETE FROM viajes WHERE descarga_id = :descarga_id"),
                 {"descarga_id": descarga_id}
             )
+        query_actualizar_carga = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = 'Pendiente'
+            WHERE id_carga = :id_carga
+        """)
+        db.execute(query_actualizar_carga, {"id_carga": id_carga})
 
-        # 4. AHORA eliminar la descarga
         result = db.execute(
             text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
             {"descarga_id": descarga_id}
@@ -824,17 +827,7 @@ def eliminar_descarga(
         
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Descarga no encontrada después de obtener datos")
-
-        # 5. ACTUALIZAR EL ESTADO DE LA CARGA usando el id_carga que guardamos
-        query_actualizar_carga = text("""
-            UPDATE cargasdescargas 
-            SET estado_carga = 'Pendiente'
-            WHERE id_carga = :id_carga
-        """)
         
-        db.execute(query_actualizar_carga, {"id_carga": id_carga})
-        
-        # 6. Confirmar todos los cambios en una sola transacción
         db.commit()
 
         return {
