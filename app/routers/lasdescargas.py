@@ -780,61 +780,56 @@ def eliminar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """
-    Elimina la descarga y limpia todas sus dependencias manualmente,
-    regresando la carga al estado 'Pendiente'.
-    """
+    """Eliminar una descarga y sus relaciones"""
     try:
-        # 1. OBTENER INFORMACIÓN NECESARIA
-        # Necesitamos el id_carga para actualizarla y el folio para el mensaje
-        query_info = text("""
-            SELECT d.id_carga, c.folio 
-            FROM descargas d
-            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            WHERE d.id_descarga = :descarga_id
+        # Verificar si existe
+        query_check = text("""
+            SELECT id_descarga, id_carga 
+            FROM descargas 
+            WHERE id_descarga = :descarga_id
         """)
-        info = db.execute(query_info, {"descarga_id": descarga_id}).fetchone()
+        existing = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
         
-        if not info:
+        if not existing:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        id_carga_relacionada = info.id_carga
+        # Obtener viaje relacionado
+        query_viaje = text("""
+            SELECT viajes_id 
+            FROM viajes 
+            WHERE descarga_id = :descarga_id
+        """)
+        viaje = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchone()
 
-        # 2. LIMPIAR TABLAS HIJAS (Lógica que hacía el trigger)
-        # Primero buscamos si hay viajes asociados a esta descarga
-        query_viaje = text("SELECT viajes_id FROM viajes WHERE descarga_id = :descarga_id")
-        viajes = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchall()
+        # Si existe viaje, eliminar su historial y el viaje
+        if viaje:
+            db.execute(
+                text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
+                {"viaje_id": viaje[0]}
+            )
+            db.execute(
+                text("DELETE FROM viajes WHERE descarga_id = :descarga_id"),
+                {"descarga_id": descarga_id}
+            )
 
-        for viaje in viajes:
-            # Eliminar historial de pagos del viaje
-            db.execute(
-                text("DELETE FROM pagos_historial WHERE viaje_id = :v_id"),
-                {"v_id": viaje.viajes_id}
-            )
-            # Eliminar el viaje
-            db.execute(
-                text("DELETE FROM viajes WHERE viajes_id = :v_id"),
-                {"v_id": viaje.viajes_id}
-            )
-        db.execute(
-            text("UPDATE cargasdescargas SET estado_carga = 'Pendiente' WHERE id_carga = :id"),
-            {"id": id_carga_relacionada}
-        )
-        db.execute(
+        # Finalmente eliminar la descarga
+        result = db.execute(
             text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
             {"descarga_id": descarga_id}
         )
+        
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+
         db.commit()
-        
-        return {
-            "ok": True, 
-            "message": f"Descarga de Folio {info.folio} eliminada. Carga restaurada a 'Pendiente'."
-        }
-        
+
+        return {"ok": True, "message": "Descarga eliminada exitosamente"}
+
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
-        print(f"Error crítico en eliminar_descarga: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"No se pudo eliminar: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error eliminando descarga: {str(e)}")
 
 @router.get("/{descarga_id}/detalles")
 def obtener_detalles_descarga(
