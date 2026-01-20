@@ -308,37 +308,24 @@ def eliminar_operador(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar un operador"""
     try:
-        # Verificar si el operador existe
-        query_check = text("SELECT numero_operador FROM operadores WHERE numero_operador = :operador_id")
-        existing = db.execute(query_check, {"operador_id": operador_id}).fetchone()
-        
-        if not existing:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        # Verificar si el operador tiene cargas o descargas relacionadas
-        query_check_cargas = text("SELECT id_carga FROM cargasdescargas WHERE id_operador = :operador_id LIMIT 1")
-        tiene_cargas = db.execute(query_check_cargas, {"operador_id": operador_id}).fetchone()
+
+        query_check_cargas = text("SELECT id_carga FROM cargasdescargas WHERE id_operador = :id LIMIT 1")
+        tiene_cargas = db.execute(query_check_cargas, {"id": operador_id}).fetchone()
         
         if tiene_cargas:
-            raise HTTPException(status_code=400, detail="No se puede eliminar el operador porque tiene cargas relacionadas")
-        
-        # Eliminar operador
-        query_delete = text("DELETE FROM operadores WHERE numero_operador = :operador_id")
-        result = db.execute(query_delete, {"operador_id": operador_id})
+            raise HTTPException(status_code=400, detail="No se puede eliminar: el historial de cargas depende de este operador.")
+
+        db.execute(text("DELETE FROM operador_versiones WHERE id_operador = :id"), {"id": operador_id})
+
+        db.execute(text("DELETE FROM operadores_nuevo WHERE id_operador = :id"), {"id": operador_id})
+
         db.commit()
-        
-        if result.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        return {"ok": True, "message": "Operador eliminado exitosamente"}
-        
-    except HTTPException:
-        raise
+        return {"ok": True, "message": "Operador y versiones eliminados correctamente"}
+
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/{operador_id}")
 def obtener_operador(
