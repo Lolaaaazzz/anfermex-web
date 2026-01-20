@@ -118,24 +118,42 @@ def crear_operador(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Crear nuevo operador"""
+    """Crear nuevo operador (Estructura Histórica)"""
     try:
-        # Insertar nuevo operador sin validar nombre duplicado
-        query_insert = text("""
-            INSERT INTO operadores (
-                nombre_operador, numero_telefono, id_empresa,
-                placas_tractocamion, placas_gondola1, placas_gondola2,
-                capacidad_carga_m3
+        # PASO 1: Insertar en la tabla MAESTRA (Datos fijos)
+        # Usamos operadores_nuevo en lugar de la vista
+        query_maestro = text("""
+            INSERT INTO operadores_nuevo (
+                nombre_operador, numero_telefono
             ) VALUES (
-                :nombre_operador, :numero_telefono, :id_empresa,
-                :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-                :capacidad_carga_m3
+                :nombre_operador, :numero_telefono
             )
         """)
         
-        db.execute(query_insert, {
+        result = db.execute(query_maestro, {
             "nombre_operador": operador.nombre_operador,
-            "numero_telefono": operador.numero_telefono,
+            "numero_telefono": operador.numero_telefono
+        })
+        
+        # Recuperamos el ID que se acaba de generar (numero_operador)
+        nuevo_id_operador = result.lastrowid
+
+        # PASO 2: Insertar en la tabla VERSIONES (Datos cambiantes + Estado inicial)
+        # Definimos fecha_inicio HOY y fecha_fin NULL (versión vigente)
+        query_version = text("""
+            INSERT INTO operador_versiones (
+                id_operador, id_empresa, 
+                placas_tractocamion, placas_gondola1, placas_gondola2, 
+                capacidad_carga_m3, fecha_inicio, estado
+            ) VALUES (
+                :id_operador, :id_empresa, 
+                :placas_tractocamion, :placas_gondola1, :placas_gondola2, 
+                :capacidad_carga_m3, CURDATE(), 'ACTIVO'
+            )
+        """)
+        
+        db.execute(query_version, {
+            "id_operador": nuevo_id_operador, # El enlace con la tabla maestra
             "id_empresa": operador.id_empresa,
             "placas_tractocamion": operador.placas_tractocamion,
             "placas_gondola1": operador.placas_gondola1,
@@ -143,12 +161,17 @@ def crear_operador(
             "capacidad_carga_m3": operador.capacidad_carga_m3
         })
         
+        # Confirmamos ambas inserciones
         db.commit()
         
-        return {"ok": True, "message": "Operador creado exitosamente"}
+        return {
+            "ok": True, 
+            "message": "Operador creado exitosamente",
+            "id_generado": nuevo_id_operador
+        }
         
     except Exception as e:
-        db.rollback()
+        db.rollback() # Si falla algo, se deshacen ambos pasos
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.put("/{operador_id}")
@@ -226,6 +249,58 @@ def actualizar_operador(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.put("/{operador_id}/nueva-version")
+def nueva_version_operador(
+    operador_id: int,
+    data: OperadorUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    try:
+        # 1. Cerrar versión activa
+        db.execute(text("""
+            UPDATE operadores_versiones
+            SET fecha_fin = CURDATE(), activo = FALSE
+            WHERE numero_operador = :id AND activo = TRUE
+        """), {"id": operador_id})
+
+        # 2. Crear nueva versión
+        db.execute(text("""
+            INSERT INTO operadores_versiones (
+                numero_operador,
+                id_empresa,
+                placas_tractocamion,
+                placas_gondola1,
+                placas_gondola2,
+                capacidad_carga_m3,
+                fecha_inicio,
+                activo
+            ) VALUES (
+                :id,
+                :empresa,
+                :tracto,
+                :g1,
+                :g2,
+                :capacidad,
+                CURDATE(),
+                TRUE
+            )
+        """), {
+            "id": operador_id,
+            "empresa": data.id_empresa,
+            "tracto": data.placas_tractocamion,
+            "g1": data.placas_gondola1,
+            "g2": data.placas_gondola2,
+            "capacidad": data.capacidad_carga_m3
+        })
+
+        db.commit()
+        return {"ok": True, "message": "Nueva versión de operador creada"}
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, str(e))
 
 @router.delete("/{operador_id}")
 def eliminar_operador(
