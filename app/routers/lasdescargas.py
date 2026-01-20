@@ -816,20 +816,14 @@ def eliminar_descarga(
                 text("DELETE FROM viajes WHERE viajes_id = :v_id"),
                 {"v_id": viaje.viajes_id}
             )
-
-        # 3. ELIMINAR LA DESCARGA
-        db.execute(
-            text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
-            {"descarga_id": descarga_id}
-        )
-
-        # 4. ACTUALIZAR EL ESTADO DE LA CARGA (RESTAURACIÓN)
         db.execute(
             text("UPDATE cargasdescargas SET estado_carga = 'Pendiente' WHERE id_carga = :id"),
             {"id": id_carga_relacionada}
         )
-
-        # 5. GUARDAR TODO (COMMIT)
+        db.execute(
+            text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
+            {"descarga_id": descarga_id}
+        )
         db.commit()
         
         return {
