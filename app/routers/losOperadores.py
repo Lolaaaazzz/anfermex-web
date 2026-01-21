@@ -175,81 +175,74 @@ def crear_operador(
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.put("/{operador_id}")
-def actualizar_operador(
+def actualizar_operador( # Mantenemos el nombre original
     operador_id: int,
     operador: OperadorUpdate,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Actualizar un operador"""
     try:
-        # Verificar si el operador existe
-        query_check = text("SELECT numero_operador FROM operadores WHERE numero_operador = :operador_id")
-        existing = db.execute(query_check, {"operador_id": operador_id}).fetchone()
-        
-        if not existing:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        # Construir query de actualización dinámicamente (sin validación de nombre)
-        update_fields = []
-        params = {"operador_id": operador_id}
-        
-        if operador.nombre_operador is not None:
-            update_fields.append("nombre_operador = :nombre_operador")
-            params["nombre_operador"] = operador.nombre_operador
-            
-        if operador.numero_telefono is not None:
-            update_fields.append("numero_telefono = :numero_telefono")
-            params["numero_telefono"] = operador.numero_telefono
-            
-        if operador.id_empresa is not None:
-            update_fields.append("id_empresa = :id_empresa")
-            params["id_empresa"] = operador.id_empresa
-            
-        if operador.placas_tractocamion is not None:
-            update_fields.append("placas_tractocamion = :placas_tractocamion")
-            params["placas_tractocamion"] = operador.placas_tractocamion
-            
-        if operador.placas_gondola1 is not None:
-            update_fields.append("placas_gondola1 = :placas_gondola1")
-            params["placas_gondola1"] = operador.placas_gondola1
-            
-        if operador.placas_gondola2 is not None:
-            update_fields.append("placas_gondola2 = :placas_gondola2")
-            params["placas_gondola2"] = operador.placas_gondola2
-            
-        if operador.capacidad_carga_m3 is not None:
-            update_fields.append("capacidad_carga_m3 = :capacidad_carga_m3")
-            params["capacidad_carga_m3"] = operador.capacidad_carga_m3
-
-        if operador.estado is not None:
-            update_fields.append("estado_operador = :estado_operador")
-            params["estado_operador"] = operador.estado
-        
-        if not update_fields:
-            raise HTTPException(status_code=400, detail="No se proporcionaron datos para actualizar")
-
-        query_update = text(f"""
-            UPDATE operadores 
-            SET {', '.join(update_fields)}
-            WHERE numero_operador = :operador_id
+        query_actual = text("""
+            SELECT id_empresa, placas_tractocamion, placas_gondola1, 
+                   placas_gondola2, capacidad_carga_m3, estado
+            FROM operador_versiones 
+            WHERE id_operador = :id AND fecha_fin IS NULL 
+            LIMIT 1
         """)
-        
-        result = db.execute(query_update, params)
+        actual = db.execute(query_actual, {"id": operador_id}).fetchone()
+
+        if not actual:
+            raise HTTPException(status_code=404, detail="Operador no encontrado o sin versión activa")
+
+        if operador.nombre_operador or operador.numero_telefono:
+            upd_m = []
+            par_m = {"id": operador_id}
+            if operador.nombre_operador:
+                upd_m.append("nombre_operador = :nom")
+                par_m["nom"] = operador.nombre_operador
+            if operador.numero_telefono:
+                upd_m.append("numero_telefono = :tel")
+                par_m["tel"] = operador.numero_telefono
+            
+            db.execute(text(f"UPDATE operadores_nuevo SET {', '.join(upd_m)} WHERE id_operador = :id"), par_m)
+
+        hubo_cambio_sensible = (
+            (operador.id_empresa is not None and operador.id_empresa != actual.id_empresa) or
+            (operador.placas_tractocamion is not None and operador.placas_tractocamion != actual.placas_tractocamion) or
+            (operador.placas_gondola1 is not None and operador.placas_gondola1 != actual.placas_gondola1) or
+            (operador.placas_gondola2 is not None and operador.placas_gondola2 != actual.placas_gondola2) or
+            (operador.capacidad_carga_m3 is not None and operador.capacidad_carga_m3 != actual.capacidad_carga_m3)
+        )
+
+        if hubo_cambio_sensible:
+            db.execute(text("UPDATE operador_versiones SET fecha_fin = CURDATE() WHERE id_operador = :id AND fecha_fin IS NULL"), {"id": operador_id})
+            
+            db.execute(text("""
+                INSERT INTO operador_versiones (
+                    id_operador, id_empresa, placas_tractocamion, placas_gondola1, 
+                    placas_gondola2, capacidad_carga_m3, fecha_inicio, estado
+                ) VALUES (:id, :id_e, :pl_t, :pl_g1, :pl_g2, :cap, CURDATE(), :est)
+            """), {
+                "id": operador_id,
+                "id_e": operador.id_empresa if operador.id_empresa is not None else actual.id_empresa,
+                "pl_t": operador.placas_tractocamion if operador.placas_tractocamion is not None else actual.placas_tractocamion,
+                "pl_g1": operador.placas_gondola1 if operador.placas_gondola1 is not None else actual.placas_gondola1,
+                "pl_g2": operador.placas_gondola2 if operador.placas_gondola2 is not None else actual.placas_gondola2,
+                "cap": operador.capacidad_carga_m3 if operador.capacidad_carga_m3 is not None else actual.capacidad_carga_m3,
+                "est": operador.estado if operador.estado is not None else actual.estado
+            })
+        elif operador.estado is not None and operador.estado != actual.estado:
+            # Solo cambiar estado en la versión actual
+            db.execute(text("UPDATE operador_versiones SET estado = :est WHERE id_operador = :id AND fecha_fin IS NULL"), 
+                       {"est": operador.estado, "id": operador_id})
+
         db.commit()
-        
-        if result.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        return {"ok": True, "message": "Operador actualizado exitosamente"}
-        
-    except HTTPException:
-        db.rollback()
-        raise
+        return {"ok": True, "message": "Operador actualizado con éxito"}
+
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+        raise HTTPException(status_code=500, detail=str(e))
+    
 @router.put("/{operador_id}/nueva-version")
 def nueva_version_operador(
     operador_id: int,
