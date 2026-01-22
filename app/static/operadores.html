@@ -614,8 +614,8 @@
             tbody.innerHTML = operadores.map(operador => {
         const esAntiguo = !operador.es_vigente;
         const claseFila = esAntiguo ? 'table-secondary text-muted fst-italic' : '';
-
-        const badgeEstado = operador.estado === 'ACTIVO' 
+        const filaGris = !operador.es_vigente ? 'table-secondary text-muted' : '';
+        const badgeColor = operador.estado === 'ACTIVO' 
             ? '<span class="badge bg-success">ACTIVO</span>' 
             : '<span class="badge bg-danger">INACTIVO</span>';
                 return `
@@ -624,8 +624,8 @@
                         <td>${escapeHtml(operador.nombre_operador)}</td>
                         <td>${escapeHtml(operador.numero_telefono || '')}</td>
                         <td>${escapeHtml(operador.nombre_empresa || '')}</td>
-                        <td>${operador.fecha_inicio ? escapeHtml(operador.fecha_inicio) : ''}</td>
-                        <td>${operador.fecha_fin ? escapeHtml(operador.fecha_fin) : ''}</td>
+                        <td>${operador.fecha_inicio}</td>
+                        <td>${operador.fecha_fin || 'Vigente'}</td>
                         <td>${escapeHtml(operador.placas_tractocamion || '')}</td>
                         <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
                         <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
