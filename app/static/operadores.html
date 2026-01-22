@@ -1002,9 +1002,8 @@
                 <tbody>`;
 
             operadores.forEach(op => {
-                const vigenciaTexto = (op.es_vigente.includes('Actual') || op.es_vigente === true) 
-                ? 'Actual' 
-                : 'Antiguo';
+                const vigenciaTexto = op.es_vigente ? 'Actual' : 'Antiguo';
+                const estiloFila = !op.es_vigente ? 'style="color: #777; font-style: italic;"' : '';
                 html += `
                 <tr>
                     <td>${escapeHtml(op.nombre)}</td>
