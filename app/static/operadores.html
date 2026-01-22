@@ -151,17 +151,8 @@
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <td>
-                                        <input type="date" class="form-control form-control-sm filter-input" 
-                                            id="filter-inicio" onchange="aplicarFiltros()">
-                                        <small class="text-muted" style="font-size: 0.7rem;">Fecha de inicio</small>
-                                    </td>
-
-                                    <td>
-                                        <input type="date" class="form-control form-control-sm filter-input" 
-                                            id="filter-fin" onchange="aplicarFiltros()">
-                                        <small class="text-muted" style="font-size: 0.7rem;">Fecha de fin</small>
-                                    </td>
+                                    <th>Inicio <button class="sort-btn text-light" onclick="ordenarPor('fecha_inicio')"><i class="fas fa-sort"></i></button></th>
+                                    <th>Fin <button class="sort-btn text-light" onclick="ordenarPor('fecha_fin')"><i class="fas fa-sort"></i></button></th>
                                     <th>
                                         Placas Tracto
                                         <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
@@ -225,6 +216,14 @@
                                                 </div>
                                             </div>
                                         </div>
+                                    </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-inicio" onchange="aplicarFiltros()">
+                                    </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-fin" onchange="aplicarFiltros()">
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm filter-input" 
@@ -581,112 +580,84 @@
         }
 
         function mostrarOperadores(operadores) {
-            const tbody = document.getElementById('operadores-body'); 
+            const tbody = document.getElementById('operadores-body');
             const contador = document.getElementById('contador-registros');
-
-            const total = todosLosOperadores.length;
-            const visibles = operadores.length;
-
-            if (visibles === total) {
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(visibles)} operadores`;
-            } else {
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(visibles)} de ${formatearNumero(total)} operadores`;
-            }
-
-            if (operadores !== todosLosOperadores) {
-                operadoresFiltrados = [...operadores];
-            }
-
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(operadores.length)} operadores`;
             
-            if (operadores.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="text-center text-muted py-4">
-                            <i class="fas fa-users fa-2x mb-2"></i><br>
-                            No hay operadores registrados
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-            
-            tbody.innerHTML = operadores.map(operador => {
-        const esAntiguo = !operador.es_vigente;
-        const claseFila = esAntiguo ? 'table-secondary text-muted fst-italic' : '';
-        const filaGris = !operador.es_vigente ? 'table-secondary text-muted' : '';
-        const badgeColor = operador.estado === 'ACTIVO' 
-            ? '<span class="badge bg-success">ACTIVO</span>' 
-            : '<span class="badge bg-danger">INACTIVO</span>';
+            contador.innerHTML = `<i class="fas fa-database"></i> ${operadores.length} registros mostrados`;
+
+            tbody.innerHTML = operadores.map(op => {
+                // Estilo para filas que no son vigentes (historial)
+                const claseFila = !op.es_vigente ? 'table-secondary text-muted' : '';
+                
+                // Badge de Estado (Activo/Inactivo)
+                const badgeEstado = op.estado === 'ACTIVO' 
+                    ? '<span class="badge bg-success">ACTIVO</span>' 
+                    : '<span class="badge bg-danger">INACTIVO</span>';
+                    
+                // Etiqueta de Vigencia
+                const etiquetaVigencia = op.es_vigente 
+                    ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Actual</span>' 
+                    : '<span class="text-muted small">Histórico</span>';
+
                 return `
-                    <tr>
-                        <td class="fw-bold text-center">${operador.numero_operador}</td>
-                        <td>${escapeHtml(operador.nombre_operador)}</td>
-                        <td>${escapeHtml(operador.numero_telefono || '')}</td>
-                        <td>${escapeHtml(operador.nombre_empresa || '')}</td>
-                        <td>${operador.fecha_inicio}</td>
-                        <td>${operador.fecha_fin || 'Vigente'}</td>
-                        <td>${escapeHtml(operador.placas_tractocamion || '')}</td>
-                        <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
-                        <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
-                        <td class="fw-bold">${operador.capacidad_carga_m3 ? formatearNumero(operador.capacidad_carga_m3) + ' m³' : ''}</td>
-                        <td>${operador.estado ? escapeHtml(operador.estado) : ''}</td>
-                        <td><span class="badge ${badgeColor}">${operador.es_vigente}</span></td>
+                    <tr class="${claseFila}">
+                        <td class="text-center">${op.numero_operador}</td>
+                        <td><strong>${escapeHtml(op.nombre_operador)}</strong></td>
+                        <td>${escapeHtml(op.numero_telefono || '')}</td>
+                        <td>${escapeHtml(op.nombre_empresa || '')}</td>
+                        <td><small>${op.fecha_inicio || '---'}</small></td>
+                        <td><small>${op.es_vigente ? 'Actualidad' : (op.fecha_fin || '---')}</small></td>
+                        <td>${escapeHtml(op.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(op.placas_g1 || '')}</td>
+                        <td>${escapeHtml(op.placas_g2 || '')}</td>
+                        <td>${op.capacidad_carga_m3 ? op.capacidad_carga_m3 + ' m³' : ''}</td>
+                        <td>${badgeEstado}</td>
+                        <td>${etiquetaVigencia}</td>
                         <td class="no-print">
                             <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" onclick="editarOperador(${operador.numero_operador})" 
-                                        title="Editar operador">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn btn-outline-danger" onclick="eliminarOperador(${operador.numero_operador})" 
-                                        title="Eliminar operador">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                ${op.es_vigente ? `
+                                    <button class="btn btn-outline-primary" onclick="editarOperador(${op.numero_operador})"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-outline-danger" onclick="eliminarOperador(${op.numero_operador})"><i class="fas fa-trash"></i></button>
+                                ` : '<button class="btn btn-sm btn-light" disabled><i class="fas fa-lock"></i></button>'}
                             </div>
                         </td>
                     </tr>
                 `;
             }).join('');
         }
-
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
-            const filtroNombre = document.getElementById('filter-nombre').value.toLowerCase();
-            const filtroTelefono = document.getElementById('filter-telefono').value.toLowerCase();
-            const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+            const fNombre = document.getElementById('filter-nombre').value.toLowerCase();
+            const fEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
             const fInicio = document.getElementById('filter-inicio').value;
             const fFin = document.getElementById('filter-fin').value;
-            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
-            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
-            const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
-            const filtroCapacidadMax = document.getElementById('filter-capacidad-max').value;
-            const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
-            const filtroVigencia = document.getElementById('filter-vigencia').value;
+            const fVigencia = document.getElementById('filter-vigencia').value;
+            const fEstado = document.getElementById('filter-estado').value.toLowerCase();
 
-            operadoresFiltrados = todosLosOperadores.filter(operador => {
+            operadoresFiltrados = todosLosOperadores.filter(op => {
+                // Filtro Vigencia (Booleano)
+                let cumpleVigencia = true;
+                if (fVigencia === 'true') cumpleVigencia = op.es_vigente === true;
+                else if (fVigencia === 'false') cumpleVigencia = op.es_vigente === false;
+
+                // Filtro Fechas
+                let cumpleInicio = !fInicio || (op.fecha_inicio >= fInicio);
+                let cumpleFin = true;
+                if (fFin) {
+                    // Si el usuario pone fecha fin, solo mostramos registros que ya terminaron antes de esa fecha
+                    cumpleFin = op.fecha_fin && op.fecha_fin <= fFin;
+                }
+
                 return (
                     cumpleVigencia &&
-                    (filtroNombre === '' || (operador.nombre_operador && operador.nombre_operador.toLowerCase().includes(filtroNombre))) &&
-                    (filtroTelefono === '' || (operador.numero_telefono && operador.numero_telefono.toLowerCase().includes(filtroTelefono))) &&
-                    (filtroEmpresa === '' || (operador.nombre_empresa && operador.nombre_empresa.toLowerCase().includes(filtroEmpresa))) &&
-                    (filtroPlacasTracto === '' || (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
-                    (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
-                    (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (fInicio === '' || operador.fecha_inicio >= fInicio) &&
-                    (fFin === '' || (operador.fecha_fin && operador.fecha_fin <= fFin)) &&
-                    (filtroVigencia === 'all' || 
-                        (filtroVigencia === 'true' && operador.es_vigente) || 
-                        (filtroVigencia === 'false' && !operador.es_vigente)
-                    ) &&
-                    (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) >= parseFloat(filtroCapacidadMin))) &&
-                    (filtroCapacidadMax === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) <= parseFloat(filtroCapacidadMax))) &&
-                    (filtroEstado === '' || (operador.estado_operador && operador.estado_operador.toLowerCase().includes(filtroEstado)))
-                    
+                    cumpleInicio &&
+                    cumpleFin &&
+                    (op.nombre_operador.toLowerCase().includes(fNombre)) &&
+                    (op.nombre_empresa || '').toLowerCase().includes(fEmpresa) &&
+                    (op.estado || '').toLowerCase().includes(fEstado)
                 );
             });
 
-            aplicarOrdenActual();
             mostrarOperadores(operadoresFiltrados);
         }
         function limpiarFiltros() {
