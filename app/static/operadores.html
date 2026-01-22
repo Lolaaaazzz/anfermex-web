@@ -994,7 +994,7 @@
                 <thead style="background:#BDBDBD
                 ;color:white;">
                     <tr>
-                        <th>ID</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th>
+                        <th>Nombre</th><th>Teléfono</th><th>Empresa</th>
                         <th>Inicio</th><th>Fin</th>
                         <th>Placas Tracto</th><th>Placas G1</th><th>Placas G2</th><th>Capacidad (m³)</th>
                         <th>Estado</th><th>Vigencia</th>
@@ -1005,7 +1005,6 @@
             operadores.forEach(op => {
                 html += `
                 <tr>
-                    <td>${op.id}</td>
                     <td>${escapeHtml(op.nombre)}</td>
                     <td>${escapeHtml(op.telefono)}</td>
                     <td>${escapeHtml(op.empresa)}</td>
@@ -1016,7 +1015,7 @@
                     <td>${escapeHtml(op.placas_g2)}</td>
                     <td style="text-align:center;">${op.capacidad}</td>
                     <td>${escapeHtml(op.estado)}</td>
-                    <td>${escapeHtml(op.vigencia)}</td>
+                    <td>${escapeHtml(op.es_vigente)}</td>
                 </tr>`;
             });
 
