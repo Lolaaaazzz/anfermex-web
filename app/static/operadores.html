@@ -874,18 +874,17 @@
                 const celdas = fila.querySelectorAll('td');
                 if (celdas.length >= 8) {
                     operadoresAImprimir.push({
-                        id: celdas[0].textContent,
                         nombre: celdas[1].textContent,
                         telefono: celdas[2].textContent,
                         empresa: celdas[3].textContent.trim() || "SIN EMPRESA",
                         inicio: celdas[4].textContent,
                         fin: celdas[5].textContent,
-                        placas_tracto: celdas[4].textContent,
-                        placas_g1: celdas[6].textContent,
-                        placas_g2: celdas[7].textContent,
-                        capacidad: celdas[8].textContent,
-                        estado: celdas[9].textContent,
-                        vigencia: celdas[10].textContent
+                        placas_tracto: celdas[6].textContent,
+                        placas_g1: celdas[7].textContent,
+                        placas_g2: celdas[8].textContent,
+                        capacidad: celdas[9].textContent,
+                        estado: celdas[10].textContent,
+                        vigencia: celdas[11].textContent
                     });
                 }
             });
