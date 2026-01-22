@@ -878,11 +878,14 @@
                         nombre: celdas[1].textContent,
                         telefono: celdas[2].textContent,
                         empresa: celdas[3].textContent.trim() || "SIN EMPRESA",
+                        inicio: celdas[4].textContent,
+                        fin: celdas[5].textContent,
                         placas_tracto: celdas[4].textContent,
-                        placas_g1: celdas[5].textContent,
-                        placas_g2: celdas[6].textContent,
-                        capacidad: celdas[7].textContent,
-                        estado: celdas[8].textContent
+                        placas_g1: celdas[6].textContent,
+                        placas_g2: celdas[7].textContent,
+                        capacidad: celdas[8].textContent,
+                        estado: celdas[9].textContent,
+                        vigencia: celdas[10].textContent
                     });
                 }
             });
@@ -1004,11 +1007,14 @@
                     <td>${escapeHtml(op.nombre)}</td>
                     <td>${escapeHtml(op.telefono)}</td>
                     <td>${escapeHtml(op.empresa)}</td>
+                    <td>${escapeHtml(op.inicio)}</td>
+                    <td>${escapeHtml(op.fin)}</td>
                     <td>${escapeHtml(op.placas_tracto)}</td>
                     <td>${escapeHtml(op.placas_g1)}</td>
                     <td>${escapeHtml(op.placas_g2)}</td>
                     <td style="text-align:center;">${op.capacidad}</td>
                     <td>${escapeHtml(op.estado)}</td>
+                    <td>${escapeHtml(op.vigencia)}</td>
                 </tr>`;
             });
 
