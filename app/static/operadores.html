@@ -996,14 +996,12 @@
                         <th>Nombre</th><th>Teléfono</th><th>Empresa</th>
                         <th>Inicio</th><th>Fin</th>
                         <th>Placas Tracto</th><th>Placas G1</th><th>Placas G2</th><th>Capacidad (m³)</th>
-                        <th>Estado</th><th>Vigencia</th>
+                        <th>Estado</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
             operadores.forEach(op => {
-                const vigenciaTexto = op.es_vigente ? 'Actual' : 'Antiguo';
-                const estiloFila = !op.es_vigente ? 'style="color: #777; font-style: italic;"' : '';
                 html += `
                 <tr>
                     <td>${escapeHtml(op.nombre)}</td>
@@ -1016,7 +1014,6 @@
                     <td>${escapeHtml(op.placas_g2)}</td>
                     <td style="text-align:center;">${op.capacidad}</td>
                     <td>${escapeHtml(op.estado)}</td>
-                    <td style="text-align:center;"><strong>${vigenciaTexto}</strong></td>
                 </tr>`;
             });
 
