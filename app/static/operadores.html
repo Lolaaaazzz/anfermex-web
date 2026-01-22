@@ -1000,7 +1000,9 @@
                     </tr>
                 </thead>
                 <tbody>`;
-
+            const vigenciaTexto = (op.es_vigente.includes('Actual') || op.es_vigente === true) 
+            ? 'Actual' 
+            : 'Antiguo';
             operadores.forEach(op => {
                 html += `
                 <tr>
@@ -1014,7 +1016,7 @@
                     <td>${escapeHtml(op.placas_g2)}</td>
                     <td style="text-align:center;">${op.capacidad}</td>
                     <td>${escapeHtml(op.estado)}</td>
-                    <td>${escapeHtml(op.es_vigente)}</td>
+                    <td style="text-align:center;"><strong>${vigenciaTexto}</strong></td>
                 </tr>`;
             });
 
