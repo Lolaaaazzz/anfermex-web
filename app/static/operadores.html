@@ -151,6 +151,17 @@
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-inicio" onchange="aplicarFiltros()">
+                                        <small class="text-muted" style="font-size: 0.7rem;">Fecha de inicio</small>
+                                    </td>
+
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-fin" onchange="aplicarFiltros()">
+                                        <small class="text-muted" style="font-size: 0.7rem;">Fecha de fin</small>
+                                    </td>
                                     <th>
                                         Placas Tracto
                                         <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
@@ -180,7 +191,10 @@
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-
+                                    <th>
+                                        Vigencia
+                                        <button class="sort-btn text-light" onclick="ordenarPor('estado')"><i class="fas fa-sort"></i></button>
+                                    </th>
                                     <th class="no-print">Acciones</th>
                                 </tr>
                             </thead>
@@ -234,6 +248,16 @@
                                         <input type="text" class="form-control form-control-sm filter-input" 
                                             placeholder="Estado..." id="filter-estado" oninput="aplicarFiltros()">
                                     </td>
+                                    <td>
+                                        <select class="form-select form-select-sm filter-input fw-bold text-primary" 
+                                                id="filter-vigencia" 
+                                                onchange="aplicarFiltros()"
+                                                style="border: 2px solid #0d6efd;">
+                                            <option value="true" selected>✅ Vigentes (Actuales)</option>
+                                            <option value="false">📜 Historial (Antiguos)</option>
+                                            <option value="all">🌎 Mostrar Todos</option>
+                                        </select>
+                                    </td>
                                     <td class="no-print">
                                         <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
                                             <i class="fas fa-search"></i> Buscar
@@ -279,6 +303,14 @@
                                             <option value="">Seleccionar empresa...</option>
                                         </select>
                                     </div>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-fecha-inicio" onchange="aplicarFiltros()">
+                                    </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            id="filter-fecha-fin" onchange="aplicarFiltros()">
+                                    </td>
                                     <div class="mb-3">
                                         <label class="form-label">Placas del Tractocamión</label>
                                         <input type="text" class="form-control" id="nuevo-placas-tracto">
@@ -549,7 +581,7 @@
         }
 
         function mostrarOperadores(operadores) {
-            const tbody = document.getElementById('operadores-body');
+            const tbody = document.getElementById('operadores-body'); 
             const contador = document.getElementById('contador-registros');
 
             const total = todosLosOperadores.length;
@@ -580,17 +612,26 @@
             }
             
             tbody.innerHTML = operadores.map(operador => {
+        const esAntiguo = !operador.es_vigente;
+        const claseFila = esAntiguo ? 'table-secondary text-muted fst-italic' : '';
+
+        const badgeEstado = operador.estado === 'ACTIVO' 
+            ? '<span class="badge bg-success">ACTIVO</span>' 
+            : '<span class="badge bg-danger">INACTIVO</span>';
                 return `
                     <tr>
                         <td class="fw-bold text-center">${operador.numero_operador}</td>
                         <td>${escapeHtml(operador.nombre_operador)}</td>
                         <td>${escapeHtml(operador.numero_telefono || '')}</td>
                         <td>${escapeHtml(operador.nombre_empresa || '')}</td>
+                        <td>${operador.fecha_inicio ? escapeHtml(operador.fecha_inicio) : ''}</td>
+                        <td>${operador.fecha_fin ? escapeHtml(operador.fecha_fin) : ''}</td>
                         <td>${escapeHtml(operador.placas_tractocamion || '')}</td>
                         <td>${escapeHtml(operador.placas_gondola1 || '')}</td>
                         <td>${escapeHtml(operador.placas_gondola2 || '')}</td>
                         <td class="fw-bold">${operador.capacidad_carga_m3 ? formatearNumero(operador.capacidad_carga_m3) + ' m³' : ''}</td>
                         <td>${operador.estado ? escapeHtml(operador.estado) : ''}</td>
+                        <td><span class="badge ${badgeColor}">${operador.es_vigente}</span></td>
                         <td class="no-print">
                             <div class="btn-group btn-group-sm">
                                 <button class="btn btn-outline-primary" onclick="editarOperador(${operador.numero_operador})" 
@@ -613,24 +654,35 @@
             const filtroNombre = document.getElementById('filter-nombre').value.toLowerCase();
             const filtroTelefono = document.getElementById('filter-telefono').value.toLowerCase();
             const filtroEmpresa = document.getElementById('filter-empresa').value.toLowerCase();
+            const fInicio = document.getElementById('filter-inicio').value;
+            const fFin = document.getElementById('filter-fin').value;
             const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
             const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
             const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
             const filtroCapacidadMin = document.getElementById('filter-capacidad-min').value;
             const filtroCapacidadMax = document.getElementById('filter-capacidad-max').value;
             const filtroEstado = document.getElementById('filter-estado').value.toLowerCase();
+            const filtroVigencia = document.getElementById('filter-vigencia').value;
 
             operadoresFiltrados = todosLosOperadores.filter(operador => {
                 return (
+                    cumpleVigencia &&
                     (filtroNombre === '' || (operador.nombre_operador && operador.nombre_operador.toLowerCase().includes(filtroNombre))) &&
                     (filtroTelefono === '' || (operador.numero_telefono && operador.numero_telefono.toLowerCase().includes(filtroTelefono))) &&
                     (filtroEmpresa === '' || (operador.nombre_empresa && operador.nombre_empresa.toLowerCase().includes(filtroEmpresa))) &&
                     (filtroPlacasTracto === '' || (operador.placas_tractocamion && operador.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
                     (filtroPlacasG1 === '' || (operador.placas_gondola1 && operador.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
                     (filtroPlacasG2 === '' || (operador.placas_gondola2 && operador.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
+                    (fInicio === '' || operador.fecha_inicio >= fInicio) &&
+                    (fFin === '' || (operador.fecha_fin && operador.fecha_fin <= fFin)) &&
+                    (filtroVigencia === 'all' || 
+                        (filtroVigencia === 'true' && operador.es_vigente) || 
+                        (filtroVigencia === 'false' && !operador.es_vigente)
+                    ) &&
                     (filtroCapacidadMin === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) >= parseFloat(filtroCapacidadMin))) &&
                     (filtroCapacidadMax === '' || (operador.capacidad_carga_m3 !== null && operador.capacidad_carga_m3 !== undefined && parseFloat(operador.capacidad_carga_m3) <= parseFloat(filtroCapacidadMax))) &&
                     (filtroEstado === '' || (operador.estado_operador && operador.estado_operador.toLowerCase().includes(filtroEstado)))
+                    
                 );
             });
 
@@ -647,7 +699,9 @@
             document.getElementById('filter-capacidad-min').value = '';
             document.getElementById('filter-capacidad-max').value = '';
             document.getElementById('filter-estado').value = '';
-            
+            document.getElementById('filter-vigencia').value = 'true';
+            document.getElementById('filter-fecha-inicio').value = '';
+            document.getElementById('filter-fecha-fin').value = '';
             // Limpiar operadores filtrados
             operadoresFiltrados = [];
             
