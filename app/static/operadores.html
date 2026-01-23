@@ -39,7 +39,16 @@
                 color: #fff !important;
                 transition: 0.2s;
             }
-
+            .badge-estado { cursor: pointer; transition: transform 0.2s; }
+            .badge-estado:hover { transform: scale(1.1); }
+            .opcion-obsoleto { 
+                display: none; 
+                font-size: 0.7rem; 
+                color: #dc3545; 
+                text-decoration: underline; 
+                cursor: pointer; 
+                font-weight: bold;
+            }
             .navbar-nav .nav-link:hover,
             .navbar-nav .nav-link.active {
                 background-color: rgba(255, 255, 255, 0.15);
@@ -582,9 +591,17 @@
                 const claseFila = !op.es_vigente ? 'table-secondary text-muted' : '';
                 
                 // Badge de Estado (Activo/Inactivo)
-                const badgeEstado = op.estado === 'ACTIVO' 
-                    ? '<span class="badge bg-success">ACTIVO</span>' 
-                    : '<span class="badge bg-danger">INACTIVO</span>';
+                const badgeEstado = `
+                    <div class="text-center">
+                        <span class="badge ${op.estado === 'ACTIVO' ? 'bg-success' : (op.estado === 'OBSOLETO' ? 'bg-dark' : 'bg-danger')} badge-estado" 
+                            onclick="toggleObsoletoMenu(${op.numero_operador})">
+                            ${op.estado}
+                        </span>
+                        <div id="menu-obsoleto-${op.numero_operador}" class="opcion-obsoleto mt-1" 
+                            onclick="marcarComoObsoleto(${op.numero_operador}, '${escapeHtml(op.nombre_operador)}')">
+                            <i class="fas fa-exclamation-circle"></i> Marcar como OBSOLETO
+                        </div>
+                    </div>`;
                     
                 // Etiqueta de Vigencia
                 const etiquetaVigencia = op.es_vigente 
@@ -729,7 +746,49 @@
                 </div>
             `).join('');
         }
+        function toggleObsoletoMenu(id) {
+            const menu = document.getElementById(`menu-obsoleto-${id}`);
+            const todosLosMenus = document.querySelectorAll('.opcion-obsoleto');
+            
+            // Cerrar otros menús abiertos
+            todosLosMenus.forEach(m => {
+                if (m.id !== `menu-obsoleto-${id}`) m.style.display = 'none';
+            });
 
+            // Toggle el menú actual
+            menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+        }
+
+        // Función para llamar al API y cambiar el estado
+        async function marcarComoObsoleto(id, nombre) {
+            if (!confirm(`¿Deseas marcar al operador "${nombre}" como OBSOLETO?`)) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                // Usamos el endpoint PUT existente
+                const response = await secureFetch(`/api/losOperadores/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        estado: 'OBSOLETO'
+                    })
+                });
+
+                if (response.ok) {
+                    mostrarMensaje('Operador marcado como OBSOLETO', 'dark');
+                    cargarOperadores(); // Recargar tabla
+                } else {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al actualizar');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                mostrarMensaje(error.message, 'danger');
+            }
+        }
         function seleccionarEmpresaFiltro(nombre) {
             document.getElementById('filter-empresa').value = nombre;
             const dropdownElement = document.querySelector('#filter-empresa').closest('.dropdown-filter');
