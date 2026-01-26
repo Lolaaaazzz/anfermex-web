@@ -76,7 +76,9 @@
                         <span class="text-muted" id="contador-registros">
                             <i class="fas fa-database"></i> Cargando...
                         </span>
-
+                        <button class="btn btn-info btn-sm" onclick="ejecutarDiagnostico()">
+                            <i class="fas fa-bug"></i> Diagnóstico
+                        </button>
                         <button class="btn btn-outline-primary" onclick="cargarDescargas()">
                             <i class="fas fa-sync"></i> Actualizar
                         </button>
@@ -418,9 +420,6 @@
                         <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Descarga</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
-                    <button class="btn btn-info btn-sm" onclick="ejecutarDiagnostico()">
-                        <i class="fas fa-bug"></i> Diagnóstico
-                    </button>
                     <div class="modal-body">
                         <div id="alertaErrorDescarga" class="alert alert-danger d-none"></div>
                         <form id="formNuevaDescarga">
