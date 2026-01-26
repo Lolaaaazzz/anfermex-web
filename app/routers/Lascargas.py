@@ -510,7 +510,7 @@ def listar_operadores(
                 END as orden_estado
             FROM operadores o
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            WHERE o.estaado_operador != "OBSOLETO"
+            WHERE o.estado_operador != "OBSOLETO"
             ORDER BY orden_estado, o.nombre_operador
         """)
         
