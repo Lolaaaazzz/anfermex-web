@@ -418,6 +418,9 @@
                         <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Descarga</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
+                    <button class="btn btn-info btn-sm" onclick="ejecutarDiagnostico()">
+                        <i class="fas fa-bug"></i> Diagnóstico
+                    </button>
                     <div class="modal-body">
                         <div id="alertaErrorDescarga" class="alert alert-danger d-none"></div>
                         <form id="formNuevaDescarga">
@@ -2379,6 +2382,100 @@
                     imprimirTabla();
                 }
             });
+        async function ejecutarDiagnostico() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                console.log('🔍 Ejecutando diagnóstico...');
+                
+                const response = await fetch(`${API_BASE}/api/lasdescargas/diagnostico`, {
+                    headers: { 
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Error ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                console.log('📊 RESULTADO DEL DIAGNÓSTICO:');
+                console.log(JSON.stringify(data, null, 2));
+                
+                // Mostrar en una ventana emergente
+                mostrarDiagnosticoEnModal(data);
+                
+            } catch (error) {
+                console.error('❌ Error en diagnóstico:', error);
+                mostrarMensaje('Error en diagnóstico: ' + error.message, 'danger');
+            }
+        }
+        function mostrarDiagnosticoEnModal(data) {
+            let contenido = '<h4>📊 Diagnóstico de Cargas</h4>';
+            
+            if (data.error) {
+                contenido += `<div class="alert alert-danger">${data.error}</div>`;
+            } else {
+                contenido += `<p>Total registros: ${data.total_registros || 0}</p>`;
+                
+                if (data.diagnostico && data.diagnostico.length > 0) {
+                    contenido += '<table class="table table-sm">';
+                    contenido += '<thead><tr>';
+                    contenido += '<th>ID</th><th>Folio</th><th>Nombre Directo</th><th>Nombre Relacional</th><th>Nombre Final</th>';
+                    contenido += '<th>Placas Directo</th><th>Placas Versión</th><th>Placas Final</th>';
+                    contenido += '</tr></thead><tbody>';
+                    
+                    data.diagnostico.forEach(item => {
+                        contenido += `<tr>
+                            <td>${item.id_carga}</td>
+                            <td>${item.folio}</td>
+                            <td>${item.nombre_directo || '(vacío)'}</td>
+                            <td>${item.nombre_relacional || '(vacío)'}</td>
+                            <td><strong>${item.nombre_final}</strong></td>
+                            <td>${item.placas_directo || '(vacío)'}</td>
+                            <td>${item.placas_version_especifica || item.placas_version_vigente || '(vacío)'}</td>
+                            <td><strong>${item.placas_final}</strong></td>
+                        </tr>`;
+                    });
+                    
+                    contenido += '</tbody></table>';
+                }
+            }
+            
+            // Crear modal dinámicamente
+            const modalId = 'modalDiagnostico';
+            let modalElement = document.getElementById(modalId);
+            
+            if (!modalElement) {
+                modalElement = document.createElement('div');
+                modalElement.id = modalId;
+                modalElement.className = 'modal fade';
+                modalElement.innerHTML = `
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-bug"></i> Diagnóstico</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body" id="${modalId}-body">
+                                ${contenido}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modalElement);
+            } else {
+                document.getElementById(`${modalId}-body`).innerHTML = contenido;
+            }
+            
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        }
         async function crearDescarga() {
             try {
                 const token = localStorage.getItem('token');
