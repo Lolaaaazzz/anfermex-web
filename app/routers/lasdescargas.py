@@ -468,15 +468,15 @@ def listar_cargas_sin_descarga(
                 {
                     "id_carga": carga.id_carga,
                     "folio": carga.folio,
-                    "id_operador": carga.id_operador,      # <--- CRITICO: Para el select
-                    "id_empresa": carga.id_empresa,        # <--- CRITICO: Para la vinculación
-                    "nombre_operador": carga.nombre_operador,
+                    "id_operador": carga.id_operador,          # Necesario para data-operador
+                    "id_empresa": carga.id_empresa,            # Necesario para data-empresa
+                    "nombre_operador": carga.nombre_operador,  # Necesario para data-nombre-operador
+                    "placas_tractocamion": carga.placas_tractocamion, # Necesario para data-placas-tracto
+                    "placas_gondola1": carga.placas_gondola1,
+                    "placas_gondola2": carga.placas_gondola2,
                     "total_m3_cargados": float(carga.total_m3_cargados),
-                    "placas_tracto": carga.placas_tractocamion, # <--- Enviamos datos de versión
-                    "placas_g1": carga.placas_gondola1,
-                    "placas_g2": carga.placas_gondola2,
-                    "proveedor": carga.proveedor or "N/A",
-                    "observaciones": carga.observaciones
+                    "proveedor": carga.proveedor or "",
+                    "observaciones": carga.observaciones or ""
                 }
                 for carga in cargas
             ]
