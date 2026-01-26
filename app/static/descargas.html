@@ -1843,17 +1843,20 @@
                 const selectFolios = document.getElementById('nuevo-folio-carga');
                 selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
                 listaCargasDisponibles.map(carga => {
-                    return `
-                        <option value="${carga.id_carga}" 
-                                data-m3="${carga.total_m3_cargados || '0'}"
-                                data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
-                                data-placas-tracto="${escapeHtml(carga.placas_tractocamion || '')}"
-                                data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
-                                data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
-                                data-proveedor="${escapeHtml(carga.proveedor || '')}">
-                            ${carga.folio} - ${carga.nombre_operador} - ${carga.total_m3_cargados} m³
-                        </option>
-                    `;
+                return `
+                    <option value="${carga.id_carga}" 
+                            data-operador="${carga.id_operador || ''}" 
+                            data-m3="${carga.total_m3_cargados || '0'}"
+                            data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
+                            data-placas-tracto="${escapeHtml(carga.placas_tractocamion || '')}"
+                            data-placas-g1="${escapeHtml(carga.placas_gondola1 || '')}"
+                            data-placas-g2="${escapeHtml(carga.placas_gondola2 || '')}"
+                            data-empresa="${carga.id_empresa || ''}"
+                            data-proveedor="${escapeHtml(carga.proveedor || '')}"
+                            data-observaciones="${escapeHtml(carga.observaciones || '')}">
+                        ${carga.folio} - ${carga.nombre_operador || 'Sin Nombre'} - ${carga.total_m3_cargados} m³
+                    </option>
+                `;
                 }).join('');
                 
                 // Configurar event listener para autocompletado
