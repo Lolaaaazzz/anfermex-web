@@ -657,103 +657,79 @@ def obtener_rango_folios(
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.post("/")
-def crear_carga(
-    carga: CargaCreate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Crear nueva carga"""
+def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
-        # Verificar si el folio ya existe
-        query_check = text("SELECT id_carga FROM cargasdescargas WHERE folio = :folio")
-        existing = db.execute(query_check, {"folio": carga.folio}).fetchone()
-        
-        if existing:
-            raise HTTPException(status_code=400, detail="El folio ya existe")
-        
-        # Obtener información del operador y verificar estado
-        query_operador = text("""
-            SELECT nombre_operador, estado_operador 
-            FROM operadores 
-            WHERE numero_operador = :id_operador
+        # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR
+        # Esto es clave: traemos el ID de la versión y sus datos actuales
+        query_version = text("""
+            SELECT id, id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2, estado
+            FROM operador_versiones 
+            WHERE id_operador = :id_op AND es_vigente = TRUE
+            LIMIT 1
         """)
-        operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
-        
-        if not operador:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        nombre_operador = operador[0]
-        estado_operador = operador[1]
-        
-        # ✅ Si el operador está INACTIVO, marcarlo como ACTIVO
-        if estado_operador == 'INACTIVO':
-            query_activar_operador = text("""
-                UPDATE operador_versiones 
-                SET estado = 'ACTIVO' 
-                WHERE id_operador = :id_operador AND fecha_fin IS NULL
-            """)
-            db.execute(query_activar_operador, {"id_operador": carga.id_operador})
-        
-        # ✅ Obtener nombres de origen y destino desde la tabla lugares
-        query_origen = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :origen_id")
-        origen_nombre = db.execute(query_origen, {"origen_id": carga.origen_id}).fetchone()
-        
-        query_destino = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
-        destino_nombre = db.execute(query_destino, {"destino_id": carga.destino_id}).fetchone()
-        
-        nombre_proveedor = ""
-        if carga.proveedor_id:
-            query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
-            proveedor_result = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
-        if proveedor_result:
-            nombre_proveedor = proveedor_result[0]
+        version_activa = db.execute(query_version, {"id_op": carga.id_operador}).fetchone()
 
-        query_insert = text("""
+        if not version_activa:
+            raise HTTPException(status_code=400, detail="El operador no tiene una versión activa configurada.")
+
+        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO (Tu lógica actual)
+        if version_activa.estado == 'INACTIVO':
+            db.execute(
+                text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id = :v_id"),
+                {"v_id": version_activa.id}
+            )
+        query_insert_carga = text("""
             INSERT INTO cargasdescargas (
-            folio, folio_mina,fecha_carga, hora_carga, id_operador, nombre_operador,
-            placas_tractocamion, placas_gondola1, placas_gondola2, 
-            id_empresa, destino, total_m3_cargados, origen_id, destino_id, estado_pago, contrato_id, proveedor_id, proveedor_carga, observaciones
+                folio, folio_mina, fecha_carga, hora_carga, 
+                id_operador, id_version_operador,
+                nombre_operador, numero_telefono,
+                placas_tractocamion, placas_gondola1, placas_gondola2,
+                id_empresa, destino, total_m3_cargados, 
+                estado_pago, origen_id, destino_id, 
+                estado_carga, proveedor_carga, observaciones
             ) VALUES (
-            :folio, :folio_mina, :fecha_carga, :hora_carga, :id_operador, :nombre_operador,
-            :placas_tractocamion, :placas_gondola1, :placas_gondola2,
-            :id_empresa, :destino, :total_m3_cargados, :origen_id, :destino_id, 'Pendiente', :contrato_id, :proveedor_id, :proveedor_carga, :observaciones
+                :folio, :folio_mina, :fecha_carga, :hora_carga, 
+                :id_operador, :id_version, -- <--- VALOR DEL NUEVO CAMPO
+                :nombre_operador, :numero_telefono,
+                :placas, :g1, :g2,
+                :id_empresa, :destino, :m3, 
+                'Pendiente', :origen_id, :destino_id, 
+                'Cargado', :proveedor, :obs
             )
         """)
-        
-        db.execute(query_insert, {
+
+        params = {
             "folio": carga.folio,
-            "fecha_carga": carga.fecha_carga,
             "folio_mina": carga.folio_mina,
+            "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "nombre_operador": nombre_operador,
-            "placas_tractocamion": carga.placas_tractocamion,
-            "placas_gondola1": carga.placas_gondola1,
-            "placas_gondola2": carga.placas_gondola2,
+            "id_version": version_activa.id, # <--- La llave al historial
+            "nombre_operador": carga.nombre_operador,
+            "numero_telefono": carga.numero_telefono,
+            # Usamos los datos que vienen del front (o podrías usar los de version_activa)
+            "placas": carga.placas_tractocamion,
+            "g1": carga.placas_gondola1,
+            "g2": carga.placas_gondola2,
             "id_empresa": carga.id_empresa,
-            "destino": destino_nombre[0] if destino_nombre else "N/A",
-            "total_m3_cargados": carga.total_m3_cargados,
-            "origen_id": carga.origen_id, 
-            "destino_id": carga.destino_id, 
-            "contrato_id": carga.contrato_id,
-            "proveedor_id": carga.proveedor_id,
-            "proveedor_carga": nombre_proveedor,
-            "observaciones": carga.observaciones
-        })
-        
-        db.commit()
-        
-        return {
-            "ok": True, 
-            "message": "Carga creada exitosamente",
-            "operador_reactivado": estado_operador == 'INACTIVO'
+            "destino": carga.destino,
+            "m3": carga.total_m3_cargados,
+            "origen_id": carga.origen_id,
+            "destino_id": carga.destino_id,
+            "proveedor": carga.proveedor_carga,
+            "obs": carga.observaciones
         }
-        
-    except HTTPException:
-        raise
+
+        result = db.execute(query_insert_carga, params)
+        id_carga_nueva = result.lastrowid
+
+        db.commit()
+        return {"ok": True, "id_carga": id_carga_nueva}
+
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        print(f"Error al crear carga: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
     
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
