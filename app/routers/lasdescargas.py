@@ -442,22 +442,18 @@ def listar_cargas_sin_descarga(
                 c.folio,
                 c.id_operador,
                 c.id_empresa,
-                -- Nombre viene del maestro
+                c.id_operador_version,
                 op.nombre_operador,
-                c.total_m3_cargados,
-                c.fecha_carga,
-                c.destino,
-                -- Las placas y datos variables vienen de la versión vinculada a la CARGA
+                -- Traemos las placas de la versión vinculada a la carga
                 v.placas_tractocamion,
                 v.placas_gondola1,
                 v.placas_gondola2,
+                c.total_m3_cargados,
                 p.proveedor_nombre as proveedor,
                 c.observaciones
             FROM cargasdescargas c
-            -- Unimos con la versión específica que se registró en la carga
-            LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
-            -- Unimos con el maestro para el nombre
             LEFT JOIN operadores_nuevo op ON c.id_operador = op.id_operador
+            LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL 
@@ -472,23 +468,21 @@ def listar_cargas_sin_descarga(
                 {
                     "id_carga": carga.id_carga,
                     "folio": carga.folio,
-                    "id_operador": carga.id_operador,
-                    "id_empresa": carga.id_empresa,
-                    "nombre_operador": carga.nombre_operador or "Sin nombre",
+                    "id_operador": carga.id_operador,      # <--- CRITICO: Para el select
+                    "id_empresa": carga.id_empresa,        # <--- CRITICO: Para la vinculación
+                    "nombre_operador": carga.nombre_operador,
                     "total_m3_cargados": float(carga.total_m3_cargados),
-                    "fecha_carga": str(carga.fecha_carga),
-                    "placas_tractocamion": carga.placas_tractocamion or "",
-                    "placas_gondola1": carga.placas_gondola1 or "",
-                    "placas_gondola2": carga.placas_gondola2 or "",
-                    "proveedor": carga.proveedor or "",
-                    "observaciones": carga.observaciones or ""
+                    "placas_tracto": carga.placas_tractocamion, # <--- Enviamos datos de versión
+                    "placas_g1": carga.placas_gondola1,
+                    "placas_g2": carga.placas_gondola2,
+                    "proveedor": carga.proveedor or "N/A",
+                    "observaciones": carga.observaciones
                 }
                 for carga in cargas
             ]
         }
     except Exception as e:
-        print(f"Error en cargas-disponibles: {str(e)}") # Log para debug
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
     
 @router.get("/operadores")
 def listar_operadores(
