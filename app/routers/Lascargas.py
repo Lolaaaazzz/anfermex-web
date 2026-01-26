@@ -662,7 +662,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR
         # Esto es clave: traemos el ID de la versión y sus datos actuales
         query_version = text("""
-            SELECT id, id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2, estado
+            SELECT id_operador_version, id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2, estado
             FROM operador_versiones 
             WHERE id_operador = :id_op AND es_vigente = TRUE
             LIMIT 1
@@ -678,6 +678,9 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
                 text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id = :v_id"),
                 {"v_id": version_activa.id}
             )
+
+        # 3. INSERTAR LA CARGA (Sistema Híbrido)
+        # Guardamos el id_version_operador Y TAMBIÉN los textos (para no romper nada)
         query_insert_carga = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
