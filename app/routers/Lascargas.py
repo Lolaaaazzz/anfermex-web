@@ -50,19 +50,15 @@ class CargaCreate(BaseModel):
     folio_mina: Optional[str] = None
     fecha_carga: str
     hora_carga: Optional[str] = None
-    id_operador: int
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    id_empresa: int
+    id_operador: int 
     destino: str
     total_m3_cargados: float
     origen_id: int
     destino_id: int
     contrato_id: Optional[int] = None
-    proveedor_id: Optional[int] = None
     observaciones: Optional[str] = None
-    nombre_operador: str
+    proveedor_id: Optional[int] = None
+    proveedor_carga: Optional[str] = None
 
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
@@ -660,33 +656,42 @@ def obtener_rango_folios(
 @router.post("/")
 def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
-        # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR (Para validación y enlace)
-        query_version = text("""
-            SELECT id_operador_version, id_empresa, estado
-            FROM operador_versiones 
-            WHERE id_operador = :id_op AND es_vigente = TRUE
+        # 1. BUSCAR LA INFORMACIÓN REAL DEL OPERADOR (La fuente de verdad)
+        # Traemos nombre desde operadores_nuevo y detalles desde la versión vigente
+        query_op = text("""
+            SELECT 
+                v.id_operador_version, 
+                v.id_empresa, 
+                v.placas_tractocamion, 
+                v.placas_gondola1, 
+                v.placas_gondola2, 
+                v.estado,
+                o.nombre_operador,
+                o.numero_telefono
+            FROM operador_versiones v
+            JOIN operadores_nuevo o ON v.id_operador = o.id_operador
+            WHERE v.id_operador = :id_op AND v.es_vigente = TRUE
             LIMIT 1
         """)
-        version_activa = db.execute(query_version, {"id_op": carga.id_operador}).fetchone()
+        
+        info_sistema = db.execute(query_op, {"id_op": carga.id_operador}).fetchone()
 
-        if not version_activa:
-            raise HTTPException(status_code=400, detail="El operador no tiene una versión activa configurada.")
+        if not info_sistema:
+            raise HTTPException(status_code=400, detail="El operador no tiene una versión activa o no existe.")
 
-        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO (Lógica de negocio)
-        if version_activa.estado == 'INACTIVO':
+        # 2. ACTIVAR SI ESTABA INACTIVO
+        if info_sistema.estado == 'INACTIVO':
             db.execute(
                 text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id_operador_version = :v_id"),
-                {"v_id": version_activa.id_operador_version}
+                {"v_id": info_sistema.id_operador_version}
             )
 
-        # 3. INSERTAR LA CARGA
-        # Usamos los datos que vienen del FRONT para el "Snapshot" textual
-        # y el ID de la versión para el enlace histórico.
-        query_insert_carga = text("""
+        # 3. INSERTAR USANDO LA INFO DE LA BASE DE DATOS (No del Front)
+        query_insert = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
                 id_operador, id_operador_version,
-                nombre_operador,
+                nombre_operador, numero_telefono,
                 placas_tractocamion, placas_gondola1, placas_gondola2,
                 id_empresa, destino, total_m3_cargados, 
                 estado_pago, origen_id, destino_id, contrato_id,
@@ -694,11 +699,11 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             ) VALUES (
                 :folio, :folio_mina, :fecha_carga, :hora_carga, 
                 :id_operador, :id_version,
-                :nombre_operador,
+                :nombre, :tel,
                 :placas, :g1, :g2,
                 :id_empresa, :destino, :m3, 
                 'Pendiente', :origen_id, :destino_id, :contrato_id,
-                'Cargado', :proveedor_nombre, :proveedor_id, :obs
+                'Cargado', :prov_nombre, :prov_id, :obs
             )
         """)
 
@@ -708,32 +713,31 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "id_version": version_activa.id_operador_version,
-            "nombre_operador": carga.nombre_operador, 
-            "placas": carga.placas_tractocamion,
-            "g1": carga.placas_gondola1,
-            "g2": carga.placas_gondola2,
-            "id_empresa": carga.id_empresa,
+            "id_version": info_sistema.id_operador_version,
+            "nombre": info_sistema.nombre_operador, 
+            "tel": info_sistema.numero_telefono,  
+            "placas": info_sistema.placas_tractocamion, 
+            "g1": info_sistema.placas_gondola1,         
+            "g2": info_sistema.placas_gondola2,        
+            "id_empresa": info_sistema.id_empresa,      
             "destino": carga.destino,
             "m3": carga.total_m3_cargados,
             "origen_id": carga.origen_id,
             "destino_id": carga.destino_id,
             "contrato_id": carga.contrato_id,
-            "proveedor_nombre": carga.proveedor_carga,
-            "proveedor_id": carga.proveedor_id,
+            "prov_nombre": carga.proveedor_carga,
+            "prov_id": carga.proveedor_id,
             "obs": carga.observaciones
         }
 
-        result = db.execute(query_insert_carga, params)
-        id_carga_nueva = result.lastrowid
-
+        result = db.execute(query_insert, params)
         db.commit()
-        return {"ok": True, "message": "Carga creada exitosamente", "id_carga": id_carga_nueva}
+        
+        return {"ok": True, "message": "Carga guardada con datos oficiales del operador"}
 
     except Exception as e:
         db.rollback()
-        print(f"Error detallado: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Error al guardar la carga: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
     
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
