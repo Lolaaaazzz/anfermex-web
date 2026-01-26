@@ -441,7 +441,7 @@ def listar_cargas_sin_descarga(
             SELECT 
                 c.id_carga,
                 c.folio,
-                O.nombre_operador,
+                o.nombre_operador,
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
