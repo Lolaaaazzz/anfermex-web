@@ -435,25 +435,34 @@ def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener cargas que no tienen descargas relacionadas"""
     try:
         query = text("""
             SELECT 
                 c.id_carga,
                 c.folio,
-                o.nombre_operador,
+                -- Prioridad: 1. Nombre de la tabla maestros, 2. Nombre guardado en la carga
+                COALESCE(op_m.nombre_operador, c.nombre_operador) as nombre_operador,
+                
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
-                o.placas_tractocamion,  
-                o.placas_gondola1,       
-                o.placas_gondola2,
+                
+                -- Prioridad: 1. Placas de la versión específica, 2. Placas guardadas en la carga
+                COALESCE(v.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
+                COALESCE(v.placas_gondola1, c.placas_gondola1) as placas_gondola1,
+                COALESCE(v.placas_gondola2, c.placas_gondola2) as placas_gondola2,
+                
                 p.proveedor_nombre as proveedor
             FROM cargasdescargas c
+            -- Unimos con la tabla de versiones usando el ID que ahora sí guardas
+            LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
+            -- Unimos con el maestro de operadores para el nombre
+            LEFT JOIN operadores_nuevo op_m ON c.id_operador = op_m.id_operador
+            -- Filtramos las que ya tienen descarga
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-            WHERE d.id_descarga IS NULL AND c.estado_carga != 'Cancelada'
+            WHERE d.id_descarga IS NULL 
+              AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
         
@@ -464,13 +473,13 @@ def listar_cargas_sin_descarga(
                 {
                     "id_carga": carga.id_carga,
                     "folio": carga.folio,
-                    "nombre_operador": carga.nombre_operador,
+                    "nombre_operador": carga.nombre_operador or "Sin nombre",
                     "total_m3_cargados": float(carga.total_m3_cargados),
                     "fecha_carga": str(carga.fecha_carga),
                     "destino": carga.destino,
-                    "placas_tractocamion": carga.placas_tractocamion,  
-                    "placas_gondola1": carga.placas_gondola1,        
-                    "placas_gondola2": carga.placas_gondola2,
+                    "placas_tractocamion": carga.placas_tractocamion or "---",  
+                    "placas_gondola1": carga.placas_gondola1 or "---",        
+                    "placas_gondola2": carga.placas_gondola2 or "---",
                     "proveedor": carga.proveedor
                 }
                 for carga in cargas
