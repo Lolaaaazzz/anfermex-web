@@ -440,25 +440,20 @@ def listar_cargas_sin_descarga(
             SELECT 
                 c.id_carga,
                 c.folio,
-                c.id_operador,         -- IMPORTANTE: Para que no llegue null
-                c.id_empresa,          -- IMPORTANTE: Para la relación de empresa
-                
-                -- Buscamos el nombre en el maestro; si no, el texto que se haya quedado en la carga
-                COALESCE(op_m.nombre_operador, c.nombre_operador) as nombre_operador,
-                
+                c.id_operador,         -- Campo necesario para el formulario
+                c.id_empresa,          -- Campo necesario para el formulario
+                COALESCE(o.nombre_operador, c.nombre_operador) as nombre_operador,
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
-                
-                COALESCE(v.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
-                COALESCE(v.placas_gondola1, c.placas_gondola1) as placas_gondola1,
-                COALESCE(v.placas_gondola2, c.placas_gondola2) as placas_gondola2,
-                
+                -- Usamos la tabla 'operadores' que es la que usas en otros endpoints
+                COALESCE(o.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
+                COALESCE(o.placas_gondola1, c.placas_gondola1) as placas_gondola1,
+                COALESCE(o.placas_gondola2, c.placas_gondola2) as placas_gondola2,
                 p.proveedor_nombre as proveedor,
-                c.observaciones
+                c.observaciones        -- Campo necesario para el formulario
             FROM cargasdescargas c
-            LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
-            LEFT JOIN operadores_nuevo op_m ON c.id_operador = op_m.id_operador
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL 
@@ -473,6 +468,8 @@ def listar_cargas_sin_descarga(
                 {
                     "id_carga": carga.id_carga,
                     "folio": carga.folio,
+                    "id_operador": carga.id_operador,      # <--- AGREGAR ESTO
+                    "id_empresa": carga.id_empresa,        # <--- AGREGAR ESTO
                     "nombre_operador": carga.nombre_operador or "Sin nombre",
                     "total_m3_cargados": float(carga.total_m3_cargados),
                     "fecha_carga": str(carga.fecha_carga),
@@ -480,7 +477,8 @@ def listar_cargas_sin_descarga(
                     "placas_tractocamion": carga.placas_tractocamion or "---",  
                     "placas_gondola1": carga.placas_gondola1 or "---",        
                     "placas_gondola2": carga.placas_gondola2 or "---",
-                    "proveedor": carga.proveedor
+                    "proveedor": carga.proveedor or "",
+                    "observaciones": carga.observaciones or "" # <--- AGREGAR ESTO
                 }
                 for carga in cargas
             ]
