@@ -540,6 +540,87 @@ def listar_operadores(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
+@router.get("/diagnostico")
+def diagnostico_cargas_completo(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Endpoint de diagnóstico completo"""
+    try:
+        # 1. Consulta de diagnóstico que te di
+        query_diagnostico = text("""
+            SELECT 
+                c.id_carga,
+                c.folio,
+                
+                -- Información directa
+                c.nombre_operador as nombre_directo,
+                c.placas_tractocamion as placas_directo,
+                
+                -- Información relacional
+                onu.nombre_operador as nombre_relacional,
+                
+                -- Versiones
+                c.id_operador_version,
+                ov_specific.placas_tractocamion as placas_version_especifica,
+                ov_vigente.placas_tractocamion as placas_version_vigente,
+                
+                -- Resultados COALESCE
+                COALESCE(
+                    NULLIF(TRIM(c.nombre_operador), ''),
+                    NULLIF(TRIM(onu.nombre_operador), ''),
+                    'OPERADOR NO DISPONIBLE'
+                ) as nombre_final,
+                
+                COALESCE(
+                    NULLIF(TRIM(c.placas_tractocamion), ''),
+                    NULLIF(TRIM(ov_specific.placas_tractocamion), ''),
+                    NULLIF(TRIM(ov_vigente.placas_tractocamion), ''),
+                    'SIN PLACAS'
+                ) as placas_final
+                
+            FROM cargasdescargas c
+            LEFT JOIN operadores_nuevo onu ON c.id_operador = onu.id_operador
+            LEFT JOIN operador_versiones ov_specific ON c.id_operador_version = ov_specific.id_operador_version
+            LEFT JOIN operador_versiones ov_vigente ON (
+                c.id_operador = ov_vigente.id_operador 
+                AND ov_vigente.es_vigente = 1 
+                AND (ov_vigente.fecha_fin IS NULL OR ov_vigente.fecha_fin >= CURDATE())
+            )
+            WHERE c.estado_carga != 'Cancelada'
+            ORDER BY c.id_carga DESC
+            LIMIT 5
+        """)
+        
+        resultados = db.execute(query_diagnostico).fetchall()
+        
+        # Convertir a lista de diccionarios
+        diagnosticos = []
+        for row in resultados:
+            diagnosticos.append({
+                "id_carga": row.id_carga,
+                "folio": row.folio,
+                "nombre_directo": row.nombre_directo,
+                "placas_directo": row.placas_directo,
+                "nombre_relacional": row.nombre_relacional,
+                "id_operador_version": row.id_operador_version,
+                "placas_version_especifica": row.placas_version_especifica,
+                "placas_version_vigente": row.placas_version_vigente,
+                "nombre_final": row.nombre_final,
+                "placas_final": row.placas_final
+            })
+        
+        return {
+            "diagnostico": diagnosticos,
+            "total_registros": len(diagnosticos)
+        }
+        
+    except Exception as e:
+        import traceback
+        print(f"❌ Error en diagnóstico: {str(e)}")
+        print(traceback.format_exc())
+        return {"error": str(e)}
+
 @router.post("/")
 def crear_descarga(
     descarga: DescargaCreate,
