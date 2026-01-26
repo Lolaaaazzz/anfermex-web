@@ -440,29 +440,29 @@ def listar_cargas_sin_descarga(
             SELECT 
                 c.id_carga,
                 c.folio,
-                -- Prioridad: 1. Nombre de la tabla maestros, 2. Nombre guardado en la carga
+                c.id_operador,         -- IMPORTANTE: Para que no llegue null
+                c.id_empresa,          -- IMPORTANTE: Para la relación de empresa
+                
+                -- Buscamos el nombre en el maestro; si no, el texto que se haya quedado en la carga
                 COALESCE(op_m.nombre_operador, c.nombre_operador) as nombre_operador,
                 
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
                 
-                -- Prioridad: 1. Placas de la versión específica, 2. Placas guardadas en la carga
                 COALESCE(v.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
                 COALESCE(v.placas_gondola1, c.placas_gondola1) as placas_gondola1,
                 COALESCE(v.placas_gondola2, c.placas_gondola2) as placas_gondola2,
                 
-                p.proveedor_nombre as proveedor
+                p.proveedor_nombre as proveedor,
+                c.observaciones
             FROM cargasdescargas c
-            -- Unimos con la tabla de versiones usando el ID que ahora sí guardas
             LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
-            -- Unimos con el maestro de operadores para el nombre
             LEFT JOIN operadores_nuevo op_m ON c.id_operador = op_m.id_operador
-            -- Filtramos las que ya tienen descarga
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL 
-              AND c.estado_carga != 'Cancelada'
+            AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
         
