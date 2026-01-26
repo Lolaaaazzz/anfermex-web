@@ -62,6 +62,7 @@ class CargaCreate(BaseModel):
     contrato_id: Optional[int] = None
     proveedor_id: Optional[int] = None
     observaciones: Optional[str] = None
+    nombre_operador: str
 
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
@@ -708,7 +709,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
             "id_version": version_activa.id_operador_version,
-            "nombre_operador": carga.nombre_operador, # Viene del Pydantic CargaCreate
+            "nombre_operador": carga.nombre_operador, 
             "placas": carga.placas_tractocamion,
             "g1": carga.placas_gondola1,
             "g2": carga.placas_gondola2,
