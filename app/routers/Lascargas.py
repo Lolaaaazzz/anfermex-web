@@ -407,10 +407,10 @@ def listar_cargas(
                 c.id_operador,
                 o.nombre_operador,
                 o.numero_telefono,
-                c.placas_tractocamion,
-                c.placas_gondola1,
-                c.placas_gondola2,
-                c.id_empresa,
+                o.placas_tractocamion,
+                o.placas_gondola1,
+                o.placas_gondola2,
+                o.id_empresa,
                 e.nombre_empresa,
                 c.destino,
                 c.total_m3_cargados,
@@ -688,9 +688,9 @@ def crear_carga(
         # ✅ Si el operador está INACTIVO, marcarlo como ACTIVO
         if estado_operador == 'INACTIVO':
             query_activar_operador = text("""
-                UPDATE operadores 
-                SET estado_operador = 'ACTIVO' 
-                WHERE numero_operador = :id_operador
+                UPDATE operador_versiones 
+                SET estado = 'ACTIVO' 
+                WHERE id_operador = :id_operador AND fecha_fin IS NULL
             """)
             db.execute(query_activar_operador, {"id_operador": carga.id_operador})
         
@@ -1046,7 +1046,8 @@ def _recalcular_montos_carga(db: Session, carga_id: int, carga: CargaUpdate, car
                 WHERE viaje_id = :viaje_id
                 AND esta_pagado = 0
             """)
-            db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id})        
+            db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id}) 
+                   
 def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
     """Crear o obtener el viaje relacionado con una carga"""
     # Verificar si ya existe un viaje
