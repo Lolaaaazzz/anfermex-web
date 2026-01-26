@@ -442,7 +442,7 @@ def listar_cargas_sin_descarga(
                 c.folio,
                 c.id_operador,
                 c.id_empresa,
-                COALESCE(o.nombre_operador, c.nombre_operador) AS nombre_operador,
+                COALESCE(op.nombre_operador, c.nombre_operador) AS nombre_operador,
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
@@ -473,9 +473,9 @@ def listar_cargas_sin_descarga(
                     "nombre_operador": carga.nombre_operador or "Sin nombre",
                     "total_m3_cargados": float(carga.total_m3_cargados),
                     "fecha_carga": str(carga.fecha_carga),
-                    "placas_tractocamion": carga.placas_tracto or "",
-                    "placas_gondola1": carga.placas_g1 or "",
-                    "placas_gondola2": carga.placas_g2 or "",
+                    "placas_tracto": carga.placas_tracto or "",
+                    "placas_g1": carga.placas_g1 or "",
+                    "placas_g2": carga.placas_g2 or "",
                     "proveedor": carga.proveedor or "",
                     "observaciones": carga.observaciones or ""
                 }
