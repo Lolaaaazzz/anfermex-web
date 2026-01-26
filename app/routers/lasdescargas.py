@@ -452,8 +452,10 @@ def listar_cargas_sin_descarga(
                 p.proveedor_nombre as proveedor,
                 c.observaciones
             FROM cargasdescargas c
-            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
-            LEFT JOIN operadores_nuevo op ON c.id_operador = op.id_operador
+            LEFT JOIN operador_versiones ov 
+                ON c.id_operador_version = ov.id_operador_version
+            LEFT JOIN operadores_nuevo op 
+                ON ov.id_operador = op.id_operador
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL 
