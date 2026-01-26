@@ -441,16 +441,17 @@ def listar_cargas_sin_descarga(
             SELECT 
                 c.id_carga,
                 c.folio,
-                c.nombre_operador,
+                O.nombre_operador,
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
-                c.placas_tractocamion,  
-                c.placas_gondola1,       
-                c.placas_gondola2,
+                o.placas_tractocamion,  
+                o.placas_gondola1,       
+                o.placas_gondola2,
                 p.proveedor_nombre as proveedor
             FROM cargasdescargas c
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             WHERE d.id_descarga IS NULL AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
