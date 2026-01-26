@@ -691,17 +691,12 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
                 id_operador, id_operador_version,
-                nombre_operador,
-                placas_tractocamion, placas_gondola1, placas_gondola2,
-                id_empresa, destino, total_m3_cargados, 
+                destino, total_m3_cargados, 
                 estado_pago, origen_id, destino_id, contrato_id,
                 estado_carga, proveedor_carga, proveedor_id, observaciones
             ) VALUES (
                 :folio, :folio_mina, :fecha_carga, :hora_carga, 
-                :id_operador, :id_version,
-                :nombre,
-                :placas, :g1, :g2,
-                :id_empresa, :destino, :m3, 
+                :id_operador, :id_version, :destino, :m3, 
                 'Pendiente', :origen_id, :destino_id, :contrato_id,
                 'Cargado', :prov_nombre, :prov_id, :obs
             )
@@ -713,12 +708,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "id_version": info_sistema.id_operador_version,
-            "nombre": info_sistema.nombre_operador, 
-            "placas": info_sistema.placas_tractocamion, 
-            "g1": info_sistema.placas_gondola1,         
-            "g2": info_sistema.placas_gondola2,        
-            "id_empresa": info_sistema.id_empresa,      
+            "id_version": info_sistema.id_operador_version,  
             "destino": carga.destino,
             "m3": carga.total_m3_cargados,
             "origen_id": carga.origen_id,
