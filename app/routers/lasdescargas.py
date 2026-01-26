@@ -436,37 +436,70 @@ def listar_cargas_sin_descarga(
     user: dict = Depends(get_current_user)
 ):
     try:
-        # CONSULTA DIRECTA Y SIMPLE - sin JOINs complejos
+        # CONSULTA CORREGIDA - USANDO INFORMACIÓN RELACIONAL
         query = text("""
             SELECT 
                 c.id_carga,
                 c.folio,
                 c.id_operador,
                 c.id_empresa,
-                
-                -- Primero intenta de cargasdescargas
-                CASE 
-                    WHEN c.nombre_operador IS NOT NULL AND c.nombre_operador != '' 
-                    THEN c.nombre_operador
-                    ELSE 'Operador ' || c.id_operador
-                END as nombre_operador,
-                
-                CASE 
-                    WHEN c.placas_tractocamion IS NOT NULL AND c.placas_tractocamion != '' 
-                    THEN c.placas_tractocamion
-                    ELSE 'TRAC-' || c.id_operador
-                END as placas_tractocamion,
-                
-                COALESCE(c.placas_gondola1, '') as placas_gondola1,
-                COALESCE(c.placas_gondola2, '') as placas_gondola2,
-                
+                c.id_operador_version,
                 c.total_m3_cargados,
-                COALESCE(p.proveedor_nombre, '') as proveedor,
-                COALESCE(c.observaciones, '') as observaciones
+                p.proveedor_nombre as proveedor,
+                c.observaciones,
+                
+                -- NOMBRE: de operadores_nuevo SIEMPRE
+                COALESCE(
+                    NULLIF(TRIM(onu.nombre_operador), ''),
+                    NULLIF(TRIM(c.nombre_operador), ''),
+                    'OPERADOR'
+                ) as nombre_operador,
+                
+                -- PLACAS TRACTO: prioridad versión específica → versión vigente → directo
+                COALESCE(
+                    NULLIF(TRIM(ov_specific.placas_tractocamion), ''),
+                    NULLIF(TRIM(ov_vigente.placas_tractocamion), ''),
+                    NULLIF(TRIM(c.placas_tractocamion), ''),
+                    ''
+                ) as placas_tractocamion,
+                
+                -- PLACAS GÓNDOLA 1
+                COALESCE(
+                    NULLIF(TRIM(ov_specific.placas_gondola1), ''),
+                    NULLIF(TRIM(ov_vigente.placas_gondola1), ''),
+                    NULLIF(TRIM(c.placas_gondola1), ''),
+                    ''
+                ) as placas_gondola1,
+                
+                -- PLACAS GÓNDOLA 2
+                COALESCE(
+                    NULLIF(TRIM(ov_specific.placas_gondola2), ''),
+                    NULLIF(TRIM(ov_vigente.placas_gondola2), ''),
+                    NULLIF(TRIM(c.placas_gondola2), ''),
+                    ''
+                ) as placas_gondola2
                 
             FROM cargasdescargas c
-            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            
+            -- JOIN para excluir cargas ya descargadas
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            
+            -- JOIN con proveedores
+            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            
+            -- JOIN CON operadores_nuevo (OBLIGATORIO para el nombre)
+            LEFT JOIN operadores_nuevo onu ON c.id_operador = onu.id_operador
+            
+            -- JOIN con versión ESPECÍFICA (si existe id_operador_version)
+            LEFT JOIN operador_versiones ov_specific ON c.id_operador_version = ov_specific.id_operador_version
+            
+            -- JOIN con versión VIGENTE actual del operador
+            LEFT JOIN operador_versiones ov_vigente ON (
+                c.id_operador = ov_vigente.id_operador 
+                AND ov_vigente.es_vigente = 1 
+                AND (ov_vigente.fecha_fin IS NULL OR ov_vigente.fecha_fin >= CURDATE())
+            )
+            
             WHERE d.id_descarga IS NULL 
               AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
@@ -474,9 +507,17 @@ def listar_cargas_sin_descarga(
         
         cargas = db.execute(query).fetchall()
         
-        print(f"\n🚨 CARGAS DISPONIBLES (VERSIÓN SIMPLE): {len(cargas)}")
-        for carga in cargas[:3]:
-            print(f"📦 {carga.folio} - {carga.nombre_operador} - {carga.placas_tractocamion}")
+        # DEBUG IMPORTANTE: Ver qué devuelve la consulta
+        print(f"\n🔍 BACKEND - CARGAS DISPONIBLES ({len(cargas)}):")
+        for i, carga in enumerate(cargas[:3]):  # Solo primeras 3 para debug
+            print(f"\n[{i+1}] ID: {carga.id_carga}, Folio: {carga.folio}")
+            print(f"   Nombre operador: '{carga.nombre_operador}'")
+            print(f"   Placas tracto: '{carga.placas_tractocamion}'")
+            print(f"   Placas G1: '{carga.placas_gondola1}'")
+            print(f"   Placas G2: '{carga.placas_gondola2}'")
+            print(f"   id_operador: {carga.id_operador}")
+            print(f"   id_operador_version: {carga.id_operador_version}")
+            print(f"   Proveedor: '{carga.proveedor}'")
         
         return {
             "cargas": [
@@ -485,13 +526,14 @@ def listar_cargas_sin_descarga(
                     "folio": carga.folio,
                     "id_operador": carga.id_operador,
                     "id_empresa": carga.id_empresa,
-                    "nombre_operador": carga.nombre_operador,
-                    "placas_tractocamion": carga.placas_tractocamion,
+                    "id_operador_version": carga.id_operador_version,
+                    "nombre_operador": carga.nombre_operador,  # ← ESTE debe tener valor
+                    "placas_tractocamion": carga.placas_tractocamion,  # ← ESTE debe tener valor
                     "placas_gondola1": carga.placas_gondola1,
                     "placas_gondola2": carga.placas_gondola2,
                     "total_m3_cargados": float(carga.total_m3_cargados),
-                    "proveedor": carga.proveedor,
-                    "observaciones": carga.observaciones
+                    "proveedor": carga.proveedor or "",
+                    "observaciones": carga.observaciones or ""
                 }
                 for carga in cargas
             ]
@@ -499,7 +541,7 @@ def listar_cargas_sin_descarga(
         
     except Exception as e:
         import traceback
-        print(f"❌ Error crítico: {str(e)}")
+        print(f"❌ Error en cargas-disponibles: {str(e)}")
         print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=str(e))
     
