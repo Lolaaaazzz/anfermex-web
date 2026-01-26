@@ -660,7 +660,7 @@ def obtener_rango_folios(
 def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
         # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR
-        # Esto es clave: traemos el ID de la versión y sus datos actuales
+        # Nota: Cambiamos a 'id_operador_version' para que coincida con tu tabla
         query_version = text("""
             SELECT id_operador_version, id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2, estado
             FROM operador_versiones 
@@ -672,19 +672,19 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         if not version_activa:
             raise HTTPException(status_code=400, detail="El operador no tiene una versión activa configurada.")
 
-        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO (Tu lógica actual)
+        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO
+        # Aquí usamos 'id_operador_version' en lugar de 'id'
         if version_activa.estado == 'INACTIVO':
             db.execute(
-                text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id = :v_id"),
-                {"v_id": version_activa.id}
+                text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id_operador_version = :v_id"),
+                {"v_id": version_activa.id_operador_version}
             )
 
-        # 3. INSERTAR LA CARGA (Sistema Híbrido)
-        # Guardamos el id_version_operador Y TAMBIÉN los textos (para no romper nada)
+        # 3. INSERTAR LA CARGA
         query_insert_carga = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
-                id_operador, id_version_operador,
+                id_operador, id_operador_version, 
                 nombre_operador, numero_telefono,
                 placas_tractocamion, placas_gondola1, placas_gondola2,
                 id_empresa, destino, total_m3_cargados, 
@@ -692,7 +692,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
                 estado_carga, proveedor_carga, observaciones
             ) VALUES (
                 :folio, :folio_mina, :fecha_carga, :hora_carga, 
-                :id_operador, :id_version, -- <--- VALOR DEL NUEVO CAMPO
+                :id_operador, :id_version, 
                 :nombre_operador, :numero_telefono,
                 :placas, :g1, :g2,
                 :id_empresa, :destino, :m3, 
@@ -707,10 +707,9 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "id_version": version_activa.id, # <--- La llave al historial
+            "id_version": version_activa.id_operador_version, # <--- Corregido a id_operador_version
             "nombre_operador": carga.nombre_operador,
             "numero_telefono": carga.numero_telefono,
-            # Usamos los datos que vienen del front (o podrías usar los de version_activa)
             "placas": carga.placas_tractocamion,
             "g1": carga.placas_gondola1,
             "g2": carga.placas_gondola2,
@@ -732,7 +731,8 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
     except Exception as e:
         db.rollback()
         print(f"Error al crear carga: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        # Esto te ayudará a ver en consola si falta alguna otra columna
+        raise HTTPException(status_code=500, detail=f"Error en base de datos: {str(e)}")
     
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
