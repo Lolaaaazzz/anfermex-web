@@ -76,9 +76,7 @@
                         <span class="text-muted" id="contador-registros">
                             <i class="fas fa-database"></i> Cargando...
                         </span>
-                        <button class="btn btn-info btn-sm" onclick="ejecutarDiagnostico()">
-                            <i class="fas fa-bug"></i> Diagnóstico
-                        </button>
+
                         <button class="btn btn-outline-primary" onclick="cargarDescargas()">
                             <i class="fas fa-sync"></i> Actualizar
                         </button>
@@ -1829,81 +1827,39 @@
                 
                 console.log('🔍 Cargando datos para nueva descarga...');
                 
-                const response = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
+                // Cargar cargas disponibles
+                const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
-                if (!response.ok) {
-                    throw new Error(`Error ${response.status} cargando cargas disponibles`);
+                if (!responseCargas.ok) {
+                    throw new Error(`Error ${responseCargas.status} cargando cargas disponibles`);
                 }
                 
-                const data = await response.json();
+                const data = await responseCargas.json();
                 listaCargasDisponibles = data.cargas || [];
-                
-                // DEBUG: Verificar qué llega exactamente
-                console.log('✅ Datos recibidos del backend:');
-                if (listaCargasDisponibles.length > 0) {
-                    const primera = listaCargasDisponibles[0];
-                    console.log('Primera carga completa:', primera);
-                    
-                    // Verificar campos clave
-                    console.log('🔍 Campos específicos:');
-                    console.log(' - nombre_operador:', primera.nombre_operador, '(tipo:', typeof primera.nombre_operador, ')');
-                    console.log(' - placas_tractocamion:', primera.placas_tractocamion);
-                    console.log(' - id_operador:', primera.id_operador);
-                    console.log(' - id_operador_version:', primera.id_operador_version);
-                    console.log(' - proveedor:', primera.proveedor);
-                }
+                console.log('📦 Cargas disponibles:', listaCargasDisponibles);
                 
                 const selectFolios = document.getElementById('nuevo-folio-carga');
+                selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
+                listaCargasDisponibles.map(carga => {
+                return `
+                    <option value="${carga.id_carga}" 
+                            data-operador="${carga.id_operador || ''}" 
+                            data-m3="${carga.total_m3_cargados || '0'}"
+                            data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
+                            data-placas-tracto="${escapeHtml(carga.placas_tracto || '')}"
+                            data-placas-g1="${escapeHtml(carga.placas_g1 || '')}"
+                            data-placas-g2="${escapeHtml(carga.placas_g2 || '')}"
+                            data-empresa="${carga.id_empresa || ''}"
+                            data-proveedor="${escapeHtml(carga.proveedor || '')}"
+                            data-observaciones="${escapeHtml(carga.observaciones || '')}">
+                        ${carga.folio} - ${carga.nombre_operador || 'Sin Nombre'} - ${carga.total_m3_cargados} m³
+                    </option>
+                `;
+                }).join('');
                 
-                // LIMPIAR completamente el select
-                selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>';
-                
-                // Agregar cada opción
-                listaCargasDisponibles.forEach(carga => {
-                    console.log(`📝 Procesando carga ${carga.folio}:`, {
-                        nombre: carga.nombre_operador,
-                        placas: carga.placas_tractocamion,
-                        proveedor: carga.proveedor
-                    });
-                    
-                    const option = document.createElement('option');
-                    option.value = carga.id_carga;
-                    
-                    // ATRIBUTOS data-* (CORREGIDOS)
-                    option.dataset.operador = carga.id_operador || '';
-                    option.dataset.m3 = carga.total_m3_cargados || '0';
-                    option.dataset.nombreOperador = escapeHtml(carga.nombre_operador || 'Sin nombre');
-                    option.dataset.placasTracto = escapeHtml(carga.placas_tractocamion || '');
-                    option.dataset.placasG1 = escapeHtml(carga.placas_gondola1 || '');
-                    option.dataset.placasG2 = escapeHtml(carga.placas_gondola2 || '');
-                    option.dataset.empresa = carga.id_empresa || '';
-                    option.dataset.proveedor = escapeHtml(carga.proveedor || '');
-                    option.dataset.observaciones = escapeHtml(carga.observaciones || '');
-                    option.dataset.operadorVersion = carga.id_operador_version || '';
-                    
-                    // TEXTO visible
-                    option.textContent = `${carga.folio} - ${carga.nombre_operador || 'Sin Nombre'} - ${carga.total_m3_cargados} m³`;
-                    
-                    selectFolios.appendChild(option);
-                });
-                
-                console.log(`✅ Select llenado con ${listaCargasDisponibles.length} opciones`);
-                
-                // DEBUG: Verificar que los datos se inyectaron
-                if (listaCargasDisponibles.length > 0) {
-                    const primeraOpcion = selectFolios.options[1]; // Índice 1 (después de la opción por defecto)
-                    if (primeraOpcion) {
-                        console.log('🔍 Verificando primera opción creada:');
-                        console.log(' - dataset.nombreOperador:', primeraOpcion.dataset.nombreOperador);
-                        console.log(' - dataset.placasTracto:', primeraOpcion.dataset.placasTracto);
-                        console.log(' - dataset.proveedor:', primeraOpcion.dataset.proveedor);
-                        console.log(' - textContent:', primeraOpcion.textContent);
-                    }
-                }
-                
-                // Configurar autocompletado
+                // Configurar event listener para autocompletado
                 configurarAutocompletadoNuevaDescarga();
                 
             } catch (error) {
@@ -2027,116 +1983,117 @@
         function configurarAutocompletadoNuevaDescarga() {
             const selectFolioCarga = document.getElementById('nuevo-folio-carga');
             
-            console.log('🎯 Configurando autocompletado...');
+            console.log('🎯 Configurando autocompletado para nueva descarga...');
             
             // Limpiar event listeners previos
-            const nuevoSelect = selectFolioCarga.cloneNode(true);
-            selectFolioCarga.parentNode.replaceChild(nuevoSelect, selectFolioCarga);
+            const newSelect = selectFolioCarga.cloneNode(true);
+            selectFolioCarga.parentNode.replaceChild(newSelect, selectFolioCarga);
             
             // Configurar nuevo event listener
             document.getElementById('nuevo-folio-carga').addEventListener('change', function() {
-                console.log('🔄 SELECT CAMBIADO - Evento disparado');
+                console.log('🔄 Cambio detectado en select de folio');
                 
                 const selectedOption = this.options[this.selectedIndex];
                 
-                if (!selectedOption || selectedOption.value === '') {
-                    console.log('⚠️ Opción por defecto seleccionada');
-                    // Limpiar campos
+                if (selectedOption && selectedOption.value) {
+                    // Obtener datos de los atributos data-
+                    const operadorId = selectedOption.getAttribute('data-operador');
+                    const m3Cargados = selectedOption.getAttribute('data-m3');
+                    const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
+                    const placasTracto = selectedOption.getAttribute('data-placas-tracto');
+                    const placasG1 = selectedOption.getAttribute('data-placas-g1');
+                    const placasG2 = selectedOption.getAttribute('data-placas-g2');
+                    const idEmpresa = selectedOption.getAttribute('data-empresa');
+                    const proveedor = selectedOption.getAttribute('data-proveedor'); // NUEVO
+                    const observaciones = selectedOption.getAttribute('data-observaciones');
+                    
+                    console.log('📊 Datos extraídos con proveedor:', {
+                        operadorId: operadorId,
+                        m3Cargados: m3Cargados,
+                        nombreOperador: nombreOperador,
+                        placasTracto: placasTracto,
+                        placasG1: placasG1,
+                        placasG2: placasG2,
+                        idEmpresa: idEmpresa,
+                        proveedor: proveedor,
+                        observaciones: observaciones
+                    });
+                    
+                    // 1. MOSTRAR INFORMACIÓN DEL OPERADOR (solo lectura)
+                    const operadorInfo = document.getElementById('nuevo-operador-info');
+                    if (operadorInfo && nombreOperador) {
+                        operadorInfo.value = nombreOperador;
+                        console.log('✅ Información operador:', nombreOperador);
+                    }
+                    
+                    // 2. AUTOCOMPLETAR m³ CARGADOS
+                    const m3Input = document.getElementById('nuevo-m3-mina');
+                    if (m3Input && m3Cargados) {
+                        m3Input.value = parseFloat(m3Cargados).toFixed(2);
+                        console.log('✅ m³ Mina autocompletado:', m3Cargados);
+                    }
+                    
+                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS
+                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
+                    if (placasTractoInfo && placasTracto) {
+                        placasTractoInfo.value = placasTracto;
+                        console.log('✅ Placas tracto autocompletadas:', placasTracto);
+                    }
+                    
+                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
+                    if (placasG1Info && placasG1) {
+                        placasG1Info.value = placasG1;
+                        console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
+                    }
+                    
+                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
+                    if (placasG2Info && placasG2) {
+                        placasG2Info.value = placasG2;
+                        console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
+                    }
+                    
+                    // 4. AUTOCOMPLETAR PROVEEDOR (CORRECCIÓN IMPORTANTE)
+                    const proveedorInfo = document.getElementById('nuevo-proveedor-info');
+                    if (proveedorInfo && proveedor) {
+                        proveedorInfo.value = proveedor;
+                        console.log('✅ Proveedor autocompletado:', proveedor);
+                    } else if (proveedorInfo) {
+                        proveedorInfo.value = ''; // Limpiar si no hay proveedor
+                        console.log('⚠️ No hay proveedor para esta carga');
+                    }
+                    
+                    // 5. AUTOCOMPLETAR OBSERVACIONES (si existen)
+                    const observacionesTextarea = document.getElementById('nuevo-observaciones');
+                    if (observacionesTextarea) {
+                        if (observaciones && observaciones.trim() !== '') {
+                            observacionesTextarea.value = observaciones;
+                            observacionesTextarea.classList.add('observaciones-heredadas');
+                            observacionesTextarea.title = "Observaciones heredadas de la carga original";
+                        } else {
+                            observacionesTextarea.value = "";
+                            observacionesTextarea.classList.remove('observaciones-heredadas');
+                            observacionesTextarea.title = "";
+                        }
+                    }
+                    
+                    console.log('🏢 Empresa vinculada:', idEmpresa);
+                    
+                } else {
+                    console.log('⚠️  No hay selección válida - limpiando campos');
+                    // Limpiar campos si no hay selección válida
                     document.getElementById('nuevo-operador-info').value = '';
                     document.getElementById('nuevo-m3-mina').value = '';
                     document.getElementById('nuevo-placas-tracto-info').value = '';
                     document.getElementById('nuevo-placas-g1-info').value = '';
                     document.getElementById('nuevo-placas-g2-info').value = '';
-                    document.getElementById('nuevo-proveedor-info').value = '';
+                    document.getElementById('nuevo-proveedor-info').value = ''; // Limpiar proveedor
                     document.getElementById('nuevo-observaciones').value = '';
-                    return;
                 }
-                
-                // DEBUG: Ver qué datos tiene la opción seleccionada
-                console.log('📊 Opción seleccionada - dataset:', {
-                    nombreOperador: selectedOption.dataset.nombreOperador,
-                    placasTracto: selectedOption.dataset.placasTracto,
-                    placasG1: selectedOption.dataset.placasG1,
-                    placasG2: selectedOption.dataset.placasG2,
-                    proveedor: selectedOption.dataset.proveedor,
-                    m3: selectedOption.dataset.m3,
-                    observaciones: selectedOption.dataset.observaciones
-                });
-                
-                // Obtener datos de los atributos data-*
-                const nombreOperador = selectedOption.dataset.nombreOperador || 'Sin nombre';
-                const placasTracto = selectedOption.dataset.placasTracto || '';
-                const placasG1 = selectedOption.dataset.placasG1 || '';
-                const placasG2 = selectedOption.dataset.placasG2 || '';
-                const m3Cargados = selectedOption.dataset.m3 || '0';
-                const proveedor = selectedOption.dataset.proveedor || '';
-                const observaciones = selectedOption.dataset.observaciones || '';
-                
-                console.log('📝 Datos extraídos para autocompletar:');
-                console.log(' - Nombre:', nombreOperador);
-                console.log(' - Placas T:', placasTracto);
-                console.log(' - Placas G1:', placasG1);
-                console.log(' - Placas G2:', placasG2);
-                console.log(' - m³:', m3Cargados);
-                console.log(' - Proveedor:', proveedor);
-                console.log(' - Observaciones:', observaciones);
-                
-                // AUTOCOMPLETAR CAMPOS
-                const operadorInfo = document.getElementById('nuevo-operador-info');
-                const m3Input = document.getElementById('nuevo-m3-mina');
-                const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
-                const placasG1Info = document.getElementById('nuevo-placas-g1-info');
-                const placasG2Info = document.getElementById('nuevo-placas-g2-info');
-                const proveedorInfo = document.getElementById('nuevo-proveedor-info');
-                const observacionesTextarea = document.getElementById('nuevo-observaciones');
-                
-                if (operadorInfo) {
-                    operadorInfo.value = nombreOperador;
-                    console.log('✅ Operador autocompletado:', nombreOperador);
-                }
-                
-                if (m3Input) {
-                    m3Input.value = parseFloat(m3Cargados).toFixed(2);
-                    console.log('✅ m³ Mina autocompletado:', m3Cargados);
-                }
-                
-                if (placasTractoInfo) {
-                    placasTractoInfo.value = placasTracto;
-                    console.log('✅ Placas tracto autocompletadas:', placasTracto);
-                }
-                
-                if (placasG1Info) {
-                    placasG1Info.value = placasG1;
-                    console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
-                }
-                
-                if (placasG2Info) {
-                    placasG2Info.value = placasG2;
-                    console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
-                }
-                
-                if (proveedorInfo) {
-                    proveedorInfo.value = proveedor;
-                    console.log('✅ Proveedor autocompletado:', proveedor);
-                }
-                
-                if (observacionesTextarea) {
-                    observacionesTextarea.value = observaciones;
-                    if (observaciones.trim() !== '') {
-                        observacionesTextarea.classList.add('observaciones-heredadas');
-                        observacionesTextarea.title = "Observaciones heredadas de la carga original";
-                        console.log('✅ Observaciones heredadas:', observaciones);
-                    } else {
-                        observacionesTextarea.classList.remove('observaciones-heredadas');
-                        observacionesTextarea.title = "";
-                    }
-                }
-                
-                console.log('✅ Autocompletado completado correctamente');
             });
             
-            console.log('✅ Event listener configurado');
+            console.log('✅ Autocompletado configurado correctamente');
         }
+
             async function actualizarDescarga() {
                 try {
                     const token = localStorage.getItem('token');
@@ -2422,100 +2379,6 @@
                     imprimirTabla();
                 }
             });
-        async function ejecutarDiagnostico() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                console.log('🔍 Ejecutando diagnóstico...');
-                
-                const response = await fetch(`${API_BASE}/api/lasdescargas/diagnostico`, {
-                    headers: { 
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`Error ${response.status}`);
-                }
-                
-                const data = await response.json();
-                
-                console.log('📊 RESULTADO DEL DIAGNÓSTICO:');
-                console.log(JSON.stringify(data, null, 2));
-                
-                // Mostrar en una ventana emergente
-                mostrarDiagnosticoEnModal(data);
-                
-            } catch (error) {
-                console.error('❌ Error en diagnóstico:', error);
-                mostrarMensaje('Error en diagnóstico: ' + error.message, 'danger');
-            }
-        }
-        function mostrarDiagnosticoEnModal(data) {
-            let contenido = '<h4>📊 Diagnóstico de Cargas</h4>';
-            
-            if (data.error) {
-                contenido += `<div class="alert alert-danger">${data.error}</div>`;
-            } else {
-                contenido += `<p>Total registros: ${data.total_registros || 0}</p>`;
-                
-                if (data.diagnostico && data.diagnostico.length > 0) {
-                    contenido += '<table class="table table-sm">';
-                    contenido += '<thead><tr>';
-                    contenido += '<th>ID</th><th>Folio</th><th>Nombre Directo</th><th>Nombre Relacional</th><th>Nombre Final</th>';
-                    contenido += '<th>Placas Directo</th><th>Placas Versión</th><th>Placas Final</th>';
-                    contenido += '</tr></thead><tbody>';
-                    
-                    data.diagnostico.forEach(item => {
-                        contenido += `<tr>
-                            <td>${item.id_carga}</td>
-                            <td>${item.folio}</td>
-                            <td>${item.nombre_directo || '(vacío)'}</td>
-                            <td>${item.nombre_relacional || '(vacío)'}</td>
-                            <td><strong>${item.nombre_final}</strong></td>
-                            <td>${item.placas_directo || '(vacío)'}</td>
-                            <td>${item.placas_version_especifica || item.placas_version_vigente || '(vacío)'}</td>
-                            <td><strong>${item.placas_final}</strong></td>
-                        </tr>`;
-                    });
-                    
-                    contenido += '</tbody></table>';
-                }
-            }
-            
-            // Crear modal dinámicamente
-            const modalId = 'modalDiagnostico';
-            let modalElement = document.getElementById(modalId);
-            
-            if (!modalElement) {
-                modalElement = document.createElement('div');
-                modalElement.id = modalId;
-                modalElement.className = 'modal fade';
-                modalElement.innerHTML = `
-                    <div class="modal-dialog modal-xl">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title"><i class="fas fa-bug"></i> Diagnóstico</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body" id="${modalId}-body">
-                                ${contenido}
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                document.body.appendChild(modalElement);
-            } else {
-                document.getElementById(`${modalId}-body`).innerHTML = contenido;
-            }
-            
-            const modal = new bootstrap.Modal(modalElement);
-            modal.show();
-        }
         async function crearDescarga() {
             try {
                 const token = localStorage.getItem('token');
