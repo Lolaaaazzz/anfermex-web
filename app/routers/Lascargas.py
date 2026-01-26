@@ -659,10 +659,9 @@ def obtener_rango_folios(
 @router.post("/")
 def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
-        # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR
-        # Nota: Cambiamos a 'id_operador_version' para que coincida con tu tabla
+        # 1. OBTENER LA VERSIÓN VIGENTE DEL OPERADOR (Para validación y enlace)
         query_version = text("""
-            SELECT id_operador_version, id_empresa, placas_tractocamion, placas_gondola1, placas_gondola2, estado
+            SELECT id_operador_version, id_empresa, estado
             FROM operador_versiones 
             WHERE id_operador = :id_op AND es_vigente = TRUE
             LIMIT 1
@@ -672,8 +671,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         if not version_activa:
             raise HTTPException(status_code=400, detail="El operador no tiene una versión activa configurada.")
 
-        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO
-        # Aquí usamos 'id_operador_version' en lugar de 'id'
+        # 2. ACTIVAR OPERADOR SI ESTABA INACTIVO (Lógica de negocio)
         if version_activa.estado == 'INACTIVO':
             db.execute(
                 text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id_operador_version = :v_id"),
@@ -681,23 +679,25 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             )
 
         # 3. INSERTAR LA CARGA
+        # Usamos los datos que vienen del FRONT para el "Snapshot" textual
+        # y el ID de la versión para el enlace histórico.
         query_insert_carga = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
-                id_operador, id_operador_version, 
-                nombre_operador, numero_telefono,
+                id_operador, id_operador_version,
+                nombre_operador,
                 placas_tractocamion, placas_gondola1, placas_gondola2,
                 id_empresa, destino, total_m3_cargados, 
-                estado_pago, origen_id, destino_id, 
-                estado_carga, proveedor_carga, observaciones
+                estado_pago, origen_id, destino_id, contrato_id,
+                estado_carga, proveedor_carga, proveedor_id, observaciones
             ) VALUES (
                 :folio, :folio_mina, :fecha_carga, :hora_carga, 
-                :id_operador, :id_version, 
-                :nombre_operador, :numero_telefono,
+                :id_operador, :id_version,
+                :nombre_operador,
                 :placas, :g1, :g2,
                 :id_empresa, :destino, :m3, 
-                'Pendiente', :origen_id, :destino_id, 
-                'Cargado', :proveedor, :obs
+                'Pendiente', :origen_id, :destino_id, :contrato_id,
+                'Cargado', :proveedor_nombre, :proveedor_id, :obs
             )
         """)
 
@@ -707,9 +707,8 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "id_version": version_activa.id_operador_version, # <--- Corregido a id_operador_version
-            "nombre_operador": carga.nombre_operador,
-            "numero_telefono": carga.numero_telefono,
+            "id_version": version_activa.id_operador_version,
+            "nombre_operador": carga.nombre_operador, # Viene del Pydantic CargaCreate
             "placas": carga.placas_tractocamion,
             "g1": carga.placas_gondola1,
             "g2": carga.placas_gondola2,
@@ -718,7 +717,9 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "m3": carga.total_m3_cargados,
             "origen_id": carga.origen_id,
             "destino_id": carga.destino_id,
-            "proveedor": carga.proveedor_carga,
+            "contrato_id": carga.contrato_id,
+            "proveedor_nombre": carga.proveedor_carga,
+            "proveedor_id": carga.proveedor_id,
             "obs": carga.observaciones
         }
 
@@ -726,13 +727,12 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         id_carga_nueva = result.lastrowid
 
         db.commit()
-        return {"ok": True, "id_carga": id_carga_nueva}
+        return {"ok": True, "message": "Carga creada exitosamente", "id_carga": id_carga_nueva}
 
     except Exception as e:
         db.rollback()
-        print(f"Error al crear carga: {str(e)}")
-        # Esto te ayudará a ver en consola si falta alguna otra columna
-        raise HTTPException(status_code=500, detail=f"Error en base de datos: {str(e)}")
+        print(f"Error detallado: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al guardar la carga: {str(e)}")
     
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
