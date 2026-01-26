@@ -443,37 +443,83 @@ def listar_cargas_sin_descarga(
                 c.id_operador,
                 c.id_empresa,
                 c.id_operador_version,
-                op.nombre_operador,
-                -- Traemos las placas de la versión vinculada a la carga
-                v.placas_tractocamion,
-                v.placas_gondola1,
-                v.placas_gondola2,
+                
+                -- Nombre del operador: primero de cargasdescargas, luego de operadores_nuevo
+                COALESCE(
+                    c.nombre_operador,
+                    onu.nombre_operador,
+                    'Operador sin nombre'
+                ) as nombre_operador,
+                
+                -- Placas: primero de cargasdescargas, luego de operador_versiones
+                COALESCE(
+                    c.placas_tractocamion,
+                    ov.placas_tractocamion,
+                    ''
+                ) as placas_tractocamion,
+                
+                COALESCE(
+                    c.placas_gondola1,
+                    ov.placas_gondola1,
+                    ''
+                ) as placas_gondola1,
+                
+                COALESCE(
+                    c.placas_gondola2,
+                    ov.placas_gondola2,
+                    ''
+                ) as placas_gondola2,
+                
                 c.total_m3_cargados,
                 p.proveedor_nombre as proveedor,
-                c.observaciones
+                c.observaciones,
+                
+                -- Campos adicionales para depuración
+                c.placas_tractocamion as placas_tracto_original,
+                c.placas_gondola1 as placas_g1_original,
+                c.placas_gondola2 as placas_g2_original,
+                ov.placas_tractocamion as placas_tracto_version,
+                ov.placas_gondola1 as placas_g1_version,
+                ov.placas_gondola2 as placas_g2_version,
+                ov.id_operador_version as version_id
             FROM cargasdescargas c
-            LEFT JOIN operadores_nuevo op ON c.id_operador = op.id_operador
-            LEFT JOIN operador_versiones v ON c.id_operador_version = v.id_operador_version
-            LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            LEFT JOIN descargas d ON c.id_carga = d.id_carga
+            LEFT JOIN operadores_nuevo onu ON c.id_operador = onu.id_operador
+            
+            -- LEFT JOIN con operador_versiones usando id_operador_version si existe
+            -- Si no existe id_operador_version, usamos el operador con versión vigente
+            LEFT JOIN operador_versiones ov ON (
+                -- Opción 1: Usar id_operador_version específico si existe
+                (c.id_operador_version IS NOT NULL AND ov.id_operador_version = c.id_operador_version)
+                OR
+                -- Opción 2: Si no hay versión específica, buscar la vigente para ese operador
+                (c.id_operador_version IS NULL AND ov.id_operador = c.id_operador 
+                 AND ov.es_vigente = 1 
+                 AND (ov.fecha_fin IS NULL OR ov.fecha_fin >= CURDATE()))
+            )
+            
             WHERE d.id_descarga IS NULL 
               AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
         
         cargas = db.execute(query).fetchall()
+    
         
         return {
             "cargas": [
                 {
                     "id_carga": carga.id_carga,
                     "folio": carga.folio,
-                    "id_operador": carga.id_operador,          # Necesario para data-operador
-                    "id_empresa": carga.id_empresa,            # Necesario para data-empresa
-                    "nombre_operador": carga.nombre_operador,  # Necesario para data-nombre-operador
-                    "placas_tractocamion": carga.placas_tractocamion, # Necesario para data-placas-tracto
-                    "placas_gondola1": carga.placas_gondola1,
-                    "placas_gondola2": carga.placas_gondola2,
+                    "id_operador": carga.id_operador,
+                    "id_empresa": carga.id_empresa,
+                    "id_operador_version": carga.id_operador_version,
+                    "nombre_operador": carga.nombre_operador,
+                    "placas_tractocamion": carga.placas_tractocamion or "",
+                    "placas_gondola1": carga.placas_gondola1 or "",
+                    "placas_gondola2": carga.placas_gondola2 or "",
                     "total_m3_cargados": float(carga.total_m3_cargados),
                     "proveedor": carga.proveedor or "",
                     "observaciones": carga.observaciones or ""
@@ -482,6 +528,9 @@ def listar_cargas_sin_descarga(
             ]
         }
     except Exception as e:
+        import traceback
+        print(f"❌ Error en cargas-disponibles: {str(e)}")
+        print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=str(e))
     
 @router.get("/operadores")
