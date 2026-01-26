@@ -436,8 +436,8 @@ def listar_cargas_sin_descarga(
     user: dict = Depends(get_current_user)
 ):
     try:
-        # CONSULTA CORREGIDA - USANDO INFORMACIÓN RELACIONAL
-        query = text("""
+        # PRIMERO: Obtener todas las cargas sin descarga
+        query_cargas = text("""
             SELECT 
                 c.id_carga,
                 c.folio,
@@ -447,97 +447,97 @@ def listar_cargas_sin_descarga(
                 c.total_m3_cargados,
                 p.proveedor_nombre as proveedor,
                 c.observaciones,
-                
-                -- NOMBRE: de operadores_nuevo SIEMPRE
-                COALESCE(
-                    NULLIF(TRIM(onu.nombre_operador), ''),
-                    NULLIF(TRIM(c.nombre_operador), ''),
-                    'OPERADOR'
-                ) as nombre_operador,
-                
-                -- PLACAS TRACTO: prioridad versión específica → versión vigente → directo
-                COALESCE(
-                    NULLIF(TRIM(ov_specific.placas_tractocamion), ''),
-                    NULLIF(TRIM(ov_vigente.placas_tractocamion), ''),
-                    NULLIF(TRIM(c.placas_tractocamion), ''),
-                    ''
-                ) as placas_tractocamion,
-                
-                -- PLACAS GÓNDOLA 1
-                COALESCE(
-                    NULLIF(TRIM(ov_specific.placas_gondola1), ''),
-                    NULLIF(TRIM(ov_vigente.placas_gondola1), ''),
-                    NULLIF(TRIM(c.placas_gondola1), ''),
-                    ''
-                ) as placas_gondola1,
-                
-                -- PLACAS GÓNDOLA 2
-                COALESCE(
-                    NULLIF(TRIM(ov_specific.placas_gondola2), ''),
-                    NULLIF(TRIM(ov_vigente.placas_gondola2), ''),
-                    NULLIF(TRIM(c.placas_gondola2), ''),
-                    ''
-                ) as placas_gondola2
-                
+                c.nombre_operador as nombre_directo,
+                c.placas_tractocamion as placas_directo,
+                c.placas_gondola1 as placas_g1_directo,
+                c.placas_gondola2 as placas_g2_directo
             FROM cargasdescargas c
-            
-            -- JOIN para excluir cargas ya descargadas
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
-            
-            -- JOIN con proveedores
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-            
-            -- JOIN CON operadores_nuevo (OBLIGATORIO para el nombre)
-            LEFT JOIN operadores_nuevo onu ON c.id_operador = onu.id_operador
-            
-            -- JOIN con versión ESPECÍFICA (si existe id_operador_version)
-            LEFT JOIN operador_versiones ov_specific ON c.id_operador_version = ov_specific.id_operador_version
-            
-            -- JOIN con versión VIGENTE actual del operador
-            LEFT JOIN operador_versiones ov_vigente ON (
-                c.id_operador = ov_vigente.id_operador 
-                AND ov_vigente.es_vigente = 1 
-                AND (ov_vigente.fecha_fin IS NULL OR ov_vigente.fecha_fin >= CURDATE())
-            )
-            
             WHERE d.id_descarga IS NULL 
               AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
         """)
         
-        cargas = db.execute(query).fetchall()
+        cargas = db.execute(query_cargas).fetchall()
         
-        # DEBUG IMPORTANTE: Ver qué devuelve la consulta
-        print(f"\n🔍 BACKEND - CARGAS DISPONIBLES ({len(cargas)}):")
-        for i, carga in enumerate(cargas[:3]):  # Solo primeras 3 para debug
-            print(f"\n[{i+1}] ID: {carga.id_carga}, Folio: {carga.folio}")
-            print(f"   Nombre operador: '{carga.nombre_operador}'")
-            print(f"   Placas tracto: '{carga.placas_tractocamion}'")
-            print(f"   Placas G1: '{carga.placas_gondola1}'")
-            print(f"   Placas G2: '{carga.placas_gondola2}'")
-            print(f"   id_operador: {carga.id_operador}")
-            print(f"   id_operador_version: {carga.id_operador_version}")
-            print(f"   Proveedor: '{carga.proveedor}'")
+        resultados = []
         
-        return {
-            "cargas": [
-                {
-                    "id_carga": carga.id_carga,
-                    "folio": carga.folio,
-                    "id_operador": carga.id_operador,
-                    "id_empresa": carga.id_empresa,
-                    "id_operador_version": carga.id_operador_version,
-                    "nombre_operador": carga.nombre_operador,  # ← ESTE debe tener valor
-                    "placas_tractocamion": carga.placas_tractocamion,  # ← ESTE debe tener valor
-                    "placas_gondola1": carga.placas_gondola1,
-                    "placas_gondola2": carga.placas_gondola2,
-                    "total_m3_cargados": float(carga.total_m3_cargados),
-                    "proveedor": carga.proveedor or "",
-                    "observaciones": carga.observaciones or ""
-                }
-                for carga in cargas
-            ]
-        }
+        for carga in cargas:
+            # OBTENER INFORMACIÓN RELACIONAL PARA CADA CARGA
+            nombre_final = carga.nombre_directo or ""
+            placas_tracto_final = carga.placas_directo or ""
+            placas_g1_final = carga.placas_g1_directo or ""
+            placas_g2_final = carga.placas_g2_directo or ""
+            
+            # Si tenemos id_operador, buscar en operadores_nuevo
+            if carga.id_operador:
+                query_operador = text("""
+                    SELECT nombre_operador 
+                    FROM operadores_nuevo 
+                    WHERE id_operador = :id_operador
+                """)
+                operador_data = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
+                if operador_data and operador_data.nombre_operador:
+                    nombre_final = operador_data.nombre_operador
+            
+            # Si tenemos id_operador_version, buscar en versiones
+            if carga.id_operador_version:
+                query_version = text("""
+                    SELECT 
+                        placas_tractocamion,
+                        placas_gondola1,
+                        placas_gondola2
+                    FROM operador_versiones
+                    WHERE id_operador_version = :id_version
+                """)
+                version_data = db.execute(query_version, {"id_version": carga.id_operador_version}).fetchone()
+                if version_data:
+                    placas_tracto_final = version_data.placas_tractocamion or placas_tracto_final
+                    placas_g1_final = version_data.placas_gondola1 or placas_g1_final
+                    placas_g2_final = version_data.placas_gondola2 or placas_g2_final
+            
+            # Si aún no tenemos placas, buscar versión vigente
+            if not placas_tracto_final and carga.id_operador:
+                query_vigente = text("""
+                    SELECT 
+                        placas_tractocamion,
+                        placas_gondola1,
+                        placas_gondola2
+                    FROM operador_versiones
+                    WHERE id_operador = :id_operador
+                      AND es_vigente = 1
+                      AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+                    LIMIT 1
+                """)
+                vigente_data = db.execute(query_vigente, {"id_operador": carga.id_operador}).fetchone()
+                if vigente_data:
+                    placas_tracto_final = vigente_data.placas_tractocamion or placas_tracto_final
+                    placas_g1_final = vigente_data.placas_gondola1 or placas_g1_final
+                    placas_g2_final = vigente_data.placas_gondola2 or placas_g2_final
+            
+            resultados.append({
+                "id_carga": carga.id_carga,
+                "folio": carga.folio,
+                "id_operador": carga.id_operador,
+                "id_empresa": carga.id_empresa,
+                "id_operador_version": carga.id_operador_version,
+                "nombre_operador": nombre_final or "Operador",
+                "placas_tractocamion": placas_tracto_final,
+                "placas_gondola1": placas_g1_final,
+                "placas_gondola2": placas_g2_final,
+                "total_m3_cargados": float(carga.total_m3_cargados),
+                "proveedor": carga.proveedor or "",
+                "observaciones": carga.observaciones or ""
+            })
+        
+        print(f"\n✅ BACKEND PROCESADO - {len(resultados)} cargas")
+        for i, res in enumerate(resultados[:3]):
+            print(f"\n[{i+1}] {res['folio']}: {res['nombre_operador']}")
+            print(f"   Placas: {res['placas_tractocamion']}")
+            print(f"   id_operador_version: {res['id_operador_version']}")
+        
+        return {"cargas": resultados}
         
     except Exception as e:
         import traceback
