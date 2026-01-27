@@ -422,6 +422,8 @@ def listar_cargas(
                 c.observaciones
             FROM cargasdescargas c
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN operador_versiones op_ver ON c.id_operador_version = op_ver.id_operador_version
+            LEFT JOIN operadores_nuevo op_nuevo ON op_ver.id_operador = op_nuevo.id_operador
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
