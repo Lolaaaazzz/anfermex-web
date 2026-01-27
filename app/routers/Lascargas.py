@@ -402,7 +402,7 @@ def listar_cargas(
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                o.nombre_operador,
+                COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador) as nombre_operador,
                 o.numero_telefono,
                 o.placas_tractocamion,
                 o.placas_gondola1,
