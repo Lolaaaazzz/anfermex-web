@@ -1,3740 +1,1226 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cargas - ANFERMEX</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" href="/app/static/Estilos/cargas.css">
-</head>
-<body>
-        
-    <div id="navbar-placeholder"></div>
-        <div class="container-fluid mt-4">
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <div class="d-flex flex-wrap gap-2 align-items-center">                        
-                        <div class="dropdown">
-                            <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown" 
-                                    aria-expanded="false" id="dropdownGenerarDocumento">
-                                <i class="fas fa-file-export"></i> Generar Documento
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#">
-                                        <i class="fas fa-file-excel"></i> Impresión General
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark submenu">
-                                        <li><a class="dropdown-item" onclick="abrirModalImpresion('general')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i> Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" onclick="generarExcelGeneral()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i> Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
-                                        <i class="fas fa-file-excel"></i> Impresión por Destino
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresion('destino')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
-                                        <i class="fas fa-file-excel"></i> Impresión por Selección
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresion('seleccionados')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                            </ul>
-                        </div>
-                        
-                        <!-- Botón de Filtros (opcional) -->
-                         <div class="d-flex align-items-center gap-2 ms-3">
-                            <label class="mb-0 fw-semibold">Elementos a mostrar:</label>
-                            <input 
-                                type="number" 
-                                id="input-limit" 
-                                class="form-control form-control-sm" 
-                                style="width: 120px"
-                                placeholder="200"
-                                value="200"
-                                min="1"
-                                oninput="actualizarPaginacion()">
-                        </div>
-                        <button class="btn btn-success" onclick="mostrarModalNuevaCarga()">
-                            <i class="fas fa-plus"></i> Nueva Carga
-                        </button>
-                        
-                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                            <i class="fas fa-broom"></i> Limpiar
-                        </button>
-                                    <h4 class="mb-0">
-                        <i class="fas fa-truck-loading"></i> Historial de Cargas
-                        </h4>
-                        <span id="contador-registros" class="badge bg-secondary">
-                            <i class="fas fa-database"></i> 0 registros
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-        </div>
-        <div class="card">
-            <div class="card-header no-print">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-list"></i> Historial de Cargas
-                </h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover table-striped mb-0" id="tablaCargas">
-                        <thead class="table-dark">
-                            <tr>           
-                                <th>#</th>                
-                                <th>
-                                    ID
-                                    <button class="sort-btn text-light" onclick="ordenarPor('id_carga')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Folio
-                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Folio Mina
-                                    <button class="sort-btn text-light" onclick="ordenarPor('folio_mina')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Fecha y Hora
-                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Operador
-                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Teléfono
-                                    <button class="sort-btn text-light" onclick="ordenarPor('numero_telefono')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>       
-                                </th>
-                                <th>
-                                    Placas Tracto
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Placas G1
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Placas G2
-                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    m³ Cargados
-                                    <button class="sort-btn text-light" onclick="ordenarPor('total_m3_cargados')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Origen
-                                    <button class="sort-btn text-light" onclick="ordenarPor('origen_nombre')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Destino
-                                    <button class="sort-btn text-light" onclick="ordenarPor('destino_nombre')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>
-                                    Estado
-                                    <button class="sort-btn text-light" onclick="ordenarPor('estado_carga')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>   
-                                </th>
-                                <th>
-                                    Proveedor de Carga
-                                    <button class="sort-btn text-light" onclick="ordenarPor('proveedor_carga')">
-                                        <i class="fas fa-sort"></i>
-                                    </button>
-                                </th>
-                                <th>Obs.</th>
-                                <th class="no-print">Acciones</th>  
-                                <th class="no-print">
-                                    <!-- Checkbox para selección múltiple -->
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="select-all-cargas" 
-                                            onchange="seleccionarTodasCargas(this.checked)">
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <!-- Fila de filtros -->
-                        <tbody class="filter-row no-print">
-                            <tr>
-                                <td></td>
-                                <td><!-- ID --></td>
-                                <td>
-                                    <!-- Folio: inputs apilados (primero arriba, segundo abajo) -->
-                                    <div class="d-flex flex-column">
-                                        <input type="number" class="form-control form-control-sm mb-1 filter-input" 
-                                            placeholder="Desde" id="filter-folio-desde" min="0" oninput="aplicarFiltros()">
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="Hasta" id="filter-folio-hasta" min="0" oninput="aplicarFiltros()">
-                                    </div>
-                                    <small class="text-muted">Rango folios</small>
-                                </td>
-                                <td>
-                                    <!-- Folio Mina: inputs apilados (primero arriba, segundo abajo) -->
-                                    <div class="d-flex flex-column">
-                                        <input type="text" class="form-control form-control-sm mb-1 filter-input" 
-                                            placeholder="Desde" id="filter-folio-mina-desde" oninput="aplicarFiltros()">
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Hasta" id="filter-folio-mina-hasta" oninput="aplicarFiltros()">
-                                    </div>
-                                    <small class="text-muted">Rango folios mina</small>
-                                </td>
-                                <td>
-                                    <!-- Fecha y hora: inputs apilados date -->
-                                    <div class="d-flex flex-column">
-                                        <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-desde" oninput="aplicarFiltros()">
-                                        <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-hasta" oninput="aplicarFiltros()">
-                                    </div>
-                                    <small class="text-muted">Fecha de carga</small>
-                                </td>
-                                <td>
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar operador..." 
-                                            id="filter-operador"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarOperadoresFiltro()"
-                                            oninput="mostrarListaOperadoresFiltro(); aplicarFiltros()">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar operadores...</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Teléfono..." id="filter-telefono-operador" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas tracto..." id="filter-placas-tracto" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G1..." id="filter-placas-g1" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Placas G2..." id="filter-placas-g2" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <input type="number" class="form-control form-control-sm filter-input" 
-                                        placeholder="m³ min" id="filter-m3-min" step="0.01" min="0" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar origen..." 
-                                            id="filter-origen"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarOrigenesFiltro()"
-                                            oninput="mostrarListaOrigenesFiltro();">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-origenes-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar orígenes...</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar destino..." 
-                                            id="filter-destino"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarDestinosFiltro()"
-                                            oninput="mostrarListaDestinosFiltro()">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-destinos-filtro">
-                                            <div class="text-center text-muted">
-                                                <small>Escriba para buscar destinos...</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                <div class="dropdown-filter">
-                                    <button class="form-control form-control-sm text-start" data-bs-toggle="dropdown">
-                                    Filtrar estado
-                                    </button>
-                                    <div class="dropdown-menu dropdown-menu-filter p-2">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="chk-pendiente" checked>
-                                        <label class="form-check-label" for="chk-pendiente">Pendiente</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="chk-descargada" checked>
-                                        <label class="form-check-label" for="chk-descargada">Descargada</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="chk-cancelada" checked>
-                                        <label class="form-check-label" for="chk-cancelada">Cancelada</label>
-                                    </div>
-                                    <div class="text-center mt-2">
-                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                        <i class="fas fa-filter"></i> Aplicar
-                                        </button>
-                                    </div>
-                                    </div>
-                                </div>
-                                </td>
-                                <td>
-                                    <input type="text" class="form-control form-control-sm filter-input" 
-                                        placeholder="Proveedor..." id="filter-proveedor" oninput="aplicarFiltros()">
-                                </td>
-                                <td>
-                                    <select class="form-control form-control-sm filter-input" 
-                                            id="filter-observaciones">
-                                        <option value="">Todas</option>
-                                        <option value="con">Con observaciones</option>
-                                        <option value="sin">Sin observaciones</option>
-                                    </select>
-                                </td>
-                                <td class="no-print">
-                                    <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                        <i class="fas fa-search"></i> Buscar
-                                    </button>
-                                    <div class="d-grid gap-1">
-                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasCargas(true)">
-                                            <i class="fas fa-check-square"></i> Todos
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasCargas(false)">
-                                            <i class="fas fa-times-circle"></i> Ninguno
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                        <tbody id="cargas-body">
-                            <tr>
-                                <td colspan="10" class="text-center">Cargando...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="d-flex justify-content-between align-items-center p-2">
-                <div id="info-paginacion" class="text-muted small"></div>
-                <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
-            </div>
-        </div>
-    </div>
+# app/routers/cargas.py
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List, Optional, Dict
+from pydantic import BaseModel
+from sqlalchemy import text
+from datetime import datetime
+from fastapi import Query
 
-    <!-- Modal Nueva Carga -->
-    <div class="modal fade no-print" id="modalNuevaCarga" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Carga</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="alertaErrorCarga" class="alert alert-danger d-none"></div>
-                    <form id="formNuevaCarga">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Folio *</label>
-                                    <input type="text" class="form-control" id="nuevo-folio" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Folio Mina</label>
-                                    <input type="text" class="form-control" id="nuevo-folio-mina">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Fecha de Carga *</label>
-                                    <input type="date" class="form-control" id="nueva-fecha-carga" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Hora de Carga</label>
-                                    <input type="time" class="form-control" id="nueva-hora-carga">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="nuevo-operador" 
-                                        list="lista-operadores"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off">
-                                    <datalist id="lista-operadores">
-                                        <!-- Las opciones se llenarán dinámicamente -->
-                                    </datalist>
-                                    <div class="form-text">Escriba el nombre o número del operador</div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Empresa *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="nueva-empresa" 
-                                        list="lista-empresas"
-                                        placeholder="Empresa se auto-completará"
-                                        readonly
-                                        style="background-color: #f8f9fa;">
-                                    <datalist id="lista-empresas">
-                                        <!-- Las opciones se llenarán dinámicamente -->
-                                    </datalist>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Observaciones</label>
-                                    <textarea class="form-control" id="nuevas-observaciones" 
-                                            rows="3" maxlength="500" 
-                                            placeholder="Observaciones opcionales..."></textarea>
-                                    <div class="form-text">Máximo 500 caracteres</div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Origen *</label>
-                                    <select class="form-control" id="nuevo-origen" required>
-                                        <option value="">Seleccionar origen...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Destino *</label>
-                                    <select class="form-control" id="nuevo-destino" required>
-                                        <option value="">Seleccionar destino...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">m³ Cargados *</label>
-                                    <input type="number" class="form-control" id="nuevo-m3-cargados" 
-                                        step="0.01" min="0" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Tractocamión</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-tracto">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 1</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-gondola1">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 2</label>
-                                    <input type="text" class="form-control" id="nuevas-placas-gondola2">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Proveedor *</label>
-                                    <select class="form-control" id="nuevo-proveedor">
-                                        <option value="">Seleccionar proveedor...</option>
-                                    </select>                                
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-success" onclick="crearCarga()">
-                        <i class="fas fa-save"></i> Crear Carga
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+from ..db import get_db
+from ..auth import get_current_user
 
-    <!-- Modal Editar Carga -->
-    <div class="modal fade no-print" id="modalEditarCarga" tabindex="-1">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Carga</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
-                    <form id="formEditarCarga">
-                        <input type="hidden" id="editar-id-carga">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Folio *</label>
-                                    <input type="text" class="form-control" id="editar-folio" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Folio Mina</label>
-                                    <input type="text" class="form-control" id="editar-folio-mina">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Fecha de Carga *</label>
-                                    <input type="date" class="form-control" id="editar-fecha-carga" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Hora de Carga</label>
-                                    <input type="time" class="form-control" id="editar-hora-carga">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="editar-operador" 
-                                        list="lista-operadores-editar"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off"
-                                        autocorrect="off"
-                                        autocapitalize="off"
-                                        spellcheck="false"
-                                        oninput="mostrarListaOperadoresFiltro()">
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
-                                    </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Empresa *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="editar-empresa" 
-                                        placeholder="Empresa se auto-completará"
-                                        readonly
-                                        style="background-color: #f8f9fa;"
-                                        required>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Origen *</label>
-                                    <select class="form-control" id="editar-origen" required>
-                                        <option value="">Seleccionar origen...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Destino *</label>
-                                    <select class="form-control" id="editar-destino" required>
-                                        <option value="">Seleccionar destino...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">m³ Cargados *</label>
-                                    <input type="number" class="form-control" id="editar-m3-cargados" 
-                                        step="0.01" min="0" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Tractocamión</label>
-                                    <input type="text" class="form-control" id="editar-placas-tracto">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 1</label>
-                                    <input type="text" class="form-control" id="editar-placas-gondola1">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Placas Góndola 2</label>
-                                    <input type="text" class="form-control" id="editar-placas-gondola2">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Proveedor *</label>
-                                    <select class="form-control" id="editar-proveedor">
-                                        <option value="">Seleccionar proveedor...</option>
-                                    </select>
-                                </div>
-                                <div class="mb-2">
-                                    <label class="form-label">Observaciones</label>
-                                    <textarea name="observaciones" id="observacionesEditar"
-                                        class="form-control" maxlength="500"></textarea>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
-                        <i class="fas fa-save"></i> Actualizar Carga
-                    </button>
-                </div>
-            </div>
-        </div>
+router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
 
-    </div>
-    <div class="modal fade" id="modalConfirmacionEstado" tabindex="-1" aria-labelledby="modalConfirmacionEstadoLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalConfirmacionEstadoLabel">Confirmar cambio de estado</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p id="textoConfirmacion">¿Seguro que quieres cambiar el estado?</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" id="btnConfirmarCambio">Sí, cambiar estado</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="areaImpresion" style="display: none;"></div>
+# ====== Modelos ======
+class CargaOut(BaseModel):
+    id_carga: int
+    folio: str
+    folio_mina: Optional[str] = None
+    fecha_carga: str
+    hora_carga: Optional[str] = None
+    id_operador: int
+    nombre_operador: str
+    numero_telefono: Optional[str] = None
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    id_empresa: int
+    nombre_empresa: str
+    destino: str
+    total_m3_cargados: float
+    estado_pago: str
+    fecha_limite_pago: Optional[str] = None
+    origen_id: Optional[int] = None
+    destino_id: Optional[int] = None
+    origen_nombre: str
+    destino_nombre: str
+    estado_carga: str
+    proveedor_carga: Optional[str] = None
+    observaciones: Optional[str] = None
     
-    <div class="modal fade" id="modalImpresion" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="fas fa-print"></i> Opciones de impresión
-                    </h5>
-                    <button class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
+class ProveedorSelect(BaseModel):
+    proveedor_id: int
+    proveedor_nombre: str
+    
+class EstadoCargaUpdate(BaseModel):
+    estado_carga: str
+class CargaCreate(BaseModel):
+    folio: str
+    folio_mina: Optional[str] = None
+    fecha_carga: str
+    hora_carga: Optional[str] = None
+    id_operador: int 
+    destino: str
+    total_m3_cargados: float
+    origen_id: int
+    destino_id: int
+    contrato_id: Optional[int] = None
+    observaciones: Optional[str] = None
+    proveedor_id: Optional[int] = None
+    proveedor_carga: Optional[str] = None
 
-                <div class="modal-body">
-                    <!-- NUEVO: Selector de fecha -->
-                    <div class="mb-4">
-                        <h6>Fecha para el reporte</h6>
-                        <div class="row align-items-center">
-                            <div class="col-md-6">
-                                <label class="form-label">Fecha a mostrar en el reporte</label>
-                                <input type="date" class="form-control" id="fecha-reporte" 
-                                    value="" required>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-check mt-4">
-                                    <input class="form-check-input" type="checkbox" 
-                                        id="usar-fecha-actual" checked>
-                                    <label class="form-check-label" for="usar-fecha-actual">
-                                        Usar fecha actual automáticamente
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                        <small class="text-muted">Selecciona la fecha que aparecerá en el encabezado del reporte</small>
-                    </div>
+class CargaUpdate(BaseModel):
+    folio: Optional[str] = None
+    folio_mina: Optional[str] = None
+    fecha_carga: Optional[str] = None
+    hora_carga: Optional[str] = None
+    id_operador: Optional[int] = None
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    id_empresa: Optional[int] = None
+    destino: Optional[str] = None
+    total_m3_cargados: Optional[float] = None
+    origen_id: Optional[int] = None
+    destino_id: Optional[int] = None
+    proveedor_id: Optional[int] = None
+    observaciones: Optional[str] = None
 
-                    <hr class="mb-4">
+class CargasList(BaseModel):
+    items: List[CargaOut]
+    total: int
 
-                    <h6>Columnas a imprimir</h6>
-                    <div class="row" id="selectorColumnas"></div>
-                </div>
+class OperadorSelect(BaseModel):
+    numero_operador: int
+    nombre_operador: str
+    placas_tractocamion: Optional[str]
+    placas_gondola1: Optional[str]
+    placas_gondola2: Optional[str]
 
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" data-bs-dismiss="modal">
-                        Cancelar
-                    </button>
-                    <button class="btn btn-success" onclick="confirmarDesdeModal()">
-                        <i class="fas fa-file-pdf"></i> Generar PDF
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script src="/app/static/ExcelsExportación/ExcelCargas.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="/app/static/ScriptsGenerales/obtencionFecha.js"></script>
+class EmpresaSelect(BaseModel):
+    id_empresa: int
+    nombre_empresa: str
 
-    <script>
-        let paginaActual = 1;
-        let elementosPorPagina = 200;
-        let fechaReportePersonalizada = null;
-        const API_BASE = '';
-        let listaOperadores = [];
-        let listaEmpresas = [];
-        let listaLugares = [];
-        let todasLasCargas = [];
-        let rangoFolios = { min: 0, max: 0, next: 1 };
-        let ordenActual = { campo: null, ascendente: true };
-        let datosPrecargados = false;
-        let precargandoDatos = false;
-        let listaOrigenesFiltro = [];
-        let modoImpresion = 'general'; 
-        let contratosLista = [];
-        let contratoSeleccionado = null;
-        let cargasFiltradasActuales = [];
-        let columnasImpresionSeleccionadas = [];
-        let submenuAbierto = null;
-        let listaProveedores = [];
+class LugarSelect(BaseModel):
+    lugares_id: int
+    lugares_nombre: str
+    lugares_tipoLugar: str
 
-        const COLUMNAS_CARGAS = [
-            { key: 'index', label: '#', default: true },
-            { key: 'id', label: 'ID', default: true },
-            { key: 'folio', label: 'Folio', default: true },
-            { key: 'folioMina', label: 'Folio Mina', default: true },
-            { key: 'fecha', label: 'Fecha', default: true },
-            { key: 'operador', label: 'Operador', default: true },
-            { key: 'telefono', label: 'Teléfono', default: false }, 
-            { key: 'tracto', label: 'Placas Tracto', default: false },
-            { key: 'g1', label: 'Placas G1', default: false },
-            { key: 'g2', label: 'Placas G2', default: false },
-            { key: 'm3', label: 'm³', default: true },
-            { key: 'origen', label: 'Origen', default: true },
-            { key: 'destino', label: 'Destino', default: true },
-            { key: 'estado', label: 'Estado', default: true },
-            { key: 'proveedor', label: 'Proveedor', default: false },
-            { key: 'observaciones', label: 'Observaciones', default: false }
-        ];
+# ====== Servicios Auxiliares ======
+def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
+    """Buscar ID de lugar por nombre"""
+    if not nombre_lugar:
+        return None
+    
+    query = "SELECT lugares_id FROM lugares WHERE lugares_nombre = :nombre"
+    params = {"nombre": nombre_lugar.strip()}
+    
+    if tipo_lugar:
+        query += " AND lugares_tipoLugar = :tipo"
+        params["tipo"] = tipo_lugar
+    
+    result = db.execute(text(query), params).fetchone()
+    return result[0] if result else None
 
-        function imprimirPorEmpresa() {
-            modoImpresion = 'empresa';
-            confirmarImpresion();
+def _coalesce_id_empresa(db: Session, id_operador: int, id_empresa: Optional[int]) -> int:
+    """Obtener ID de empresa del operador si no se proporciona"""
+    if id_empresa:
+        return id_empresa
+    
+    # Buscar empresa del operador
+    query = text("SELECT id_empresa FROM operadores WHERE numero_operador = :id_operador")
+    result = db.execute(query, {"id_operador": id_operador}).fetchone()
+    
+    if result and result[0]:
+        return result[0]
+    
+    raise HTTPException(status_code=400, detail="No se pudo determinar la empresa")
+
+def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
+    """Convertir hora a formato HH:MM:SS"""
+    if not hora:
+        return None
+    
+    try:
+        # Intentar parsear diferentes formatos de hora
+        if ':' in hora:
+            parts = hora.split(':')
+            if len(parts) >= 2:
+                hours = parts[0].zfill(2)
+                minutes = parts[1].zfill(2)
+                seconds = parts[2].zfill(2) if len(parts) > 2 else '00'
+                return f"{hours}:{minutes}:{seconds}"
+        return None
+    except:
+        return None
+
+# ====== Endpoints ======
+
+@router.get("/proveedores")
+def listar_proveedores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de proveedores"""
+    try:
+        query = text("SELECT proveedor_id, proveedor_nombre FROM proveedores ORDER BY proveedor_nombre")
+        proveedores = db.execute(query).fetchall()
+        
+        return {
+            "proveedores": [
+                {"proveedor_id": p.proveedor_id, "proveedor_nombre": p.proveedor_nombre}
+                for p in proveedores
+            ]
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-        function imprimirPorDestino() {
-            modoImpresion = 'destino';
-            confirmarImpresion();
-        }
-        function imprimirGeneral() {
-            modoImpresion = 'general';
-            confirmarImpresion();
-        }
-        async function diagnosticarProblema() {
-            const token = localStorage.getItem('token');
+@router.put("/{carga_id}")
+def actualizar_carga(
+    carga_id: int,
+    carga: CargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar una carga - endpoint simple para el frontend"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
+        existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not existing:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        
+        # Obtener datos actuales de la carga
+        query_actual = text("""
+            SELECT id_operador, origen_id, destino_id, total_m3_cargados
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_actual, {"carga_id": carga_id}).fetchone()
+
+        # Construir la consulta de actualización dinámicamente
+        update_fields = []
+        params = {"carga_id": carga_id}
+        
+        if carga.folio is not None:
+            update_fields.append("folio = :folio")
+            params["folio"] = carga.folio
             
-            if (token) {
-                try {
-                    // Decodificar el token para verificar expiración
-                    const payload = JSON.parse(atob(token.split('.')[1]));
-                    const exp = payload.exp * 1000;
-                    const ahora = Date.now();
-                    const expirado = ahora >= exp;
+        if carga.folio_mina is not None:
+            update_fields.append("folio_mina = :folio_mina")
+            params["folio_mina"] = carga.folio_mina
+        
+        if carga.fecha_carga is not None:
+            update_fields.append("fecha_carga = :fecha_carga")
+            params["fecha_carga"] = carga.fecha_carga
+            
+        if carga.observaciones is not None:
+            update_fields.append("observaciones = :observaciones")
+            params["observaciones"] = carga.observaciones
+        
+        if carga.hora_carga is not None:
+            update_fields.append("hora_carga = :hora_carga")
+            params["hora_carga"] = carga.hora_carga
+            
+        if carga.id_operador is not None:
+            update_fields.append("id_operador = :id_operador")
+            params["id_operador"] = carga.id_operador
+            
+            # Obtener nombre del operador
+            query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
+            operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
+            if operador:
+                update_fields.append("nombre_operador = :nombre_operador")
+                params["nombre_operador"] = operador[0]
+            
+        if carga.placas_tractocamion is not None:
+            update_fields.append("placas_tractocamion = :placas_tractocamion")
+            params["placas_tractocamion"] = carga.placas_tractocamion
+            
+        if carga.placas_gondola1 is not None:
+            update_fields.append("placas_gondola1 = :placas_gondola1")
+            params["placas_gondola1"] = carga.placas_gondola1
+            
+        if carga.placas_gondola2 is not None:
+            update_fields.append("placas_gondola2 = :placas_gondola2")
+            params["placas_gondola2"] = carga.placas_gondola2
+            
+        if carga.id_empresa is not None:
+            update_fields.append("id_empresa = :id_empresa")
+            params["id_empresa"] = carga.id_empresa
+            
+        if carga.destino is not None:
+            update_fields.append("destino = :destino")
+            params["destino"] = carga.destino
+            
+        if carga.total_m3_cargados is not None:
+            update_fields.append("total_m3_cargados = :total_m3_cargados")
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)
+            
+        if carga.origen_id is not None:
+            update_fields.append("origen_id = :origen_id")
+            params["origen_id"] = carga.origen_id
+            
+        if carga.destino_id is not None:
+            update_fields.append("destino_id = :destino_id")
+            params["destino_id"] = carga.destino_id
+        
+        if carga.proveedor_id is not None:
+            update_fields.append("proveedor_id = :proveedor_id")
+            params["proveedor_id"] = carga.proveedor_id
+            
+            # Obtener nombre del proveedor y actualizar columna temporal
+            query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
+            proveedor = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
+            if proveedor:
+                update_fields.append("proveedor_carga = :nombre_proveedor")
+                params["nombre_proveedor"] = proveedor[0]
+
+        # Si no hay campos para actualizar
+        if not update_fields:
+            return {"ok": True, "message": "No hay cambios para actualizar"}
+
+        # Ejecutar la actualización
+        query_update = text(f"""
+            UPDATE cargasdescargas 
+            SET {', '.join(update_fields)}
+            WHERE id_carga = :carga_id
+        """)
+        db.execute(query_update, params)
+        db.commit()
+        
+        # Actualizar descargas relacionadas si es necesario
+        try:
+            if carga.destino_id is not None or carga.origen_id is not None:
+                # Verificar si existe descarga relacionada
+                query_check_descarga = text("""
+                    SELECT id_descarga FROM descargas WHERE id_carga = :carga_id
+                """)
+                descarga_existente = db.execute(query_check_descarga, {"carga_id": carga_id}).fetchone()
+                
+                if descarga_existente:
+                    update_descarga_fields = []
+                    descarga_params = {"carga_id": carga_id}
                     
-                } catch (e) {
-                    console.log('Error decodificando token:', e);
-                }
-            }
-            
-            // Probar el endpoint de lugares con más detalles
-            try {
-                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                console.log('🔍 Respuesta de /lugares:', response.status, response.statusText);
-                
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    console.log('🔍 Detalles del error:', errorText);
-                }
-            } catch (error) {
-                console.log('🔍 Error de conexión:', error);
-            }
-        }
-        // ====== PRECARGAR DATOS AL INICIAR ======
-        async function precargarDatosModal() {
-            if (datosPrecargados || precargandoDatos) return;
-            
-            precargandoDatos = true;
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    console.warn('No hay token disponible');
-                    return;
-                }
-
-                const headers = {
-                    'Authorization': 'Bearer ' + token
-                    // 👇 OJO: sin Content-Type, los GET no deben llevarlo
-                };
-
-                // === Cargar lugares ===
-                try {
-                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
-                    if (responseLug.ok) {
-                        const data = await responseLug.json();
-                        listaLugares = data.lugares || [];
-                        console.log('Lugares cargados:', listaLugares.length);
-                    } else {
-                        console.warn('Error cargando lugares:', responseLug.status);
-                        listaLugares = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de lugares:', error);
-                    listaLugares = [];
-                }
-
-                await cargarContratos();
-                // === Cargar operadores ===
-                try {
-                    const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
-                    if (responseOps.ok) {
-                        const data = await responseOps.json();
-                        listaOperadores = data.operadores || [];
-                        console.log('Operadores cargados:', listaOperadores.length);
-                    } else {
-                        console.warn('Error cargando operadores:', responseOps.status);
-                        listaOperadores = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de operadores:', error);
-                    listaOperadores = [];
-                }
-
-                // === Cargar empresas ===
-                try {
-                    const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, { headers });
-                    if (responseEmps.ok) {
-                        const data = await responseEmps.json();
-                        listaEmpresas = data.empresas || [];
-                        console.log('Empresas cargadas:', listaEmpresas.length);
-                    } else {
-                        console.warn('Error cargando empresas:', responseEmps.status);
-                        listaEmpresas = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de empresas:', error);
-                    listaEmpresas = [];
-                }
-                try {
-                    const responseProv = await fetch(`${API_BASE}/api/lascargas/proveedores`, { headers });
-                    if (responseProv.ok) {
-                        const data = await responseProv.json();
-                        listaProveedores = data.proveedores || [];
-                        console.log('Proveedores cargados:', listaProveedores.length);
-                        
-                        llenarSelectProveedores();
-                    } else {
-                        console.warn('Error cargando proveedores:', responseProv.status);
-                        listaProveedores = [];
-                    }
-                } catch (error) {
-                    console.warn('Error en petición de proveedores:', error);
-                    listaProveedores = [];
-                }
-                datosPrecargados = true;
-                console.log('Datos precargados correctamente');
-                
-            } catch (error) {
-                console.error('Error precargando datos:', error);
-            } finally {
-                precargandoDatos = false;
-            }
-        }
-
-
-        async function cargarOrigenesFiltro() {
-            try {
-                // Si ya tenemos datos de cargas, extraer orígenes de ahí
-                if (todasLasCargas.length > 0) {
-                    const origenesUnicos = [...new Set(todasLasCargas
-                        .filter(carga => carga.origen_nombre && carga.origen_nombre.trim() !== '')
-                        .map(carga => carga.origen_nombre.trim())
-                    )].sort();
+                    # Actualizar destino en descargas
+                    if carga.destino_id is not None:
+                        update_descarga_fields.append("destino_id = :destino_id")
+                        descarga_params["destino_id"] = carga.destino_id
                     
-                    listaOrigenesFiltro = origenesUnicos.map(nombre => ({ nombre }));
-                    console.log('Orígenes extraídos de cargas:', listaOrigenesFiltro);
-                    mostrarListaOrigenesFiltro();
-                    return;
-                }
+                    # Actualizar origen en descargas  
+                    if carga.origen_id is not None:
+                        update_descarga_fields.append("origen_id = :origen_id")
+                        descarga_params["origen_id"] = carga.origen_id
+                    
+                    if update_descarga_fields:
+                        query_update_descarga = text(f"""
+                            UPDATE descargas 
+                            SET {', '.join(update_descarga_fields)}
+                            WHERE id_carga = :carga_id
+                        """)
+                        db.execute(query_update_descarga, descarga_params)
+                        db.commit()
+            
+            return {"ok": True, "message": "Carga actualizada exitosamente"}
+            
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=500, detail=f"Error sincronizando descargas: {str(e)}")
+        
+    except HTTPException:
+        db.rollback()
+        raise
+
+@router.put("/{carga_id}/estado")
+def actualizar_estado_carga(
+    carga_id: int,
+    estado_update: EstadoCargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar el estado de una carga (Pendiente, Cancelada, Descargada)"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("""
+            SELECT id_carga, estado_carga 
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not carga_actual:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        
+        estado_actual = carga_actual.estado_carga
+        nuevo_estado = estado_update.estado_carga
+        
+        # Validaciones de negocio
+        if estado_actual == 'Descargada':
+            raise HTTPException(status_code=400, detail="No se puede modificar una carga ya descargada")
+        
+        # Validar que el nuevo estado sea válido
+        estados_validos = ['Pendiente', 'Cancelada', 'Descargada']
+        if nuevo_estado not in estados_validos:
+            raise HTTPException(status_code=400, detail=f"Estado inválido. Válidos: {', '.join(estados_validos)}")
+        
+        # Actualizar el estado
+        query_update = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = :nuevo_estado
+            WHERE id_carga = :carga_id
+        """)
+        
+        db.execute(query_update, {
+            "nuevo_estado": nuevo_estado,
+            "carga_id": carga_id
+        })
+        
+        db.commit()
+        
+        return {
+            "ok": True, 
+            "message": f"Estado actualizado de '{estado_actual}' a '{nuevo_estado}'",
+            "carga_id": carga_id,
+            "estado_anterior": estado_actual,
+            "estado_nuevo": nuevo_estado
+        }
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al actualizar estado: {str(e)}")
+
+@router.get("/", response_model=CargasList)
+def listar_cargas(
+    contrato_id: Optional[int] = Query(None),
+    observaciones_filtro: Optional[str] = Query(None, description="Filtro: 'con', 'sin', o cualquier texto"),
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener todas las cargas con filtros opcionales"""
+    try:    
+        # Consulta base
+        base_query = """
+            SELECT 
+                c.id_carga,
+                c.folio,
+                COALESCE(c.folio_mina, '') as folio_mina, -- Evita nulls
+                DATE(c.fecha_carga) as fecha_carga,
+                c.hora_carga,
+                c.id_operador,
                 
-                // Si no hay datos, usar la lista de lugares precargada
-                if (listaLugares.length > 0) {
-                    // Filtrar solo orígenes (Mina)
-                    const origenes = listaLugares.filter(lugar => 
-                        lugar.lugares_tipoLugar === 'Mina'
-                    );
-                    listaOrigenesFiltro = origenes.map(origen => ({
-                        nombre: origen.lugares_nombre
-                    }));
-                    console.log('Orígenes cargados desde datos precargados:', listaOrigenesFiltro);
-                    mostrarListaOrigenesFiltro();
-                    return;
-                }
+                -- NOMBRE: Busca en Histórico -> Nuevo -> Viejo -> 'Sin Nombre'
+                COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador, 'Sin Nombre') as nombre_operador,
                 
-                // Si no hay datos disponibles
-                listaOrigenesFiltro = [];
-                mostrarListaOrigenesFiltro();
+                -- TELEFONO: Nuevo -> Viejo -> ''
+                COALESCE(op_nuevo.numero_telefono, o.numero_telefono, '') as numero_telefono,
                 
-            } catch (error) {
-                console.warn('Error cargando orígenes para filtro:', error);
-                listaOrigenesFiltro = [];
-                mostrarListaOrigenesFiltro();
-            }
-        }
-
-        function mostrarListaOrigenesFiltro() {
-            const dropdown = document.getElementById('dropdown-origenes-filtro');
-            const filtro = document.getElementById('filter-origen').value.toLowerCase();
-            
-            if (listaOrigenesFiltro.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay orígenes disponibles</small></div>';
-                return;
-            }
-            
-            const origenesFiltrados = listaOrigenesFiltro.filter(origen => 
-                origen.nombre.toLowerCase().includes(filtro)
-            );
-            
-            if (origenesFiltrados.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron orígenes</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = origenesFiltrados.map(origen => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarOrigenFiltro('${origen.nombre.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(origen.nombre)}
-                </div>
-            `).join('');
-        }
-
-        function seleccionarOrigenFiltro(nombre) {
-            document.getElementById('filter-origen').value = nombre;
-            // Cerrar el dropdown automáticamente después de seleccionar
-            const dropdownElement = document.querySelector('#filter-origen').closest('.dropdown-filter');
-            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-            if (dropdown) {
-                dropdown.hide();
-            }
-        }
-        async function cargarProveedores() {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`${API_BASE}/api/lascargas/proveedores`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
+                -- PLACAS: Aseguramos que si no hay, devuelva cadena vacía "" para no romper JS
+                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
+                COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1, '') as placas_gondola1,
+                COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2, '') as placas_gondola2,
                 
-                if (response.ok) {
-                    const data = await response.json();
-                    listaProveedores = data.proveedores || [];
-                    llenarSelectProveedores();
-                }
-            } catch (error) {
-                console.error('Error cargando proveedores:', error);
-            }
-        }       
-        async function cargarCargas() {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    window.location.href = '/app/static/index.html';
-                    return;
-                }
-
-                let url = `${API_BASE}/api/lascargas/`;
-                if (contratoSeleccionado) {
-                    url += `?contrato_id=${encodeURIComponent(contratoSeleccionado)}`;
-                }
-
-                const response = await fetch(`${API_BASE}/api/lascargas/`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    mode: 'cors'
-                });
-
-                if (!response.ok) {
-                    if (response.status === 401 || response.status === 422) {
-                        manejarTokenExpirado();
-                        return;
-                    }
-                    throw new Error(`Error ${response.status}: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                todasLasCargas = data.items;
-                cargasFiltradasActuales = [];
-                paginaActual = 1;
-                renderizarTabla();                
-            } catch (error) {
-                console.error('Error cargando cargas:', error);
-                if (error.name === 'TypeError' || error.message.includes('Failed to fetch')) {
-                    document.getElementById('cargas-body').innerHTML = 
-                        `<tr><td colspan="10" class="text-center text-danger">
-                            <i class="fas fa-exclamation-triangle"></i><br>
-                            Error de conexión. Verifique su internet.
-                        </td></tr>`;
-                } else {
-                    document.getElementById('cargas-body').innerHTML = 
-                        `<tr><td colspan="10" class="text-center text-danger">
-                            <i class="fas fa-exclamation-triangle"></i><br>
-                            Error: ${error.message}
-                        </td></tr>`;
-                }
-            }
-        }
-        async function cargarContratos() {
-            try {
-                const token = localStorage.getItem('token');
-                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                if (!resp.ok) {
-                    console.warn('No se pudieron cargar contratos', resp.status);
-                    return;
-                }
-                const data = await resp.json();
-                contratosLista = data.contratos || [];
-                const select = document.getElementById('select-contrato');
-                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
-                contratosLista.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.contrato_id;
-                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
-                    select.appendChild(opt);
-                });
-            } catch (e) {
-                console.error('Error cargando contratos', e);
-            }
-        }
-
-        function onContratoChange() {
-            const select = document.getElementById('select-contrato');
-            contratoSeleccionado = select.value || null;
-            cargarCargas(); // recarga desde el backend con el filtro
-        }
-        function mostrarCargas(cargas) {
-            extraerDatosDeCargasParaFiltros();
-            const tbody = document.getElementById('cargas-body');
-            const contador = document.getElementById('contador-registros');
-            
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(cargas.length)} registros`;
-            
-            if (cargas.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="10" class="text-center text-muted py-4">
-                            <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                            No hay registros de cargas
-                        </td>
-                    </tr>
-                `;
-                return;
-            }
-            
-            tbody.innerHTML = cargas.map((carga, index) => {
-                    const fechaHora = `${formatearFecha(carga.fecha_carga)}`;
-                    return `
-                        <tr>
-                            <td class="fw-bold text-center">${index + 1}</td>
-                            <td class="fw-bold text-center">${carga.id_carga}</td>
-                            <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                            <td>${escapeHtml(carga.folio_mina || '')}</td>
-                            <td>${escapeHtml(fechaHora)}</td>
-                            <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                            <td>${escapeHtml(carga.numero_telefono || '')}</td>
-                            <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
-                            <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
-                            <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
-                            <td class="fw-bold">${formatearNumero(carga.total_m3_cargados)} m³</td>
-                            <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                            <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
-                            <td>
-                                <!-- Estado Descargada: solo muestra badge -->
-                                ${carga.estado_carga === 'Descargada' 
-                                    ? `<span class="badge rounded-pill bg-success">
-                                        ${escapeHtml(carga.estado_carga)}
-                                    </span>`
-                                    : 
-                                    carga.estado_carga === 'Cancelada'
-                                    ? `<div class="dropdown">
-                                        <button class="btn badge rounded-pill bg-danger text-white dropdown-toggle" 
-                                                type="button" 
-                                                data-bs-toggle="dropdown" 
-                                                aria-expanded="false">
-                                            ${escapeHtml(carga.estado_carga)}
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a class="dropdown-item" href="#" 
-                                                    data-bs-toggle="modal" 
-                                                    data-bs-target="#modalConfirmacionEstado"
-                                                    data-carga-id="${carga.id_carga}"
-                                                    data-nuevo-estado="Pendiente"
-                                                    data-estado-actual="${escapeHtml(carga.estado_carga)}">
-                                                    <span class="badge rounded-pill bg-warning text-dark">Pendiente</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>`
-                                    : 
-                                    `<div class="dropdown">
-                                        <button class="btn badge rounded-pill bg-warning text-dark dropdown-toggle" 
-                                                type="button" 
-                                                data-bs-toggle="dropdown" 
-                                                aria-expanded="false">
-                                            ${escapeHtml(carga.estado_carga || 'Pendiente')}
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a class="dropdown-item" href="#" 
-                                                    data-bs-toggle="modal" 
-                                                    data-bs-target="#modalConfirmacionEstado"
-                                                    data-carga-id="${carga.id_carga}"
-                                                    data-nuevo-estado="Cancelada"
-                                                    data-estado-actual="${escapeHtml(carga.estado_carga || 'Pendiente')}">
-                                                    <span class="badge rounded-pill bg-danger">Cancelada</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>`
-                                }
-                            </td>
-                            <td>${escapeHtml(carga.proveedor_carga || '')}</td>
-                            <td class="text-center">
-                                ${carga.observaciones && carga.observaciones.trim() !== ''
-                                    ? `<i class="fas fa-sticky-note text-warning" 
-                                        style="cursor:pointer" 
-                                        onclick="verObservacion('${escapeHtml(carga.observaciones)}')"
-                                        title="${escapeHtml(carga.observaciones)}">
-                                    </i>`
-                                    : `<span class="text-muted">—</span>`
-                                }
-                            </td>
-                            <td class="no-print">
-                                <div class="btn-group btn-group-sm">
-                                    <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
-                                            title="Editar carga completa">
-                                        <i class="fas fa-edit"></i> Editar
-                                    </button>
-                                    <button class="btn btn-outline-danger" onclick="eliminarCarga(${carga.id_carga})" 
-                                            title="Eliminar carga" ${carga.estado_pago === 'Pagado' ? 'disabled' : ''}>
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
-                            </td>
-                            <td class="no-print text-center">
-                                <div class="form-check">
-                                    <input class="form-check-input seleccion-carga" type="checkbox" 
-                                        value="${carga.id_carga}">
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
+                c.id_empresa,
+                COALESCE(e.nombre_empresa, '') as nombre_empresa,
+                c.destino,
+                c.total_m3_cargados,
+                c.estado_pago,
+                c.fecha_limite_pago,
+                c.origen_id,
+                c.estado_carga,
+                c.destino_id,
+                COALESCE(lo.lugares_nombre, '') as origen_nombre,
+                COALESCE(ld.lugares_nombre, '') as destino_nombre,
                 
-        }
-        fetch('navbar.html')
-            .then(response => response.text())
-            .then(data => {
-            document.getElementById('navbar-placeholder').innerHTML = data;
-
-            // Marcar el enlace activo automáticamente
-            const path = window.location.pathname.split('/').pop();
-            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                if (link.href.includes(path)) {
-                link.classList.add('active');
-                }
-            });
+                -- PROVEEDOR: Prioriza el nombre de la tabla relacionada -> texto histórico -> ''
+                COALESCE(p.proveedor_nombre, c.proveedor_carga, '') as proveedor_carga,
+                
+                COALESCE(c.observaciones, '') as observaciones
+            FROM cargasdescargas c
+            -- Join sistema viejo
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            
+            -- Join sistema nuevo
+            LEFT JOIN operador_versiones op_ver ON c.id_operador_version = op_ver.id_operador_version
+            LEFT JOIN operadores_nuevo op_nuevo ON op_ver.id_operador = op_nuevo.id_operador
+            
+            LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
+            LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
+            LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
+            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            WHERE 1=1
+        """
+        
+        params = {}
+        
+        # Agregar filtro por contrato
+        if contrato_id:
+            base_query += " AND c.contrato_id = :contrato_id"
+            params["contrato_id"] = contrato_id
+        
+        # Agregar filtro por observaciones
+        if observaciones_filtro:
+            if observaciones_filtro.lower() == 'con':
+                base_query += " AND (c.observaciones IS NOT NULL AND c.observaciones != '')"
+            elif observaciones_filtro.lower() == 'sin':
+                base_query += " AND (c.observaciones IS NULL OR c.observaciones = '')"
+            else:
+                base_query += " AND c.observaciones LIKE :obs_filter"
+                params["obs_filter"] = f"%{observaciones_filtro}%"
+        
+        # Ordenar resultados
+        base_query += " ORDER BY c.fecha_carga DESC, c.id_carga DESC"
+        
+        # Ejecutar consulta
+        cargas = db.execute(text(base_query), params).fetchall()
+            
+        items = []
+        for carga in cargas:
+            items.append({
+                "id_carga": carga.id_carga,
+                "folio": carga.folio,
+                "folio_mina": carga.folio_mina or "",
+                "fecha_carga": str(carga.fecha_carga),
+                "hora_carga": str(carga.hora_carga) if carga.hora_carga else None,
+                "id_operador": carga.id_operador,
+                "nombre_operador": carga.nombre_operador or "N/A",
+                "numero_telefono": carga.numero_telefono or "N/A",
+                "placas_tractocamion": carga.placas_tractocamion,
+                "placas_gondola1": carga.placas_gondola1,
+                "placas_gondola2": carga.placas_gondola2,
+                "id_empresa": carga.id_empresa,
+                "nombre_empresa": carga.nombre_empresa or "N/A",
+                "destino": carga.destino,
+                "total_m3_cargados": float(carga.total_m3_cargados),
+                "estado_pago": carga.estado_pago or "Pendiente",
+                "fecha_limite_pago": str(carga.fecha_limite_pago) if carga.fecha_limite_pago else None,
+                "origen_id": carga.origen_id,
+                "destino_id": carga.destino_id,
+                "origen_nombre": carga.origen_nombre or "N/A",
+                "destino_nombre": carga.destino_nombre or "N/A",
+                "estado_carga": carga.estado_carga or "Pendiente",
+                "proveedor_carga": carga.proveedor_carga or "",
+                "observaciones": carga.observaciones or ""
             })
-            .catch(err => console.error('Error cargando navbar:', err));
-        // ====== FUNCIONES DE FILTROS ======
-        function aplicarFiltros() {
-            if (!todasLasCargas || todasLasCargas.length === 0) return;
-
-            // Comenzamos desde la lista completa
-            cargasFiltradasActuales = [...todasLasCargas];
-
-            // === FILTROS DE FOLIO ===
-            const folioDesde = parseInt(document.getElementById('filter-folio-desde')?.value || 0);
-            const folioHasta = parseInt(document.getElementById('filter-folio-hasta')?.value || 0);
-            if (folioDesde || folioHasta) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                    (!folioDesde || c.folio >= folioDesde) &&
-                    (!folioHasta || c.folio <= folioHasta)
-                );
-            }
-            const folioMinaDesde = document.getElementById('filter-folio-mina')?.value|| 0;
-            const folioMinaHasta = document.getElementById('filter-folio-mina-hasta')?.value|| 0;
-            if (folioMinaDesde || folioMinaHasta) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => {
-                    const fMina = c.folio_mina || ""; 
-                    const cumpleDesde = !folioMinaDesde || fMina >= folioMinaDesde;
-                    const cumpleHasta = !folioMinaHasta || fMina <= folioMinaHasta;
-                    return cumpleDesde && cumpleHasta;
-                });
-            }
-            // === FILTRO DE FECHAS ===
-            const fechaDesde = document.getElementById('filter-fecha-desde')?.value;
-            const fechaHasta = document.getElementById('filter-fecha-hasta')?.value;
-            if (fechaDesde || fechaHasta) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => {
-                    const fechaCarga = c.fecha_carga?.split('T')[0] || '';
-                    return (!fechaDesde || fechaCarga >= fechaDesde) &&
-                        (!fechaHasta || fechaCarga <= fechaHasta);
-                });
-            }
-            const observacionesFiltro = document.getElementById('filter-observaciones')?.value.trim().toLowerCase();
-            if (observacionesFiltro) {
-                if (observacionesFiltro === 'con') {
-                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c => 
-                        c.observaciones && c.observaciones.trim() !== ''
-                    );
-                } else if (observacionesFiltro === 'sin') {
-                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c => 
-                        !c.observaciones || c.observaciones.trim() === ''
-                    );
-                }
-            }
-
-            // === FILTRO DE OPERADOR ===
-            const operadorFiltro = document.getElementById('filter-operador')?.value.trim().toLowerCase();
-            if (operadorFiltro) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                    (c.nombre_operador || '').toLowerCase().includes(operadorFiltro)
-                );
-            }
-            const telefonoFiltro = document.getElementById('filter-telefono-operador')?.value.trim().toLowerCase();
-            if (telefonoFiltro) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                    (c.numero_telefono || '').toLowerCase().includes(telefonoFiltro)
-                );
-            }
-            // === FILTROS DE PLACAS ===
-            const tracto = document.getElementById('filter-placas-tracto')?.value.trim().toLowerCase();
-            const g1 = document.getElementById('filter-placas-g1')?.value.trim().toLowerCase();
-            const g2 = document.getElementById('filter-placas-g2')?.value.trim().toLowerCase();
-
-            if (tracto) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_tractocamion || '').toLowerCase().includes(tracto));
-            if (g1) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola1 || '').toLowerCase().includes(g1));
-            if (g2) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.placas_gondola2 || '').toLowerCase().includes(g2));
-            const proveedorFiltro = document.getElementById('filter-proveedor')?.value.trim().toLowerCase();
-                if (proveedorFiltro) {
-                    cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                        (c.proveedor_carga || '').toLowerCase().includes(proveedorFiltro)
-                    );
-                }
-            // === FILTRO m³ MÍNIMO ===
-            const m3Min = parseFloat(document.getElementById('filter-m3-min')?.value || 0);
-            if (m3Min) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c => c.total_m3_cargados >= m3Min);
-            }
-
-            // === FILTROS DE ORIGEN / DESTINO ===
-            const origen = document.getElementById('filter-origen')?.value.trim().toLowerCase();
-            const destino = document.getElementById('filter-destino')?.value.trim().toLowerCase();
-
-            if (origen) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.origen_nombre || '').toLowerCase().includes(origen));
-            if (destino) cargasFiltradasActuales = cargasFiltradasActuales.filter(c => (c.destino_nombre || '').toLowerCase().includes(destino));
-            
-            // === FILTROS DE ESTADO ===
-            const chkPendiente = document.getElementById('chk-pendiente')?.checked;
-            const chkDescargada = document.getElementById('chk-descargada')?.checked;
-            const chkCancelada = document.getElementById('chk-cancelada')?.checked;
-
-            const estadosSeleccionados = [];
-            if (chkPendiente) estadosSeleccionados.push('Pendiente');
-            if (chkDescargada) estadosSeleccionados.push('Descargada');
-            if (chkCancelada) estadosSeleccionados.push('Cancelada');
-
-            if (estadosSeleccionados.length > 0) {
-                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
-                    estadosSeleccionados.includes(c.estado_carga)
-                );
-            }
-            
-            // === ORDENAR SI EXISTE ORDEN ACTUAL ===
-            if (ordenActual.campo) {
-                const asc = ordenActual.ascendente ? 1 : -1;
-                cargasFiltradasActuales.sort((a, b) => {
-                    if (a[ordenActual.campo] < b[ordenActual.campo]) return -1 * asc;
-                    if (a[ordenActual.campo] > b[ordenActual.campo]) return 1 * asc;
-                    return 0;
-                });
-            }
-
-            // === MOSTRAR RESULTADOS ===
-            mostrarCargas(cargasFiltradasActuales);
-        }
-        function verObservacion(observacion) {
-            const modalHTML = `
-                <div class="modal fade" id="modalObservacion" tabindex="-1">
-                    <div class="modal-dialog">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-sticky-note text-warning"></i> Observaciones
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p style="white-space: pre-wrap;">${observacion}</p>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                    Cerrar
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            
-            // Crear y mostrar el modal
-            const modalContainer = document.createElement('div');
-            modalContainer.innerHTML = modalHTML;
-            document.body.appendChild(modalContainer);
-            
-            const modal = new bootstrap.Modal(document.getElementById('modalObservacion'));
-            modal.show();
-            
-            // Eliminar el modal después de cerrar
-            modalContainer.addEventListener('hidden.bs.modal', () => {
-                document.body.removeChild(modalContainer);
-            });
-        }
-        function cambiarEstado(cargaId, nuevoEstado) {
-            console.log(`Iniciando cambio de estado: carga ${cargaId} a ${nuevoEstado}`);
-            
-            fetch(`${API_BASE}/api/lascargas/${cargaId}/estado`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + localStorage.getItem('token')
-                },
-                body: JSON.stringify({
-                    estado_carga: nuevoEstado
-                })
-            })
-            .then(response => {
-                if (!response.ok) {
-                    return response.json().then(err => {
-                        throw new Error(err.detail || 'Error al actualizar el estado');
-                    });
-                }
-                return response.json();
-            })
-            .then(data => {
-                console.log('Respuesta del servidor:', data);
-                                
-                mostrarMensaje(data.message, 'success');
-
-                // Actualizar solo la fila específica sin recargar toda la página
-                actualizarFilaCarga(cargaId, nuevoEstado);
-                
-                // También recargar los datos para asegurar consistencia
-                setTimeout(() => cargarCargas(), 500);
-            })
-            .catch(error => {
-                console.error('Error cambiando estado:', error);
-                mostrarMensaje(error.message, 'danger');
-            });
-        }
-        function actualizarFilaCarga(cargaId, nuevoEstado) {
-            // Buscar la fila por el ID de la carga
-            const filas = document.querySelectorAll('#cargas-body tr');
-            filas.forEach(fila => {
-                const idCelda = fila.querySelector('td:nth-child(2)'); // Segunda columna es el ID
-                if (idCelda && parseInt(idCelda.textContent) === parseInt(cargaId)) {
-                    // Actualizar la celda de estado (columna 12)
-                    const celdaEstado = fila.querySelector('td:nth-child(12)');
-                    if (celdaEstado) {
-                        const esCancelada = nuevoEstado === 'Cancelada';
-                        const esDescargada = nuevoEstado === 'Descargada';
-                        
-                        if (esDescargada) {
-                            celdaEstado.innerHTML = `
-                                <span class="badge rounded-pill bg-success">
-                                    ${escapeHtml(nuevoEstado)}
-                                </span>
-                            `;
-                        } else if (esCancelada) {
-                            celdaEstado.innerHTML = `
-                                <div class="dropdown">
-                                    <button class="btn badge rounded-pill bg-danger text-white dropdown-toggle" 
-                                            type="button" 
-                                            data-bs-toggle="dropdown" 
-                                            aria-expanded="false">
-                                        ${escapeHtml(nuevoEstado)}
-                                    </button>
-                                    <ul class="dropdown-menu">
-                                        <li>
-                                            <a class="dropdown-item" href="#" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#modalConfirmacionEstado"
-                                            data-carga-id="${cargaId}"
-                                            data-nuevo-estado="Pendiente"
-                                            data-estado-actual="${escapeHtml(nuevoEstado)}">
-                                                <span class="badge rounded-pill bg-warning text-dark">Pendiente</span>
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </div>
-                            `;
-                        } else {
-                            celdaEstado.innerHTML = `
-                                <div class="dropdown">
-                                    <button class="btn badge rounded-pill bg-warning text-dark dropdown-toggle" 
-                                            type="button" 
-                                            data-bs-toggle="dropdown" 
-                                            aria-expanded="false">
-                                        ${escapeHtml(nuevoEstado || 'Pendiente')}
-                                    </button>
-                                    <ul class="dropdown-menu">
-                                        <li>
-                                            <a class="dropdown-item" href="#" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#modalConfirmacionEstado"
-                                            data-carga-id="${cargaId}"
-                                            data-nuevo-estado="Cancelada"
-                                            data-estado-actual="${escapeHtml(nuevoEstado || 'Pendiente')}">
-                                                <span class="badge rounded-pill bg-danger">Cancelada</span>
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </div>
-                            `;
-                        }
-                        
-                        // También actualizar el badge en el dropdown del modal si está abierto
-                        const modalEstado = bootstrap.Modal.getInstance(document.getElementById('modalConfirmacionEstado'));
-                        if (modalEstado) {
-                            const btnConfirmar = document.getElementById('btnConfirmarCambio');
-                            if (btnConfirmar.getAttribute('data-carga-id') == cargaId) {
-                                btnConfirmar.setAttribute('data-estado-actual', nuevoEstado);
-                            }
-                        }
-                    }
-                }
-            });
-        }
-        function positionSubmenu(submenuElement) {
-            const parentElement = submenuElement.parentElement;
-            const viewportWidth = window.innerWidth;
-            const submenuRect = submenuElement.getBoundingClientRect();
-            const parentRect = parentElement.getBoundingClientRect();
-            
-            // Si el submenú se sale por la derecha, mostrarlo a la izquierda
-            if (parentRect.right + submenuRect.width > viewportWidth) {
-                submenuElement.style.left = 'auto';
-                submenuElement.style.right = '100%';
-            } else {
-                submenuElement.style.left = '100%';
-                submenuElement.style.right = 'auto';
-            }
-        }
-
-        function limpiarFiltros() {
-            document.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
-            document.getElementById('chk-pendiente').checked = true;
-            document.getElementById('chk-descargada').checked = true;
-            document.getElementById('chk-cancelada').checked = true;
-            cargasFiltradasActuales = [...todasLasCargas];
-            mostrarCargas(cargasFiltradasActuales);
-        }
-        function seleccionarTodasCargas(seleccionar) {
-            const checkboxes = document.querySelectorAll('.seleccion-carga:not(:disabled)');
-            checkboxes.forEach(cb => cb.checked = seleccionar);
-        }
-
-        function obtenerIdsSeleccionadosCargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
-            return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-        }
-
-        function actualizarBotonesAccionesCargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-carga:checked');
-            const btnImprimir = document.getElementById('btn-imprimir-seleccionados');
-            
-            // CORRECCIÓN: Si el botón no existe en el HTML, salimos de la función para no causar error
-            if (!btnImprimir) {
-                return;
-            }
-            
-            if (checkboxesSeleccionados.length === 0) {
-                btnImprimir.disabled = true;
-                btnImprimir.classList.remove('btn-info');
-                btnImprimir.classList.add('btn-secondary');
-                // Restaurar texto original si es necesario, o manejarlo dinámicamente
-                if (btnImprimir.innerHTML.includes('Imprimir (')) {
-                     btnImprimir.innerHTML = '<i class="fas fa-print"></i> Imprimir Seleccionados';
-                }
-                return;
-            }
-            
-            btnImprimir.disabled = false;
-            btnImprimir.classList.remove('btn-secondary');
-            btnImprimir.classList.add('btn-info');
-            btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
-            btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
-        }
-
-        function obtenerCargasSeleccionadas() {
-            const idsSeleccionados = obtenerIdsSeleccionadosCargas();
-            
-            if (idsSeleccionados.length === 0) {
-                mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
-                return [];
-            }
-            
-            const cargasSeleccionadas = todasLasCargas.filter(carga => 
-                idsSeleccionados.includes(carga.id_carga)
-            );
-            
-            if (cargasSeleccionadas.length === 0) {
-                mostrarMensaje('No se encontraron las cargas seleccionadas', 'danger');
-                return [];
-            }
-            
-            return cargasSeleccionadas;
-        }
-        function crearVentanaImpresion(contenidoHTML, tituloPagina) {
-            const ventanaImpresion = window.open('', '_blank');
-            
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>${tituloPagina}</title>
-                    <style>
-                        * {
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                            box-sizing: border-box;
-                        }
-                        body {
-                            font-family: Arial, sans-serif;
-                            margin: 0;
-                            padding: 10px;
-                            font-size: 12px;
-                            color: #000;
-                            width: 100%;
-                        }
-                        @media print {
-                            @page {
-                                margin: 0.3cm;
-                                size: landscape;
-                            }
-                            
-                            body {
-                                font-size: 10px !important;
-                                margin: 0 !important;
-                                padding: 5px !important;
-                            }
-                            
-                            table {
-                                width: 100% !important;
-                                max-width: 100% !important;
-                                font-size: 9px !important;
-                                table-layout: fixed !important;
-                            }
-                            
-                            th, td {
-                                padding: 3px 4px !important;
-                                line-height: 1.1 !important;
-                                overflow: hidden;
-                                text-overflow: ellipsis;
-                            }
-                            
-                            th {
-                                font-weight: bold;
-                                background-color: #B0B0B0 !important;
-                                color: black !important;
-                            }
-                            
-                            /* Ajustar ancho de columnas específicas */
-                            td:nth-child(1), th:nth-child(1) { width: 3%; }  /* # */
-                            td:nth-child(2), th:nth-child(2) { width: 4%; }  /* ID */
-                            td:nth-child(3), th:nth-child(3) { width: 6%; }  /* Folio */
-                            td:nth-child(4), th:nth-child(4) { width: 8%; }  /* Fecha */
-                            td:nth-child(5), th:nth-child(5) { width: 12%; } /* Operador */
-                            td:nth-child(6), th:nth-child(6) { width: 8%; }  /* Teléfono */
-                            td:nth-child(7), th:nth-child(7) { width: 8%; }  /* Tracto */
-                            td:nth-child(8), th:nth-child(8) { width: 6%; }  /* G1 */
-                            td:nth-child(9), th:nth-child(9) { width: 6%; }  /* G2 */
-                            td:nth-child(10), th:nth-child(10) { width: 6%; } /* m³ */
-                            td:nth-child(11), th:nth-child(11) { width: 10%; } /* Origen */
-                            td:nth-child(12), th:nth-child(12) { width: 10%; } /* Destino */
-                            td:nth-child(13), th:nth-child(13) { width: 8%; } /* Estado */
-                            
-                            /* Para fila de totales */
-                            tr:last-child {
-                                background-color: #FFE12E !important;
-                                font-weight: bold !important;
-                            }
-                            
-                            tr:last-child td {
-                                border-top: 2px solid #000 !important;
-                            }
-                        }
-                        
-                        /* Estilos para pantalla */
-                        table {
-                            width: 100%;
-                            border-collapse: collapse;
-                        }
-                        
-                        th {
-                            background-color: #B0B0B0;
-                            color: black;
-                            padding: 6px;
-                            text-align: center;
-                            font-weight: bold;
-                        }
-                        
-                        td {
-                            padding: 5px;
-                            border: 1px solid #ddd;
-                            vertical-align: middle;
-                        }
-                        
-                        h2, h3, h4 {
-                            text-align: center;
-                            margin: 5px 0;
-                        }
-                        
-                        h2 {
-                            font-size: 16px;
-                        }
-                        
-                        h3 {
-                            font-size: 14px;
-                            color: #666;
-                        }
-                        
-                        h4 {
-                            font-size: 12px;
-                            color: #888;
-                        }
-                        
-                        .logo {
-                            text-align: center;
-                            margin-bottom: 10px;
-                        }
-                        
-                        .logo img {
-                            max-width: 200px;
-                            height: auto;
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${contenidoHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            setTimeout(() => {
-                ventanaImpresion.print();
-            }, 1000);
-        }
-        function prepararImpresion(cantidad, incluirLogo, modo = 'general', cargasSeleccionadas = []) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            // ✅ USAR LAS CARGAS FILTRADAS ACTUALES EN LUGAR DE EXTRAER DEL DOM
-            let cargasAImprimir = cargasFiltradasActuales.length > 0 ? 
-                [...cargasFiltradasActuales] : 
-                [...todasLasCargas];
-
-            if (cantidad !== 'all') {
-                cargasAImprimir = cargasAImprimir.slice(0, parseInt(cantidad));
-            }
-
-
-            // Transformar los datos para impresión
-            const cargasFormateadas = cargasAImprimir.map(carga => ({
-                id: carga.id_carga,
-                folio: carga.folio || '',
-                folio_mina: carga.folio_mina || '',
-                fecha: formatearFecha(carga.fecha_carga),
-                operador: carga.nombre_operador || '',
-                numero_telefono: carga.numero_telefono || '',
-                tracto: carga.placas_tractocamion || '',
-                g1: carga.placas_gondola1 || '',
-                g2: carga.placas_gondola2 || '',
-                m3: parseFloat(carga.total_m3_cargados) || 0,
-                origen: carga.origen_nombre || 'N/A',
-                destino: carga.destino_nombre || carga.destino || '',
-                estado: carga.estado_carga || 'Pendiente',
-                empresa: carga.nombre_empresa || '',
-                proveedor: carga.proveedor_carga || '' 
-            }));
         
-            const fechaReporte = obtenerFechaReporteFormateada();            
-            let tituloProveedor = '';
-            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
-            
-            // Solo agregar proveedor al título si el filtro NO está vacío
-            if (filtroProveedor && filtroProveedor.trim() !== '') {
-                // Tomar el proveedor del primer elemento filtrado (si existe)
-                if (cargasAImprimir.length > 0 && cargasAImprimir[0].proveedor_carga) {
-                    tituloProveedor = ` - ${cargasAImprimir[0].proveedor_carga.trim()}`;
-                }
-            }
-            
-
-            // === IMPRESIÓN GENERAL ===
-            if (modo === 'general') {
-                areaImpresion.innerHTML = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas ${fechaReporte}${tituloProveedor}</h3>
-                    </div>
-                    ${generarTablaCargas(cargasFormateadas, "REPORTE GENERAL DE CARGAS", 'general', columnasImpresionSeleccionadas)}
-                `;
-                
-                // Crear ventana para imprimir
-                crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte General de Cargas");
-                return;
-            }
-            
-            // === IMPRESIÓN POR DESTINO ===
-            if (modo === 'destino') {
-                // AGRUPAR POR DESTINO
-                const grupos = {};
-                cargasFormateadas.forEach(carga => {
-                    const clave = carga.destino || "SIN CLASIFICAR";
-                    if (!grupos[clave]) grupos[clave] = [];
-                    grupos[clave].push(carga);
-                });
-
-                let html = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Destino - ${fechaReporte}${tituloProveedor}</h3>
-                    </div>
-                    <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
-                `;
-
-                // Calcular totales generales
-                const totalesGenerales = {
-                    m3_total: 0,
-                    registros: 0
-                };
-
-                let primeraEmpresa = true;
-                for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
-                    const numRegistros = cargas.length;
-                    const necesitaSalto = !primeraEmpresa && numRegistros < 4;
-                    primeraEmpresa = false;
-
-                    // Acumular para totales generales
-                    cargas.forEach(carga => {
-                        totalesGenerales.m3_total += carga.m3;
-                        totalesGenerales.registros += 1;
-                    });
-
-                    const tituloGrupo = `DESTINO: ${nombreGrupo}`;
-                    
-                    html += `
-                        <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
-                            <h2>${tituloGrupo}</h2>
-                            ${generarTablaCargas(cargas, tituloGrupo, 'destino', columnasImpresionSeleccionadas)}
-                        </div>
-                    `;
-                }
-
-                html += `</div>`;
-
-                // Totales generales
-                html += `
-                    <div style="margin-top:30px; page-break-before: avoid;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                            <tr style="background:#B0B0B0;color:black;">
-                                <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
-                            </tr>
-                            <tr style="background-color:#FFE12E;">
-                                <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
-                                <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)}</td>
-                                <td colspan="3" style="padding:8px;"></td>
-                            </tr>
-                        </table>
-                    </div>
-                `;
-
-                areaImpresion.innerHTML = html;
-                
-                // Crear ventana para imprimir
-                crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte por Destino");
-                return;
-            }
-            
-            // === IMPRESIÓN POR EMPRESA ===
-            if (modo === 'empresa') {
-                // AGRUPAR POR EMPRESA
-                const grupos = {};
-                cargasFormateadas.forEach(carga => {
-                    const clave = carga.empresa || "SIN CLASIFICAR";
-                    if (!grupos[clave]) grupos[clave] = [];
-                    grupos[clave].push(carga);
-                });
-
-                let html = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas por Empresa - ${fechaReporte}${tituloProveedor}</h3>
-                    </div>
-                    <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
-                `;
-
-                // Calcular totales generales
-                const totalesGenerales = {
-                    m3_total: 0,
-                    registros: 0
-                };
-
-                let primeraEmpresa = true;
-                for (const [nombreGrupo, cargas] of Object.entries(grupos)) {
-                    const numRegistros = cargas.length;
-                    const necesitaSalto = !primeraEmpresa && numRegistros < 4;
-                    primeraEmpresa = false;
-
-                    // Acumular para totales generales
-                    cargas.forEach(carga => {
-                        totalesGenerales.m3_total += carga.m3;
-                        totalesGenerales.registros += 1;
-                    });
-
-                    const tituloGrupo = `EMPRESA: ${nombreGrupo}`;
-                    
-                    html += `
-                        <div class="grupo-bloque" style="${necesitaSalto ? 'page-break-before: always;' : ''} margin-bottom:25px;">
-                            <h2>${tituloGrupo}</h2>
-                            ${generarTablaCargas(cargas, tituloGrupo, 'empresa', columnasImpresionSeleccionadas)}
-                        </div>
-                    `;
-                }
-
-                html += `</div>`;
-
-                // Totales generales
-                html += `
-                    <div style="margin-top:30px; page-break-before: avoid;">
-                        <table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:12px;">
-                            <tr style="background:#B0B0B0;color:black;">
-                                <th colspan="12">TOTAL GENERAL DE TODOS LOS REGISTROS</th>
-                            </tr>
-                            <tr style="background-color:#FFE12E;">
-                                <td colspan="6" style="text-align:right; font-weight:bold; padding:8px;">Total de registros:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${totalesGenerales.registros}</td>
-                                <td style="text-align:right; font-weight:bold; padding:8px;">Total m³ cargados:</td>
-                                <td style="text-align:center; font-weight:bold; padding:8px;">${formatearNumero(totalesGenerales.m3_total)}</td>
-                                <td colspan="3" style="padding:8px;"></td>
-                            </tr>
-                        </table>
-                    </div>
-                `;
-
-                areaImpresion.innerHTML = html;
-                
-                // Crear ventana para imprimir
-                crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte por Empresa");
-                return;
-            }
-            
-            // === IMPRESIÓN POR SELECCIÓN ===
-            if (modo === 'seleccionados') {
-                areaImpresion.innerHTML = `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        ${incluirLogo ? '<img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">' : ''}
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
-                        <h4 style="text-align:center; margin:5px 0; color: #666;">
-                            ${cargasSeleccionadas.length} cargas seleccionadas
-                        </h4>
-                    </div>
-                    ${generarTablaCargas(cargasFormateadas, "CARGAS SELECCIONADAS", 'seleccionados', columnasImpresionSeleccionadas)}
-                `;
-                
-                // Crear ventana para imprimir
-                crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte de Cargas Seleccionadas");
-                return;
-            }
-        }
-        // ====== FUNCIONES PARA NUEVA CARGA ======
-        async function mostrarModalNuevaCarga() {
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevaCarga'));
-            modal.show();
-            
-            document.getElementById('formNuevaCarga').reset();
-            document.getElementById('alertaErrorCarga').classList.add('d-none');
-            
-            const hoy = new Date();
-            const año = hoy.getFullYear();
-            const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-            const dia = String(hoy.getDate()).padStart(2, '0');
-            const fechaLocal = `${año}-${mes}-${dia}`;
-            const horas = String(hoy.getHours()).padStart(2, '0');
-            const minutos = String(hoy.getMinutes()).padStart(2, '0');
-            const horaLocal = `${horas}:${minutos}`;
-            
-            document.getElementById('nueva-fecha-carga').value = fechaLocal;
-            document.getElementById('nueva-hora-carga').value = horaLocal;
-            
-            if (!datosPrecargados) {
-                await cargarDatosParaNuevaCarga();
-            } else {
-                llenarSelectsConDatosPrecargados();
-            }
-        }
-
-        function llenarSelectsConDatosPrecargados() {
-            console.log('Llenando formularios con datos precargados...');
-            
-            // Llenar datalists de operadores
-            llenarDatalistOperadores();
-            
-            // Configurar eventos de búsqueda
-            configurarBusquedaOperadores();
-            
-            // El resto del código para lugares, etc. se mantiene igual...
-            const selectOrigen = document.getElementById('nuevo-origen');
-            const selectDestino = document.getElementById('nuevo-destino');
-            
-            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
-            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-            
-            if (listaLugares.length > 0) {
-                listaLugares.forEach(lugar => {
-                    const optionOrigen = document.createElement('option');
-                    optionOrigen.value = lugar.lugares_id;
-                    optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectOrigen.appendChild(optionOrigen);
-                    
-                    const optionDestino = document.createElement('option');
-                    optionDestino.value = lugar.lugares_id;
-                    optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectDestino.appendChild(optionDestino);
-                });
-            }
-        }
-        function llenarSelectProveedores() {
-            // Para formulario nuevo
-            const selectNuevo = document.getElementById('nuevo-proveedor');
-            selectNuevo.innerHTML = '<option value="">Seleccionar proveedor...</option>';
-            
-            // Para formulario editar
-            const selectEditar = document.getElementById('editar-proveedor');
-            selectEditar.innerHTML = '<option value="">Seleccionar proveedor...</option>';
-            
-            if (listaProveedores.length > 0) {
-                listaProveedores.forEach(proveedor => {
-                    // Para formulario nuevo
-                    const optionNuevo = document.createElement('option');
-                    optionNuevo.value = proveedor.proveedor_id;
-                    optionNuevo.textContent = proveedor.proveedor_nombre;
-                    selectNuevo.appendChild(optionNuevo);
-                    
-                    // Para formulario editar
-                    const optionEditar = document.createElement('option');
-                    optionEditar.value = proveedor.proveedor_id;
-                    optionEditar.textContent = proveedor.proveedor_nombre;
-                    selectEditar.appendChild(optionEditar);
-                });
-            }
-        }
-        async function cargarDatosParaNuevaCarga() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                // Cargar operadores si no están cargados
-                if (listaOperadores.length === 0) {
-                    const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseOps.ok) {
-                        const data = await responseOps.json();
-                        listaOperadores = data.operadores;
-                    }
-                }
-
-                // Cargar empresas si no están cargadas
-                if (listaEmpresas.length === 0) {
-                    const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseEmps.ok) {
-                        const data = await responseEmps.json();
-                        listaEmpresas = data.empresas;
-                    }
-                }
-
-                // Cargar lugares si no están cargados
-                if (listaLugares.length === 0) {
-                    const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    if (responseLug.ok) {
-                        const data = await responseLug.json();
-                        listaLugares = data.lugares;
-                    }
-                }
-
-                // Llenar los selects
-                llenarSelectsConDatosPrecargados();
-                
-            } catch (error) {
-                console.error('Error cargando datos:', error);
-            }
-        }
-        function llenarDatalistOperadores() {
-            const datalistNuevo = document.getElementById('lista-operadores');
-            const datalistEditar = document.getElementById('lista-operadores-editar');
-            
-            // Limpiar lists existentes
-            datalistNuevo.innerHTML = '';
-            datalistEditar.innerHTML = '';
-            
-            if (listaOperadores.length === 0) {
-                console.warn('No hay operadores para llenar el datalist');
-                return;
-            }
-            
-            const operadoresOrdenados = [...listaOperadores].sort((a, b)    => {
-                const estadoA = a.estado || 'ACTIVO';
-                const estadoB = b.estado || 'ACTIVO';
-                
-                const ordenEstado = {
-                    'ACTIVO': 1,
-                    'INACTIVO': 2
-                };
-                
-                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
-            });
-            
-            // Crear opciones para cada operador con estilos según estado
-            operadoresOrdenados.forEach(operador => {
-                const estado = operador.estado || 'ACTIVO';
-                const esActivo = estado === 'ACTIVO';
-                
-                // Texto base común
-                const textoBase = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                
-                // Texto completo con indicador solo si es INACTIVO
-                const textoCompleto = esActivo 
-                    ? textoBase  // Solo texto base para activos
-                    : `${textoBase} [INACTIVO]`;  // Agregar indicador para inactivos
-                    
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
-                
-                // Crear opción para formulario nuevo
-                const optionNuevo = document.createElement('option');
-                optionNuevo.value = textoCompleto;
-                optionNuevo.setAttribute('data-completo', valorCompleto);
-                optionNuevo.setAttribute('data-estado', estado);
-                
-                if (!esActivo) {
-                    optionNuevo.style.color = '#dc3545';
-                    optionNuevo.style.backgroundColor = '#fff5f5';
-                } else {
-                    optionNuevo.style.color = '#198754';
-                    optionNuevo.style.backgroundColor = '#f0fff4';
-                }
-                
-                datalistNuevo.appendChild(optionNuevo);
-                
-                // Crear opción para formulario editar
-                const optionEditar = document.createElement('option');
-                optionEditar.value = textoCompleto;
-                optionEditar.setAttribute('data-completo', valorCompleto);
-                optionEditar.setAttribute('data-estado', estado);
-                
-                if (!esActivo) {
-                    optionEditar.style.color = '#dc3545';
-                    optionEditar.style.backgroundColor = '#fff5f5';
-                } else {
-                    optionEditar.style.color = '#198754';
-                    optionEditar.style.backgroundColor = '#f0fff4';
-                }
-                
-                datalistEditar.appendChild(optionEditar);
-            });
-            
-            console.log('Datalists de operadores llenados:', listaOperadores.length, 'operadores');
-        }
-        function buscarYFiltrarOperadores(input, tipo) {
-            const valor = input.value.toLowerCase();
-            const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
-            const datalist = document.getElementById(datalistId);
-            
-            // Si el input está vacío, mostrar todos los operadores
-            if (!valor) {
-                llenarDatalistOperadores();
-                return;
-            }
-            
-            // Filtrar operadores que coincidan con la búsqueda
-            const operadoresFiltrados = listaOperadores.filter(operador => {
-                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
-                return textoBusqueda.includes(valor);
-            });
-            
-            // Ordenar por estado
-            operadoresFiltrados.sort((a, b) => {
-                const estadoA = a.estado || 'ACTIVO';
-                const estadoB = b.estado || 'ACTIVO';
-                
-                const ordenEstado = {
-                    'ACTIVO': 1,
-                    'INACTIVO': 2
-                };
-                
-                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
-            });
-            
-            // Actualizar el datalist con los resultados filtrados
-            datalist.innerHTML = '';
-            operadoresFiltrados.forEach(operador => {
-                const estado = operador.estado || 'ACTIVO';
-                const esActivo = estado === 'ACTIVO';
-                
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${!esActivo ? '[INACTIVO]' : ''}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
-                
-                const option = document.createElement('option');
-                option.value = textoCompleto;
-                option.setAttribute('data-completo', valorCompleto);
-                option.setAttribute('data-estado', estado);
-                
-                if (!esActivo) {
-                    option.style.color = '#dc3545';
-                    option.style.backgroundColor = '#fff5f5';
-                } else {
-                    option.style.color = '#198754';
-                    option.style.backgroundColor = '#f0fff4';
-                }
-                
-                datalist.appendChild(option);
-            });
-        }
-        function actualizarEstiloInputOperador() {
-            const inputs = [
-                document.getElementById('nuevo-operador'),
-                document.getElementById('editar-operador')
-            ];
-            
-            inputs.forEach(input => {
-                if (!input) return;
-                
-                const valor = input.value.trim();
-                const operadorEncontrado = listaOperadores.find(operador => {
-                    const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${operador.estado === 'INACTIVO' ? '[INACTIVO]' : ''}`;
-                    return textoCompleto === valor;
-                });
-                
-                if (operadorEncontrado) {
-                    if (operadorEncontrado.estado === 'INACTIVO') {
-                        input.style.color = '#dc3545';
-                        input.style.backgroundColor = '#fff5f5';
-                        input.style.borderColor = '#dc3545';
-                        input.title = 'Operador INACTIVO';
-                    } else {
-                        input.style.color = '#198754';
-                        input.style.backgroundColor = '#f0fff4';
-                        input.style.borderColor = '#198754';
-                        input.title = 'Operador ACTIVO';
-                    }
-                } else {
-                    // Resetear estilos si no se encontró operador
-                    input.style.color = '';
-                    input.style.backgroundColor = '';
-                    input.style.borderColor = '';
-                    input.title = '';
-                }
-            });
-        }
-        function forzarSeleccionOperador(input, tipo) {
-            const valor = input.value.trim();
-            if (!valor) return;
-            
-            console.log('Buscando operador con valor:', valor);
-            
-            const operadorEncontrado = listaOperadores.find(operador => {
-                const textoBase = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                
-                const textoCompleto = operador.estado === 'INACTIVO' 
-                    ? `${textoBase} [INACTIVO]`
-                    : textoBase;
-                
-                const textoSinPlacas = `${operador.numero_operador}.- ${operador.nombre_operador}`;
-                
-                console.log('Comparando:', {
-                    valorBuscado: valor,
-                    textoCompleto: textoCompleto,
-                    textoBase: textoBase,
-                    textoSinPlacas: textoSinPlacas,
-                    estado: operador.estado
-                });
-                
-                // Comparar con todas las posibles variaciones
-                return textoCompleto === valor || 
-                    textoBase === valor ||
-                    textoSinPlacas === valor ||
-                    textoCompleto.trim() === valor.trim() ||
-                    textoBase.trim() === valor.trim();
-            });
-            
-            if (operadorEncontrado) {
-                // Establecer el valor completo con formato correcto
-                const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
-                const textoCompleto = operadorEncontrado.estado === 'INACTIVO' 
-                    ? `${textoBase} [INACTIVO]`
-                    : textoBase;
-                
-                console.log('✅ Operador encontrado:', textoCompleto);
-                input.value = textoCompleto;
-                
-                // Procesar la selección
-                procesarOperadorSeleccionado(input, tipo);
-            } else {
-                // Si no hay coincidencia, limpiar los campos relacionados
-                console.log('❌ No se encontró operador con ese texto');
-                if (tipo === 'nuevo') {
-                    limpiarCamposOperadorNuevo();
-                } else if (tipo === 'editar') {
-                    limpiarCamposOperadorEditar();
-                }
-            }
-        }
-        function limpiarCamposOperadorNuevo() {
-            document.getElementById('nuevas-placas-tracto').value = '';
-            document.getElementById('nuevas-placas-gondola1').value = '';
-            document.getElementById('nuevas-placas-gondola2').value = '';
-            document.getElementById('nueva-empresa').value = '';
-            
-            const input = document.getElementById('nuevo-operador');
-            input.style.color = '';
-            input.style.backgroundColor = '';
-            input.style.borderColor = '';
-            input.title = '';
-            input.removeAttribute('data-operador-id');
-            input.removeAttribute('data-empresa-id');
-            input.removeAttribute('data-operador-estado');
-        }
-
-        function limpiarCamposOperadorEditar() {
-            document.getElementById('editar-placas-tracto').value = '';
-            document.getElementById('editar-placas-gondola1').value = '';
-            document.getElementById('editar-placas-gondola2').value = '';
-            document.getElementById('editar-empresa').value = '';
-            
-            const input = document.getElementById('editar-operador');
-            input.style.color = '';
-            input.style.backgroundColor = '';
-            input.style.borderColor = '';
-            input.title = '';
-            input.removeAttribute('data-operador-id');
-            input.removeAttribute('data-empresa-id');
-            input.removeAttribute('data-operador-estado');
-        }
-        function configurarBusquedaOperadores() {
-            const inputNuevo = document.getElementById('nuevo-operador');
-            const inputEditar = document.getElementById('editar-operador');
-            
-            [inputNuevo, inputEditar].forEach((input, index) => {
-                if (!input) return;
-                
-                const tipo = index === 0 ? 'nuevo' : 'editar';
-                
-                input.addEventListener('input', function() {
-                    if (tipo === 'editar') {
-                        filtrarOperadoresEditar();
-                    }
-                    // Actualizar estilo mientras se escribe
-                    actualizarEstiloInputOperador();
-                });
-                
-                input.addEventListener('blur', function() {
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
-                        actualizarEstiloInputOperador();
-                    }, 200);
-                });
-                
-                input.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        forzarSeleccionOperador(this, tipo);
-                        actualizarEstiloInputOperador();
-                    }
-                });
-            });
-        }
-        function procesarOperadorSeleccionado(input, tipo) {
-            const valor = input.value.trim();
-            if (!valor) return;
-
-            console.log(`Procesando operador seleccionado: ${valor} (${tipo})`);
-
-            // Buscar en la lista de operadores
-            const operadorEncontrado = listaOperadores.find(operador => {
-                const textoBase = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                const textoCompleto = operador.estado === 'INACTIVO' 
-                    ? `${textoBase} [INACTIVO]`
-                    : textoBase;
-                
-                return textoCompleto === valor || textoBase === valor;
-            });
-
-            if (!operadorEncontrado) {
-                console.warn("⚠️ No se encontró el operador seleccionado en la lista.");
-                // Limpiar campos si no se encuentra
-                if (tipo === 'nuevo') {
-                    limpiarCamposOperadorNuevo();
-                } else {
-                    limpiarCamposOperadorEditar();
-                }
-                return;
-            }
-
-            
-            if (operadorEncontrado.estado === 'INACTIVO') {
-                input.style.color = '#dc3545';
-                input.style.backgroundColor = '#fff5f5';
-                input.style.borderColor = '#dc3545';
-                input.title = 'Operador INACTIVO';
-                
-                // Mostrar advertencia si el operador está inactivo
-                if (tipo === 'nuevo') {
-                    mostrarMensaje('⚠️ El operador seleccionado está INACTIVO. Verifica que sea correcto.', 'warning');
-                }
-            } else {
-                input.style.color = '#198754';
-                input.style.backgroundColor = '#f0fff4';
-                input.style.borderColor = '#198754';
-                input.title = 'Operador ACTIVO';
-            }
-
-            // ====== Actualizar campos en el formulario según el tipo ======
-            if (tipo === 'nuevo') {
-                // Rellenar placas
-                document.getElementById('nuevas-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
-                document.getElementById('nuevas-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
-                document.getElementById('nuevas-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-
-                // Rellenar empresa visual y guardar IDs
-                document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
-                input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-                input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
-
-                console.log('Campos actualizados (nuevo):', {
-                    operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa,
-                    estado: operadorEncontrado.estado
-                });
-            }
-
-            if (tipo === 'editar') {
-                // Para el modo edición
-                document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
-                document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-
-                document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
-                input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-                input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
-
-                console.log('Campos actualizados (editar):', {
-                    operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa,
-                    estado: operadorEncontrado.estado
-                });
-            }
-        }
-        function configurarBusquedaOperadores() {
-            const inputNuevo = document.getElementById('nuevo-operador');
-            const inputEditar = document.getElementById('editar-operador');
-            
-            [inputNuevo, inputEditar].forEach((input, index) => {
-                if (!input) return;
-                
-                const tipo = index === 0 ? 'nuevo' : 'editar';
-                
-                inputEditar.addEventListener('input', function() {
-                    // Solo filtrar, no procesar
-                    filtrarOperadoresEditar();
-                });
-                
-                input.addEventListener('blur', function() {
-                    setTimeout(() => {
-                        forzarSeleccionOperador(this, tipo);
-                    }, 200);
-                });
-                
-                input.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        forzarSeleccionOperador(this, tipo);
-                    }
-                });
-            });
-        }
-        function configurarEventListeners() {
-            // Event listener para llenar datos automáticamente al seleccionar operador
-            const selectOps = document.getElementById('nuevo-operador');
-            
-            // Remover event listener previo si existe
-            selectOps.removeEventListener('change', manejarCambioOperador);
-            
-            // Agregar nuevo event listener
-            selectOps.addEventListener('change', manejarCambioOperador);
-        }
-
-        function manejarCambioOperador() {
-            const operadorId = this.value;
-            const operador = listaOperadores.find(op => op.numero_operador == operadorId);
-            
-            if (operador) {
-                document.getElementById('nuevas-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('nuevas-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('nuevas-placas-gondola2').value = operador.placas_gondola2 || '';
-                
-                // Vincular empresa automáticamente
-                if (operador.id_empresa) {
-                    document.getElementById('nueva-empresa').value = operador.id_empresa;
-                }
-            } else {
-                // Limpiar campos si no hay operador seleccionado
-                document.getElementById('nuevas-placas-tracto').value = '';
-                document.getElementById('nuevas-placas-gondola1').value = '';
-                document.getElementById('nuevas-placas-gondola2').value = '';
-            }
-        }
-
-        async function crearCarga() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                // Obtener los valores seleccionados
-                const origenSelect = document.getElementById('nuevo-origen');
-                const destinoSelect = document.getElementById('nuevo-destino');
-                const proveedorSelect = document.getElementById('nuevo-proveedor');
-                
-                const formData = {
-                    folio: document.getElementById('nuevo-folio').value,
-                    folio_mina: document.getElementById('nuevo-folio-mina').value,
-                    fecha_carga: document.getElementById('nueva-fecha-carga').value,
-                    hora_carga: document.getElementById('nueva-hora-carga').value,
-                    id_operador: parseInt(document.getElementById('nuevo-operador').getAttribute('data-operador-id') || document.getElementById('nuevo-operador').value),
-                    placas_tractocamion: document.getElementById('nuevas-placas-tracto').value,
-                    placas_gondola1: document.getElementById('nuevas-placas-gondola1').value,
-                    placas_gondola2: document.getElementById('nuevas-placas-gondola2').value,
-                    id_empresa: parseInt(document.getElementById('nuevo-operador').getAttribute('data-empresa-id')) || null,
-                    destino: destinoSelect.selectedOptions[0]?.text || '',
-                    total_m3_cargados: parseFloat(document.getElementById('nuevo-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('nuevo-origen').value),  
-                    destino_id: parseInt(document.getElementById('nuevo-destino').value),
-                    contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null,
-                    observaciones: document.getElementById('nuevas-observaciones').value,
-                    proveedor_id: proveedorSelect.value ? parseInt(proveedorSelect.value) : null  // Nuevo campo
-                };
-
-                // Validaciones
-                const camposFaltantes = [];
-                if (!formData.folio) camposFaltantes.push("Folio");
-                if (!formData.fecha_carga) camposFaltantes.push("Fecha de carga");
-                if (!formData.id_operador || isNaN(formData.id_operador)) camposFaltantes.push("Operador");
-                if (!formData.id_empresa || isNaN(formData.id_empresa)) camposFaltantes.push("Empresa");
-                if (!formData.total_m3_cargados || isNaN(formData.total_m3_cargados)) camposFaltantes.push("m³ cargados");
-                if (!formData.origen_id || isNaN(formData.origen_id)) camposFaltantes.push("Origen");
-                if (!formData.destino_id || isNaN(formData.destino_id)) camposFaltantes.push("Destino");
-
-                if (camposFaltantes.length > 0) {
-                    const mensajeError = "Faltan los siguientes campos obligatorios:\n\n- " + camposFaltantes.join("\n- ");
-                    throw new Error(mensajeError);
-                }
-
-                const response = await fetch(`${API_BASE}/api/lascargas/`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al crear carga');
-                }
-
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaCarga'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                cargarCargas();
-                
-            } catch (error) {
-                console.error('Error creando carga:', error);
-                const alerta = document.getElementById('alertaErrorCarga');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-
-        async function eliminarCarga(cargaId) {
-            if (!confirm('¿Estás seguro de que deseas eliminar esta carga?')) {
-                return;
-            }
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`${API_BASE}/api/lascargas/${cargaId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al eliminar carga');
-                }
-
-                const result = await response.json();
-                mostrarMensaje(result.message, 'success');
-                cargarCargas();
-                
-            } catch (error) {
-                console.error('Error eliminando carga:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-
-        // ====== FUNCIONES DE ORDENAMIENTO ======
-        function ordenarPor(campo) {
-            if (ordenActual.campo === campo) {
-                ordenActual.ascendente = !ordenActual.ascendente;
-            } else {
-                ordenActual = { campo, ascendente: true };
-            }
-
-            aplicarFiltros(); // Reaplica los filtros activos con el nuevo orden
-        }
-
-        function actualizarIndicadorOrdenamiento(campo) {
-            // Puedes implementar esto para mostrar visualmente el ordenamiento
-        }
-
-        function confirmarImpresionGeneral() {
-            const cantidad = "all";
-            const incluirLogo = true;
-            prepararImpresion(cantidad, incluirLogo, 'general');
-        }
-
-        function confirmarImpresionDestino() {
-            const cantidad = "all";
-            const incluirLogo = true;
-            prepararImpresion(cantidad, incluirLogo, 'destino');
-        }
-
-        function confirmarImpresionSeleccionados() {
-            const cargasSeleccionadas = obtenerCargasSeleccionadas();
-            if (cargasSeleccionadas.length === 0) return;
-            prepararImpresionSeleccionadas(cargasSeleccionadas);
-        }
-        async function cargarOperadoresFiltro() {
-            try {
-                // Si ya tenemos datos de cargas, extraer operadores de ahí
-                if (todasLasCargas.length > 0) {
-                    const operadoresUnicos = [...new Set(todasLasCargas
-                        .filter(carga => carga.nombre_operador && carga.nombre_operador.trim() !== '')
-                        .map(carga => carga.nombre_operador.trim())
-                    )].sort();
-                    
-                    listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
-                    mostrarListaOperadoresFiltro();
-                    return;
-                }
-                
-                // Si no hay datos, usar la lista de operadores precargada
-                if (listaOperadores.length > 0) {
-                    listaOperadoresFiltro = listaOperadores.map(op => ({
-                        nombre: `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`
-                    }));
-                    mostrarListaOperadoresFiltro();
-                    return;
-                }
-                
-                // Si no hay datos disponibles
-                listaOperadoresFiltro = [];
-                mostrarListaOperadoresFiltro();
-                
-            } catch (error) {
-                console.warn('Error cargando operadores para filtro:', error);
-                listaOperadoresFiltro = [];
-                mostrarListaOperadoresFiltro();
-            }
-        }
-        function filtrarOperadoresEditar() {
-            const input = document.getElementById('editar-operador');
-            const datalist = document.getElementById('lista-operadores-editar');
-            const valor = input.value.toLowerCase();
-
-            // Filtrar operadores que coincidan con la búsqueda
-            const operadoresFiltrados = listaOperadores.filter(operador => {
-                const textoBusqueda = `${operador.numero_operador} ${operador.nombre_operador} ${operador.placas_tractocamion || ''}`.toLowerCase();
-                return textoBusqueda.includes(valor);
-            });
-            
-            // Ordenar por estado primero
-            operadoresFiltrados.sort((a, b) => {
-                const estadoA = a.estado || 'ACTIVO';
-                const estadoB = b.estado || 'ACTIVO';
-                
-                const ordenEstado = {
-                    'ACTIVO': 1,
-                    'INACTIVO': 2
-                };
-                
-                return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
-            });
-            
-            // Actualizar el datalist con los resultados filtrados
-            datalist.innerHTML = '';
-            operadoresFiltrados.forEach(operador => {
-                const estado = operador.estado || 'ACTIVO';
-                const esActivo = estado === 'ACTIVO';
-                
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'} ${!esActivo ? '[INACTIVO]' : ''}`;
-                const valorCompleto = `${operador.numero_operador}|${operador.nombre_operador}|${operador.placas_tractocamion || ''}|${operador.placas_gondola1 || ''}|${operador.placas_gondola2 || ''}|${operador.id_empresa || ''}|${operador.nombre_empresa || ''}|${estado}`;
-                
-                const option = document.createElement('option');
-                option.value = textoCompleto;
-                option.setAttribute('data-completo', valorCompleto);
-                option.setAttribute('data-estado', estado);
-                
-                if (!esActivo) {
-                    option.style.color = '#dc3545';
-                    option.style.backgroundColor = '#fff5f5';
-                } else {
-                    option.style.color = '#198754';
-                    option.style.backgroundColor = '#f0fff4';
-                }
-                
-                datalist.appendChild(option);
-            });
-        }
-        function seleccionarOperadorFiltro(nombre) {
-            document.getElementById('filter-operador').value = nombre;
-            // Cerrar el dropdown automáticamente después de seleccionar
-            const dropdownElement = document.querySelector('#filter-operador').closest('.dropdown-filter');
-            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-            if (dropdown) {
-                dropdown.hide();
-            }
-        }
-        function mostrarListaDestinosFiltro() {
-            const dropdown = document.getElementById('dropdown-destinos-filtro');
-            const filtro = document.getElementById('filter-destino').value.toLowerCase();
-            
-            if (listaDestinosFiltro.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay destinos disponibles</small></div>';
-                return;
-            }
-            
-            const destinosFiltrados = listaDestinosFiltro.filter(destino => 
-                destino.nombre.toLowerCase().includes(filtro)
-            );
-            
-            if (destinosFiltrados.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron destinos</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = destinosFiltrados.map(destino => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarDestinoFiltro('${destino.nombre.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(destino.nombre)}
-                </div>
-            `).join('');
-        }
-        async function cargarDestinosFiltro() {
-            try {
-                // Si ya tenemos datos de cargas, extraer destinos de ahí
-                if (todasLasCargas.length > 0) {
-                    const destinosUnicos = [...new Set(todasLasCargas
-                        .filter(carga => carga.destino_nombre && carga.destino_nombre.trim() !== '')
-                        .map(carga => carga.destino_nombre.trim())
-                    )].sort();
-                    
-                    listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
-                    mostrarListaDestinosFiltro();
-                    return;
-                }
-                
-                // Si no hay datos, usar la lista de lugares precargada
-                if (listaLugares.length > 0) {
-                    // Filtrar solo destinos (Tiro)
-                    const destinos = listaLugares.filter(lugar => 
-                        lugar.lugares_tipoLugar === 'Tiro'
-                    );
-                    listaDestinosFiltro = destinos.map(destino => ({
-                        nombre: destino.lugares_nombre
-                    }));
-                    mostrarListaDestinosFiltro();
-                    return;
-                }
-                
-                // Si no hay datos disponibles
-                listaDestinosFiltro = [];
-                mostrarListaDestinosFiltro();
-                
-            } catch (error) {
-                console.warn('Error cargando destinos para filtro:', error);
-                listaDestinosFiltro = [];
-                mostrarListaDestinosFiltro();
-            }
-        }
-        function extraerDatosDeCargasParaFiltros() {
-            if (todasLasCargas.length === 0) return;
-            
-            // Extraer operadores
-            const operadoresUnicos = [...new Set(todasLasCargas
-                .filter(carga => carga.nombre_operador && carga.nombre_operador.trim() !== '')
-                .map(carga => carga.nombre_operador.trim())
-            )].sort();
-            
-            listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
-            
-            // Extraer destinos
-            const destinosUnicos = [...new Set(todasLasCargas
-                .filter(carga => carga.destino_nombre && carga.destino_nombre.trim() !== '')
-                .map(carga => carga.destino_nombre.trim())
-            )].sort();
-            
-            listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
-            
-        }
-        function seleccionarDestinoFiltro(nombre) {
-            document.getElementById('filter-destino').value = nombre;
-            // Cerrar el dropdown automáticamente después de seleccionar
-            const dropdownElement = document.querySelector('#filter-destino').closest('.dropdown-filter');
-            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-            if (dropdown) {
-                dropdown.hide();
-            }
-        }
-        function mostrarListaOperadoresFiltro() {
-            const dropdown = document.getElementById('dropdown-operadores-filtro');
-            const filtro = document.getElementById('filter-operador').value.toLowerCase();
-            
-            if (listaOperadoresFiltro.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay operadores disponibles</small></div>';
-                return;
-            }
-            
-            const operadoresFiltrados = listaOperadoresFiltro.filter(operador => 
-                operador.nombre.toLowerCase().includes(filtro)
-            );
-            
-            if (operadoresFiltrados.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron operadores</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = operadoresFiltrados.map(operador => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarOperadorFiltro('${operador.nombre.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(operador.nombre)}
-                </div>
-            `).join('');
-        }
-
-        // ====== FUNCIONES PARA EDITAR CARGA ======
-        async function llenarSelectsEdicion() {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) throw new Error("Token requerido");
-
-                // ✅ USAR ENDPOINT QUE SÍ EXISTE
-                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-
-                if (!response.ok) {
-                    throw new Error('Error cargando lugares');
-                }
-
-                const data = await response.json();
-                const lugares = data.lugares || [];
-
-                const selectOrigen = document.getElementById('editar-origen');
-                const selectDestino = document.getElementById('editar-destino');
-
-                // Limpiar selects
-                selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
-                selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
-
-                if (lugares.length > 0) {
-                    // ✅ USAR TODOS LOS LUGARES TANTO PARA ORÍGENES COMO DESTINOS
-                    lugares.forEach(lugar => {
-                        // Para origen
-                        const optionOrigen = document.createElement('option');
-                        optionOrigen.value = lugar.lugares_id;
-                        optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                        selectOrigen.appendChild(optionOrigen);
-                        
-                        // Para destino
-                        const optionDestino = document.createElement('option');
-                        optionDestino.value = lugar.lugares_id;
-                        optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                        selectDestino.appendChild(optionDestino);
-                    });
-
-                }
-
-            } catch (error) {
-                console.error("Error al llenar selects:", error);
-                // En caso de error, al menos asegurar que los selects tengan opciones básicas
-                const selectOrigen = document.getElementById('editar-origen');
-                const selectDestino = document.getElementById('editar-destino');
-                
-                if (selectOrigen.options.length <= 1) {
-                    selectOrigen.innerHTML = '<option value="">Error cargando orígenes</option>';
-                }
-                if (selectDestino.options.length <= 1) {
-                    selectDestino.innerHTML = '<option value="">Error cargando destinos</option>';
-                }
-            }
-        }
-        function mostrarToast(mensaje, tipo = "info") {
-            const toast = document.createElement("div");
-            toast.className = `toast align-items-center text-white bg-${tipo} border-0 position-fixed bottom-0 end-0 m-3`;
-            toast.style.zIndex = 1055;
-            toast.role = "alert";
-            toast.innerHTML = `
-                <div class="d-flex">
-                    <div class="toast-body">${mensaje}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            `;
-            document.body.appendChild(toast);
-            const bsToast = new bootstrap.Toast(toast);
-            bsToast.show();
-            toast.addEventListener("hidden.bs.toast", () => toast.remove());
-        }
-        function validarCamposObligatoriosVisual(campos) {
-            const vacíos = [];
-            const llenos = [];
-
-            for (const [id, valor] of Object.entries(campos)) {
-                const elemento = document.getElementById(id);
-                if (!elemento) continue;
-
-                // Reset visual antes de validar
-                elemento.classList.remove('is-invalid');
-
-                if (valor === '' || valor === null || valor === undefined) {
-                    vacíos.push(id);
-                    elemento.classList.add('is-invalid');
-                } else {
-                    llenos.push({ campo: id, valor });
-                }
-            }
-
-            console.group("🧩 Debug de validación de campos");
-            console.log("✅ Llenos:", llenos);
-            if (vacíos.length > 0) console.warn("⚠️ Vacíos:", vacíos);
-            console.groupEnd();
-
-            if (vacíos.length > 0) {
-                throw new Error(`Faltan los siguientes campos: ${vacíos.map(id => id.replace('editar-', '')).join(", ")}`);
-            }
-        }
-        async function actualizarCarga() {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) throw new Error("Token requerido");
-
-                const id_carga = parseInt(document.getElementById('editar-id-carga').value);
-                if (!id_carga || isNaN(id_carga)) throw new Error("ID de carga inválido");
-
-                const inputOperador = document.getElementById('editar-operador');
-                const id_operador = parseInt(inputOperador.getAttribute('data-operador-id'));
-                const id_empresa = parseInt(inputOperador.getAttribute('data-empresa-id'));
-
-                const formData = {
-                    folio: document.getElementById('editar-folio').value,
-                    folio_mina: document.getElementById('editar-folio-mina').value,
-                    fecha_carga: document.getElementById('editar-fecha-carga').value,
-                    hora_carga: document.getElementById('editar-hora-carga').value,
-                    id_operador: id_operador,
-                    placas_tractocamion: document.getElementById('editar-placas-tracto').value,
-                    placas_gondola1: document.getElementById('editar-placas-gondola1').value,
-                    placas_gondola2: document.getElementById('editar-placas-gondola2').value,
-                    id_empresa: id_empresa,
-                    destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
-                    total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
-                    origen_id: parseInt(document.getElementById('editar-origen').value),
-                    destino_id: parseInt(document.getElementById('editar-destino').value),
-                    proveedor_id: document.getElementById('editar-proveedor').value ? 
-                                parseInt(document.getElementById('editar-proveedor').value) : null,  // Nuevo campo
-                    observaciones: document.getElementById('observacionesEditar').value
-                };
-
-                // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
-                const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al actualizar carga');
-                }
-
-                const result = await response.json();
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
-                modal.hide();
-                mostrarMensaje(result.message, 'success');
-                cargarCargas();
-
-            } catch (error) {
-                console.error('Error actualizando carga:', error);
-                const alerta = document.getElementById('alertaErrorEdicion');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-
-        // ====== FUNCIONES PARA EDITAR CARGA ======
-        async function editarCargaCompleta(cargaId) {
-            try {
-                const token = localStorage.getItem('token');
-                if (listaProveedores.length === 0) {
-                    await cargarProveedores();
-                } else {
-                    llenarSelectProveedores();
-                }
-                // Buscar la carga específica
-                const carga = todasLasCargas.find(c => c.id_carga === cargaId);
-                if (!carga) {
-                    throw new Error('Carga no encontrada');
-                }
-
-                // PRECARGAR DATOS (igual que en nueva carga)
-                if (!datosPrecargados) {
-                    await precargarDatosModal();
-                }
-
-                // Limpiar formulario
-                document.getElementById('formEditarCarga').reset();
-                document.getElementById('alertaErrorEdicion').classList.add('d-none');
-
-                // Llenar el formulario con datos de la carga
-                document.getElementById('editar-id-carga').value = carga.id_carga;
-                document.getElementById('editar-folio').value = carga.folio;
-                document.getElementById('editar-folio-mina').value = carga.folio_mina || '';
-                document.getElementById('editar-fecha-carga').value = carga.fecha_carga;
-                document.getElementById('editar-hora-carga').value = carga.hora_carga ? carga.hora_carga.substring(0, 5) : '';
-                document.getElementById('editar-m3-cargados').value = carga.total_m3_cargados;
-                document.getElementById('editar-placas-tracto').value = carga.placas_tractocamion || '';
-                document.getElementById('observacionesEditar').value = carga.observaciones || '';
-                document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
-                const selectProveedor = document.getElementById('editar-proveedor');
-                if (carga.proveedor_id && listaProveedores.length > 0) {
-                    // Buscar el proveedor por ID en la lista
-                    const proveedorEncontrado = listaProveedores.find(
-                        p => p.proveedor_id == carga.proveedor_id
-                    );
-                    if (proveedorEncontrado) {
-                        selectProveedor.value = proveedorEncontrado.proveedor_id;
-                    } else {
-                        console.warn('Proveedor no encontrado en lista:', carga.proveedor_id);
-                    }
-                } else {
-                    selectProveedor.value = ''; // Limpiar si no hay proveedor
-                } 
-                const inputOperador = document.getElementById('editar-operador');
-                if (carga.id_operador) {
-                    const operador = listaOperadores.find(op => op.numero_operador == carga.id_operador);
-                    if (operador) {
-                        const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                        inputOperador.value = textoCompleto;
-                        inputOperador.setAttribute('data-operador-id', operador.numero_operador);
-                        
-                        // Establecer empresa
-                        document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
-                        inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
-                        
-                        console.log('Operador configurado:', {
-                            id: operador.numero_operador,
-                            nombre: operador.nombre_operador,
-                            empresa: operador.nombre_empresa
-                        });
-                    }
-                }
-
-                // ✅ LLENAR SELECTS DE ORIGEN Y DESTINO (igual que en nueva carga)
-                await llenarSelectsEdicion();
-
-                    setTimeout(() => {
-                        if (carga.origen_id) {
-                            document.getElementById('editar-origen').value = carga.origen_id;
-                        }
-                        if (carga.destino_id) {
-                            document.getElementById('editar-destino').value = carga.destino_id;
-                        }
-
-                        console.log("Selects establecidos con los valores actuales:", {
-                            origen_id: carga.origen_id,
-                            destino_id: carga.destino_id
-                        });
-                    }, 150);
-
-                // ✅ CONFIGURAR BÚSQUEDA DE OPERADORES (igual que en nueva carga)
-                configurarBusquedaOperadores();
-
-                // Mostrar modal
-                const modal = new bootstrap.Modal(document.getElementById('modalEditarCarga'));
-                modal.show();
-
-            } catch (error) {
-                console.error('Error preparando edición:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-        function prepararImpresionSeleccionadas(cargasSeleccionadas) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            // Transformar los datos para impresión
-            const cargasFormateadas = cargasSeleccionadas.map(carga => ({
-                id: carga.id_carga,
-                folio: carga.folio || '',
-                folio_mina: carga.folio_mina || '',
-                fecha: formatearFecha(carga.fecha_carga),
-                operador: carga.nombre_operador || '',
-                telefono: carga.numero_telefono || 'N/A',
-                tracto: carga.placas_tractocamion || '',
-                g1: carga.placas_gondola1 || '',
-                g2: carga.placas_gondola2 || '',
-                m3: parseFloat(carga.total_m3_cargados) || 0,
-                origen: carga.origen_nombre || 'N/A',
-                destino: carga.destino_nombre || carga.destino || '',
-                estado: carga.estado_carga || 'Pendiente',
-                empresa: carga.nombre_empresa || '',
-                proveedor: carga.proveedor_carga || ''
-            }));
-            
-            const fechaReporte = obtenerFechaReporteFormateada();
-            
-            let tituloProveedor = '';
-            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
-            
-            // Solo agregar proveedor al título si el filtro NO está vacío
-            if (filtroProveedor && filtroProveedor.trim() !== '') {
-                // Tomar el proveedor del primer elemento filtrado (si existe)
-                if (cargasSeleccionadas.length > 0 && cargasSeleccionadas[0].proveedor_carga) {
-                    tituloProveedor = ` - ${cargasSeleccionadas[0].proveedor_carga.trim()}`;
-                }
-            }
-            
-            areaImpresion.innerHTML = `
-                <div style="text-align:center; margin-bottom:15px;">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                </div>
-                <div style="margin-bottom: 15px;">
-                    <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                    <h3 style="text-align:center; margin:5px 0;">Reporte de Cargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
-                    <h4 style="text-align:center; margin:5px 0; color: #666;">
-                        ${cargasSeleccionadas.length} cargas seleccionadas
-                    </h4>
-                </div>
-                ${generarTablaCargas(cargasFormateadas, "CARGAS SELECCIONADAS", 'seleccionados', columnasImpresionSeleccionadas)}
-            `;
-            
-            // Usar la función auxiliar para crear la ventana
-            crearVentanaImpresion(areaImpresion.innerHTML, "ANFERMEX - Reporte de Cargas Seleccionadas");
-        }
+        return {"items": items, "total": len(items)}
         
-        function generarTablaCargas(cargas, titulo = "", modo = 'general', columnasSeleccionadas = null) {
-            if (!cargas || cargas.length === 0) {
-                return '<p>No hay registros para mostrar</p>';
-            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-            // Determinar qué columnas mostrar
-            const columnas = columnasSeleccionadas && columnasSeleccionadas.length > 0
-                ? columnasSeleccionadas
-                : COLUMNAS_CARGAS.filter(col => col.default).map(col => col.key);
-
-            // Calcular totales
-            const totales = cargas.reduce((acc, carga) => {
-                acc.m3_total += carga.m3;
-                return acc;
-            }, { m3_total: 0 });
-
-            // Determinar el índice de la columna m³
-            const indiceM3 = columnas.indexOf('m3');
-            const tieneM3 = indiceM3 !== -1;
-
-            // Calcular ancho de columna basado en número de columnas
-            const numColumnas = columnas.length;
-            const anchoPorColumna = 100 / numColumnas;
-
-            let html = `
-            <table border="1" cellpadding="6" cellspacing="0"
-                style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px; table-layout:fixed;">
-                <thead style="background:#B0B0B0;color:black;">
-                    <tr>`;
-
-            // 🔹 HEADERS DINÁMICOS según columnas seleccionadas
-            columnas.forEach(key => {
-                const col = COLUMNAS_CARGAS.find(c => c.key === key);
-                if (col) {
-                    html += `<th style="padding:6px; text-align:center; width:${anchoPorColumna}%;">${col.label}</th>`;
+@router.get("/operadores")
+def listar_operadores(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de operadores con información de empresa y estado"""
+    try:
+        query = text("""
+            SELECT 
+                o.numero_operador,
+                o.nombre_operador,
+                o.placas_tractocamion,
+                o.placas_gondola1,
+                o.placas_gondola2,
+                o.id_empresa,
+                e.nombre_empresa,
+                o.estado_operador,
+                CASE 
+                    WHEN o.estado_operador = 'ACTIVO' THEN 1
+                    WHEN o.estado_operador = 'INACTIVO' THEN 2
+                    ELSE 3
+                END as orden_estado
+            FROM operadores o
+            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
+            WHERE o.estado_operador != "OBSOLETO"
+            ORDER BY orden_estado, o.nombre_operador
+        """)
+        
+        operadores = db.execute(query).fetchall()
+        
+        return {
+            "operadores": [
+                {
+                    "numero_operador": op.numero_operador,
+                    "nombre_operador": op.nombre_operador,
+                    "placas_tractocamion": op.placas_tractocamion,
+                    "placas_gondola1": op.placas_gondola1,
+                    "placas_gondola2": op.placas_gondola2,
+                    "id_empresa": op.id_empresa,
+                    "nombre_empresa": op.nombre_empresa,
+                    "estado": op.estado_operador or "ACTIVO" 
                 }
-            });
-
-            html += `
-                    </tr>
-                </thead>
-                <tbody>`;
-
-            // 🔹 FILAS DE DATOS
-            cargas.forEach((carga, index) => {
-                const colorEstado =
-                    carga.estado.includes('Descargada') ? '#f0fff0' :
-                    carga.estado.includes('Pendiente') ? '#fffdf0' :
-                    carga.estado.includes('Cancelada') ? '#FFF9F0' : '#ffffff';
-
-                html += `<tr>`;
-
-                columnas.forEach(key => {
-                    let valor = '';
-                    let estiloCelda = `padding:6px; width:${anchoPorColumna}%;`;
-
-                    switch (key) {
-                        case 'index':
-                            valor = index + 1;
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${valor}</td>`;
-                            break;
-
-                        case 'id':
-                            html += `<td style="${estiloCelda}"><strong>${carga.id}</strong></td>`;
-                            break;
-
-                        case 'folio':
-                            estiloCelda += 'font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio)}</td>`;
-                            break;
-
-                        case 'folioMina':  // ✅ CORREGIR: usar 'folio_mina' en lugar de 'folioMina'
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.folio_mina || '')}</td>`;
-                            break;
-
-                        case 'fecha':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.fecha)}</td>`;
-                            break;
-
-                        case 'operador':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.operador)}</td>`;
-                            break;
-
-                        case 'telefono':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.numero_telefono || carga.telefono || 'N/A')}</td>`;
-                            break;
-
-                        case 'tracto':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.tracto)}</td>`;
-                            break;
-
-                        case 'g1':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.g1)}</td>`;
-                            break;
-
-                        case 'g2':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.g2)}</td>`;
-                            break;
-
-                        case 'm3':
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">
-                                ${formatearNumero(carga.m3)}
-                            </td>`;
-                            break;
-
-                        case 'origen':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.origen)}</td>`;
-                            break;
-
-                        case 'destino':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.destino)}</td>`;
-                            break;
-
-                        case 'estado':
-                            estiloCelda += `text-align:center; font-weight:bold; background:${colorEstado};`;
-                            html += `<td style="${estiloCelda}">
-                                ${escapeHtml(carga.estado)}
-                            </td>`;
-                            break;
-                        
-                        case 'proveedor':
-                            html += `<td style="${estiloCelda}">${escapeHtml(carga.proveedor || '')}</td>`;
-                            break;
-
-                        case 'observaciones':
-                            estiloCelda += 'font-size: 9px; max-width: 150px;';
-                            const obsTexto = carga.observaciones || '';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(obsTexto)}">
-                                ${obsTexto.length > 50 ? escapeHtml(obsTexto.substring(0, 50)) + '...' : escapeHtml(obsTexto)}
-                                </td>`;
-                                break;
-                            
-                    }
-                });
-
-                html += `</tr>`;
-            });
-
-            if (tieneM3 && cargas.length > 0) {
-                const colspanAntes = indiceM3 -1;
-                const colspanDespues = numColumnas - indiceM3 - 1;
-                
-                html += `
-                    <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
-                        ${colspanAntes > 0 ? `<td colspan="${colspanAntes}" style="padding:8px;"></td>` : ''}
-                        <td colspan="1" style="padding:8px; text-align:right;">
-                            TOTAL m³:
-                        </td>
-                        <td colspan="1" style="padding:8px; text-align:center;">
-                            ${formatearNumero(totales.m3_total)}
-                        </td>
-                        
-                        ${colspanDespues > 0 ? `<td colspan="${colspanDespues}" style="padding:8px;"></td>` : ''}
-                    </tr>`;
-            }
-
-            html += `</tbody></table>`;
-
-            return html;
+                for op in operadores
+            ]
         }
-        function generarImpresionGeneral(cargas, incluirLogo) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            // Calcular total de m³
-            const totalM3 = cargas.reduce((acc, carga) => acc + carga.total_m3_cargados, 0);
-
-            let html = `
-                <div style="font-family: Arial, sans-serif;">
-                    ${incluirLogo ? `
-                        <div style="text-align: center; padding: 5px 0; background: white; border-bottom: 2px solid #B0B0B0; margin-bottom: 10px;">
-                            <h1 style="color: #B0B0B0; margin: 5px 0; font-size: 16px;">ANFERMEX</h1>
-                            <h2 style="color: #666; margin: 3px 0; font-size: 12px;">REPORTE GENERAL DE CARGAS</h2>
-                        </div>
-                    ` : '<h2 style="color: #B0B0B0; text-align: center; font-size: 14px;">REPORTE GENERAL DE CARGAS</h2>'}
-                    
-                    ${generarTablaCargas(cargas, "")}
-                    
-                    <!-- Totales -->
-                    <div style="margin-top: 15px;">
-                        <table border="1" cellpadding="4" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:10px;">
-                            <tr style="background-color: #f8f9fa;">
-                                <td colspan="7" style="padding:4px; text-align:right; font-weight:bold;">TOTAL DE REGISTROS:</td>
-                                <td style="padding:4px; font-weight:bold; text-align:center;">${cargas.length}</td>
-                            </tr>
-                            <tr style="background-color: #e9ecef;">
-                                <td colspan="9" style="padding:4px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                                <td style="padding:4px; font-weight:bold; text-align:center;">${formatearNumero(totalM3)}</td>
-                            </tr>
-                        </table>
-                    </div>
-                    
-                    <!-- Información del reporte -->
-                    <div style="margin-top: 10px; text-align: center; font-size: 8px; color: #666;">
-                        <p>Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
-                    </div>
-                </div>
-            `;
-
-            areaImpresion.innerHTML = html;
-        }
-
-    function generarImpresionAgrupada(cargas, incluirLogo, modo) {
-        const areaImpresion = document.getElementById('areaImpresion');
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.get("/empresas")  # ✅ SIN carga_id
+def listar_empresas(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de empresas"""
+    try:
+        query = text("SELECT id_empresa, nombre_empresa FROM empresas ORDER BY nombre_empresa")
+        empresas = db.execute(query).fetchall()
         
-        console.log('📊 Generando impresión agrupada para', cargas.length, 'cargas, modo:', modo);
-        
-        // Agrupar cargas según el modo
-        const grupos = {};
-        cargas.forEach(carga => {
-            const clave = modo === 'empresa' ? carga.empresa : carga.destino_nombre;
-            const claveFormateada = clave || 'SIN CLASIFICAR';
-            
-            if (!grupos[claveFormateada]) {
-                grupos[claveFormateada] = [];
-            }
-            grupos[claveFormateada].push(carga);
-        });
-
-        let html = `<div style="font-family: Arial, sans-serif;">`;
-        
-        // Encabezado general
-        if (incluirLogo) {
-            html += `
-                <div style="text-align: center; padding: 10px 0; background: white; border-bottom: 2px solid #B0B0B0; margin-bottom: 20px;">
-                    <h1 style="color: #B0B0B0; margin: 10px 0;">ANFERMEX</h1>
-                    <h2 style="color: #666; margin: 5px 0;">
-                        ${modo === 'empresa' ? 'REPORTE DE CARGAS POR EMPRESA' : 'REPORTE DE CARGAS POR DESTINO'}
-                    </h2>
-                </div>
-            `;
+        return {
+            "empresas": [
+                {"id_empresa": emp.id_empresa, "nombre_empresa": emp.nombre_empresa}
+                for emp in empresas
+            ]
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.get("/contratos")
+def listar_contratos(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    try:
+        query = text("SELECT contrato_id, contrato_codigo, nombre FROM contratos ORDER BY contrato_codigo")
+        rows = db.execute(query).fetchall()
+        return {"contratos": [{"contrato_id": r.contrato_id, "contrato_codigo": r.contrato_codigo, "nombre": r.nombre} for r in rows]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
-        // Generar sección para cada grupo
-        for (const [nombreGrupo, cargasGrupo] of Object.entries(grupos)) {
-            const tituloGrupo = modo === 'empresa' ? `EMPRESA: ${nombreGrupo}` : `DESTINO: ${nombreGrupo}`;
-            
-            html += `
-                <div style="margin-bottom: 25px;">
-                    <h2 style="background-color: #B0B0B0; color: black; padding: 8px 12px; border-radius: 4px; margin: 0 0 10px 0;">
-                        ${tituloGrupo}
-                    </h2>
-                    ${generarTablaCargas(cargasGrupo, true)}
-                </div>
-            `;
-            
-            // Totales por grupo
-            const totalGrupo = cargasGrupo.reduce((acc, carga) => acc + carga.total_m3_cargados, 0);
-            html += `
-                <div class="grupo-totales" style="margin-bottom: 20px;">
-                    <table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse; font-size:12px; background-color: #f8f9fa;">
-                        <tr>
-                            <td style="padding:8px; text-align:right; font-weight:bold;">TOTAL REGISTROS:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:center; width: 100px;">${cargasGrupo.length}</td>
-                            <td style="padding:8px; text-align:right; font-weight:bold;">TOTAL m³ CARGADOS:</td>
-                            <td style="padding:8px; font-weight:bold; text-align:center; width: 150px;">${formatearNumero(totalGrupo)}</td>
-                        </tr>
-                    </table>
-                </div>
-            `;
+@router.get("/lugares")  # ✅ SIN carga_id
+def listar_lugares(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de lugares (orígenes y destinos)"""
+    try:
+        query = text("""
+            SELECT lugares_id, lugares_nombre, lugares_tipoLugar 
+            FROM lugares 
+            ORDER BY lugares_nombre
+        """)
+        lugares = db.execute(query).fetchall()
+        
+        return {
+            "lugares": [
+                {
+                    "lugares_id": lug.lugares_id,
+                    "lugares_nombre": lug.lugares_nombre,
+                    "lugares_tipoLugar": lug.lugares_tipoLugar
+                }
+                for lug in lugares
+            ]
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.get("/{carga_id}")
+def obtener_carga_por_id(
+    carga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener una carga específica por ID"""
+    query = text("""
+        SELECT 
+            c.id_carga,
+            c.folio,
+            c.fecha_carga,
+            c.hora_carga,
+            o.nombre_operador,
+            c.total_m3_cargados
+        FROM cargasdescargas c
+        LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+        WHERE c.id_carga = :carga_id
+    """)
+    result = db.execute(query, {"carga_id": carga_id}).fetchone()
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+    return {
+        "id_carga": result.id_carga,
+        "folio": result.folio,
+        "fecha_carga": str(result.fecha_carga),
+        "hora_carga": str(result.hora_carga) if result.hora_carga else None,
+        "nombre_operador": result.nombre_operador or "",
+        "total_m3_cargados": float(result.total_m3_cargados or 0)
     }
 
-        function configurarCambioOperador() {
-            const selectOperador = document.getElementById('editar-operador');
-            
-            // Remover event listener previo si existe
-            selectOperador.removeEventListener('change', manejarCambioOperadorEdicion);
-            
-            // Agregar nuevo event listener
-            selectOperador.addEventListener('change', manejarCambioOperadorEdicion);
+
+@router.get("/folios")
+def obtener_rango_folios(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener rango de folios existentes"""
+    try:
+        query = text("""
+            SELECT MIN(CAST(folio AS UNSIGNED)) as min_folio, 
+                   MAX(CAST(folio AS UNSIGNED)) as max_folio 
+            FROM cargasdescargas 
+            WHERE folio REGEXP '^[0-9]+$'
+        """)
+        result = db.execute(query).fetchone()
+        
+        # Obtener el siguiente folio disponible
+        query_next = text("""
+            SELECT MAX(CAST(folio AS UNSIGNED)) + 1 as next_folio
+            FROM cargasdescargas 
+            WHERE folio REGEXP '^[0-9]+$'
+        """)
+        next_folio = db.execute(query_next).fetchone()
+        
+        return {
+            "min_folio": result.min_folio or 1,
+            "max_folio": result.max_folio or 1,
+            "next_folio": next_folio.next_folio or 1
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.post("/")
+def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    try:
+        # 1. BUSCAR LA INFORMACIÓN REAL DEL OPERADOR (La fuente de verdad)
+        # Traemos nombre desde operadores_nuevo y detalles desde la versión vigente
+        query_op = text("""
+            SELECT 
+                v.id_operador_version, 
+                v.id_empresa, 
+                v.placas_tractocamion, 
+                v.placas_gondola1, 
+                v.placas_gondola2, 
+                v.estado,
+                o.nombre_operador,
+                o.numero_telefono
+            FROM operador_versiones v
+            JOIN operadores_nuevo o ON v.id_operador = o.id_operador
+            WHERE v.id_operador = :id_op AND v.es_vigente = TRUE
+            LIMIT 1
+        """)
+        
+        info_sistema = db.execute(query_op, {"id_op": carga.id_operador}).fetchone()
+
+        if not info_sistema:
+            raise HTTPException(status_code=400, detail="El operador no tiene una versión activa o no existe.")
+
+        # 2. ACTIVAR SI ESTABA INACTIVO
+        if info_sistema.estado == 'INACTIVO':
+            db.execute(
+                text("UPDATE operador_versiones SET estado = 'ACTIVO' WHERE id_operador_version = :v_id"),
+                {"v_id": info_sistema.id_operador_version}
+            )
+
+        # 3. INSERTAR USANDO LA INFO DE LA BASE DE DATOS (No del Front)
+        query_insert = text("""
+            INSERT INTO cargasdescargas (
+                folio, folio_mina, fecha_carga, hora_carga, 
+                id_operador, id_operador_version,
+                id_empresa, destino, total_m3_cargados, 
+                estado_pago, origen_id, destino_id, contrato_id,
+                estado_carga, proveedor_carga, proveedor_id, observaciones
+            ) VALUES (
+                :folio, :folio_mina, :fecha_carga, :hora_carga, 
+                :id_operador, :id_version,
+                :id_empresa, :destino, :m3, 
+                'Pendiente', :origen_id, :destino_id, :contrato_id,
+                'Cargado', :prov_nombre, :prov_id, :obs
+            )
+        """)
+
+        params = {
+            "folio": carga.folio,
+            "folio_mina": carga.folio_mina,
+            "fecha_carga": carga.fecha_carga,
+            "hora_carga": carga.hora_carga,
+            "id_operador": carga.id_operador,
+            "id_version": info_sistema.id_operador_version,
+            "id_empresa": info_sistema.id_empresa,      
+            "destino": carga.destino,
+            "m3": carga.total_m3_cargados,
+            "origen_id": carga.origen_id,
+            "destino_id": carga.destino_id,
+            "contrato_id": carga.contrato_id,
+            "prov_nombre": carga.proveedor_carga,
+            "prov_id": carga.proveedor_id,
+            "obs": carga.observaciones
         }
 
-        function manejarCambioOperadorEditar() {
-            const inputOperador = document.getElementById('editar-operador');
-            const valor = inputOperador.value;
+        result = db.execute(query_insert, params)
+        db.commit()
+        
+        return {"ok": True, "message": "Carga guardada con datos oficiales del operador"}
 
-            // Filtrar operador por número o nombre mientras se escribe
-            const operador = listaOperadores.find(op =>
-                `${op.numero_operador}` === valor ||
-                op.nombre_operador.toLowerCase().includes(valor.toLowerCase())
-            );
-
-            if (operador) {
-                // Mostrar nombre + número en input
-                inputOperador.value = `${operador.numero_operador}.- ${operador.nombre_operador}`;
-
-                // Guardar id_empresa en atributo data
-                const inputEmpresa = document.getElementById('editar-empresa');
-                inputEmpresa.value = operador.nombre_empresa || '';
-                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
-
-                // Autocompletar placas
-                document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
-                document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
-                document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
-            } else {
-                document.getElementById('editar-empresa').value = '';
-                document.getElementById('editar-empresa').removeAttribute('data-empresa-id');
-                document.getElementById('editar-placas-tracto').value = '';
-                document.getElementById('editar-placas-gondola1').value = '';
-                document.getElementById('editar-placas-gondola2').value = '';
-            }
-        }
-
-        // Vincular al input
-        // Función auxiliar para mostrar área de impresión después de imprimir
-        function restaurarVistaNormal() {
-            const areaImpresion = document.getElementById('areaImpresion');
-            areaImpresion.style.display = 'none';
-            areaImpresion.innerHTML = '';
-        }
-
-        // Agregar evento para restaurar vista después de imprimir
-        window.addEventListener('afterprint', restaurarVistaNormal);
-
-        // ====== FUNCIONES HELPER ======
-        function formatearNumero(numero) {
-            return new Intl.NumberFormat('es-MX', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            }).format(numero);
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function formatearFecha(fecha) {
-            if (!fecha) return '';
-            try {
-                return new Date(fecha).toISOString().split('T')[0];
-            } catch {
-                return fecha;
-            }
-        }
-
-        function extraerNumeroFolio(folio) {
-            if (!folio) return 0;
-            const numeros = folio.match(/\d+/g);
-            return numeros && numeros.length > 0 ? parseInt(numeros.join('')) : 0;
-        }
-        function abrirModalImpresion(modo) {
-            modoImpresion = modo;
-            
-            // Si es modo seleccionados, verificar que haya cargas seleccionadas
-            if (modo === 'seleccionados') {
-                const cargasSeleccionadas = obtenerCargasSeleccionadas();
-                if (cargasSeleccionadas.length === 0) {
-                    return;
-                }
-            }
-            
-            cargarSelectorColumnas();
-            configurarFechaModal(); // <-- Nueva línea
-            
-            const modal = new bootstrap.Modal(
-                document.getElementById('modalImpresion')
-            );
-            modal.show();
-        }
-
-        function cargarSelectorColumnas() {
-        const cont = document.getElementById('selectorColumnas');
-        cont.innerHTML = '';
-
-        COLUMNAS_CARGAS.forEach(col => {
-            cont.innerHTML += `
-            <div class="col-md-4">
-                <div class="form-check">
-                <input class="form-check-input col-print" 
-                        type="checkbox" 
-                        value="${col.key}" 
-                        checked>
-                <label class="form-check-label">
-                    ${col.label}
-                </label>
-                </div>
-            </div>
-            `;
-        });
-        }
-        function confirmarDesdeModal() {
-            columnasImpresionSeleccionadas = Array.from(
-                document.querySelectorAll('.col-print:checked')
-            ).map(c => c.value);
-
-            const modal = bootstrap.Modal.getInstance(
-                document.getElementById('modalImpresion')
-            );
-            modal.hide();
-
-            switch(modoImpresion) {
-                case 'general':
-                    confirmarImpresionGeneral();
-                    break;
-                case 'destino':
-                    confirmarImpresionDestino();
-                    break;
-                case 'seleccionados':
-                    confirmarImpresionSeleccionados();
-                    break;
-            }
-        }
-        function confirmarImpresionGeneral() {
-            prepararImpresion('all', true, 'general');
-        }
-
-        function confirmarImpresionDestino() {
-            prepararImpresion('all', true, 'destino');
-        }
-
-        function confirmarImpresionSeleccionados() {
-            const cargasSeleccionadas = obtenerCargasSeleccionadas();
-            if (cargasSeleccionadas.length === 0) return;
-            
-            prepararImpresionSeleccionadas(cargasSeleccionadas);
-        }
-        function mostrarMensaje(mensaje, tipo) {
-            const toast = document.createElement('div');
-            toast.className = `toast align-items-center text-bg-${tipo} border-0`;
-            toast.innerHTML = `
-                <div class="d-flex">
-                    <div class="toast-body">${mensaje}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                </div>
-            `;
-            
-            const container = document.createElement('div');
-            container.className = 'toast-container position-fixed top-0 end-0 p-3';
-            container.appendChild(toast);
-            document.body.appendChild(container);
-            
-            const bsToast = new bootstrap.Toast(toast);
-            bsToast.show();
-            
-            toast.addEventListener('hidden.bs.toast', () => container.remove());
-        }
-        function actualizarPaginacion() {
-            const input = document.getElementById('input-limit');
-            const valor = parseInt(input.value);
-
-            if (!valor || valor <= 0) {
-                elementosPorPagina = null; // null = sin límite
-            } else {
-                elementosPorPagina = valor;
-            }
-
-            paginaActual = 1;
-            renderizarTabla();
-        }
-        function renderizarTabla() {
-            const datos = cargasFiltradasActuales.length
-                ? cargasFiltradasActuales
-                : todasLasCargas;
-
-            let datosAMostrar = datos;
-
-            // Aplicar límite solo si existe
-            if (elementosPorPagina) {
-                const inicio = (paginaActual - 1) * elementosPorPagina;
-                const fin = inicio + elementosPorPagina;
-                datosAMostrar = datos.slice(inicio, fin);
-            }
-
-            mostrarCargas(datosAMostrar);
-            renderizarControlesPaginacion(datos.length);
-        }
-        function renderizarControlesPaginacion(totalElementos) {
-            const info = document.getElementById('info-paginacion');
-            const contenedor = document.getElementById('controles-paginacion');
-
-            // Si no hay límite → no hay paginación
-            if (!elementosPorPagina) {
-                info.textContent = `Mostrando todos los ${totalElementos} registros`;
-                contenedor.innerHTML = '';
-                return;
-            }
-
-            const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
-
-            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
-
-            contenedor.innerHTML = `
-                <button class="btn btn-outline-secondary" 
-                    ${paginaActual === 1 ? 'disabled' : ''} 
-                    onclick="cambiarPagina(${paginaActual - 1})">
-                    «
-                </button>
-                <button class="btn btn-outline-secondary" 
-                    ${paginaActual === totalPaginas ? 'disabled' : ''} 
-                    onclick="cambiarPagina(${paginaActual + 1})">
-                    »
-                </button>
-            `;
-        }
-        function cambiarPagina(nuevaPagina) {
-            paginaActual = nuevaPagina;
-            renderizarTabla();
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                window.location.href = '/app/static/index.html';
-                return;
-            }
-            diagnosticarProblema();
-
-            try {
-                const payload = JSON.parse(atob(token.split('.')[1]));
-                const exp = payload.exp * 1000; 
-                if (Date.now() >= exp) {
-                    manejarTokenExpirado();
-                    return;
-                }
-            } catch (error) {
-                console.warn('Error verificando token:', error);
-            }
-            
-            cargarCargas();
-            
-            setTimeout(() => {
-                precargarDatosModal();
-            }, 1000);
-                 
-            
-            // Event listeners para filtros
-            const filterInputs = document.querySelectorAll('.filter-input');
-            filterInputs.forEach(input => {
-                input.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') aplicarFiltros();
-                });
-            });
-
-            const submenus = document.querySelectorAll('.dropdown-submenu');
-            submenus.forEach(submenu => {
-                const toggle = submenu.querySelector('.dropdown-toggle');
-                const menu = submenu.querySelector('.dropdown-menu');
-
-                toggle.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    // cerrar otros submenús
-                    document.querySelectorAll('.dropdown-submenu .dropdown-menu.show')
-                        .forEach(openMenu => {
-                            if (openMenu !== menu) {
-                                openMenu.classList.remove('show');
-                            }
-                        });
-
-                    // alternar actual
-                    menu.classList.toggle('show');
-                });
-            });
-
-            // cerrar todo al hacer click fuera
-            document.addEventListener('click', function () {
-                document.querySelectorAll('.dropdown-submenu .dropdown-menu.show')
-                    .forEach(menu => menu.classList.remove('show'));
-    });
-
-
-        });
-
-        const modalConfirmacion = document.getElementById('modalConfirmacionEstado');
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
     
-        if (modalConfirmacion) {
-            modalConfirmacion.addEventListener('show.bs.modal', function(event) {
-                // El enlace que activó el modal
-                const enlace = event.relatedTarget;
-                
-                // Obtener datos del enlace
-                const cargaId = enlace.getAttribute('data-carga-id');
-                const nuevoEstado = enlace.getAttribute('data-nuevo-estado');
-                const estadoActual = enlace.getAttribute('data-estado-actual');
-                
-                // Personalizar mensaje según el estado
-                const textoConfirmacion = document.getElementById('textoConfirmacion');
-                
-                if (nuevoEstado === 'Cancelada') {
-                    textoConfirmacion.textContent = `¿Seguro que quieres cancelar la carga?`;
-                } else {
-                    textoConfirmacion.textContent = `¿Seguro que quieres regresar la carga a estado "${nuevoEstado}"?`;
-                }
-                
-                // Guardar datos en el botón de confirmar (para usar después)
-                const btnConfirmar = document.getElementById('btnConfirmarCambio');
-                btnConfirmar.setAttribute('data-carga-id', cargaId);
-                btnConfirmar.setAttribute('data-nuevo-estado', nuevoEstado);
-            });
-        }
-        const btnConfirmar = document.getElementById('btnConfirmarCambio');
+@router.put("/{carga_id}/completo")
+def actualizar_carga_completa(
+    carga_id: int,
+    carga: CargaUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar una carga y recalcular montos relacionados"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("""
+            SELECT id_carga, id_operador, origen_id, destino_id, total_m3_cargados 
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not carga_actual:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+        # 1. Actualizar la carga principal
+        update_fields = []
+        params = {"carga_id": carga_id}
+        
+        if carga.folio is not None:
+            update_fields.append("folio = :folio")
+            params["folio"] = carga.folio
+            
+        if carga.fecha_carga is not None:
+            update_fields.append("fecha_carga = :fecha_carga")
+            params["fecha_carga"] = carga.fecha_carga
+            
+        if carga.hora_carga is not None:
+            update_fields.append("hora_carga = :hora_carga")
+            params["hora_carga"] = carga.hora_carga
+            
+        if carga.observaciones is not None:
+            update_fields.append("observaciones = :observaciones")
+            params["observaciones"] = carga.observaciones
     
-        if (btnConfirmar) {
-            btnConfirmar.addEventListener('click', function() {
-                console.log('Botón de confirmar clickeado');
+        if carga.id_operador is not None:
+            update_fields.append("id_operador = :id_operador")
+            params["id_operador"] = carga.id_operador
+            
+            # Obtener datos del operador
+            query_operador_info = text("""
+                SELECT nombre_operador, placas_tractocamion, placas_gondola1, placas_gondola2, id_empresa 
+                FROM operadores WHERE numero_operador = :id_operador
+            """)
+            operador_info = db.execute(query_operador_info, {"id_operador": carga.id_operador}).fetchone()
+            
+            if operador_info:
+                update_fields.append("nombre_operador = :nombre_operador")
+                params["nombre_operador"] = operador_info[0]
                 
-                // Obtener datos del botón
-                const cargaId = this.getAttribute('data-carga-id');
-                const nuevoEstado = this.getAttribute('data-nuevo-estado');
-                const estadoActual = this.getAttribute('data-estado-actual');
+                if carga.placas_tractocamion is None:
+                    update_fields.append("placas_tractocamion = :placas_tractocamion")
+                    params["placas_tractocamion"] = operador_info[1]
+                    
+                if carga.placas_gondola1 is None:
+                    update_fields.append("placas_gondola1 = :placas_gondola1")
+                    params["placas_gondola1"] = operador_info[2]
+                    
+                if carga.placas_gondola2 is None:
+                    update_fields.append("placas_gondola2 = :placas_gondola2")
+                    params["placas_gondola2"] = operador_info[3]
                 
-                console.log('Datos para cambiar:', { cargaId, nuevoEstado, estadoActual });
+                if carga.id_empresa is None:
+                    update_fields.append("id_empresa = :id_empresa")
+                    params["id_empresa"] = operador_info[4]
+            
+        if carga.placas_tractocamion is not None:
+            update_fields.append("placas_tractocamion = :placas_tractocamion")
+            params["placas_tractocamion"] = carga.placas_tractocamion
+            
+        if carga.placas_gondola1 is not None:
+            update_fields.append("placas_gondola1 = :placas_gondola1")
+            params["placas_gondola1"] = carga.placas_gondola1
+            
+        if carga.placas_gondola2 is not None:
+            update_fields.append("placas_gondola2 = :placas_gondola2")
+            params["placas_gondola2"] = carga.placas_gondola2
+            
+        if carga.id_empresa is not None:
+            update_fields.append("id_empresa = :id_empresa")
+            params["id_empresa"] = carga.id_empresa
+            
+        if carga.destino is not None:
+            update_fields.append("destino = :destino")
+            params["destino"] = carga.destino
+            
+        if carga.total_m3_cargados is not None:
+            update_fields.append("total_m3_cargados = :total_m3_cargados")
+            params["total_m3_cargados"] = float(carga.total_m3_cargados)
+            
+        # Manejar origen_id
+        origen_actualizado = False
+        if carga.origen_id is not None:
+            update_fields.append("origen_id = :origen_id")
+            params["origen_id"] = carga.origen_id
+            origen_actualizado = True
+            
+        # Manejar destino_id
+        destino_actualizado = False
+        if carga.destino_id is not None:
+            update_fields.append("destino_id = :destino_id")
+            params["destino_id"] = carga.destino_id
+            destino_actualizado = True
+            
+            # Obtener nombre del destino
+            query_destino_nombre = text("SELECT lugares_nombre FROM lugares WHERE lugares_id = :destino_id")
+            destino_nombre = db.execute(query_destino_nombre, {"destino_id": carga.destino_id}).fetchone()
+            if destino_nombre and carga.destino is None:
+                update_fields.append("destino = :destino_nombre")
+                params["destino_nombre"] = destino_nombre[0]
+
+        # Ejecutar todas las actualizaciones en una sola transacción
+        if update_fields:
+            query_update = text(f"""
+                UPDATE cargasdescargas 
+                SET {', '.join(update_fields)}
+                WHERE id_carga = :carga_id
+            """)
+            db.execute(query_update, params)
+
+        # 2. Actualizar descarga si existe
+        if destino_actualizado or origen_actualizado:
+            query_check_descarga = text("""
+                SELECT id_descarga FROM descargas WHERE id_carga = :carga_id
+            """)
+            descarga_existente = db.execute(query_check_descarga, {"carga_id": carga_id}).fetchone()
+            
+            if descarga_existente:
+                update_descarga_fields = []
+                descarga_params = {"carga_id": carga_id}
                 
-                if (!cargaId || !nuevoEstado) {
-                    alert('Error: No se encontraron los datos necesarios');
-                    return;
-                }
+                # Actualizar destino en descargas
+                if destino_actualizado:
+                    update_descarga_fields.append("destino_id = :destino_id")
+                    descarga_params["destino_id"] = carga.destino_id
+                    
+                    if destino_nombre:
+                        update_descarga_fields.append("destino = :destino_nombre")
+                        descarga_params["destino_nombre"] = destino_nombre[0]
                 
-                // Llamar a la función de cambio
-                cambiarEstado(cargaId, nuevoEstado);
+                # Actualizar origen en descargas si existe la columna
+                if origen_actualizado:
+                    # Verificar si existe la columna origen_id en descargas
+                    try:
+                        query_check_columna = text("""
+                            SELECT COUNT(*) FROM information_schema.columns 
+                            WHERE table_schema = DATABASE() 
+                            AND table_name = 'descargas' 
+                            AND column_name = 'origen_id'
+                        """)
+                        columna_existe = db.execute(query_check_columna).scalar()
+                        
+                        if columna_existe:
+                            update_descarga_fields.append("origen_id = :origen_id")
+                            descarga_params["origen_id"] = carga.origen_id
+                    except:
+                        pass
                 
-                // Cerrar modal
-                const modal = document.getElementById('modalConfirmacionEstado');
-                if (modal) {
-                    const modalBootstrap = bootstrap.Modal.getInstance(modal);
-                    modalBootstrap.hide();
-                }
-            });
-        }
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'p') {
-                e.preventDefault();
-                confirmarImpresion();
-            }
-        });
-    </script>
-</body>
-</html>
+                if update_descarga_fields:
+                    query_update_descarga = text(f"""
+                        UPDATE descargas 
+                        SET {', '.join(update_descarga_fields)}
+                        WHERE id_carga = :carga_id
+                    """)
+                    db.execute(query_update_descarga, descarga_params)
+
+        # 3. Actualizar viajes si cambió el operador
+        if carga.id_operador is not None:
+            query_update_viajes = text("""
+                UPDATE viajes 
+                SET operador_id = :nuevo_operador_id
+                WHERE carga_id = :carga_id
+            """)
+            db.execute(query_update_viajes, {
+                "nuevo_operador_id": carga.id_operador,
+                "carga_id": carga_id
+            })
+
+        # 4. Recalcular montos si es necesario
+        cambios_recalculo = (
+            carga.origen_id is not None or 
+            carga.destino_id is not None or 
+            carga.total_m3_cargados is not None
+        )
+        
+        if cambios_recalculo:
+            _recalcular_montos_carga(db, carga_id, carga, carga_actual)
+
+        # Hacer commit de todas las operaciones
+        db.commit()
+
+        return {"ok": True, "message": "Carga actualizada y montos recalculados exitosamente"}
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+def _recalcular_montos_carga(db: Session, carga_id: int, carga: CargaUpdate, carga_actual):
+    """Función auxiliar para recalcular montos"""
+    # Obtener datos actualizados
+    query_carga_actualizada = text("""
+        SELECT cd.origen_id, cd.destino_id, cd.total_m3_cargados,
+               d.m3_descargados
+        FROM cargasdescargas cd
+        LEFT JOIN descargas d ON cd.id_carga = d.id_carga
+        WHERE cd.id_carga = :carga_id
+    """)
+    datos_actualizados = db.execute(query_carga_actualizada, {"carga_id": carga_id}).fetchone()
+    
+    if datos_actualizados:
+        origen_id = datos_actualizados[0] or carga.origen_id or carga_actual.origen_id
+        destino_id = datos_actualizados[1] or carga.destino_id or carga_actual.destino_id
+        m3_cargados = float(datos_actualizados[2] or 0)
+        m3_descargados = float(datos_actualizados[3] or m3_cargados)
+
+        # Buscar tarifa
+        query_tarifa = text("""
+            SELECT tarifas_id, distancia_km, multiplicador 
+            FROM tarifas 
+            WHERE origen_id = :origen_id 
+            AND destino_id = :destino_id 
+            AND fecha_inicio <= CURDATE() 
+            AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+            ORDER BY fecha_inicio DESC 
+            LIMIT 1
+        """)
+        tarifa = db.execute(query_tarifa, {
+            "origen_id": origen_id,
+            "destino_id": destino_id
+        }).fetchone()
+        
+        if tarifa:
+            tarifa_id = tarifa[0]
+            distancia_km = float(tarifa[1])
+            multiplicador = float(tarifa[2])
+            nuevo_monto = distancia_km * multiplicador * m3_descargados
+            
+            viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
+            
+            # Actualizar o crear pago_historial
+            query_check_pago = text("""
+                SELECT id FROM pagos_historial 
+                WHERE viaje_id = :viaje_id
+            """)
+            pago_existente = db.execute(query_check_pago, {"viaje_id": viaje_id}).fetchone()
+            
+            if pago_existente:
+                query_update_pagos = text("""
+                    UPDATE pagos_historial 
+                    SET monto = :nuevo_monto,
+                        tarifa_id = :tarifa_id
+                    WHERE viaje_id = :viaje_id
+                    AND esta_pagado = 0
+                """)
+                db.execute(query_update_pagos, {
+                    "nuevo_monto": nuevo_monto,
+                    "tarifa_id": tarifa_id,
+                    "viaje_id": viaje_id
+                })
+            else:
+                query_insert_pago = text("""
+                    INSERT INTO pagos_historial (
+                        viaje_id, tarifa_id, monto, fecha_pago, estado, 
+                        fecha_creacion, esta_pagado
+                    ) VALUES (
+                        :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
+                        NOW(), 0
+                    )
+                """)
+                db.execute(query_insert_pago, {
+                    "viaje_id": viaje_id,
+                    "tarifa_id": tarifa_id,
+                    "monto": nuevo_monto
+                })
+        else:
+            viaje_id = _crear_o_obtener_viaje(db, carga_id, carga_actual.id_operador)
+            query_update_pagos_sin_tarifa = text("""
+                UPDATE pagos_historial 
+                SET monto = 0,
+                    tarifa_id = NULL
+                WHERE viaje_id = :viaje_id
+                AND esta_pagado = 0
+            """)
+            db.execute(query_update_pagos_sin_tarifa, {"viaje_id": viaje_id}) 
+                   
+def _crear_o_obtener_viaje(db: Session, carga_id: int, operador_id: int) -> int:
+    """Crear o obtener el viaje relacionado con una carga"""
+    # Verificar si ya existe un viaje
+    query_viaje = text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id")
+    viaje_existente = db.execute(query_viaje, {"carga_id": carga_id}).fetchone()
+    
+    if viaje_existente:
+        return viaje_existente[0]
+    
+    # Si no existe, crear uno nuevo
+    query_insert_viaje = text("""
+        INSERT INTO viajes (operador_id, proveedor_id, carga_id, inicio_viaje)
+        VALUES (:operador_id, 1, :carga_id, NOW())
+    """)
+    result = db.execute(query_insert_viaje, {
+        "operador_id": operador_id,
+        "carga_id": carga_id
+    })
+    db.commit()
+    
+    # Obtener el ID del viaje creado
+    return result.lastrowid
+class DestinoUpdate(BaseModel):
+    origen_id: int
+    destino_id: int
+    nuevo_destino_id: int
+
+@router.put("/{carga_id}/destino")
+def actualizar_destino_carga(
+    carga_id: int,
+    destino_update: DestinoUpdate,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar destino de una carga y recalcular toda la cadena"""
+    try:
+        # Verificar si la carga existe
+        query_check = text("""
+            SELECT id_carga, destino_id, origen_id 
+            FROM cargasdescargas 
+            WHERE id_carga = :carga_id
+        """)
+        carga_actual = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        
+        if not carga_actual:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+        with db.begin():
+            # 1. Actualizar destino en cargasdescargas
+            query_update_carga = text("""
+                UPDATE cargasdescargas 
+                SET destino_id = :nuevo_destino_id,
+                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
+                WHERE id_carga = :carga_id
+            """)
+            db.execute(query_update_carga, {
+                "nuevo_destino_id": destino_update.nuevo_destino_id,
+                "carga_id": carga_id
+            })
+
+            # 2. Actualizar destino en descargas si existe
+            query_update_descargas = text("""
+                UPDATE descargas 
+                SET destino_id = :nuevo_destino_id,
+                    destino = (SELECT lugares_nombre FROM lugares WHERE lugares_id = :nuevo_destino_id)
+                WHERE id_carga = :carga_id
+            """)
+            db.execute(query_update_descargas, {
+                "nuevo_destino_id": destino_update.nuevo_destino_id,
+                "carga_id": carga_id
+            })
+
+            # 3. Obtener datos para recalcular montos
+            query_datos_recalculo = text("""
+                SELECT 
+                    cd.total_m3_cargados,
+                    COALESCE(d.m3_descargados, cd.total_m3_cargados) as m3_descargados,
+                    v.viajes_id
+                FROM cargasdescargas cd
+                LEFT JOIN descargas d ON cd.id_carga = d.id_carga
+                LEFT JOIN viajes v ON cd.id_carga = v.carga_id
+                WHERE cd.id_carga = :carga_id
+            """)
+            datos_recalculo = db.execute(query_datos_recalculo, {"carga_id": carga_id}).fetchone()
+            
+            if datos_recalculo and datos_recalculo.viajes_id:
+                m3_cargados = datos_recalculo.total_m3_cargados or 0
+                m3_descargados = datos_recalculo.m3_descargados or m3_cargados
+                viaje_id = datos_recalculo.viajes_id
+
+                # 4. Buscar nueva tarifa con el nuevo destino
+                query_tarifa = text("""
+                    SELECT tarifas_id, distancia_km, multiplicador 
+                    FROM tarifas 
+                    WHERE origen_id = :origen_id 
+                    AND destino_id = :destino_id 
+                    AND fecha_inicio <= CURDATE() 
+                    AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+                    ORDER BY fecha_inicio DESC 
+                    LIMIT 1
+                """)
+                tarifa = db.execute(query_tarifa, {
+                    "origen_id": destino_update.origen_id,
+                    "destino_id": destino_update.nuevo_destino_id
+                }).fetchone()
+                
+                nuevo_monto = 0.00
+                tarifa_id = None
+                
+                if tarifa:
+                    tarifa_id = tarifa[0]
+                    distancia_km = float(tarifa[1])
+                    multiplicador = float(tarifa[2])
+                    nuevo_monto = distancia_km * multiplicador * m3_descargados
+
+                # 5. Actualizar pagos_historial
+                query_update_pagos = text("""
+                    UPDATE pagos_historial 
+                    SET monto = :monto,
+                        tarifa_id = :tarifa_id
+                    WHERE viaje_id = :viaje_id
+                    AND esta_pagado = 0
+                """)
+                db.execute(query_update_pagos, {
+                    "monto": nuevo_monto,
+                    "tarifa_id": tarifa_id,
+                    "viaje_id": viaje_id
+                })
+
+        return {"ok": True, "message": "Destino actualizado y montos recalculados exitosamente"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+    
+@router.delete("/{carga_id}")
+def eliminar_carga(
+    carga_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Eliminar una carga junto con viajes, descargas y pagos_historial relacionados."""
+    try:
+        # 1️⃣ Verificar si la carga existe
+        query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
+        existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+
+        # 2️⃣ Obtener los viajes relacionados
+        viajes = db.execute(
+            text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id"),
+            {"carga_id": carga_id}
+        ).fetchall()
+
+        # 3️⃣ Eliminar pagos_historial asociados a esos viajes
+        for v in viajes:
+            db.execute(
+                text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
+                {"viaje_id": v.viajes_id}
+            )
+
+        # 4️⃣ Eliminar viajes relacionados
+        db.execute(text("DELETE FROM viajes WHERE carga_id = :carga_id"), {"carga_id": carga_id})
+
+        # 5️⃣ Eliminar descargas relacionadas
+        db.execute(text("DELETE FROM descargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+        # 6️⃣ Finalmente eliminar la carga
+        db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
+
+        # 7️⃣ Confirmar todos los cambios
+        db.commit()
+
+        return {"ok": True, "message": "Carga y registros relacionados eliminados correctamente"}
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al eliminar la carga: {str(e)}")
