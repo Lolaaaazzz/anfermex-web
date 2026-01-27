@@ -398,17 +398,24 @@ def listar_cargas(
             SELECT 
                 c.id_carga,
                 c.folio,
-                c.folio_mina,
+                COALESCE(c.folio_mina, '') as folio_mina, -- Evita nulls
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador) as nombre_operador,
-                COALESCE(op_nuevo.numero_telefono, o.numero_telefono) as numero_telefono,
-                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion) as placas_tractocamion,
-                COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1) as placas_gondola1,
-                COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2) as placas_gondola2,
-                o.id_empresa,
-                e.nombre_empresa,
+                
+                -- NOMBRE: Busca en Histórico -> Nuevo -> Viejo -> 'Sin Nombre'
+                COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador, 'Sin Nombre') as nombre_operador,
+                
+                -- TELEFONO: Nuevo -> Viejo -> ''
+                COALESCE(op_nuevo.numero_telefono, o.numero_telefono, '') as numero_telefono,
+                
+                -- PLACAS: Aseguramos que si no hay, devuelva cadena vacía "" para no romper JS
+                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
+                COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1, '') as placas_gondola1,
+                COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2, '') as placas_gondola2,
+                
+                c.id_empresa,
+                COALESCE(e.nombre_empresa, '') as nombre_empresa,
                 c.destino,
                 c.total_m3_cargados,
                 c.estado_pago,
@@ -416,14 +423,21 @@ def listar_cargas(
                 c.origen_id,
                 c.estado_carga,
                 c.destino_id,
-                lo.lugares_nombre as origen_nombre,
-                ld.lugares_nombre as destino_nombre,
-                p.proveedor_nombre as proveedor_carga,
-                c.observaciones
+                COALESCE(lo.lugares_nombre, '') as origen_nombre,
+                COALESCE(ld.lugares_nombre, '') as destino_nombre,
+                
+                -- PROVEEDOR: Prioriza el nombre de la tabla relacionada -> texto histórico -> ''
+                COALESCE(p.proveedor_nombre, c.proveedor_carga, '') as proveedor_carga,
+                
+                COALESCE(c.observaciones, '') as observaciones
             FROM cargasdescargas c
+            -- Join sistema viejo
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            
+            -- Join sistema nuevo
             LEFT JOIN operador_versiones op_ver ON c.id_operador_version = op_ver.id_operador_version
             LEFT JOIN operadores_nuevo op_nuevo ON op_ver.id_operador = op_nuevo.id_operador
+            
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
