@@ -1186,8 +1186,10 @@
             const folioMinaHasta = document.getElementById('filter-folio-mina-hasta')?.value|| 0;
             if (folioMinaDesde || folioMinaHasta) {
                 cargasFiltradasActuales = cargasFiltradasActuales.filter(c => {
-                    (!folioMinaDesde || c.folioMina >= folioMinaDesde) &&
-                    (!folioMinaHasta || c.folioMina <= folioMinaHasta);
+                    const fMina = c.folio_mina || ""; 
+                    const cumpleDesde = !folioMinaDesde || fMina >= folioMinaDesde;
+                    const cumpleHasta = !folioMinaHasta || fMina <= folioMinaHasta;
+                    return cumpleDesde && cumpleHasta;
                 });
             }
             // === FILTRO DE FECHAS ===
