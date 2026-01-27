@@ -402,12 +402,19 @@ def listar_cargas(
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                COALESCE(c.nombre_operador, o.nombre_operador) as nombre_operador,
-                o.numero_telefono,
-                COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
-                COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
-                COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
-                ov.id_empresa,
+                
+                -- Prioridad: 1. Texto guardado en carga (histórico), 2. Tabla nueva, 3. Tabla vieja
+                COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador) as nombre_operador,
+                
+                -- Teléfono: intentamos sacar del nuevo, sino del viejo
+                COALESCE(op_nuevo.numero_telefon, o.numero_telefono) as numero_telefono,
+                
+                -- Placas: 1. Histórico carga, 2. Versión nueva, 3. Tabla vieja
+                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion) as placas_tractocamion,
+                COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1) as placas_gondola1,
+                COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2) as placas_gondola2,
+                
+                c.id_empresa,
                 e.nombre_empresa,
                 c.destino,
                 c.total_m3_cargados,
@@ -421,8 +428,13 @@ def listar_cargas(
                 p.proveedor_nombre as proveedor_carga,
                 c.observaciones
             FROM cargasdescargas c
-            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
-            LEFT JOIN operadores_nuevo o ON ov.id_operador = o.id_operador
+            -- Join con sistema viejo (mantener por compatibilidad)
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            
+            -- Joins con sistema nuevo
+            LEFT JOIN operador_versiones op_ver ON c.id_operador_version = op_ver.id_operador_version
+            LEFT JOIN operadores_nuevo op_nuevo ON op_ver.id_operador = op_nuevo.id_operador
+            
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
