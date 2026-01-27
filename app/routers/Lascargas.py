@@ -716,7 +716,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
                 :id_operador, :id_version,
                 :id_empresa, :destino, :m3, 
                 'Pendiente', :origen_id, :destino_id, :contrato_id,
-                'Cargado', :prov_nombre, :prov_id, :obs
+                'Pendiente', :prov_nombre, :prov_id, :obs
             )
         """)
 
