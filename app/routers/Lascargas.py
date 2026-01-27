@@ -404,7 +404,7 @@ def listar_cargas(
                 c.id_operador,
                 COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador) as nombre_operador,
                 o.numero_telefono,
-                o.placas_tractocamion,
+                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion) as placas_tractocamion,
                 o.placas_gondola1,
                 o.placas_gondola2,
                 o.id_empresa,
