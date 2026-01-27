@@ -402,12 +402,12 @@ def listar_cargas(
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                o.nombre_operador,
+                COALESCE(c.nombre_operador, o.nombre_operador) as nombre_operador,
                 o.numero_telefono,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
-                o.id_empresa,
+                COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
+                COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
+                COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
+                ov.id_empresa,
                 e.nombre_empresa,
                 c.destino,
                 c.total_m3_cargados,
@@ -421,7 +421,8 @@ def listar_cargas(
                 p.proveedor_nombre as proveedor_carga,
                 c.observaciones
             FROM cargasdescargas c
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
+            LEFT JOIN operadores_nuevo o ON ov.id_operador = o.id_operador
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
