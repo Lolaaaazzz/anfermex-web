@@ -2909,68 +2909,6 @@
                 dropdown.hide();
             }
         }
-        function mostrarListaDestinosFiltro() {
-            const dropdown = document.getElementById('dropdown-destinos-filtro');
-            const filtro = document.getElementById('filter-destino').value.toLowerCase();
-            
-            if (listaDestinosFiltro.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay destinos disponibles</small></div>';
-                return;
-            }
-            
-            const destinosFiltrados = listaDestinosFiltro.filter(destino => 
-                destino.nombre.toLowerCase().includes(filtro)
-            );
-            
-            if (destinosFiltrados.length === 0) {
-                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron destinos</small></div>';
-                return;
-            }
-            
-            dropdown.innerHTML = destinosFiltrados.map(destino => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarDestinoFiltro('${destino.nombre.replace(/'/g, "\\'")}')">
-                    ${escapeHtml(destino.nombre)}
-                </div>
-            `).join('');
-        }
-        async function cargarDestinosFiltro() {
-            try {
-                // Si ya tenemos datos de cargas, extraer destinos de ahí
-                if (todasLasCargas.length > 0) {
-                    const destinosUnicos = [...new Set(todasLasCargas
-                        .filter(carga => carga.destino_nombre && carga.destino_nombre.trim() !== '')
-                        .map(carga => carga.destino_nombre.trim())
-                    )].sort();
-                    
-                    listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
-                    mostrarListaDestinosFiltro();
-                    return;
-                }
-                
-                // Si no hay datos, usar la lista de lugares precargada
-                if (listaLugares.length > 0) {
-                    // Filtrar solo destinos (Tiro)
-                    const destinos = listaLugares.filter(lugar => 
-                        lugar.lugares_tipoLugar === 'Tiro'
-                    );
-                    listaDestinosFiltro = destinos.map(destino => ({
-                        nombre: destino.lugares_nombre
-                    }));
-                    mostrarListaDestinosFiltro();
-                    return;
-                }
-                
-                // Si no hay datos disponibles
-                listaDestinosFiltro = [];
-                mostrarListaDestinosFiltro();
-                
-            } catch (error) {
-                console.warn('Error cargando destinos para filtro:', error);
-                listaDestinosFiltro = [];
-                mostrarListaDestinosFiltro();
-            }
-        }
         function extraerDatosDeCargasParaFiltros() {
             if (todasLasCargas.length === 0) return;
             
@@ -2991,15 +2929,7 @@
             listaDestinosFiltro = destinosUnicos.map(nombre => ({ nombre }));
             
         }
-        function seleccionarDestinoFiltro(nombre) {
-            document.getElementById('filter-destino').value = nombre;
-            // Cerrar el dropdown automáticamente después de seleccionar
-            const dropdownElement = document.querySelector('#filter-destino').closest('.dropdown-filter');
-            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-            if (dropdown) {
-                dropdown.hide();
-            }
-        }
+
         function mostrarListaOperadoresFiltro() {
             const dropdown = document.getElementById('dropdown-operadores-filtro');
             const filtro = document.getElementById('filter-operador').value.toLowerCase();
