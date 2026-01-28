@@ -410,7 +410,7 @@ def listar_cargas(
                 COALESCE(op_nuevo.numero_telefono, o.numero_telefono, '') as numero_telefono,
                 
                 -- PLACAS: Aseguramos que si no hay, devuelva cadena vacía "" para no romper JS
-                COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
+                COALasdasdasdESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
                 COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1, '') as placas_gondola1,
                 COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2, '') as placas_gondola2,
                 
@@ -703,7 +703,6 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
                 {"v_id": info_sistema.id_operador_version}
             )
 
-        # 3. INSERTAR USANDO LA INFO DE LA BASE DE DATOS (No del Front)
         query_insert = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
