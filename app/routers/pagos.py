@@ -69,35 +69,44 @@ def listar_pagos(
         
         # ✅ QUERY ACTUALIZADO - Incluir fecha_carga
         query = text("""
-            SELECT 
-                ph.id,
-                COALESCE(c.folio, 'SIN-FOLIO') as folio,
-                COALESCE(on.nombre_operador, 'N/A') as operador, 
-                COALESCE(emp.nombre_empresa, 'N/A') as empresa,
-                COALESCE(prov.proveedor_nombre, 'N/A') as proveedor,
-                ph.fecha_creacion,
-                c.fecha_carga,
-                ph.fecha_pago,
-                ph.monto,
-                ph.estado,
-                COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
-                COALESCE(d.m3_descargados, 0) as m3_descargados,
-                COALESCE(d.m3_descargados_g1, 0) as m3_descargados_g1,
-                COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
-                COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,
-                COALESCE(lo.lugares_nombre, 'N/A') as origen,
-                c.observaciones as observaciones
-            FROM pagos_historial ph
-            LEFT JOIN viajes v ON ph.viaje_id = v.viajes_id
-            LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
-            LEFT JOIN operadores_nuevo on ON c.id_operador = on.id_operador
-            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
-            LEFT JOIN empresas emp ON ov.id_empresa = emp.id_empresa
-            LEFT JOIN proveedores prov on c.proveedor_id = prov.proveedor_id
-            LEFT JOIN descargas d ON v.descarga_id = d.id_descarga
-            LEFT JOIN lugares lo ON d.origen_id = lo.lugares_id
-            LEFT JOIN lugares ld ON d.destino_id = ld.lugares_id
-            ORDER BY ph.fecha_creacion DESC
+        SELECT 
+            ph.id,
+            COALESCE(c.folio, 'SIN-FOLIO') as folio,
+            COALESCE(op.nombre_operador, 'N/A') as operador,
+            COALESCE(emp.nombre_empresa, 'N/A') as empresa,
+            COALESCE(prov.proveedor_nombre, 'N/A') as proveedor,
+            ph.fecha_creacion,
+            c.fecha_carga,
+            ph.fecha_pago,
+            ph.monto,
+            ph.estado,
+            COALESCE(ph.esta_pagado, FALSE) as esta_pagado,
+            COALESCE(d.m3_descargados, 0) as m3_descargados,
+            COALESCE(d.m3_descargados_g1, 0) as m3_descargados_g1,
+            COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
+            COALESCE(ld.lugares_nombre, d.destino, 'N/A') as destino,
+            COALESCE(lo.lugares_nombre, 'N/A') as origen,
+            c.observaciones
+        FROM pagos_historial ph
+        LEFT JOIN viajes v 
+            ON ph.viaje_id = v.viajes_id
+        LEFT JOIN cargasdescargas c 
+            ON v.carga_id = c.id_carga
+        LEFT JOIN operadores_nuevo op 
+            ON c.id_operador = op.id_operador
+        LEFT JOIN operador_versiones ov 
+            ON c.id_operador_version = ov.id_operador_version
+        LEFT JOIN empresas emp 
+            ON emp.id_empresa = COALESCE(c.id_empresa, ov.id_empresa)
+        LEFT JOIN proveedores prov 
+            ON c.proveedor_id = prov.proveedor_id
+        LEFT JOIN descargas d 
+            ON v.descarga_id = d.id_descarga
+        LEFT JOIN lugares lo 
+            ON d.origen_id = lo.lugares_id
+        LEFT JOIN lugares ld 
+            ON d.destino_id = ld.lugares_id
+        ORDER BY ph.fecha_creacion DESC;
         """)
         
         pagos = db.execute(query).fetchall()
