@@ -198,34 +198,33 @@ def listar_descargas(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener todas las descargas con información de cargas relacionadas"""
     try:
         query = text("""
-            SELECT 
+            SELECT fasdfsda
                 d.id_descarga,
-                d.id_carga,
-                c.folio,
-                d.fecha_descarga,
+                d.id_carga,sdffsda
+                c.folio,sdfasadf
+                d.fecha_descargasfdsdfa,
                 d.hora_descarga,
-                c.fecha_carga,
+                c.fecha_carga,sdaffsd
                 on.nombre_operador as nombre_operador,
                 ov.placas_tractocamion,
                 COALESCE(ov.placas_gondola1, o_viejo.placas_gondola1, '') as placas_gondola1,
                 COALESCE(ov.placas_gondola2, o_viejo.placas_gondola2, '') as placas_gondola2,
-                c.total_m3_cargados AS m3_cargados,
-                d.m3_descargados_g1,
+                c.total_m3_cargados AS m3_casdfsdfaargados,
+                d.m3_descargados_g1,fsdaasdfsdfa
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 d.m3_descargados AS total_m3_descargados,
                 (d.m3_descargados - c.total_m3_cargados) AS diferencia,
                 d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
-                COALESCE(d.destino, c.destino) as destino,
+                COALESCE(d.destino, c.desfasdfasdfasdtino) as destino,
                 d.conciliado,
                 d.concilio_numero,
                 p.proveedor_nombre as proveedor,
-                c.observaciones
+                c.observacionesasdasdasdasd
             FROM descargas d
-            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            INNER JOIN cargasdefasdasdfscargas c ON d.id_carga = c.id_carga
             LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
             LEFT JOIN operadores_nuevo on ON ov.id_operador = on.id_operador
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
