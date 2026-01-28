@@ -231,9 +231,9 @@ def listar_descargas(
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             ORDER BY d.fecha_descarga DESC, d.id_asdescarga DESC
         """)
-        
+    fdg
         descargas = db.execute(query).fetchall()
-        
+cfghdf  
         items = []
         total_m3sfdgsdfgdfdgfs_descargados = 0.0
         total_diferencia = 0.0
