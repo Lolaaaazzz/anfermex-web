@@ -208,10 +208,10 @@ def listar_descargas(
                 d.fecha_descarga,
                 d.hora_descarga,
                 c.fecha_carga,
-                o.nombre_operador as nombre_operador,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
+                on.nombre_operador as nombre_operador,
+                ov.placas_tractocamion,
+                ov.placas_gondola1,
+                ov.placas_gondola2,
                 c.total_m3_cargados AS m3_cargados,
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
@@ -226,7 +226,8 @@ def listar_descargas(
                 c.observaciones
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN operadores_nuevo on ON c.id_operador = on.id_operador
+            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
             Left JOIN proveedores p ON c.proveedor_id = p.proveedor_id
             ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
