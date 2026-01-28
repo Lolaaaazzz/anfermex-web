@@ -293,17 +293,20 @@
                                 </td>
                                 <td>
                                     <div class="dropdown-filter">
-                                        <input type="text" 
-                                            class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar destino..." 
-                                            id="filter-destino"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            onfocus="cargarDestinosFiltro()"
-                                            oninput="mostrarListaDestinosFiltro()">
-                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-destinos-filtro">
+                                        <button class="form-control form-control-sm text-start dropdown-toggle" 
+                                                type="button" 
+                                                data-bs-toggle="dropdown" 
+                                                aria-expanded="false"
+                                                onclick="mostrarChecklistDestinos()"
+                                                id="btn-filtro-destinos">
+                                            Filtrar destinos...
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-checklist p-2" 
+                                            style="width: 300px; max-height: 400px; overflow-y: auto;"
+                                            id="dropdown-destinos-checklist">
+                                            <!-- Se llenará dinámicamente -->
                                             <div class="text-center text-muted">
-                                                <small>Escriba para buscar destinos...</small>
+                                                <small>Cargando destinos...</small>
                                             </div>
                                         </div>
                                     </div>
@@ -699,6 +702,8 @@
         let columnasImpresionSeleccionadas = [];
         let submenuAbierto = null;
         let listaProveedores = [];
+        let destinosChecklist = [];
+        let destinosSeleccionados = [];
 
         const COLUMNAS_CARGAS = [
             { key: 'index', label: '#', default: true },
@@ -932,6 +937,217 @@
             if (dropdown) {
                 dropdown.hide();
             }
+        }
+        async function mostrarChecklistDestinos() {
+            const dropdown = document.getElementById('dropdown-destinos-checklist');
+            
+            // Si ya se cargaron una vez, solo mostrar
+            if (destinosChecklist.length > 0) {
+                renderizarChecklistDestinos();
+                return;
+            }
+            
+            // Mostrar mensaje de carga
+            dropdown.innerHTML = '<div class="text-center text-muted"><small>Cargando destinos...</small></div>';
+            
+            try {
+                await cargarLugaresParaChecklist();
+                renderizarChecklistDestinos();
+            } catch (error) {
+                console.error('Error cargando destinos:', error);
+                dropdown.innerHTML = '<div class="text-center text-danger"><small>Error cargando destinos</small></div>';
+            }
+        }
+        async function cargarLugaresParaChecklist() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Error cargando lugares');
+                }
+                
+                const data = await response.json();
+                
+                // Filtrar solo destinos (Tiro) o usar todos los lugares
+                destinosChecklist = data.lugares
+                    .filter(lugar => lugar.lugares_tipoLugar === 'Tiro') // Solo destinos
+                    .map(lugar => ({
+                        id: lugar.lugares_id,
+                        nombre: lugar.lugares_nombre,
+                        tipo: lugar.lugares_tipoLugar,
+                        seleccionado: false
+                    }))
+                    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+                    
+                // Inicializar array de seleccionados vacío
+                destinosSeleccionados = [];
+                
+            } catch (error) {
+                console.error('Error:', error);
+                destinosChecklist = [];
+                throw error;
+            }
+        }
+        function renderizarChecklistDestinos() {
+            const dropdown = document.getElementById('dropdown-destinos-checklist');
+            const btnFiltro = document.getElementById('btn-filtro-destinos');
+            
+            if (destinosChecklist.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay destinos disponibles</small></div>';
+                return;
+            }
+            
+            let html = `
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong>Seleccionar destinos:</strong>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary btn-sm" onclick="seleccionarTodosDestinos(true)">
+                                <i class="fas fa-check-square"></i> Todos
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary btn-sm ms-1" onclick="seleccionarTodosDestinos(false)">
+                                <i class="fas fa-times-circle"></i> Ninguno
+                            </button>
+                        </div>
+                    </div>
+                    <div style="max-height: 300px; overflow-y: auto;">
+            `;
+            
+            // Agrupar por tipo si se desea
+            const destinosPorTipo = {};
+            destinosChecklist.forEach(destino => {
+                if (!destinosPorTipo[destino.tipo]) {
+                    destinosPorTipo[destino.tipo] = [];
+                }
+                destinosPorTipo[destino.tipo].push(destino);
+            });
+            
+            // Renderizar por tipo
+            for (const [tipo, destinos] of Object.entries(destinosPorTipo)) {
+                html += `<div class="mb-1"><small class="text-muted fw-bold">${tipo}</small></div>`;
+                
+                destinos.forEach(destino => {
+                    const estaSeleccionado = destinosSeleccionados.includes(destino.id);
+                    html += `
+                        <div class="form-check">
+                            <input class="form-check-input destino-checkbox" 
+                                type="checkbox" 
+                                value="${destino.id}" 
+                                id="destino-${destino.id}"
+                                ${estaSeleccionado ? 'checked' : ''}
+                                onchange="toggleDestinoSeleccionado(${destino.id}, this.checked)">
+                            <label class="form-check-label" for="destino-${destino.id}">
+                                ${escapeHtml(destino.nombre)}
+                            </label>
+                        </div>
+                    `;
+                });
+            }
+            
+            html += `
+                    </div>
+                </div>
+                <div class="border-top pt-2 mt-2">
+                    <div class="d-flex justify-content-between">
+                        <span class="small text-muted">
+                            ${destinosSeleccionados.length} seleccionados
+                        </span>
+                        <button class="btn btn-sm btn-primary" onclick="aplicarFiltroDestinos()">
+                            <i class="fas fa-filter"></i> Aplicar
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            dropdown.innerHTML = html;
+            
+            // Actualizar texto del botón
+            if (destinosSeleccionados.length === 0) {
+                btnFiltro.textContent = 'Filtrar destinos...';
+                btnFiltro.classList.remove('btn-primary', 'btn-success');
+                btnFiltro.classList.add('btn-outline-secondary');
+            } else if (destinosSeleccionados.length === 1) {
+                const destino = destinosChecklist.find(d => d.id === destinosSeleccionados[0]);
+                btnFiltro.textContent = destino ? destino.nombre.substring(0, 20) + (destino.nombre.length > 20 ? '...' : '') : '1 destino';
+                btnFiltro.classList.remove('btn-outline-secondary');
+                btnFiltro.classList.add('btn-primary');
+            } else {
+                btnFiltro.textContent = `${destinosSeleccionados.length} destinos`;
+                btnFiltro.classList.remove('btn-outline-secondary');
+                btnFiltro.classList.add('btn-success');
+            }
+        }
+        function toggleDestinoSeleccionado(destinoId, seleccionado) {
+            if (seleccionado) {
+                if (!destinosSeleccionados.includes(destinoId)) {
+                    destinosSeleccionados.push(destinoId);
+                }
+            } else {
+                const index = destinosSeleccionados.indexOf(destinoId);
+                if (index > -1) {
+                    destinosSeleccionados.splice(index, 1);
+                }
+            }
+            
+            // Actualizar visualmente el checklist
+            const checkbox = document.querySelector(`#destino-${destinoId}`);
+            if (checkbox) {
+                checkbox.checked = seleccionado;
+            }
+            
+            // Actualizar texto del botón
+            actualizarTextoBotonDestinos();
+        }
+        function seleccionarTodosDestinos(seleccionarTodos) {
+            if (seleccionarTodos) {
+                destinosSeleccionados = destinosChecklist.map(destino => destino.id);
+            } else {
+                destinosSeleccionados = [];
+            }
+            
+            // Actualizar todos los checkboxes
+            document.querySelectorAll('.destino-checkbox').forEach(checkbox => {
+                checkbox.checked = seleccionarTodos;
+            });
+            
+            actualizarTextoBotonDestinos();
+        }
+
+        // Función para actualizar el texto del botón
+        function actualizarTextoBotonDestinos() {
+            const btnFiltro = document.getElementById('btn-filtro-destinos');
+            if (!btnFiltro) return;
+            
+            if (destinosSeleccionados.length === 0) {
+                btnFiltro.textContent = 'Filtrar destinos...';
+                btnFiltro.classList.remove('btn-primary', 'btn-success');
+                btnFiltro.classList.add('btn-outline-secondary');
+            } else if (destinosSeleccionados.length === 1) {
+                const destino = destinosChecklist.find(d => d.id === destinosSeleccionados[0]);
+                btnFiltro.textContent = destino ? destino.nombre.substring(0, 20) + (destino.nombre.length > 20 ? '...' : '') : '1 destino';
+                btnFiltro.classList.remove('btn-outline-secondary');
+                btnFiltro.classList.add('btn-primary');
+            } else {
+                btnFiltro.textContent = `${destinosSeleccionados.length} destinos`;
+                btnFiltro.classList.remove('btn-outline-secondary');
+                btnFiltro.classList.add('btn-success');
+            }
+        }
+
+        // Función para aplicar el filtro de destinos
+        function aplicarFiltroDestinos() {
+            // Cerrar el dropdown
+            const dropdownElement = document.querySelector('#btn-filtro-destinos').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.dropdown-toggle'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+            
+            // Aplicar filtros
+            aplicarFiltros();
         }
         async function cargarProveedores() {
             try {
@@ -1214,8 +1430,11 @@
                     );
                 }
             }
-
-            // === FILTRO DE OPERADOR ===
+            if (destinosSeleccionados.length > 0) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(carga =>
+                    destinosSeleccionados.includes(carga.destino_id)
+                );
+            }
             const operadorFiltro = document.getElementById('filter-operador')?.value.trim().toLowerCase();
             if (operadorFiltro) {
                 cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
@@ -1457,6 +1676,7 @@
             document.getElementById('chk-pendiente').checked = true;
             document.getElementById('chk-descargada').checked = true;
             document.getElementById('chk-cancelada').checked = true;
+            limpiarFiltroDestinos();
             cargasFiltradasActuales = [...todasLasCargas];
             mostrarCargas(cargasFiltradasActuales);
         }
@@ -1496,7 +1716,22 @@
             btnImprimir.innerHTML = `<i class="fas fa-print"></i> Imprimir (${checkboxesSeleccionados.length})`;
             btnImprimir.title = `Imprimir ${checkboxesSeleccionados.length} elementos seleccionados`;
         }
-
+        function limpiarFiltroDestinos() {
+            destinosSeleccionados = [];
+            const btnFiltro = document.getElementById('btn-filtro-destinos');
+            if (btnFiltro) {
+                btnFiltro.textContent = 'Filtrar destinos...';
+                btnFiltro.classList.remove('btn-primary', 'btn-success');
+                btnFiltro.classList.add('btn-outline-secondary');
+            }
+            
+            // Actualizar checkboxes si están visibles
+            document.querySelectorAll('.destino-checkbox').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            
+            aplicarFiltros();
+        }
         function obtenerCargasSeleccionadas() {
             const idsSeleccionados = obtenerIdsSeleccionadosCargas();
             
