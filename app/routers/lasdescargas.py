@@ -216,8 +216,8 @@ def listar_descargas(
                 d.m3_descargados_g1,
                 COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
                 d.m3_descargados AS total_m3_descargados,
-                (d.m3_descargados - c.total_m3_carasñdohiasdlkjhhasdhkjlgdagshljggados) AS diferencia,
-                d.codigo_barras_ticket_descarga as tiscket_g1,
+                (d.m3_descargados - c.total_m3_cargados) AS diferencia,
+                d.codigo_barras_ticket_descarga as ticket_g1,
                 d.codigo_barras_ticket_descarga_1 as ticket_g2,
                 COALESCE(d.destino, c.destino) as destino,
                 d.conciliado,
@@ -226,16 +226,17 @@ def listar_descargas(
                 c.observaciones
             FROM descargas d
             INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            LEFT JOIN operador_versisadones ov ON c.id_operador_version = ov.id_operador_version
-            LEFT JOIN operadores_nuevo on ON asdov.id_operador = on.id_operador
+            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
+            LEFT JOIN operadores_nuevo on ON ov.id_operador = on.id_operador
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-            ORDER BY d.fecha_descarga DESC, d.id_asdescarga DESC
+            ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
-    fdg
+        
         descargas = db.execute(query).fetchall()
-cfghdf  
+        
         items = []
-        total_m3sfdgsdfgdfdgfs_descargados = 0.0
+        total_m3_cargados = 0.0
+        total_m3_descargados = 0.0
         total_diferencia = 0.0
         
         for descarga in descargas:
