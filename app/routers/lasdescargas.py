@@ -201,35 +201,50 @@ def listar_descargas(
     """Obtener todas las descargas con información de cargas relacionadas"""
     try:
         query = text("""
-            SELECT 
-                d.id_descarga,
-                d.id_carga,
-                c.folio,
-                d.fecha_descarga,
-                d.hora_descarga,
-                c.fecha_carga,
-                on.nombre_operador as nombre_operador,
-                ov.placas_tractocamion,
-                COALESCE(ov.placas_gondola1, o_viejo.placas_gondola1, '') as placas_gondola1,
-                COALESCE(ov.placas_gondola2, o_viejo.placas_gondola2, '') as placas_gondola2,
-                c.total_m3_cargados AS m3_cargados,
-                d.m3_descargados_g1,
-                COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
-                d.m3_descargados AS total_m3_descargados,
-                (d.m3_descargados - c.total_m3_cargados) AS diferencia,
-                d.codigo_barras_ticket_descarga as ticket_g1,
-                d.codigo_barras_ticket_descarga_1 as ticket_g2,
-                COALESCE(d.destino, c.destino) as destino,
-                d.conciliado,
-                d.concilio_numero,
-                p.proveedor_nombre as proveedor,
-                c.observaciones
-            FROM descargas d
-            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
-            LEFT JOIN operadores_nuevo on ON ov.id_operador = on.id_operador
-            Left JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-            ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
+        SELECT 
+            d.id_descarga,
+            d.id_carga,
+            c.folio,
+            d.fecha_descarga,
+            d.hora_descarga,
+            c.fecha_carga,
+            
+            -- NOMBRE: 1. De la versión nueva, 2. De la tabla vieja, 3. N/A
+            COALESCE(on_nuevo.nombre_operador, o_viejo.nombre_operador, 'N/A') as nombre_operador,
+            
+            -- PLACAS TRACTO: 1. De la versión nueva, 2. De la tabla vieja
+            COALESCE(ov.placas_tractocamion, o_viejo.placas_tractocamion, '') as placas_tractocamion,
+            
+            -- PLACAS G1: 1. De la versión nueva, 2. De la tabla vieja
+            COALESCE(ov.placas_gondola1, o_viejo.placas_gondola1, '') as placas_gondola1,
+            
+            -- PLACAS G2: 1. De la versión nueva, 2. De la tabla vieja
+            COALESCE(ov.placas_gondola2, o_viejo.placas_gondola2, '') as placas_gondola2,
+            
+            c.total_m3_cargados AS m3_cargados,
+            d.m3_descargados_g1,
+            COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
+            d.m3_descargados AS total_m3_descargados,
+            (d.m3_descargados - c.total_m3_cargados) AS diferencia,
+            d.codigo_barras_ticket_descarga as ticket_g1,
+            d.codigo_barras_ticket_descarga_1 as ticket_g2,
+            COALESCE(d.destino, c.destino) as destino,
+            d.conciliado,
+            d.concilio_numero,
+            p.proveedor_nombre as proveedor,
+            c.observaciones
+        FROM descargas d
+        INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+
+        -- RUTA NUEVA: A través de id_operador_version
+        LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
+        LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
+
+        -- RUTA VIEJA: A través del id_operador directo (suponiendo que numero_operador es el ID viejo)
+        LEFT JOIN operadores o_viejo ON c.id_operador = o_viejo.numero_operador
+
+        LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+        ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
         """)
         
         descargas = db.execute(query).fetchall()
