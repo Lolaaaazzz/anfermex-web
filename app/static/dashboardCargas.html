@@ -2031,7 +2031,30 @@
                 llenarSelectsConDatosPrecargados();
             }
         }
-
+        function llenarSelectPorTipo(selectId, tipoFiltro) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = `<option value="">Seleccionar ${tipoFiltro === 'Mina' ? 'origen' : 'destino'}...</option>`;
+            
+            if (listaLugares.length > 0) {
+                // Filtrar lugares por tipo
+                const lugaresFiltrados = listaLugares.filter(lugar => 
+                    lugar.lugares_tipoLugar === tipoFiltro
+                );
+                
+                // Ordenar alfabéticamente
+                lugaresFiltrados.sort((a, b) => 
+                    a.lugares_nombre.localeCompare(b.lugares_nombre)
+                );
+                
+                // Llenar el select
+                lugaresFiltrados.forEach(lugar => {
+                    const option = document.createElement('option');
+                    option.value = lugar.lugares_id;
+                    option.textContent = lugar.lugares_nombre;
+                    select.appendChild(option);
+                });
+            }
+        }
         function llenarSelectsConDatosPrecargados() {
             console.log('Llenando formularios con datos precargados...');
             
@@ -2041,25 +2064,25 @@
             // Configurar eventos de búsqueda
             configurarBusquedaOperadores();
             
-            // El resto del código para lugares, etc. se mantiene igual...
-            const selectOrigen = document.getElementById('nuevo-origen');
-            const selectDestino = document.getElementById('nuevo-destino');
+            // ✅ SOLO LLENAR UNA VEZ - con los lugares filtrados por tipo
+            // Origen solo con Minas
+            llenarSelectPorTipo('nuevo-origen', 'Mina');
             
-            selectOrigen.innerHTML = '<option value="">Seleccionar origen...</option>';
-            selectDestino.innerHTML = '<option value="">Seleccionar destino...</option>';
+            // Destino solo con Tiros
+            llenarSelectPorTipo('nuevo-destino', 'Tiro');
             
-            if (listaLugares.length > 0) {
-                listaLugares.forEach(lugar => {
-                    const optionOrigen = document.createElement('option');
-                    optionOrigen.value = lugar.lugares_id;
-                    optionOrigen.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectOrigen.appendChild(optionOrigen);
-                    
-                    const optionDestino = document.createElement('option');
-                    optionDestino.value = lugar.lugares_id;
-                    optionDestino.textContent = `${lugar.lugares_nombre} - ${lugar.lugares_tipoLugar}`;
-                    selectDestino.appendChild(optionDestino);
-                });
+            // Llenar select de proveedores si existe
+            if (listaProveedores.length > 0) {
+                const selectProveedor = document.getElementById('nuevo-proveedor');
+                if (selectProveedor) {
+                    selectProveedor.innerHTML = '<option value="">Seleccionar proveedor...</option>';
+                    listaProveedores.forEach(proveedor => {
+                        const option = document.createElement('option');
+                        option.value = proveedor.proveedor_id;
+                        option.textContent = proveedor.proveedor_nombre;
+                        selectProveedor.appendChild(option);
+                    });
+                }
             }
         }
         function llenarSelectProveedores() {
