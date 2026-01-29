@@ -96,7 +96,26 @@ class LugarSelect(BaseModel):
     lugares_id: int
     lugares_nombre: str
     lugares_tipoLugar: str
+    
+class OperadorVersionOut(BaseModel):
+    id_operador_version: int
+    id_operador: int
+    id_empresa: int
+    nombre_empresa: Optional[str] = None
+    placas_tractocamion: Optional[str] = None
+    placas_gondola1: Optional[str] = None
+    placas_gondola2: Optional[str] = None
+    capacidad_carga_m3: Optional[float] = None
+    es_vigente: bool
+    fecha_inicio: Optional[str] = None
+    fecha_fin: Optional[str] = None
+    estado: str
 
+class OperadorVersionesResponse(BaseModel):
+    operador_id: int
+    nombre_operador: str
+    versiones: List[OperadorVersionOut]
+    
 # ====== Servicios Auxiliares ======
 def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
     """Buscar ID de lugar por nombre"""
