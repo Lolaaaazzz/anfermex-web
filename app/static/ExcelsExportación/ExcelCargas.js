@@ -372,7 +372,7 @@
                 return folioText;
             }
             
-            if (cell.cellIndex === 8) {
+            if (cell.cellIndex === 10) {
                 const m3Element = cell.querySelector('.fw-bold');
                 if (m3Element) {
                     const m3Text = m3Element.textContent.replace(' m³', '').trim();
@@ -399,7 +399,7 @@
                 '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(subtotalCargado),
-                '', ''
+                '', '', '',''
             ];
         }
 
@@ -409,7 +409,7 @@
                 '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
-                '', ''
+                '', '','',''
                 ]
             ];
         }
@@ -450,15 +450,15 @@
                 const rowData = [];
                 
                 if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
-                if (cells[1]) rowData.push(this.extractCellContent(cells[0]));
+                if (cells[1]) rowData.push(this.extractCellContent(cells[1]));
                 if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
                 if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
                 if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
                 if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
                 if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
                 if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
-                if (cells[8]) rowData.push(this.extractCellContent(cells[8]));
-                if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+                if (cells[8]) rowData.push(this.cleanText(cells[8].textContent));
+                if (cells[9]) rowData.push(this.cleanText(cells[9].textContent));
                 if (cells[10]) {
                     const m3Value = this.parseNumber(this.extractCellContent(cells[10]));
                     rowData.push(m3Value);
