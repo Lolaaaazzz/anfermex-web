@@ -80,23 +80,6 @@ class CargaUpdate(BaseModel):
 class CargasList(BaseModel):
     items: List[CargaOut]
     total: int
-
-class OperadorSelect(BaseModel):
-    numero_operador: int
-    nombre_operador: str
-    placas_tractocamion: Optional[str]
-    placas_gondola1: Optional[str]
-    placas_gondola2: Optional[str]
-
-class EmpresaSelect(BaseModel):
-    id_empresa: int
-    nombre_empresa: str
-
-class LugarSelect(BaseModel):
-    lugares_id: int
-    lugares_nombre: str
-    lugares_tipoLugar: str
-    
 class OperadorVersionOut(BaseModel):
     id_operador_version: int
     id_operador: int
@@ -116,6 +99,22 @@ class OperadorVersionesResponse(BaseModel):
     nombre_operador: str
     versiones: List[OperadorVersionOut]
     
+class OperadorSelect(BaseModel):
+    numero_operador: int
+    nombre_operador: str
+    placas_tractocamion: Optional[str]
+    placas_gondola1: Optional[str]
+    placas_gondola2: Optional[str]
+
+class EmpresaSelect(BaseModel):
+    id_empresa: int
+    nombre_empresa: str
+
+class LugarSelect(BaseModel):
+    lugares_id: int
+    lugares_nombre: str
+    lugares_tipoLugar: str
+
 # ====== Servicios Auxiliares ======
 def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
     """Buscar ID de lugar por nombre"""
@@ -341,7 +340,62 @@ def actualizar_carga(
     except HTTPException:
         db.rollback()
         raise
-
+    
+@router.get("/operadores/{operador_id}/version-vigente")
+def obtener_version_vigente_operador(
+    operador_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener la versión vigente de un operador"""
+    try:
+        query = text("""
+            SELECT 
+                v.id_operador_version,
+                v.id_operador,
+                v.id_empresa,
+                e.nombre_empresa,
+                v.placas_tractocamion,
+                v.placas_gondola1,
+                v.placas_gondola2,
+                v.capacidad_carga_m3,
+                v.es_vigente,
+                v.fecha_inicio,
+                v.fecha_fin,
+                v.estado
+            FROM operador_versiones v
+            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+            WHERE v.id_operador = :operador_id 
+            AND v.es_vigente = TRUE
+            ORDER BY v.fecha_inicio DESC
+            LIMIT 1
+        """)
+        
+        version = db.execute(query, {"operador_id": operador_id}).fetchone()
+        
+        if not version:
+            raise HTTPException(status_code=404, detail="No se encontró versión vigente para este operador")
+        
+        return {
+            "id_operador_version": version.id_operador_version,
+            "id_operador": version.id_operador,
+            "id_empresa": version.id_empresa,
+            "nombre_empresa": version.nombre_empresa,
+            "placas_tractocamion": version.placas_tractocamion,
+            "placas_gondola1": version.placas_gondola1,
+            "placas_gondola2": version.placas_gondola2,
+            "capacidad_carga_m3": float(version.capacidad_carga_m3) if version.capacidad_carga_m3 else None,
+            "es_vigente": bool(version.es_vigente),
+            "fecha_inicio": str(version.fecha_inicio) if version.fecha_inicio else None,
+            "fecha_fin": str(version.fecha_fin) if version.fecha_fin else None,
+            "estado": version.estado
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener versión vigente: {str(e)}")
+    
 @router.put("/{carga_id}/estado")
 def actualizar_estado_carga(
     carga_id: int,
@@ -596,6 +650,80 @@ def listar_contratos(db: Session = Depends(get_db), user: dict = Depends(get_cur
         return {"contratos": [{"contrato_id": r.contrato_id, "contrato_codigo": r.contrato_codigo, "nombre": r.nombre} for r in rows]}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+@router.get("/operadores/{operador_id}/versiones")
+def obtener_versiones_operador(
+    operador_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener todas las versiones de un operador"""
+    try:
+        # 1. Verificar que el operador existe
+        query_operador = text("""
+            SELECT o.id_operador, o.nombre_operador
+            FROM operadores_nuevo o
+            WHERE o.id_operador = :operador_id
+        """)
+        
+        operador = db.execute(query_operador, {"operador_id": operador_id}).fetchone()
+        
+        if not operador:
+            raise HTTPException(status_code=404, detail="Operador no encontrado")
+        
+        # 2. Obtener todas las versiones del operador
+        query_versiones = text("""
+            SELECT 
+                v.id_operador_version,
+                v.id_operador,
+                v.id_empresa,
+                e.nombre_empresa,
+                v.placas_tractocamion,
+                v.placas_gondola1,
+                v.placas_gondola2,
+                v.capacidad_carga_m3,
+                v.es_vigente,
+                v.fecha_inicio,
+                v.fecha_fin,
+                v.estado
+            FROM operador_versiones v
+            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+            WHERE v.id_operador = :operador_id
+            ORDER BY 
+                v.es_vigente DESC,  -- Primero las versiones vigentes
+                v.fecha_inicio DESC,  -- Luego por fecha más reciente
+                v.id_operador_version DESC  -- Finalmente por ID
+        """)
+        
+        versiones_db = db.execute(query_versiones, {"operador_id": operador_id}).fetchall()
+        
+        # 3. Formatear la respuesta
+        versiones = []
+        for v in versiones_db:
+            versiones.append({
+                "id_operador_version": v.id_operador_version,
+                "id_operador": v.id_operador,
+                "id_empresa": v.id_empresa,
+                "nombre_empresa": v.nombre_empresa,
+                "placas_tractocamion": v.placas_tractocamion,
+                "placas_gondola1": v.placas_gondola1,
+                "placas_gondola2": v.placas_gondola2,
+                "capacidad_carga_m3": float(v.capacidad_carga_m3) if v.capacidad_carga_m3 else None,
+                "es_vigente": bool(v.es_vigente),
+                "fecha_inicio": str(v.fecha_inicio) if v.fecha_inicio else None,
+                "fecha_fin": str(v.fecha_fin) if v.fecha_fin else None,
+                "estado": v.estado
+            })
+        
+        return {
+            "operador_id": operador_id,
+            "nombre_operador": operador.nombre_operador,
+            "versiones": versiones
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener versiones: {str(e)}")
 
 @router.get("/lugares")  # ✅ SIN carga_id
 def listar_lugares(
@@ -764,81 +892,6 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
-    
-@router.get("/operadores/{operador_id}/versiones")
-def obtener_versiones_operador(
-    operador_id: int,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener todas las versiones de un operador"""
-    try:
-        # 1. Verificar que el operador existe
-        query_operador = text("""
-            SELECT o.id_operador, o.nombre_operador
-            FROM operadores_nuevo o
-            WHERE o.id_operador = :operador_id
-        """)
-        
-        operador = db.execute(query_operador, {"operador_id": operador_id}).fetchone()
-        
-        if not operador:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        # 2. Obtener todas las versiones del operador
-        query_versiones = text("""
-            SELECT 
-                v.id_operador_version,
-                v.id_operador,
-                v.id_empresa,
-                e.nombre_empresa,
-                v.placas_tractocamion,
-                v.placas_gondola1,
-                v.placas_gondola2,
-                v.capacidad_carga_m3,
-                v.es_vigente,
-                v.fecha_inicio,
-                v.fecha_fin,
-                v.estado
-            FROM operador_versiones v
-            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
-            WHERE v.id_operador = :operador_id
-            ORDER BY 
-                v.es_vigente DESC,  -- Primero las versiones vigentes
-                v.fecha_inicio DESC,  -- Luego por fecha más reciente
-                v.id_operador_version DESC  -- Finalmente por ID
-        """)
-        
-        versiones_db = db.execute(query_versiones, {"operador_id": operador_id}).fetchall()
-        
-        # 3. Formatear la respuesta
-        versiones = []
-        for v in versiones_db:
-            versiones.append({
-                "id_operador_version": v.id_operador_version,
-                "id_operador": v.id_operador,
-                "id_empresa": v.id_empresa,
-                "nombre_empresa": v.nombre_empresa,
-                "placas_tractocamion": v.placas_tractocamion,
-                "placas_gondola1": v.placas_gondola1,
-                "placas_gondola2": v.placas_gondola2,
-                "capacidad_carga_m3": float(v.capacidad_carga_m3) if v.capacidad_carga_m3 else None,
-                "es_vigente": bool(v.es_vigente),
-                "fecha_inicio": str(v.fecha_inicio) if v.fecha_inicio else None,
-                "fecha_fin": str(v.fecha_fin) if v.fecha_fin else None,
-                "estado": v.estado
-            })
-        
-        return {
-            "operador_id": operador_id,
-            "nombre_operador": operador.nombre_operador,
-            "versiones": versiones
-        }
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al obtener versiones: {str(e)}")    
 
 @router.put("/{carga_id}/completo")
 def actualizar_carga_completa(
