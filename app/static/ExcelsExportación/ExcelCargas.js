@@ -498,13 +498,16 @@
                 const rowData = [];
                 
                 if (cells[0]) rowData.push(this.extractCellContent(cells[0]));
+                if (cells[1]) rowData.push(this.extractCellContent(cells[1]));
                 if (cells[2]) rowData.push(this.extractCellContent(cells[2]));
                 if (cells[3]) rowData.push(this.extractCellContent(cells[3]));
                 if (cells[4]) rowData.push(this.extractCellContent(cells[4]));
                 if (cells[5]) rowData.push(this.extractCellContent(cells[5]));
                 if (cells[6]) rowData.push(this.extractCellContent(cells[6]));
                 if (cells[7]) rowData.push(this.extractCellContent(cells[7]));
+                if (cells[8]) rowData.push(this.extractCellContent(cells[8]));
                 if (cells[9]) rowData.push(this.extractCellContent(cells[9]));
+                if (cells[10]) rowData.push(this.extractCellContent(cells[10]));
                 if (cells[11]) rowData.push(this.extractCellContent(cells[11]));
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
                 if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
