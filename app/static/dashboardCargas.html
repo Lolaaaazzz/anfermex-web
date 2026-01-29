@@ -626,7 +626,72 @@
     </div>
 
     <div id="areaImpresion" style="display: none;"></div>
+    <div id="modalVersionesOperador" class="modal-overlay hidden">
+  <div class="modal">
     
+    <div class="modal-header">
+      <h3>Versiones del operador</h3>
+      <button class="close-btn" onclick="cerrarModalVersiones()">×</button>
+    </div>
+
+    <div class="modal-body">
+      
+      <!-- Info operador -->
+      <div class="operador-info">
+        <strong>Operador:</strong>
+        <span id="modalNombreOperador">Juan Pérez</span>
+      </div>
+
+      <!-- LISTA DE VERSIONES -->
+      <div class="versiones-lista">
+
+        <!-- VERSION CARD -->
+        <div class="version-card vigente">
+          <div class="version-header">
+            <span class="badge vigente">Vigente</span>
+            <span class="fecha">Desde: 2024-08-01</span>
+          </div>
+
+          <div class="version-body">
+            <p><strong>Empresa:</strong> Transportes XYZ</p>
+            <p><strong>Placas Tracto:</strong> ABC-123</p>
+            <p><strong>Góndola 1:</strong> G1-456</p>
+            <p><strong>Góndola 2:</strong> G2-789</p>
+            <p><strong>Estado:</strong> ACTIVO</p>
+          </div>
+
+          <div class="version-footer">
+            <button class="btn-select">Seleccionar esta versión</button>
+          </div>
+        </div>
+
+        <!-- VERSION CARD HISTÓRICA -->
+        <div class="version-card historica">
+          <div class="version-header">
+            <span class="badge historica">Histórica</span>
+            <span class="fecha">2023-01-10 → 2024-07-31</span>
+          </div>
+
+          <div class="version-body">
+            <p><strong>Empresa:</strong> Logística Norte</p>
+            <p><strong>Placas Tracto:</strong> DEF-999</p>
+            <p><strong>Góndola 1:</strong> G1-888</p>
+            <p><strong>Góndola 2:</strong> G2-777</p>
+            <p><strong>Estado:</strong> OBSOLETO</p>
+          </div>
+
+          <div class="version-footer">
+            <button class="btn-select warning">
+              Usar versión histórica
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
     <div class="modal fade" id="modalImpresion" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
@@ -1252,6 +1317,18 @@
             });
             })
             .catch(err => console.error('Error cargando navbar:', err));
+        function abrirModalVersiones(nombreOperador = "Juan Pérez") {
+        document.getElementById("modalNombreOperador").innerText = nombreOperador;
+        document
+            .getElementById("modalVersionesOperador")
+            .classList.remove("hidden");
+        }
+
+        function cerrarModalVersiones() {
+        document
+            .getElementById("modalVersionesOperador")
+            .classList.add("hidden");
+        }
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
             if (!todasLasCargas || todasLasCargas.length === 0) return;
@@ -2848,13 +2925,28 @@
             }
             
             dropdown.innerHTML = operadoresFiltrados.map(operador => `
-                <div class="dropdown-item-filter" 
-                    onclick="seleccionarOperadorFiltro('${operador.nombre.replace(/'/g, "\\'")}')">
+                <div class="dropdown-item-filter"
+                    onclick="clickOperadorEditar(${operador.id_operador}, '${operador.nombre.replace(/'/g, "\\'")}')">
                     ${escapeHtml(operador.nombre)}
                 </div>
             `).join('');
         }
+        function clickOperadorEditar(idOperador, nombreOperador) {
+        // 1️⃣ Guardar operador seleccionado
+        operadorSeleccionado = {
+            id_operador: idOperador,
+            nombre: nombreOperador
+        };
 
+        // 2️⃣ Rellenar datos visuales del modal
+        document.getElementById("modalNombreOperador").innerText =
+            nombreOperador;
+
+        // (luego aquí cargarás versiones)
+
+        // 3️⃣ Abrir modal
+        abrirModalVersiones();
+        }
         // ====== FUNCIONES PARA EDITAR CARGA ======
         async function llenarSelectsEdicion() {
             try {
@@ -2956,7 +3048,7 @@
                 throw new Error(`Faltan los siguientes campos: ${vacíos.map(id => id.replace('editar-', '')).join(", ")}`);
             }
         }
-        async function actualizarCarga() {
+        async function modalEditarCarga() {
             try {
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error("Token requerido");
