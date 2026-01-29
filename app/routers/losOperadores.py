@@ -37,24 +37,7 @@ class OperadorOut(OperadorBase):
 class OperadoresList(BaseModel):
     operadores: List[OperadorOut]
     total: int
-class OperadorVersionOut(BaseModel):
-    id_operador_version: int
-    id_operador: int
-    id_empresa: int
-    nombre_empresa: Optional[str] = None
-    placas_tractocamion: Optional[str] = None
-    placas_gondola1: Optional[str] = None
-    placas_gondola2: Optional[str] = None
-    capacidad_carga_m3: Optional[float] = None
-    es_vigente: bool
-    fecha_inicio: Optional[str] = None
-    fecha_fin: Optional[str] = None
-    estado: str
 
-class OperadorVersionesResponse(BaseModel):
-    operador_id: int
-    nombre_operador: str
-    versiones: List[OperadorVersionOut]
 # ====== Endpoints ======
 
 @router.get("/", response_model=OperadoresList)
@@ -116,81 +99,6 @@ def listar_operadores(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
-@router.get("/operadores/{operador_id}/versiones")
-def obtener_versiones_operador(
-    operador_id: int,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    """Obtener todas las versiones de un operador"""
-    try:
-        # 1. Verificar que el operador existe
-        query_operador = text("""
-            SELECT o.id_operador, o.nombre_operador
-            FROM operadores_nuevo o
-            WHERE o.id_operador = :operador_id
-        """)
-        
-        operador = db.execute(query_operador, {"operador_id": operador_id}).fetchone()
-        
-        if not operador:
-            raise HTTPException(status_code=404, detail="Operador no encontrado")
-        
-        # 2. Obtener todas las versiones del operador
-        query_versiones = text("""
-            SELECT 
-                v.id_operador_version,
-                v.id_operador,
-                v.id_empresa,
-                e.nombre_empresa,
-                v.placas_tractocamion,
-                v.placas_gondola1,
-                v.placas_gondola2,
-                v.capacidad_carga_m3,
-                v.es_vigente,
-                v.fecha_inicio,
-                v.fecha_fin,
-                v.estado
-            FROM operador_versiones v
-            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
-            WHERE v.id_operador = :operador_id
-            ORDER BY 
-                v.es_vigente DESC,  -- Primero las versiones vigentes
-                v.fecha_inicio DESC,  -- Luego por fecha más reciente
-                v.id_operador_version DESC  -- Finalmente por ID
-        """)
-        
-        versiones_db = db.execute(query_versiones, {"operador_id": operador_id}).fetchall()
-        
-        # 3. Formatear la respuesta
-        versiones = []
-        for v in versiones_db:
-            versiones.append({
-                "id_operador_version": v.id_operador_version,
-                "id_operador": v.id_operador,
-                "id_empresa": v.id_empresa,
-                "nombre_empresa": v.nombre_empresa,
-                "placas_tractocamion": v.placas_tractocamion,
-                "placas_gondola1": v.placas_gondola1,
-                "placas_gondola2": v.placas_gondola2,
-                "capacidad_carga_m3": float(v.capacidad_carga_m3) if v.capacidad_carga_m3 else None,
-                "es_vigente": bool(v.es_vigente),
-                "fecha_inicio": str(v.fecha_inicio) if v.fecha_inicio else None,
-                "fecha_fin": str(v.fecha_fin) if v.fecha_fin else None,
-                "estado": v.estado
-            })
-        
-        return {
-            "operador_id": operador_id,
-            "nombre_operador": operador.nombre_operador,
-            "versiones": versiones
-        }
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error al obtener versiones: {str(e)}")    
     
 @router.get("/empresas")
 def listar_empresas(
@@ -271,7 +179,7 @@ def actualizar_operador(
     user: dict = Depends(get_current_user)
 ):
     try:
-        # Buscamos la fila que es VIGENTE actualmente
+        # Buscamos la fila que es VIGENTE actualmente en la tabla de versiones
         query_actual = text("""
             SELECT id_empresa, placas_tractocamion, placas_gondola1, 
                    placas_gondola2, capacidad_carga_m3, estado
@@ -284,12 +192,24 @@ def actualizar_operador(
         if not actual:
             raise HTTPException(status_code=404, detail="No hay una versión vigente para este operador")
 
-        # 1. Actualizar Nombre o Teléfono en la tabla MAESTRA
-        if operador.nombre_operador or operador.numero_telefono:
-            # ... (mismo código de UPDATE operadores_nuevo) ...
-            pass
+        # 1. Actualizar Nombre o Teléfono en la tabla MAESTRA (operadores_nuevo)
+        if operador.nombre_operador is not None or operador.numero_telefono is not None:
+            campos_maestra = []
+            params_maestra = {"id": operador_id}
+            
+            if operador.nombre_operador is not None:
+                campos_maestra.append("nombre_operador = :nombre")
+                params_maestra["nombre"] = operador.nombre_operador
+            
+            if operador.numero_telefono is not None:
+                campos_maestra.append("numero_telefono = :tel")
+                params_maestra["tel"] = operador.numero_telefono
+            
+            if campos_maestra:
+                sql_maestra = f"UPDATE operadores_nuevo SET {', '.join(campos_maestra)} WHERE id_operador = :id"
+                db.execute(text(sql_maestra), params_maestra)
 
-        # 2. Detectar cambios en datos sensibles (Generan HISTORIAL)
+        # 2. Detectar cambios en datos sensibles para generar HISTORIAL en operador_versiones
         hubo_cambio_datos = (
             (operador.id_empresa is not None and operador.id_empresa != actual.id_empresa) or
             (operador.placas_tractocamion is not None and operador.placas_tractocamion != actual.placas_tractocamion) or
@@ -299,7 +219,7 @@ def actualizar_operador(
         )
 
         if hubo_cambio_datos:
-            # PASO A: La versión que era vigente deja de serlo y se le pone fecha_fin
+            # Finalizar versión anterior
             db.execute(text("""
                 UPDATE operador_versiones 
                 SET es_vigente = FALSE, fecha_fin = CURDATE() 
@@ -308,6 +228,7 @@ def actualizar_operador(
 
             nuevo_estado = operador.estado if operador.estado is not None else actual.estado
 
+            # Insertar nueva versión vigente
             db.execute(text("""
                 INSERT INTO operador_versiones (
                     id_operador, id_empresa, placas_tractocamion, 
@@ -326,7 +247,7 @@ def actualizar_operador(
                 "est": nuevo_estado
             })
 
-        # 3. Si NO hubo cambio de placas/empresa, pero SÍ de ESTADO (Activo/Inactivo)
+        # 3. Cambio solo de ESTADO (sin generar nueva versión)
         elif operador.estado is not None and operador.estado != actual.estado:
             db.execute(text("""
                 UPDATE operador_versiones 
@@ -335,7 +256,7 @@ def actualizar_operador(
             """), {"est": operador.estado, "id": operador_id})
 
         db.commit()
-        return {"ok": True}
+        return {"ok": True, "message": "Operador y datos maestros actualizados correctamente"}
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
