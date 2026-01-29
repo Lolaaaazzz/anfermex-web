@@ -1552,7 +1552,7 @@
                 document.getElementById('info-operador-numero').textContent = operador.numero_operador;
                 
                 // Cargar versiones desde la API
-                const response = await fetch(`${API_BASE}/api/operadores/${operadorId}/versiones`, {
+                const response = await fetch(`${API_BASE}/api/losOperadores/${operadorId}/versiones`, {
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
@@ -4021,7 +4021,7 @@
             paginaActual = nuevaPagina;
             renderizarTabla();
         }
-
+        
         document.addEventListener('DOMContentLoaded', function() {
             const token = localStorage.getItem('token');
             if (!token) {
