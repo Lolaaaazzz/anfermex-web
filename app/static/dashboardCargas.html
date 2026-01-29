@@ -1552,7 +1552,7 @@
                 document.getElementById('info-operador-numero').textContent = operador.numero_operador;
                 
                 // Cargar versiones desde la API
-                const response = await fetch(`${API_BASE}/api/losOperadores/${operadorId}/versiones`, {
+                const response = await fetch(`${API_BASE}/api/Lascargas/operadores/${operadorId}/versiones`, {
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
