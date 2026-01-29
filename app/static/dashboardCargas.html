@@ -525,21 +525,27 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Operador *</label>
-                                    <input type="text" 
-                                        class="form-control" 
-                                        id="editar-operador" 
-                                        list="lista-operadores-editar"
-                                        placeholder="Escriba para buscar operador..."
-                                        required
-                                        autocomplete="off"
-                                        autocorrect="off"
-                                        autocapitalize="off"
-                                        spellcheck="false"
-                                        oninput="mostrarListaOperadoresFiltro()">
-                                    <datalist id="lista-operadores-editar">
-                                        <!-- Se llenará dinámicamente -->
-                                    </datalist>
-                                    <div class="form-text">Escriba el número o nombre del operador</div>
+                                    <div class="input-group">
+                                        <input type="text" 
+                                            class="form-control" 
+                                            id="editar-operador" 
+                                            list="lista-operadores-editar"
+                                            placeholder="Escriba para buscar operador..."
+                                            required
+                                            autocomplete="off"
+                                            autocorrect="off"
+                                            autocapitalize="off"
+                                            spellcheck="false"
+                                            oninput="filtrarOperadoresEditar()">
+                                        <datalist id="lista-operadores-editar">
+                                        </datalist>
+                                        <button class="btn btn-outline-primary" type="button" id="btn-ver-versiones" title="Ver versiones del operador" disabled>
+                                            <i class="fas fa-history"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text">
+                                        Escriba el número o nombre del operador. Luego haga clic en el botón <i class="fas fa-history"></i> para ver todas las versiones.
+                                    </div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Empresa *</label>
@@ -627,71 +633,101 @@
 
     <div id="areaImpresion" style="display: none;"></div>
     <div id="modalVersionesOperador" class="modal-overlay hidden">
-  <div class="modal">
-    
-    <div class="modal-header">
-      <h3>Versiones del operador</h3>
-      <button class="close-btn" onclick="cerrarModalVersiones()">×</button>
-    </div>
-
-    <div class="modal-body">
-      
-      <!-- Info operador -->
-      <div class="operador-info">
-        <strong>Operador:</strong>
-        <span id="modalNombreOperador">Juan Pérez</span>
-      </div>
-
-      <!-- LISTA DE VERSIONES -->
-      <div class="versiones-lista">
-
-        <!-- VERSION CARD -->
-        <div class="version-card vigente">
-          <div class="version-header">
-            <span class="badge vigente">Vigente</span>
-            <span class="fecha">Desde: 2024-08-01</span>
-          </div>
-
-          <div class="version-body">
-            <p><strong>Empresa:</strong> Transportes XYZ</p>
-            <p><strong>Placas Tracto:</strong> ABC-123</p>
-            <p><strong>Góndola 1:</strong> G1-456</p>
-            <p><strong>Góndola 2:</strong> G2-789</p>
-            <p><strong>Estado:</strong> ACTIVO</p>
-          </div>
-
-          <div class="version-footer">
-            <button class="btn-select">Seleccionar esta versión</button>
-          </div>
+        <div class="modal fade no-print" id="modalVersionesOperador" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-history"></i> Versiones del Operador
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> 
+                            Selecciona una versión específica del operador. Los datos de la versión seleccionada 
+                            se usarán para actualizar la carga.
+                        </div>
+                        
+                        <!-- Información del operador -->
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title">Operador Seleccionado</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Nombre:</strong> <span id="info-operador-nombre"></span></p>
+                                        <p class="mb-1"><strong>Número:</strong> <span id="info-operador-numero"></span></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Versión Actual:</strong> <span id="info-operador-vigente" class="badge bg-success">Vigente</span></p>
+                                        <p class="mb-1"><strong>Total Versiones:</strong> <span id="info-operador-total"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Lista de versiones -->
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Seleccionar</th>
+                                        <th>Versión</th>
+                                        <th>Empresa</th>
+                                        <th>Placas Tracto</th>
+                                        <th>Placas G1</th>
+                                        <th>Placas G2</th>
+                                        <th>Capacidad (m³)</th>
+                                        <th>Vigencia</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-versiones-operador">
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted">
+                                            Cargando versiones...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Vista previa de la versión seleccionada -->
+                        <div class="card mt-3" id="preview-version" style="display: none;">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-eye"></i> Vista Previa de la Versión Seleccionada
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <p><strong>Empresa:</strong> <span id="preview-empresa"></span></p>
+                                        <p><strong>Placas Tracto:</strong> <span id="preview-tracto"></span></p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <p><strong>Placas Góndola 1:</strong> <span id="preview-gondola1"></span></p>
+                                        <p><strong>Placas Góndola 2:</strong> <span id="preview-gondola2"></span></p>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <p><strong>Capacidad:</strong> <span id="preview-capacidad"></span> m³</p>
+                                        <p><strong>Estado:</strong> <span id="preview-estado"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                        <button type="button" class="btn btn-success" id="btn-confirmar-version" disabled>
+                            <i class="fas fa-check"></i> Usar esta Versión
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <!-- VERSION CARD HISTÓRICA -->
-        <div class="version-card historica">
-          <div class="version-header">
-            <span class="badge historica">Histórica</span>
-            <span class="fecha">2023-01-10 → 2024-07-31</span>
-          </div>
-
-          <div class="version-body">
-            <p><strong>Empresa:</strong> Logística Norte</p>
-            <p><strong>Placas Tracto:</strong> DEF-999</p>
-            <p><strong>Góndola 1:</strong> G1-888</p>
-            <p><strong>Góndola 2:</strong> G2-777</p>
-            <p><strong>Estado:</strong> OBSOLETO</p>
-          </div>
-
-          <div class="version-footer">
-            <button class="btn-select warning">
-              Usar versión histórica
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-  </div>
-</div>
     <div class="modal fade" id="modalImpresion" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
@@ -769,7 +805,9 @@
         let listaProveedores = [];
         let destinosChecklist = [];
         let destinosSeleccionados = [];
-
+        let operadorSeleccionadoParaVersiones = null;
+        let versionesOperador = [];
+        let versionSeleccionada = null;
         const COLUMNAS_CARGAS = [
             { key: 'index', label: '#', default: true },
             { key: 'id', label: 'ID', default: true },
@@ -1317,17 +1355,237 @@
             });
             })
             .catch(err => console.error('Error cargando navbar:', err));
-        function abrirModalVersiones(nombreOperador = "Juan Pérez") {
-        document.getElementById("modalNombreOperador").innerText = nombreOperador;
-        document
-            .getElementById("modalVersionesOperador")
-            .classList.remove("hidden");
+        function configurarBotonVersiones() {
+            const btnVerVersiones = document.getElementById('btn-ver-versiones');
+            const inputOperador = document.getElementById('editar-operador');
+            
+            if (btnVerVersiones) {
+                btnVerVersiones.addEventListener('click', function() {
+                    if (operadorSeleccionadoParaVersiones) {
+                        cargarVersionesOperador(operadorSeleccionadoParaVersiones);
+                    }
+                });
+            }
+            
+            // Actualizar estado del botón cuando cambia el operador
+            if (inputOperador) {
+                inputOperador.addEventListener('change', function() {
+                    const operadorId = inputOperador.getAttribute('data-operador-id');
+                    if (operadorId) {
+                        operadorSeleccionadoParaVersiones = operadorId;
+                        btnVerVersiones.disabled = false;
+                        btnVerVersiones.title = `Ver versiones del operador #${operadorId}`;
+                    } else {
+                        btnVerVersiones.disabled = true;
+                        btnVerVersiones.title = "Primero seleccione un operador válido";
+                    }
+                });
+            }
+        }
+        function mostrarVersionesOperador() {
+            const tbody = document.getElementById('tabla-versiones-operador');
+            
+            if (versionesOperador.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="text-center text-muted">
+                            No hay versiones disponibles para este operador.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = versionesOperador.map(version => {
+                const esVigente = version.es_vigente === 1 || version.es_vigente === true;
+                const esSeleccionada = versionSeleccionada && versionSeleccionada.id_operador_version === version.id_operador_version;
+                
+                // Formatear fechas de vigencia
+                const fechaInicio = version.fecha_inicio ? formatearFecha(version.fecha_inicio) : 'N/A';
+                const fechaFin = version.fecha_fin ? formatearFecha(version.fecha_fin) : 'Indefinida';
+                
+                // Estado del operador
+                const estadoBadge = version.estado === 'ACTIVO' 
+                    ? '<span class="badge bg-success">ACTIVO</span>'
+                    : version.estado === 'INACTIVO'
+                    ? '<span class="badge bg-danger">INACTIVO</span>'
+                    : '<span class="badge bg-secondary">OBSOLETO</span>';
+                
+                // Vigencia
+                const vigenciaBadge = esVigente
+                    ? '<span class="badge bg-success">VIGENTE</span>'
+                    : '<span class="badge bg-secondary">HISTÓRICA</span>';
+                
+                return `
+                    <tr class="${esSeleccionada ? 'table-primary' : ''}">
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input radio-version" 
+                                    type="radio" 
+                                    name="version-operador" 
+                                    value="${version.id_operador_version}"
+                                    ${esSeleccionada ? 'checked' : ''}
+                                    onchange="seleccionarVersion(${version.id_operador_version})">
+                            </div>
+                        </td>
+                        <td>
+                            <strong>#${version.id_operador_version}</strong>
+                            ${esVigente ? '<br><small class="text-success">(Actual)</small>' : ''}
+                        </td>
+                        <td>
+                            ${version.nombre_empresa || 'N/A'}
+                            <br>
+                            <small class="text-muted">ID: ${version.id_empresa || 'N/A'}</small>
+                        </td>
+                        <td>${escapeHtml(version.placas_tractocamion || '')}</td>
+                        <td>${escapeHtml(version.placas_gondola1 || '')}</td>
+                        <td>${escapeHtml(version.placas_gondola2 || '')}</td>
+                        <td>${version.capacidad_carga_m3 ? formatearNumero(version.capacidad_carga_m3) : 'N/A'}</td>
+                        <td>
+                            ${fechaInicio} - ${fechaFin}
+                            <br>
+                            ${vigenciaBadge}
+                        </td>
+                        <td>${estadoBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // Si hay una versión seleccionada, mostrar vista previa
+            if (versionSeleccionada) {
+                mostrarPreviewVersion(versionSeleccionada);
+            }
         }
 
-        function cerrarModalVersiones() {
-        document
-            .getElementById("modalVersionesOperador")
-            .classList.add("hidden");
+        // Función para seleccionar una versión
+        function seleccionarVersion(versionId) {
+            versionSeleccionada = versionesOperador.find(v => v.id_operador_version == versionId);
+            
+            if (versionSeleccionada) {
+                // Actualizar vista previa
+                mostrarPreviewVersion(versionSeleccionada);
+                
+                // Habilitar botón de confirmar
+                document.getElementById('btn-confirmar-version').disabled = false;
+                
+                // Resaltar la fila seleccionada
+                document.querySelectorAll('#tabla-versiones-operador tr').forEach(tr => {
+                    tr.classList.remove('table-primary');
+                });
+                
+                const filaSeleccionada = document.querySelector(`input[value="${versionId}"]`).closest('tr');
+                if (filaSeleccionada) {
+                    filaSeleccionada.classList.add('table-primary');
+                }
+            }
+        }
+
+        // Función para mostrar vista previa de la versión seleccionada
+        function mostrarPreviewVersion(version) {
+            const previewDiv = document.getElementById('preview-version');
+            
+            // Actualizar información
+            document.getElementById('preview-empresa').textContent = version.nombre_empresa || 'N/A';
+            document.getElementById('preview-tracto').textContent = version.placas_tractocamion || 'N/A';
+            document.getElementById('preview-gondola1').textContent = version.placas_gondola1 || 'N/A';
+            document.getElementById('preview-gondola2').textContent = version.placas_gondola2 || 'N/A';
+            document.getElementById('preview-capacidad').textContent = version.capacidad_carga_m3 
+                ? formatearNumero(version.capacidad_carga_m3) 
+                : 'N/A';
+            
+            // Estado
+            const estadoText = version.estado === 'ACTIVO' ? 'ACTIVO' :
+                            version.estado === 'INACTIVO' ? 'INACTIVO' :
+                            version.estado === 'OBSOLETO' ? 'OBSOLETO' : 'N/A';
+            document.getElementById('preview-estado').textContent = estadoText;
+            
+            // Mostrar el div
+            previewDiv.style.display = 'block';
+        }
+
+        // Función para aplicar la versión seleccionada al formulario
+        function aplicarVersionSeleccionada() {
+            if (!versionSeleccionada || !operadorSeleccionadoParaVersiones) return;
+            
+            // Actualizar campos en el formulario de edición
+            const inputOperador = document.getElementById('editar-operador');
+            
+            // Actualizar datos del operador
+            inputOperador.setAttribute('data-operador-id', operadorSeleccionadoParaVersiones);
+            inputOperador.setAttribute('data-operador-version-id', versionSeleccionada.id_operador_version);
+            
+            // Actualizar empresa (usando la empresa de la versión)
+            const empresaNombre = versionSeleccionada.nombre_empresa || '';
+            const empresaId = versionSeleccionada.id_empresa;
+            
+            document.getElementById('editar-empresa').value = empresaNombre;
+            inputOperador.setAttribute('data-empresa-id', empresaId);
+            
+            // Actualizar placas
+            document.getElementById('editar-placas-tracto').value = versionSeleccionada.placas_tractocamion || '';
+            document.getElementById('editar-placas-gondola1').value = versionSeleccionada.placas_gondola1 || '';
+            document.getElementById('editar-placas-gondola2').value = versionSeleccionada.placas_gondola2 || '';
+            
+            // Mostrar mensaje de confirmación
+            mostrarMensaje(`Versión #${versionSeleccionada.id_operador_version} aplicada correctamente`, 'success');
+            
+            // Cerrar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalVersionesOperador'));
+            modal.hide();
+            
+            // Resetear selección
+            versionSeleccionada = null;
+        }
+        async function cargarVersionesOperador(operadorId) {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) throw new Error("Token no disponible");
+                
+                // Obtener información del operador
+                const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+                if (!operador) {
+                    throw new Error("Operador no encontrado");
+                }
+                
+                // Actualizar información en el modal
+                document.getElementById('info-operador-nombre').textContent = operador.nombre_operador;
+                document.getElementById('info-operador-numero').textContent = operador.numero_operador;
+                
+                // Cargar versiones desde la API
+                const response = await fetch(`${API_BASE}/api/operadores/${operadorId}/versiones`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    console.warn('Endpoint de versiones no disponible');
+                } else {
+                    const data = await response.json();
+                    versionesOperador = data.versiones || [];
+                }
+                
+                // Actualizar total de versiones
+                document.getElementById('info-operador-total').textContent = versionesOperador.length;
+                
+                // Mostrar las versiones en la tabla
+                mostrarVersionesOperador();
+                
+                // Mostrar el modal
+                const modal = new bootstrap.Modal(document.getElementById('modalVersionesOperador'));
+                modal.show();
+                
+            } catch (error) {
+                console.error('Error cargando versiones:', error);
+                mostrarMensaje(`Error: ${error.message}`, 'danger');
+            }
+        }
+        function configurarBotonConfirmarVersion() {
+            const btnConfirmar = document.getElementById('btn-confirmar-version');
+            if (btnConfirmar) {
+                btnConfirmar.addEventListener('click', aplicarVersionSeleccionada);
+            }
         }
         // ====== FUNCIONES DE FILTROS ======
         function aplicarFiltros() {
@@ -2925,28 +3183,13 @@
             }
             
             dropdown.innerHTML = operadoresFiltrados.map(operador => `
-                <div class="dropdown-item-filter"
-                    onclick="clickOperadorEditar(${operador.id_operador}, '${operador.nombre.replace(/'/g, "\\'")}')">
+                <div class="dropdown-item-filter" 
+                    onclick="seleccionarOperadorFiltro('${operador.nombre.replace(/'/g, "\\'")}')">
                     ${escapeHtml(operador.nombre)}
                 </div>
             `).join('');
         }
-        function clickOperadorEditar(idOperador, nombreOperador) {
-        // 1️⃣ Guardar operador seleccionado
-        operadorSeleccionado = {
-            id_operador: idOperador,
-            nombre: nombreOperador
-        };
 
-        // 2️⃣ Rellenar datos visuales del modal
-        document.getElementById("modalNombreOperador").innerText =
-            nombreOperador;
-
-        // (luego aquí cargarás versiones)
-
-        // 3️⃣ Abrir modal
-        abrirModalVersiones();
-        }
         // ====== FUNCIONES PARA EDITAR CARGA ======
         async function llenarSelectsEdicion() {
             try {
@@ -3048,7 +3291,7 @@
                 throw new Error(`Faltan los siguientes campos: ${vacíos.map(id => id.replace('editar-', '')).join(", ")}`);
             }
         }
-        async function modalEditarCarga() {
+        async function actualizarCarga() {
             try {
                 const token = localStorage.getItem('token');
                 if (!token) throw new Error("Token requerido");
@@ -3058,6 +3301,11 @@
 
                 const inputOperador = document.getElementById('editar-operador');
                 const id_operador = parseInt(inputOperador.getAttribute('data-operador-id'));
+                
+                // OBTENER ID DE VERSIÓN (nuevo campo)
+                const id_operador_version = parseInt(inputOperador.getAttribute('data-operador-version-id')) || null;
+                
+                // Obtener empresa de la versión o del atributo anterior
                 const id_empresa = parseInt(inputOperador.getAttribute('data-empresa-id'));
 
                 const formData = {
@@ -3066,20 +3314,30 @@
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
                     id_operador: id_operador,
+                    // Nuevos campos para versión
+                    id_operador_version: id_operador_version, // <- AÑADIR ESTE
+                    id_empresa: id_empresa, // Empresa de la versión seleccionada
                     placas_tractocamion: document.getElementById('editar-placas-tracto').value,
                     placas_gondola1: document.getElementById('editar-placas-gondola1').value,
                     placas_gondola2: document.getElementById('editar-placas-gondola2').value,
-                    id_empresa: id_empresa,
                     destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('editar-origen').value),
                     destino_id: parseInt(document.getElementById('editar-destino').value),
                     proveedor_id: document.getElementById('editar-proveedor').value ? 
-                                parseInt(document.getElementById('editar-proveedor').value) : null,  // Nuevo campo
+                                parseInt(document.getElementById('editar-proveedor').value) : null,
                     observaciones: document.getElementById('observacionesEditar').value
                 };
 
-                // ✅ USAR ENDPOINT COMPLETO que ya tiene la lógica de sincronización
+                // Validar que si se seleccionó versión, también se incluya
+                if (id_operador_version) {
+                    console.log('Actualizando con versión específica:', {
+                        operador_id: id_operador,
+                        version_id: id_operador_version,
+                        empresa_id: id_empresa
+                    });
+                }
+
                 const response = await fetch(`${API_BASE}/api/lascargas/${id_carga}`, {
                     method: 'PUT',
                     headers: {
@@ -3789,7 +4047,8 @@
                 precargarDatosModal();
             }, 1000);
                  
-            
+            configurarBotonVersiones();
+            configurarBotonConfirmarVersion();
             // Event listeners para filtros
             const filterInputs = document.querySelectorAll('.filter-input');
             filterInputs.forEach(input => {
