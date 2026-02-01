@@ -31,7 +31,6 @@ def list_descargas(
           d.fecha_descarga AS fecha,
           COALESCE(d.nombre_operador_descarga, c.nombre_operador) AS operador,
           c.id_operador AS operador_id,
-          CONCAT(c.id_operador, ' - ', COALESCE(d.nombre_operador_descarga, c.nombre_operador)) AS operador_etq,
           COALESCE(d.m3_cargados, c.total_m3_cargados) AS m3_mina,
           d.m3_descargados_g1 AS m3_desc_g1,
           d.m3_descargados_g2 AS m3_desc_g2,
