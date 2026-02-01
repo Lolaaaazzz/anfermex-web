@@ -209,13 +209,10 @@ def listar_descargas(
             d.hora_descarga,
             c.fecha_carga,
             
-            COALESCE(on_nuevo.nombre_operador, o_viejo.nombre_operador, 'N/A') as nombre_operador,
-            
-            COALESCE(ov.placas_tractocamion, o_viejo.placas_tractocamion, '') as placas_tractocamion,
-            
-            COALESCE(ov.placas_gondola1, o_viejo.placas_gondola1, '') as placas_gondola1,
-            
-            COALESCE(ov.placas_gondola2, o_viejo.placas_gondola2, '') as placas_gondola2,
+            COALESCE(on_nuevo.nombre_operador, c.nombre_operador) as nombre_operador,            
+            COALESCE(ov.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
+            COALESCE(ov.placas_gondola1, c.placas_gondola1) as placas_gondola1,
+            COALESCE(ov.placas_gondola2, c.placas_gondola2) as placas_gondola2,
             
             c.total_m3_cargados AS m3_cargados,
             d.m3_descargados_g1,
@@ -235,10 +232,6 @@ def listar_descargas(
         -- RUTA NUEVA: A través de id_operador_version
         LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
         LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
-
-        -- RUTA VIEJA: A través del id_operador directo (suponiendo que numero_operador es el ID viejo)
-        LEFT JOIN operadores o_viejo ON c.id_operador = o_viejo.numero_operador
-
         LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
         ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
         """)
