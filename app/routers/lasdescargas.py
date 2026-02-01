@@ -209,7 +209,7 @@ def listar_descargas(
             d.hora_descarga,
             c.fecha_carga,
             
-            COALESCE(on_nuevo.nombre_operador, c.nombre_operador) as nombre_operador,            
+            on_nuevo.nombre_operador nombre_operador,            
             COALESCE(ov.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
             COALESCE(ov.placas_gondola1, c.placas_gondola1) as placas_gondola1,
             COALESCE(ov.placas_gondola2, c.placas_gondola2) as placas_gondola2,
