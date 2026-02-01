@@ -481,7 +481,7 @@ def listar_cargas(
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                
+                c.id_operador_version,
                 -- NOMBRE: Busca en Histórico -> Nuevo -> Viejo -> 'Sin Nombre'
                 COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador, 'Sin Nombre') as nombre_operador,
                 
