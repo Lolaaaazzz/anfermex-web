@@ -201,39 +201,41 @@ def listar_descargas(
     """Obtener todas las descargas con información de cargas relacionadas"""
     try:
         query = text("""
-        SELECT 
-            d.id_descarga,
-            d.id_carga,
-            c.folio,
-            d.fecha_descarga,
-            d.hora_descarga,
-            c.fecha_carga,
-            
-            COALESCE(on_nuevo.nombre_operador, c.nombre_operador) as nombre_operador,            
-            COALESCE(ov.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
-            COALESCE(ov.placas_gondola1, c.placas_gondola1) as placas_gondola1,
-            COALESCE(ov.placas_gondola2, c.placas_gondola2) as placas_gondola2,
-            
-            c.total_m3_cargados AS m3_cargados,
-            d.m3_descargados_g1,
-            COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
-            d.m3_descargados AS total_m3_descargados,
-            (d.m3_descargados - c.total_m3_cargados) AS diferencia,
-            d.codigo_barras_ticket_descarga as ticket_g1,
-            d.codigo_barras_ticket_descarga_1 as ticket_g2,
-            COALESCE(d.destino, c.destino) as destino,
-            d.conciliado,
-            d.concilio_numero,
-            p.proveedor_nombre as proveedor,
-            c.observaciones
-        FROM descargas d
-        INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-
-        -- RUTA NUEVA: A través de id_operador_version
-        LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
-        LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
-        LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-        ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
+            SELECT 
+                d.id_descarga,
+                d.id_carga,
+                c.folio,
+                c.fecha_carga,
+                d.fecha_descarga,
+                d.hora_descarga,
+                
+                -- PRIORIDAD DE NOMBRE: 
+                -- 1. El nombre actual en el catálogo (operadores_nuevo)
+                -- 2. El nombre que se acaba de actualizar en la tabla cargasdescargas
+                COALESCE(op_cat.nombre_operador, c.nombre_operador) as nombre_operador,
+                
+                -- PRIORIDAD DE PLACAS:
+                -- 1. Las de la versión (si el ID versión existe)
+                -- 2. Las que el UPDATE de cargas insertó como texto en cargasdescargas
+                COALESCE(ov.placas_tractocamion, c.placas_tractocamion) as placas_tractocamion,
+                COALESCE(ov.placas_gondola1, c.placas_gondola1) as placas_gondola1,
+                COALESCE(ov.placas_gondola2, c.placas_gondola2) as placas_gondola2,
+                
+                c.total_m3_cargados,
+                d.m3_descargados_g1,
+                d.m3_descargados_g2,
+                (d.m3_descargados_g1 + d.m3_descargados_g2) as total_m3_descargados,
+                (c.total_m3_cargados - (d.m3_descargados_g1 + d.m3_descargados_g2)) as diferencia,
+                d.destino,
+                d.conciliado,
+                c.proveedor_carga as proveedor
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            -- Unimos con el catálogo por ID de operador para asegurar el nombre real actual
+            LEFT JOIN operadores_nuevo op_cat ON c.id_operador = op_cat.id_operador
+            -- Intentamos unir con versiones (por si acaso existe el ID)
+            LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
+            ORDER BY d.fecha_descarga DESC, d.hora_descarga DESC
         """)
         
         descargas = db.execute(query).fetchall()
@@ -571,14 +573,13 @@ def crear_descarga(
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
                 m3_descargados, m3_descargados_g1, m3_descargados_g2,
-                id_empresa, nombre_operador_descarga, 
-                placas_gondola1_descarga, placas_gondola2_descarga,
+                id_empresa,
                 codigo_barras_ticket_descarga, codigo_barras_ticket_descarga_1,
                 destino_id, origen_id
             ) VALUES (
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
                 :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
-                :id_empresa, :nombre_operador,
+                :id_empresa,
                 :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
                 :destino_id, :origen_id
@@ -594,9 +595,6 @@ def crear_descarga(
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
             "id_empresa": carga_data.id_empresa,
-            "nombre_operador": carga_data.nombre_operador,
-            "placas_gondola1": carga_data.placas_gondola1,
-            "placas_gondola2": carga_data.placas_gondola2,
             "ticket_g1": descarga.ticket_g1,
             "ticket_g2": descarga.ticket_g2,
             "destino_id": carga_data.destino_id,
