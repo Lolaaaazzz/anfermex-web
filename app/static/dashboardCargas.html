@@ -2719,6 +2719,7 @@
             document.getElementById('editar-placas-gondola1').value = '';
             document.getElementById('editar-placas-gondola2').value = '';
             document.getElementById('editar-empresa').value = '';
+            document.getElementById('editar-id-operador-version').value = '';
             
             const input = document.getElementById('editar-operador');
             input.style.color = '';
@@ -2728,6 +2729,11 @@
             input.removeAttribute('data-operador-id');
             input.removeAttribute('data-empresa-id');
             input.removeAttribute('data-operador-estado');
+            
+            const infoElement = document.getElementById('info-version-operador');
+            if (infoElement) {
+                infoElement.innerHTML = '';
+            }
         }
         function configurarBusquedaOperadores() {
             const inputNuevo = document.getElementById('nuevo-operador');
@@ -2764,7 +2770,13 @@
         }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value.trim();
-            if (!valor) return;
+            if (!valor) {
+                // Limpiar campos si el input está vacío
+                if (tipo === 'editar') {
+                    limpiarCamposOperadorEditar();
+                }
+                return;
+            }
 
             console.log(`Procesando operador seleccionado: ${valor} (${tipo})`);
 
@@ -2781,44 +2793,27 @@
             if (!operadorEncontrado) {
                 console.warn("⚠️ No se encontró el operador seleccionado en la lista.");
                 // Limpiar campos si no se encuentra
-                if (tipo === 'nuevo') {
-                    limpiarCamposOperadorNuevo();
-                } else {
+                if (tipo === 'editar') {
                     limpiarCamposOperadorEditar();
                 }
                 return;
-            }
-
-            // Actualizar estilos visuales
-            if (operadorEncontrado.estado === 'INACTIVO') {
-                input.style.color = '#dc3545';
-                input.style.backgroundColor = '#fff5f5';
-                input.style.borderColor = '#dc3545';
-                input.title = 'Operador INACTIVO';
-            } else {
-                input.style.color = '#198754';
-                input.style.backgroundColor = '#f0fff4';
-                input.style.borderColor = '#198754';
-                input.title = 'Operador ACTIVO';
             }
 
             // ====== Para modo EDICIÓN ======
             if (tipo === 'editar') {
                 // Guardar ID del operador en atributos
                 input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa || '');
                 input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
                 
-                // Actualizar campos de placas
+                // OBTENER LA VERSIÓN VIGENTE DEL OPERADOR (esto actualizará placas y empresa)
+                obtenerVersionVigenteOperador(operadorEncontrado.numero_operador);
+                
+                // Mientras tanto, usar datos generales como respaldo
                 document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                 document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-                
-                // Actualizar empresa
                 document.getElementById('editar-empresa').value = operadorEncontrado.nombre_empresa || '';
-                
-                // OBTENER LA VERSIÓN VIGENTE DEL OPERADOR
-                obtenerVersionVigenteOperador(operadorEncontrado.numero_operador);
                 
                 console.log('✅ Operador cargado para edición:', {
                     operador_id: operadorEncontrado.numero_operador,
@@ -2827,59 +2822,124 @@
                     estado: operadorEncontrado.estado
                 });
             }
-            async function obtenerVersionVigenteOperador(operadorId) {
-                try {
-                    const token = localStorage.getItem('token');
-                    const response = await fetch(`${API_BASE}/api/lascargas/operadores/${operadorId}/version-vigente`, {
-                        headers: { 'Authorization': 'Bearer ' + token }
-                    });
-                    
-                    if (response.ok) {
-                        const data = await response.json();
-                        
-                        // Guardar ID de versión en campo oculto
-                        document.getElementById('editar-id-operador-version').value = data.id_operador_version;
-                        
-                        // Mostrar información de la versión
-                        const infoElement = document.getElementById('info-version-operador');
-                        if (infoElement) {
-                            infoElement.innerHTML = `
-                                Versión vigente: #${data.id_operador_version} | 
-                                Empresa: ${data.nombre_empresa || 'N/A'} | 
-                                ${data.es_vigente ? 'VIGENTE' : 'HISTÓRICA'}
-                            `;
-                        }
-                        
-                        console.log('✅ Versión vigente obtenida:', data);
-                    } else {
-                        // Si no hay versión específica, usar datos generales
-                        document.getElementById('editar-id-operador-version').value = '';
-                        console.warn('No se encontró versión vigente específica');
+        }
+        async function obtenerVersionVigenteOperador(operadorId) {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    console.error('Token no disponible');
+                    return;
+                }
+                
+                console.log(`🔍 Buscando versión vigente para operador ID: ${operadorId}`);
+                
+                const response = await fetch(`${API_BASE}/api/lascargas/operadores/${operadorId}/version-vigente`, {
+                    headers: { 
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
                     }
-                } catch (error) {
-                    console.error('Error obteniendo versión vigente:', error);
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        console.log(`ℹ️ No hay versión vigente específica para operador ${operadorId}`);
+                        
+                        // Buscar en la lista de operadores precargada
+                        const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+                        if (operador) {
+                            console.log(`✅ Usando datos generales del operador:`, operador);
+                            
+                            // Actualizar campos con datos generales
+                            document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                            document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
+                            document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+                            document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
+                            
+                            const infoElement = document.getElementById('info-version-operador');
+                            if (infoElement) {
+                                infoElement.innerHTML = `
+                                    <span class="text-info">
+                                        <i class="fas fa-info-circle"></i> 
+                                        Usando datos generales del operador
+                                    </span>
+                                `;
+                            }
+                            
+                            // Vaciar el campo de versión
+                            document.getElementById('editar-id-operador-version').value = '';
+                        }
+                    } else {
+                        console.error(`❌ Error HTTP ${response.status} obteniendo versión vigente`);
+                    }
+                    return;
+                }
+                
+                const data = await response.json();
+                console.log('✅ Versión vigente obtenida:', data);
+                
+                // Guardar ID de versión en campo oculto
+                document.getElementById('editar-id-operador-version').value = data.id_operador_version;
+                
+                // Actualizar campos con datos de la versión específica
+                if (data.nombre_empresa) {
+                    document.getElementById('editar-empresa').value = data.nombre_empresa;
+                    
+                    // Actualizar también el atributo data-empresa-id del input
+                    const inputOperador = document.getElementById('editar-operador');
+                    inputOperador.setAttribute('data-empresa-id', data.id_empresa);
+                }
+                
+                // Actualizar placas si están disponibles en la versión
+                if (data.placas_tractocamion) {
+                    document.getElementById('editar-placas-tracto').value = data.placas_tractocamion;
+                }
+                if (data.placas_gondola1) {
+                    document.getElementById('editar-placas-gondola1').value = data.placas_gondola1;
+                }
+                if (data.placas_gondola2) {
+                    document.getElementById('editar-placas-gondola2').value = data.placas_gondola2;
+                }
+                
+                // Mostrar información de la versión
+                const infoElement = document.getElementById('info-version-operador');
+                if (infoElement) {
+                    const fechaInicio = data.fecha_inicio ? new Date(data.fecha_inicio).toLocaleDateString('es-MX') : 'N/A';
+                    const fechaFin = data.fecha_fin ? new Date(data.fecha_fin).toLocaleDateString('es-MX') : 'Actual';
+                    
+                    infoElement.innerHTML = `
+                        <span class="text-success">
+                            <i class="fas fa-check-circle"></i> 
+                            Versión vigente: <strong>#${data.id_operador_version}</strong> | 
+                            Empresa: <strong>${data.nombre_empresa || 'N/A'}</strong> | 
+                            Vigencia: ${fechaInicio} - ${fechaFin}
+                        </span>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('❌ Error obteniendo versión vigente:', error);
+                
+                // En caso de error, usar datos generales del operador
+                const operador = listaOperadores.find(op => op.numero_operador == operadorId);
+                if (operador) {
+                    console.log('🔄 Usando datos generales por error:', operador);
+                    
+                    document.getElementById('editar-placas-tracto').value = operador.placas_tractocamion || '';
+                    document.getElementById('editar-placas-gondola1').value = operador.placas_gondola1 || '';
+                    document.getElementById('editar-placas-gondola2').value = operador.placas_gondola2 || '';
+                    document.getElementById('editar-empresa').value = operador.nombre_empresa || '';
                     document.getElementById('editar-id-operador-version').value = '';
                 }
-            }
-            // ====== Para modo NUEVO ======
-            if (tipo === 'nuevo') {
-                // Rellenar placas
-                document.getElementById('nuevas-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
-                document.getElementById('nuevas-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
-                document.getElementById('nuevas-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
-
-                // Rellenar empresa visual y guardar IDs
-                document.getElementById('nueva-empresa').value = operadorEncontrado.nombre_empresa || '';
-                input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-                input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-                input.setAttribute('data-operador-estado', operadorEncontrado.estado || 'ACTIVO');
-
-                console.log('Campos actualizados (nuevo):', {
-                    operador_id: operadorEncontrado.numero_operador,
-                    empresa_id: operadorEncontrado.id_empresa,
-                    empresa_nombre: operadorEncontrado.nombre_empresa,
-                    estado: operadorEncontrado.estado
-                });
+                
+                const infoElement = document.getElementById('info-version-operador');
+                if (infoElement) {
+                    infoElement.innerHTML = `
+                        <span class="text-warning">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            Error cargando versión específica. Usando datos generales.
+                        </span>
+                    `;
+                }
             }
         }
         function configurarBusquedaOperadores() {
@@ -3332,8 +3392,17 @@
                     ? parseInt(document.getElementById('editar-id-operador-version').value) 
                     : null;
                 
-                // Obtener empresa
+                // Obtener empresa DIRECTAMENTE del atributo
                 const id_empresa = parseInt(inputOperador.getAttribute('data-empresa-id'));
+
+                // Validar que tengamos los datos mínimos
+                if (!id_operador || isNaN(id_operador)) {
+                    throw new Error("Debe seleccionar un operador válido");
+                }
+
+                if (!id_empresa || isNaN(id_empresa)) {
+                    throw new Error("No se pudo determinar la empresa del operador");
+                }
 
                 const formData = {
                     folio: document.getElementById('editar-folio').value,
@@ -3341,8 +3410,8 @@
                     fecha_carga: document.getElementById('editar-fecha-carga').value,
                     hora_carga: document.getElementById('editar-hora-carga').value,
                     id_operador: id_operador,
-                    id_operador_version: id_operador_version,  // ✅ ENVIAR ID DE VERSIÓN
-                    id_empresa: id_empresa,  // ✅ ENVIAR ID DE EMPRESA
+                    id_operador_version: id_operador_version,
+                    id_empresa: id_empresa,  // ¡IMPORTANTE! Enviar id_empresa
                     destino: document.getElementById('editar-destino').selectedOptions[0]?.text || '',
                     total_m3_cargados: parseFloat(document.getElementById('editar-m3-cargados').value),
                     origen_id: parseInt(document.getElementById('editar-origen').value),
@@ -3369,6 +3438,8 @@
                 }
 
                 const result = await response.json();
+                console.log('✅ Respuesta del servidor:', result);
+                
                 const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarCarga'));
                 modal.hide();
                 mostrarMensaje(result.message, 'success');
@@ -3377,7 +3448,7 @@
                 setTimeout(() => cargarCargas(), 500);
 
             } catch (error) {
-                console.error('Error actualizando carga:', error);
+                console.error('❌ Error actualizando carga:', error);
                 const alerta = document.getElementById('alertaErrorEdicion');
                 alerta.textContent = error.message;
                 alerta.classList.remove('d-none');
