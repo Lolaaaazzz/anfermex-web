@@ -66,6 +66,7 @@ class CargaUpdate(BaseModel):
     fecha_carga: Optional[str] = None
     hora_carga: Optional[str] = None
     id_operador: Optional[int] = None
+    id_operador_version: Optional[int] = None
     placas_tractocamion: Optional[str] = None
     placas_gondola1: Optional[str] = None
     placas_gondola2: Optional[str] = None
@@ -236,28 +237,33 @@ def actualizar_carga(
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
             
-            # Obtener nombre del operador
-            query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
-            operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
-            if operador:
-                update_fields.append("nombre_operador = :nombre_operador")
-                params["nombre_operador"] = operador[0]
-            
-        if carga.placas_tractocamion is not None:
-            update_fields.append("placas_tractocamion = :placas_tractocamion")
-            params["placas_tractocamion"] = carga.placas_tractocamion
-            
-        if carga.placas_gondola1 is not None:
-            update_fields.append("placas_gondola1 = :placas_gondola1")
-            params["placas_gondola1"] = carga.placas_gondola1
-            
-        if carga.placas_gondola2 is not None:
-            update_fields.append("placas_gondola2 = :placas_gondola2")
-            params["placas_gondola2"] = carga.placas_gondola2
-            
-        if carga.id_empresa is not None:
-            update_fields.append("id_empresa = :id_empresa")
-            params["id_empresa"] = carga.id_empresa
+        if carga.id_operador_version is not None:
+                    update_fields.append("id_operador_version = :id_operador_version")
+                    params["id_operador_version"] = carga.id_operador_version
+                    
+                    # Obtener datos de la versión específica
+                    query_version = text("""
+                        SELECT 
+                            v.id_empresa,
+                            e.nombre_empresa,
+                            v.placas_tractocamion,
+                            v.placas_gondola1,
+                            v.placas_gondola2,
+                            op.nombre_operador
+                        FROM operador_versiones v
+                        LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+                        LEFT JOIN operadores_nuevo op ON v.id_operador = op.id_operador
+                        WHERE v.id_operador_version = :version_id
+                    """)
+                    version_info = db.execute(query_version, {"version_id": carga.id_operador_version}).fetchone()
+                    
+                    if version_info:
+                        # Actualizar empresa automáticamente desde la versión
+                        update_fields.append("id_empresa = :id_empresa")
+                        params["id_empresa"] = version_info[0]
+                        
+                        update_fields.append("nombre_operador = :nombre_operador")
+                        params["nombre_operador"] = version_info[5]  # nombre_operador
             
         if carga.destino is not None:
             update_fields.append("destino = :destino")
@@ -821,7 +827,6 @@ def obtener_rango_folios(
 def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
         # 1. BUSCAR LA INFORMACIÓN REAL DEL OPERADOR (La fuente de verdad)
-        # Traemos nombre desde operadores_nuevo y detalles desde la versión vigente
         query_op = text("""
             SELECT 
                 v.id_operador_version, 
@@ -872,7 +877,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "fecha_carga": carga.fecha_carga,
             "hora_carga": carga.hora_carga,
             "id_operador": carga.id_operador,
-            "id_version": info_sistema.id_operador_version,
+            "id_version": info_sistema.id_operador_version,  # Versión específica
             "id_empresa": info_sistema.id_empresa,      
             "destino": carga.destino,
             "m3": carga.total_m3_cargados,
