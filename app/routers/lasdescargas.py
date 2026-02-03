@@ -578,7 +578,6 @@ def crear_descarga(
                 :id_carga, :fecha_descarga, :hora_descarga, :destino,
                 :m3_descargados, :m3_descargados_g1, :m3_descargados_g2,
                 :id_empresa,
-                :placas_gondola1, :placas_gondola2,
                 :ticket_g1, :ticket_g2,
                 :destino_id, :origen_id
             )
