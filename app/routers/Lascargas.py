@@ -20,7 +20,6 @@ class CargaOut(BaseModel):
     fecha_carga: str
     hora_carga: Optional[str] = None
     id_operador: int
-    id_operador_version: Optional[int] = None
     nombre_operador: str
     numero_telefono: Optional[str] = None
     placas_tractocamion: Optional[str] = None
@@ -193,155 +192,93 @@ def actualizar_carga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Actualizar una carga - endpoint simple para el frontend"""
     try:
-        # Verificar si la carga existe
+        # Verificar existencia
         query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
         existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
-        
         if not existing:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
         
-        # Obtener datos actuales de la carga
-        query_actual = text("""
-            SELECT id_operador, origen_id, destino_id, total_m3_cargados
-            FROM cargasdescargas 
-            WHERE id_carga = :carga_id
-        """)
-        carga_actual = db.execute(query_actual, {"carga_id": carga_id}).fetchone()
-
-        # Construir la consulta de actualización dinámicamente
         update_fields = []
         params = {"carga_id": carga_id}
         
-        if carga.folio is not None:
-            update_fields.append("folio = :folio")
-            params["folio"] = carga.folio
-            
-        if carga.folio_mina is not None:
-            update_fields.append("folio_mina = :folio_mina")
-            params["folio_mina"] = carga.folio_mina
-        
-        if carga.fecha_carga is not None:
-            update_fields.append("fecha_carga = :fecha_carga")
-            params["fecha_carga"] = carga.fecha_carga
-            
-        if carga.observaciones is not None:
-            update_fields.append("observaciones = :observaciones")
-            params["observaciones"] = carga.observaciones
-        
-        if carga.hora_carga is not None:
-            update_fields.append("hora_carga = :hora_carga")
-            params["hora_carga"] = carga.hora_carga
-            
+        # --- Lógica Operador y Versión ---
         if carga.id_operador is not None:
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
             
-            # Obtener nombre del operador
-            query_operador = text("SELECT nombre_operador FROM operadores WHERE numero_operador = :id_operador")
-            operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
-            if operador:
-                update_fields.append("nombre_operador = :nombre_operador")
-                params["nombre_operador"] = operador[0]
-            
+            # Nombre operador (denormalizado)
+            q_op = text("SELECT nombre_operador FROM operadores_nuevo WHERE id_operador = :op_id")
+            res_op = db.execute(q_op, {"op_id": carga.id_operador}).fetchone()
+            if res_op:
+                update_fields.append("nombre_operador = :nom_op")
+                params["nom_op"] = res_op.nombre_operador
+
+        # AQUI GUARDAMOS LA VERSIÓN QUE VIENE DEL FRONT
+        if carga.id_operador_version is not None:
+            update_fields.append("id_operador_version = :id_operador_version")
+            params["id_operador_version"] = carga.id_operador_version
+        # ---------------------------------
+
+        # Resto de campos...
+        if carga.folio is not None:
+            update_fields.append("folio = :folio")
+            params["folio"] = carga.folio
+        if carga.folio_mina is not None:
+            update_fields.append("folio_mina = :folio_mina")
+            params["folio_mina"] = carga.folio_mina
+        if carga.fecha_carga is not None:
+            update_fields.append("fecha_carga = :fecha_carga")
+            params["fecha_carga"] = carga.fecha_carga
+        if carga.hora_carga is not None:
+            update_fields.append("hora_carga = :hora_carga")
+            params["hora_carga"] = carga.hora_carga
         if carga.placas_tractocamion is not None:
             update_fields.append("placas_tractocamion = :placas_tractocamion")
             params["placas_tractocamion"] = carga.placas_tractocamion
-            
         if carga.placas_gondola1 is not None:
             update_fields.append("placas_gondola1 = :placas_gondola1")
             params["placas_gondola1"] = carga.placas_gondola1
-            
         if carga.placas_gondola2 is not None:
             update_fields.append("placas_gondola2 = :placas_gondola2")
             params["placas_gondola2"] = carga.placas_gondola2
-            
         if carga.id_empresa is not None:
             update_fields.append("id_empresa = :id_empresa")
             params["id_empresa"] = carga.id_empresa
-            
         if carga.destino is not None:
             update_fields.append("destino = :destino")
             params["destino"] = carga.destino
-            
         if carga.total_m3_cargados is not None:
             update_fields.append("total_m3_cargados = :total_m3_cargados")
-            params["total_m3_cargados"] = float(carga.total_m3_cargados)
-            
+            params["total_m3_cargados"] = carga.total_m3_cargados
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
-            
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
-        
         if carga.proveedor_id is not None:
             update_fields.append("proveedor_id = :proveedor_id")
             params["proveedor_id"] = carga.proveedor_id
-            
-            # Obtener nombre del proveedor y actualizar columna temporal
-            query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
-            proveedor = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
-            if proveedor:
-                update_fields.append("proveedor_carga = :nombre_proveedor")
-                params["nombre_proveedor"] = proveedor[0]
+            q_prov = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :pid")
+            r_prov = db.execute(q_prov, {"pid": carga.proveedor_id}).fetchone()
+            if r_prov:
+                update_fields.append("proveedor_carga = :p_nom")
+                params["p_nom"] = r_prov.proveedor_nombre
+        if carga.observaciones is not None:
+            update_fields.append("observaciones = :observaciones")
+            params["observaciones"] = carga.observaciones
 
-        # Si no hay campos para actualizar
-        if not update_fields:
-            return {"ok": True, "message": "No hay cambios para actualizar"}
+        if update_fields:
+            query_update = text(f"UPDATE cargasdescargas SET {', '.join(update_fields)} WHERE id_carga = :carga_id")
+            db.execute(query_update, params)
+            db.commit()
 
-        # Ejecutar la actualización
-        query_update = text(f"""
-            UPDATE cargasdescargas 
-            SET {', '.join(update_fields)}
-            WHERE id_carga = :carga_id
-        """)
-        db.execute(query_update, params)
-        db.commit()
-        
-        # Actualizar descargas relacionadas si es necesario
-        try:
-            if carga.destino_id is not None or carga.origen_id is not None:
-                # Verificar si existe descarga relacionada
-                query_check_descarga = text("""
-                    SELECT id_descarga FROM descargas WHERE id_carga = :carga_id
-                """)
-                descarga_existente = db.execute(query_check_descarga, {"carga_id": carga_id}).fetchone()
-                
-                if descarga_existente:
-                    update_descarga_fields = []
-                    descarga_params = {"carga_id": carga_id}
-                    
-                    # Actualizar destino en descargas
-                    if carga.destino_id is not None:
-                        update_descarga_fields.append("destino_id = :destino_id")
-                        descarga_params["destino_id"] = carga.destino_id
-                    
-                    # Actualizar origen en descargas  
-                    if carga.origen_id is not None:
-                        update_descarga_fields.append("origen_id = :origen_id")
-                        descarga_params["origen_id"] = carga.origen_id
-                    
-                    if update_descarga_fields:
-                        query_update_descarga = text(f"""
-                            UPDATE descargas 
-                            SET {', '.join(update_descarga_fields)}
-                            WHERE id_carga = :carga_id
-                        """)
-                        db.execute(query_update_descarga, descarga_params)
-                        db.commit()
-            
-            return {"ok": True, "message": "Carga actualizada exitosamente"}
-            
-        except Exception as e:
-            db.rollback()
-            raise HTTPException(status_code=500, detail=f"Error sincronizando descargas: {str(e)}")
-        
-    except HTTPException:
+        return {"ok": True, "message": "Actualizado correctamente"}
+
+    except Exception as e:
         db.rollback()
-        raise
+        raise HTTPException(status_code=500, detail=str(e))
     
 @router.get("/operadores/{operador_id}/version-vigente")
 def obtener_version_vigente_operador(
@@ -477,9 +414,14 @@ def listar_cargas(
                 DATE(c.fecha_carga) as fecha_carga,
                 c.hora_carga,
                 c.id_operador,
-                c.id_operador_version,
+                
+                -- NOMBRE: Busca en Histórico -> Nuevo -> Viejo -> 'Sin Nombre'
                 COALESCE(c.nombre_operador, op_nuevo.nombre_operador, o.nombre_operador, 'Sin Nombre') as nombre_operador,
+                
+                -- TELEFONO: Nuevo -> Viejo -> ''
                 COALESCE(op_nuevo.numero_telefono, o.numero_telefono, '') as numero_telefono,
+                
+                -- PLACAS: Aseguramos que si no hay, devuelva cadena vacía "" para no romper JS
                 COALESCE(c.placas_tractocamion, op_ver.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
                 COALESCE(c.placas_gondola1, op_ver.placas_gondola1, o.placas_gondola1, '') as placas_gondola1,
                 COALESCE(c.placas_gondola2, op_ver.placas_gondola2, o.placas_gondola2, '') as placas_gondola2,
@@ -547,7 +489,6 @@ def listar_cargas(
                 "fecha_carga": str(carga.fecha_carga),
                 "hora_carga": str(carga.hora_carga) if carga.hora_carga else None,
                 "id_operador": carga.id_operador,
-                "id_operador_version": carga.id_operador_version,
                 "nombre_operador": carga.nombre_operador or "N/A",
                 "numero_telefono": carga.numero_telefono or "N/A",
                 "placas_tractocamion": carga.placas_tractocamion,
@@ -756,17 +697,27 @@ def obtener_carga_por_id(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener una carga específica por ID"""
+    # Agregamos c.id_operador_version a la consulta
     query = text("""
         SELECT 
             c.id_carga,
             c.folio,
+            c.folio_mina,
             c.fecha_carga,
             c.hora_carga,
-            o.nombre_operador,
-            c.total_m3_cargados
+            c.id_operador,
+            c.id_operador_version,  -- <--- IMPORTANTE
+            c.placas_tractocamion,
+            c.placas_gondola1,
+            c.placas_gondola2,
+            c.total_m3_cargados,
+            c.observaciones,
+            c.origen_id,
+            c.destino_id,
+            c.proveedor_id,
+            o.nombre_operador
         FROM cargasdescargas c
-        LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+        LEFT JOIN operadores_nuevo o ON c.id_operador = o.id_operador
         WHERE c.id_carga = :carga_id
     """)
     result = db.execute(query, {"carga_id": carga_id}).fetchone()
@@ -777,12 +728,21 @@ def obtener_carga_por_id(
     return {
         "id_carga": result.id_carga,
         "folio": result.folio,
+        "folio_mina": result.folio_mina,
         "fecha_carga": str(result.fecha_carga),
         "hora_carga": str(result.hora_carga) if result.hora_carga else None,
+        "id_operador": result.id_operador,
+        "id_operador_version": result.id_operador_version, # <--- ENVIAR AL FRONT
         "nombre_operador": result.nombre_operador or "",
-        "total_m3_cargados": float(result.total_m3_cargados or 0)
+        "placas_tractocamion": result.placas_tractocamion,
+        "placas_gondola1": result.placas_gondola1,
+        "placas_gondola2": result.placas_gondola2,
+        "total_m3_cargados": float(result.total_m3_cargados or 0),
+        "observaciones": result.observaciones,
+        "origen_id": result.origen_id,
+        "destino_id": result.destino_id,
+        "proveedor_id": result.proveedor_id
     }
-
 
 @router.get("/folios")
 def obtener_rango_folios(
@@ -890,8 +850,6 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
-
-    
 def _recalcular_montos_carga(db: Session, carga_id: int, carga: CargaUpdate, carga_actual):
     """Función auxiliar para recalcular montos"""
     # Obtener datos actualizados
