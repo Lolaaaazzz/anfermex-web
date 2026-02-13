@@ -2669,14 +2669,6 @@
                 
                 const textoSinPlacas = `${operador.numero_operador}.- ${operador.nombre_operador}`;
                 
-                console.log('Comparando:', {
-                    valorBuscado: valor,
-                    textoCompleto: textoCompleto,
-                    textoBase: textoBase,
-                    textoSinPlacas: textoSinPlacas,
-                    estado: operador.estado
-                });
-                
                 // Comparar con todas las posibles variaciones
                 return textoCompleto === valor || 
                     textoBase === valor ||
