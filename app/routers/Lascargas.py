@@ -519,26 +519,44 @@ def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener lista de operadores con información de empresa y estado"""
+    """
+    Obtener lista de operadores usando SOLO operadores_nuevo y operador_versiones.
+    Trae la versión marcada como 'es_vigente = 1'.
+    """
     try:
         query = text("""
             SELECT 
-                o.numero_operador,
+                o.id_operador, 
                 o.nombre_operador,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
-                o.id_empresa,
+                o.numero_telefono,
+                
+                -- Datos de la versión vigente
+                v.id_operador_version,
+                v.placas_tractocamion,
+                v.placas_gondola1,
+                v.placas_gondola2,
+                v.id_empresa,
+                v.estado,
+                
+                -- Datos de empresa relacionada a la versión
                 e.nombre_empresa,
-                o.estado_operador,
+                
+                -- Ordenamiento
                 CASE 
-                    WHEN o.estado_operador = 'ACTIVO' THEN 1
-                    WHEN o.estado_operador = 'INACTIVO' THEN 2
+                    WHEN v.estado = 'ACTIVO' THEN 1
+                    WHEN v.estado = 'INACTIVO' THEN 2
                     ELSE 3
                 END as orden_estado
-            FROM operadores o
-            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            WHERE o.estado_operador != "OBSOLETO"
+            
+            FROM operadores_nuevo o
+            -- Unimos con versiones filtrando solo la vigente
+            LEFT JOIN operador_versiones v 
+                ON o.id_operador = v.id_operador 
+                AND v.es_vigente = 1
+            LEFT JOIN empresas e 
+                ON v.id_empresa = e.id_empresa
+            
+            WHERE v.estado != 'OBSOLETO' OR v.estado IS NULL
             ORDER BY orden_estado, o.nombre_operador
         """)
         
@@ -547,20 +565,30 @@ def listar_operadores(
         return {
             "operadores": [
                 {
-                    "numero_operador": op.numero_operador,
+                    # Mantenemos 'numero_operador' para que el frontend actual no falle,
+                    # pero usamos el id_operador de la tabla nueva.
+                    "numero_operador": op.id_operador, 
+                    "id_operador": op.id_operador,
+                    
                     "nombre_operador": op.nombre_operador,
+                    "numero_telefono": op.numero_telefono,
+                    
+                    # --- DATO CLAVE QUE FALTABA ---
+                    "id_operador_version": op.id_operador_version,
+                    # ------------------------------
+                    
                     "placas_tractocamion": op.placas_tractocamion,
                     "placas_gondola1": op.placas_gondola1,
                     "placas_gondola2": op.placas_gondola2,
                     "id_empresa": op.id_empresa,
                     "nombre_empresa": op.nombre_empresa,
-                    "estado": op.estado_operador or "ACTIVO" 
+                    "estado": op.estado or "ACTIVO"
                 }
                 for op in operadores
             ]
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al listar operadores: {str(e)}")
     
 @router.get("/empresas")  # ✅ SIN carga_id
 def listar_empresas(
@@ -706,7 +734,7 @@ def obtener_carga_por_id(
             c.fecha_carga,
             c.hora_carga,
             c.id_operador,
-            c.id_operador_version,  -- <--- IMPORTANTE
+            c.id_operador_version,  
             c.placas_tractocamion,
             c.placas_gondola1,
             c.placas_gondola2,
