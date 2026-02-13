@@ -2765,6 +2765,8 @@
         }
         function procesarOperadorSeleccionado(input, tipo) {
             const valor = input.value;
+            
+            // Buscar en la lista cargada en memoria (que ahora viene de operadores_nuevo + versiones)
             const operadorEncontrado = listaOperadores.find(op => op.nombre_operador === valor);
 
             if (operadorEncontrado) {
@@ -2772,34 +2774,38 @@
                 input.classList.remove('is-invalid');
 
                 if (tipo === 'editar') {
+                    // 1. Guardamos el ID del operador (operadores_nuevo.id_operador)
+                    // Nota: Usamos numero_operador o id_operador según como lo mapeamos en el backend
                     input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
                     input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa || 0);
-                    
-                    // ✅ OBTENER VERSIÓN VIGENTE AL SELECCIONAR OPERADOR
-                    obtenerVersionVigenteOperador(operadorEncontrado.numero_operador)
-                        .then(versionId => {
-                            if (versionId) {
-                                input.setAttribute('data-operador-version-id', versionId);
-                                console.log('✅ Versión vigente asignada automáticamente:', versionId);
-                            } else {
-                                input.removeAttribute('data-operador-version-id');
-                                console.warn('⚠️ Operador sin versión vigente');
-                            }
-                        })
-                        .catch(error => {
-                            console.warn('Error obteniendo versión vigente:', error);
-                            input.removeAttribute('data-operador-version-id');
-                        });
 
-                    // Rellenar placas
+                    // 2. AQUI ESTÁ LA SOLUCIÓN:
+                    // Tomamos la versión que el backend nos envió en la lista y la ponemos en el modal
+                    if (operadorEncontrado.id_operador_version) {
+                        input.setAttribute('data-operador-version-id', operadorEncontrado.id_operador_version);
+                        console.log("✅ Versión vinculada automáticamente:", operadorEncontrado.id_operador_version);
+                    } else {
+                        console.warn("⚠️ Operador sin versión vigente activa");
+                        input.removeAttribute('data-operador-version-id');
+                    }
+
+                    // 3. Rellenar placas y otros datos
                     document.getElementById('editar-placas-tracto').value = operadorEncontrado.placas_tractocamion || '';
                     document.getElementById('editar-placas-gondola1').value = operadorEncontrado.placas_gondola1 || '';
                     document.getElementById('editar-placas-gondola2').value = operadorEncontrado.placas_gondola2 || '';
                     
-                    // Habilitar botón de versiones
+                    // Habilitar botón de historial
                     operadorSeleccionadoParaVersiones = operadorEncontrado.numero_operador;
                     const btnVersiones = document.getElementById('btn-ver-versiones');
                     if (btnVersiones) btnVersiones.disabled = false;
+                }
+            } else {
+                // Limpiar si borran el nombre
+                input.classList.remove('is-valid');
+                if (tipo === 'editar') {
+                    input.removeAttribute('data-operador-id');
+                    input.removeAttribute('data-operador-version-id'); // Limpiar versión
+                    document.getElementById('btn-ver-versiones').disabled = true;
                 }
             }
         }
