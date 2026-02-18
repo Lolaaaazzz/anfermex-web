@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
 
 # Routers
-from app.routers import auth, cargas, descargas, operadores, empresas, reportes, pagos, lugares
+from app.routers import auth, empresas, pagos, lugares
 from app.routers.Lascargas import router as lascargas_router
 from app.routers.lasdescargas import router as lasdescargas_router
 from app.routers.losOperadores import router as losOperadores_router
@@ -45,21 +45,15 @@ app.mount("/app/static", StaticFiles(directory=static_dir, html=True), name="sta
 # ---------- Redirects básicos ----------
 @app.get("/")
 def root():
-    # Home -> login (index.html)
     return RedirectResponse(url="/app/static/index.html", status_code=307)
 
 @app.get("/panel")
 def panel():
-    # Acceso directo al dashboard si navegas manualmente
     return RedirectResponse(url="/app/static/dashboardCargas.html", status_code=307)
 
 # ---------- Routers REST ----------
 app.include_router(auth.router)
-app.include_router(cargas.router)    
-app.include_router(descargas.router)  
-app.include_router(operadores.router)  
 app.include_router(empresas.router)   
-app.include_router(reportes.router)    
 app.include_router(pagos.router)
 app.include_router(lasdescargas_router)
 app.include_router(lascargas_router)
