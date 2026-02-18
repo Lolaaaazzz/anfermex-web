@@ -839,41 +839,85 @@
             modoImpresion = 'general';
             confirmarImpresion();
         }
-        async function diagnosticarProblema() {
-            const token = localStorage.getItem('token');
-            
-            if (token) {
-                try {
-                    // Decodificar el token para verificar expiración
-                    const payload = JSON.parse(atob(token.split('.')[1]));
-                    const exp = payload.exp * 1000;
-                    const ahora = Date.now();
-                    const expirado = ahora >= exp;
-                    
-                } catch (e) {
-                    console.log('Error decodificando token:', e);
-                }
-            }
-            
-            // Probar el endpoint de lugares con más detalles
+
+        async function cargarCargas() {
             try {
-                const response = await fetch(`${API_BASE}/api/lascargas/lugares`, {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/app/static/index.html';
+                    return;
+                }
+
+                let url = `${API_BASE}/api/lascargas/`;
+                if (contratoSeleccionado) {
+                    url += `?contrato_id=${encodeURIComponent(contratoSeleccionado)}`;
+                }
+
+                const response = await fetch(`${API_BASE}/api/lascargas/`, {
+                    method: 'GET',
                     headers: {
                         'Authorization': 'Bearer ' + token,
                         'Content-Type': 'application/json'
-                    }
+                    },
+                    mode: 'cors'
                 });
-                console.log('🔍 Respuesta de /lugares:', response.status, response.statusText);
-                
+
                 if (!response.ok) {
-                    const errorText = await response.text();
-                    console.log('🔍 Detalles del error:', errorText);
+                    if (response.status === 401 || response.status === 422) {
+                        manejarTokenExpirado();
+                        return;
+                    }
+                    throw new Error(`Error ${response.status}: ${response.statusText}`);
                 }
+
+                const data = await response.json();
+                todasLasCargas = data.items;
+                cargasFiltradasActuales = [];
+                paginaActual = 1;
+                renderizarTabla();                
             } catch (error) {
-                console.log('🔍 Error de conexión:', error);
+                console.error('Error cargando cargas:', error);
+                if (error.name === 'TypeError' || error.message.includes('Failed to fetch')) {
+                    document.getElementById('cargas-body').innerHTML = 
+                        `<tr><td colspan="10" class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle"></i><br>
+                            Error de conexión. Verifique su internet.
+                        </td></tr>`;
+                } else {
+                    document.getElementById('cargas-body').innerHTML = 
+                        `<tr><td colspan="10" class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle"></i><br>
+                            Error: ${error.message}
+                        </td></tr>`;
+                }
             }
         }
-        // ====== PRECARGAR DATOS AL INICIAR ======
+        //Esta función no está en uso aún, cuando se implementen contratos se usará.
+        async function cargarContratos() {
+            try {
+                const token = localStorage.getItem('token');
+                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!resp.ok) {
+                    console.warn('No se pudieron cargar contratos', resp.status);
+                    return;
+                }
+                const data = await resp.json();
+                contratosLista = data.contratos || [];
+                const select = document.getElementById('select-contrato');
+                select.innerHTML = '<option value=""></option>';
+                contratosLista.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.contrato_id;
+                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.error('Error cargando contratos', e);
+            }
+        }
+
         async function precargarDatosModal() {
             if (datosPrecargados || precargandoDatos) return;
             
@@ -887,10 +931,7 @@
 
                 const headers = {
                     'Authorization': 'Bearer ' + token
-                    // 👇 OJO: sin Content-Type, los GET no deben llevarlo
                 };
-
-                // === Cargar lugares ===
                 try {
                     const responseLug = await fetch(`${API_BASE}/api/lascargas/lugares`, { headers });
                     if (responseLug.ok) {
@@ -907,7 +948,6 @@
                 }
 
                 await cargarContratos();
-                // === Cargar operadores ===
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
                     if (responseOps.ok) {
@@ -923,7 +963,6 @@
                     listaOperadores = [];
                 }
 
-                // === Cargar empresas ===
                 try {
                     const responseEmps = await fetch(`${API_BASE}/api/lascargas/empresas`, { headers });
                     if (responseEmps.ok) {
@@ -1033,13 +1072,14 @@
 
         function seleccionarOrigenFiltro(nombre) {
             document.getElementById('filter-origen').value = nombre;
-            // Cerrar el dropdown automáticamente después de seleccionar
             const dropdownElement = document.querySelector('#filter-origen').closest('.dropdown-filter');
             const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
             if (dropdown) {
                 dropdown.hide();
             }
         }
+
+        //funcion optimizable, checar funcionalidad
         async function cargarChecklistDestinos() {
             try {
                 const token = localStorage.getItem('token');
@@ -1081,7 +1121,6 @@
             }
         }
 
-// Función simple para seleccionar/deseleccionar
         function actualizarDestinoSeleccionado(checkbox) {
             const destinoId = parseInt(checkbox.value);
             const index = destinosSeleccionados.indexOf(destinoId);
@@ -1092,7 +1131,6 @@
                 destinosSeleccionados.splice(index, 1);
             }
             
-            // Actualizar texto del botón
             const btn = document.getElementById('btn-filtro-destinos');
             if (destinosSeleccionados.length === 0) {
                 btn.textContent = 'Destinos (todos)';
@@ -1104,10 +1142,9 @@
                 btn.classList.add('btn-primary');
             }
             
-            aplicarFiltros(); // Aplicar filtro automáticamente
+            aplicarFiltros();
         }
 
-        // Seleccionar todos/ninguno
         function toggleTodosDestinos(seleccionar) {
             const checkboxes = document.querySelectorAll('#dropdown-destinos-checklist input[type="checkbox"]');
             
@@ -1137,82 +1174,6 @@
                 console.error('Error cargando proveedores:', error);
             }
         }       
-        async function cargarCargas() {
-            try {
-                const token = localStorage.getItem('token');
-                if (!token) {
-                    window.location.href = '/app/static/index.html';
-                    return;
-                }
-
-                let url = `${API_BASE}/api/lascargas/`;
-                if (contratoSeleccionado) {
-                    url += `?contrato_id=${encodeURIComponent(contratoSeleccionado)}`;
-                }
-
-                const response = await fetch(`${API_BASE}/api/lascargas/`, {
-                    method: 'GET',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    mode: 'cors'
-                });
-
-                if (!response.ok) {
-                    if (response.status === 401 || response.status === 422) {
-                        manejarTokenExpirado();
-                        return;
-                    }
-                    throw new Error(`Error ${response.status}: ${response.statusText}`);
-                }
-
-                const data = await response.json();
-                todasLasCargas = data.items;
-                cargasFiltradasActuales = [];
-                paginaActual = 1;
-                renderizarTabla();                
-            } catch (error) {
-                console.error('Error cargando cargas:', error);
-                if (error.name === 'TypeError' || error.message.includes('Failed to fetch')) {
-                    document.getElementById('cargas-body').innerHTML = 
-                        `<tr><td colspan="10" class="text-center text-danger">
-                            <i class="fas fa-exclamation-triangle"></i><br>
-                            Error de conexión. Verifique su internet.
-                        </td></tr>`;
-                } else {
-                    document.getElementById('cargas-body').innerHTML = 
-                        `<tr><td colspan="10" class="text-center text-danger">
-                            <i class="fas fa-exclamation-triangle"></i><br>
-                            Error: ${error.message}
-                        </td></tr>`;
-                }
-            }
-        }
-        async function cargarContratos() {
-            try {
-                const token = localStorage.getItem('token');
-                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                if (!resp.ok) {
-                    console.warn('No se pudieron cargar contratos', resp.status);
-                    return;
-                }
-                const data = await resp.json();
-                contratosLista = data.contratos || [];
-                const select = document.getElementById('select-contrato');
-                select.innerHTML = '<option value="">-- Todos los contratos --</option>';
-                contratosLista.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.contrato_id;
-                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
-                    select.appendChild(opt);
-                });
-            } catch (e) {
-                console.error('Error cargando contratos', e);
-            }
-        }
 
         function onContratoChange() {
             const select = document.getElementById('select-contrato');
@@ -2598,7 +2559,6 @@
                 return textoBusqueda.includes(valor);
             });
             
-            // Ordenar por estado
             operadoresFiltrados.sort((a, b) => {
                 const estadoA = a.estado || 'ACTIVO';
                 const estadoB = b.estado || 'ACTIVO';
@@ -2611,7 +2571,6 @@
                 return (ordenEstado[estadoA] || 3) - (ordenEstado[estadoB] || 3);
             });
             
-            // Actualizar el datalist con los resultados filtrados
             datalist.innerHTML = '';
             operadoresFiltrados.forEach(operador => {
                 const estado = operador.estado || 'ACTIVO';
@@ -2664,7 +2623,6 @@
                         input.title = 'Operador ACTIVO';
                     }
                 } else {
-                    // Resetear estilos si no se encontró operador
                     input.style.color = '';
                     input.style.backgroundColor = '';
                     input.style.borderColor = '';
@@ -2695,7 +2653,7 @@
                     estado: operador.estado
                 });
                 
-                // Comparar con todas las posibles variaciones
+                // Comparar con todas las posibles variaciones, reiteracion big o exponencial, checar si se puede optimizar, alenta la página
                 return textoCompleto === valor || 
                     textoBase === valor ||
                     textoSinPlacas === valor ||
@@ -2704,7 +2662,6 @@
             });
             
             if (operadorEncontrado) {
-                // Establecer el valor completo con formato correcto
                 const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
                 const textoCompleto = operadorEncontrado.estado === 'INACTIVO' 
                     ? `${textoBase} [INACTIVO]`
@@ -4180,6 +4137,12 @@
                 e.preventDefault();
                 confirmarImpresion();
             }
+        });
+        document.getElementById('btnSalir').addEventListener('click', function() {
+            console.log("Cerrando sesión...");
+            localStorage.removeItem("token");
+            localStorage.removeItem("role");
+            location.href = "/";
         });
     </script>
 </body>
