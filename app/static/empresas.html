@@ -540,7 +540,12 @@
         console.log('🚀 Inicializando módulo de empresas...');
         cargarEmpresas();
       });
-
+        document.getElementById('btnSalir').addEventListener('click', function() {
+            console.log("Cerrando sesión...");
+            localStorage.removeItem("token");
+            localStorage.removeItem("role");
+            location.href = "/";
+        });
       // Atajo de teclado para imprimir
       document.addEventListener('keydown', function(e) {
         if (e.ctrlKey && e.key === 'p') {
