@@ -3406,6 +3406,12 @@
                     }
                 }, 1500);
             });
+            document.getElementById('btnSalir').addEventListener('click', function() {
+                console.log("Cerrando sesión...");
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+                location.href = "/";
+            });
             const observacionCheckboxes = document.querySelectorAll('.observacion-checkbox');
                 observacionCheckboxes.forEach(checkbox => {
                     checkbox.addEventListener('change', actualizarFiltroObservaciones);
