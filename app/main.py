@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
 
 # Routers
-from app.routers import auth, empresas, pagos, lugares
+from app.routers import auth, pagos, lugares
 from app.routers.Lascargas import router as lascargas_router
 from app.routers.lasdescargas import router as lasdescargas_router
 from app.routers.losOperadores import router as losOperadores_router
