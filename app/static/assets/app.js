@@ -1,6 +1,4 @@
-// ===================== app.js (SIN <script>) =====================
 (() => {
-  // ====== API base + hardening ======
   const API = (window.API_BASE || "/api").replace(/\/+$/, "");
   (function hardenFetch() {
     const apiAbs = new URL(API, location.href);
@@ -854,7 +852,7 @@
           const role = (payload.role || "operador").toLowerCase();
           localStorage.setItem("role", role);
         }
-        location.href = "/app/static/dashboard.html";
+        location.href = "/app/static/dashboardCargas.html";
       } catch (err) {
         alert("Login inválido: " + err.message);
       }
