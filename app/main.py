@@ -46,12 +46,12 @@ app.mount("/app/static", StaticFiles(directory=static_dir, html=True), name="sta
 @app.get("/")
 def root():
     # Home -> login (index.html)
-    return RedirectResponse(url="/app/static/dashboardCargas.html", status_code=307)
+    return RedirectResponse(url="/app/static/index.html", status_code=307)
 
 @app.get("/panel")
 def panel():
     # Acceso directo al dashboard si navegas manualmente
-    return RedirectResponse(url="/app/static/dashboardCargas.html", status_code=307)
+    return RedirectResponse(url="/app/static/dashboard.html", status_code=307)
 
 # ---------- Routers REST ----------
 app.include_router(auth.router)
