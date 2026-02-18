@@ -4015,7 +4015,6 @@
                 window.location.href = '/app/static/index.html';
                 return;
             }
-            diagnosticarProblema();
 
             try {
                 const payload = JSON.parse(atob(token.split('.')[1]));
@@ -4137,12 +4136,6 @@
                 e.preventDefault();
                 confirmarImpresion();
             }
-        });
-        document.getElementById('btnSalir').addEventListener('click', function() {
-            console.log("Cerrando sesión...");
-            localStorage.removeItem("token");
-            localStorage.removeItem("role");
-            location.href = "/";
         });
     </script>
 </body>
