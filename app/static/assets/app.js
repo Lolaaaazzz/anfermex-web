@@ -852,7 +852,7 @@
           const role = (payload.role || "operador").toLowerCase();
           localStorage.setItem("role", role);
         }
-        location.href = "/app/static/dashboardCasrgas.html";
+        location.href = "/app/static/dashboardCargas.html";
       } catch (err) {
         alert("Login inválido: " + err.message);
       }
