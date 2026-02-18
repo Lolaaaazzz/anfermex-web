@@ -759,13 +759,11 @@
             menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
         }
 
-        // Función para llamar al API y cambiar el estado
         async function marcarComoObsoleto(id, nombre) {
             if (!confirm(`¿Deseas marcar al operador "${nombre}" como OBSOLETO?`)) return;
 
             try {
                 const token = localStorage.getItem('token');
-                // Usamos el endpoint PUT existente
                 const response = await secureFetch(`/api/losOperadores/${id}`, {
                     method: 'PUT',
                     headers: {
@@ -779,7 +777,7 @@
 
                 if (response.ok) {
                     mostrarMensaje('Operador marcado como OBSOLETO', 'dark');
-                    cargarOperadores(); // Recargar tabla
+                    cargarOperadores();
                 } else {
                     const error = await response.json();
                     throw new Error(error.detail || 'Error al actualizar');
@@ -1353,7 +1351,12 @@
                 });
             });
         });
-
+        document.getElementById('btnSalir').addEventListener('click', function() {
+            console.log("Cerrando sesión...");
+            localStorage.removeItem("token");
+            localStorage.removeItem("role");
+            location.href = "/";
+        });
         document.addEventListener('keydown', function(e) {
             if (e.ctrlKey && e.key === 'p') {
                 e.preventDefault();
