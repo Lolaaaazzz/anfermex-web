@@ -53,7 +53,6 @@ def panel():
 
 # ---------- Routers REST ----------
 app.include_router(auth.router)
-app.include_router(empresas.router)   
 app.include_router(pagos.router)
 app.include_router(lasdescargas_router)
 app.include_router(lascargas_router)
