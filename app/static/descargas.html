@@ -2372,7 +2372,12 @@
                     }
                 });
             });
-
+            document.getElementById('btnSalir').addEventListener('click', function() {
+                console.log("Cerrando sesión...");
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+                location.href = "/";
+            });
             document.addEventListener('keydown', function(e) {
                 if (e.ctrlKey && e.key === 'p') {
                     e.preventDefault();
