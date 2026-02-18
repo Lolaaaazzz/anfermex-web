@@ -783,6 +783,12 @@
       modalNuevaTarifa = new bootstrap.Modal(document.getElementById('modalNuevaTarifa'));
       cargarLugares();
       cargarTarifas();
+      document.getElementById('btnSalir').addEventListener('click', function() {
+          console.log("Cerrando sesión...");
+          localStorage.removeItem("token");
+          localStorage.removeItem("role");
+          location.href = "/";
+      });
     });
 
   </script>
