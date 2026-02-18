@@ -39,7 +39,16 @@
                     <a class="nav-link" href="/app/static/Tarifas.html">
                         <i class="fas fa-file-invoice-dollar me-1"></i> Tarifas
                     </a>
+                    </li class="nav-item">
+                    <button id="btnSalir" class="btn-salir">Salir</button>
                 </ul>
                 </div>
             </div>
         </nav>
+<script>
+    document.getElementById('btnSalir').addEventListener('click', function() {
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      location.href = "/";
+    });
+</script>
