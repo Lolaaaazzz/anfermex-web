@@ -47,8 +47,9 @@
         </nav>
 <script>
     document.getElementById('btnSalir').addEventListener('click', function() {
-      localStorage.removeItem("token");
-      localStorage.removeItem("role");
-      location.href = "/";
+        console.log("Cerrando sesión...");
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        location.href = "/";
     });
 </script>
