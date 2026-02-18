@@ -216,20 +216,29 @@
           mostrarError(`Error: ${error.message}`);
         }
       }
-          fetch('navbar.html')
-              .then(response => response.text())
-              .then(data => {
-              document.getElementById('navbar-placeholder').innerHTML = data;
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+            document.getElementById('navbar-placeholder').innerHTML = data;
 
-              // Marcar el enlace activo automáticamente
-              const path = window.location.pathname.split('/').pop();
-              document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                  if (link.href.includes(path)) {
-                  link.classList.add('active');
-                  }
-              });
-              })
-              .catch(err => console.error('Error cargando navbar:', err));
+            // Marcar el enlace activo automáticamente
+            const path = window.location.pathname.split('/').pop();
+            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                if (link.href.includes(path)) {
+                link.classList.add('active');
+                }
+            });
+            const btnSalir = document.getElementById('btnSalir');
+            if (btnSalir) {
+                btnSalir.addEventListener('click', function() {
+                    console.log("Cerrando sesión...");
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("role");
+                    location.href = "/app/static/index.html";
+                });
+            }
+            })
+            .catch(err => console.error('Error cargando navbar:', err));
       function renderTabla() {
         const tbody = document.getElementById('body-empresas');
         const contador = document.getElementById('contador-registros');
