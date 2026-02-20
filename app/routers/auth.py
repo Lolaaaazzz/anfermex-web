@@ -35,7 +35,7 @@ def _fetch_user_row(db: Session, username: str):
           id_usuario      AS id,
           nombre_usuario  AS username,
           rol             AS role,
-          HEX(contrasena) AS pass_hash
+          contrasena      AS pass_hash
         FROM usuarios
         WHERE nombre_usuario = :u
         LIMIT 1
@@ -64,12 +64,10 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
 
-    # Usar SHA-256 explícitamente en lugar de hash_plain()
-    import hashlib
-    submitted = hashlib.sha256(body.password.encode('utf-8')).hexdigest()
+    # Comparar SHA-256 (si en DB está en claro —no recomendado— también coincide si haces hash_plain y DB guarda claro? no;
+    # pero aquí asumimos lo correcto: DB guarda SHA-256 en hex)
+    submitted = hash_plain(body.password)
     stored = (user.get("pass_hash") or "").strip()
-    
-    
     if submitted.lower() != stored.lower():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Contraseña inválida")
 
