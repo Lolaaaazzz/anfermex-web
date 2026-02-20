@@ -2,10 +2,7 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-DB_URL = os.getenv("DB_URL")
-
-if not DB_URL:
-    DB_URL = "mysql+pymysql://root:password@localhost:3306/prueba"
+DB_URL = "mysql+pymysql://root:password@localhost:3306/prueba"
 
 # Ensure driver prefix if plain mysql://
 if DB_URL.startswith("mysql://"):
