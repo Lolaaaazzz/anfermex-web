@@ -1,84 +1,72 @@
-# app/routers/auth.py
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from sqlalchemy import text
+# app/auth.py
+import os
+import hashlib
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Any, Iterable, Optional
 
-from ..db import get_db
-from ..auth import hash_plain, create_token
+import jwt  # PyJWT
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+JWT_SECRET = os.getenv("JWT_SECRET", "PLEASE_CHANGE_ME_SUPER_SECRET")
+JWT_ALG = "HS256"
+JWT_TTL_MIN = int(os.getenv("JWT_TTL_MIN", "720"))  # 12h por defecto
 
-# ====== Schemas ======
-class LoginBody(BaseModel):
-    username: str
-    password: str
+bearer_scheme = HTTPBearer(auto_error=False)
 
-class LoginOut(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    role: str
-    username: str
+# ========== Hash ==========
+def hash_plain(password: str) -> str:
+    """Hash SHA-256 en hex (compatible con SHA2(...,256) de MySQL)."""
+    if password is None:
+        return ""
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
-# ====== User fetch (soporta varias convenciones de columnas) ======
-def _fetch_user_row(db: Session, username: str):
-    """
-    Devuelve dict con: id, username, role, pass_hash  o None si no existe.
-    Prioriza el esquema real que tienes:
-      - id_usuario, nombre_usuario, contrasena, rol
-    y luego prueba variantes por compatibilidad.
-    """
-    candidates = [
-        # Tu esquema observado en Workbench
-        """
-        SELECT
-          id_usuario      AS id,
-          nombre_usuario  AS username,
-          rol             AS role,
-          contrasena      AS pass_hash
-        FROM usuarios
-        WHERE nombre_usuario = :u
-        LIMIT 1
-        """,
-
-        # Otras variantes comunes
-        "SELECT id, usuario AS username, role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
-        "SELECT id, username AS username, role, password_hash  AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
-        "SELECT id, username AS username, role, password       AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
-        "SELECT id, usuario  AS username, rol  AS role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
-    ]
-    for sql in candidates:
-        try:
-            row = db.execute(text(sql), {"u": username}).mappings().first()
-            if row:
-                return dict(row)
-        except Exception:
-            # Si falla por columnas inexistentes, intentamos la siguiente
-            continue
-    return None
-
-# ====== Login ======
-@router.post("/login", response_model=LoginOut)
-def login(body: LoginBody, db: Session = Depends(get_db)):
-    user = _fetch_user_row(db, body.username)
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
-
-    # Comparar SHA-256 (si en DB está en claro —no recomendado— también coincide si haces hash_plain y DB guarda claro? no;
-    # pero aquí asumimos lo correcto: DB guarda SHA-256 en hex)
-    submitted = hash_plain(body.password)
-    stored = (user.get("pass_hash") or "").strip()
-    if submitted.lower() != stored.lower():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Contraseña inválida")
-
-    uid = int(user.get("id") or 0)
-    role = (user.get("role") or "operador").lower()
-    username = user.get("username") or body.username
-
-    token = create_token(user_id=uid, username=username, role=role)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "role": role,
-        "username": username,
+# ========== JWT ==========
+def create_token(user_id: int, username: str, role: str) -> str:
+    """Crea un JWT HS256 con sub, username, role, iat y exp."""
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),          # id de usuario
+        "username": username,         # display / login name
+        "role": (role or "operador"), # admin | supervisor | operador
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=JWT_TTL_MIN)).timestamp()),
     }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+
+def decode_token(token: str) -> Dict[str, Any]:
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALG])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expirado")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido")
+
+# ========== Auth dependencies ==========
+def get_current_user(
+    creds: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+) -> Dict[str, Any]:
+    """Devuelve dict con {id, username, role} a partir del JWT del header Authorization."""
+    if creds is None or creds.scheme.lower() != "bearer":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No autenticado")
+
+    payload = decode_token(creds.credentials)
+    # payload mínimo esperado
+    for k in ("sub", "username", "role"):
+        if k not in payload:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token incompleto")
+
+    return {
+        "id": int(payload["sub"]) if str(payload["sub"]).isdigit() else payload["sub"],
+        "username": payload["username"],
+        "role": str(payload["role"]).lower(),
+    }
+
+def require_roles(*roles: Iterable[str]):
+    """Dependencia para proteger endpoints por rol."""
+    allow = {str(r).lower() for r in roles}
+    def _dep(user = Depends(get_current_user)):
+        if user["role"] not in allow:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permisos insuficientes")
+        return user
+    return _dep
