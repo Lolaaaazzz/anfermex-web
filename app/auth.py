@@ -64,17 +64,10 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
 
-    # Usar SHA-256 explícitamente en lugar de hash_plain()
-    import hashlib
-    submitted = hashlib.sha256(body.password.encode('utf-8')).hexdigest()
+    # Comparar SHA-256 (si en DB está en claro —no recomendado— también coincide si haces hash_plain y DB guarda claro? no;
+    # pero aquí asumimos lo correcto: DB guarda SHA-256 en hex)
+    submitted = hash_plain(body.password)
     stored = (user.get("pass_hash") or "").strip()
-    
-    # Debug: imprime los valores para ver qué está pasando
-    print(f"Password ingresada: {body.password}")
-    print(f"SHA-256 calculado: {submitted}")
-    print(f"Hash almacenado: {stored}")
-    print(f"¿Coinciden? {submitted.lower() == stored.lower()}")
-    
     if submitted.lower() != stored.lower():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Contraseña inválida")
 
