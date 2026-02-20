@@ -35,7 +35,7 @@ def _fetch_user_row(db: Session, username: str):
           id_usuario      AS id,
           nombre_usuario  AS username,
           rol             AS role,
-          contrasena      AS pass_hash
+          HEX(contrasena) AS pass_hash
         FROM usuarios
         WHERE nombre_usuario = :u
         LIMIT 1
@@ -69,11 +69,6 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     submitted = hashlib.sha256(body.password.encode('utf-8')).hexdigest()
     stored = (user.get("pass_hash") or "").strip()
     
-    # Debug: imprime los valores para ver qué está pasando
-    print(f"Password ingresada: {body.password}")
-    print(f"SHA-256 calculado: {submitted}")
-    print(f"Hash almacenado: {stored}")
-    print(f"¿Coinciden? {submitted.lower() == stored.lower()}")
     
     if submitted.lower() != stored.lower():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Contraseña inválida")
