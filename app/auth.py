@@ -61,8 +61,6 @@ def _fetch_user_row(db: Session, username: str):
 @router.post("/login", response_model=LoginOut)
 def login(body: LoginBody, db: Session = Depends(get_db)):
     user = _fetch_user_row(db, body.username)
-    print("USERNAME RECIBIDO:", body.username)
-    print("USER DB:", user)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario no encontrado")
 
