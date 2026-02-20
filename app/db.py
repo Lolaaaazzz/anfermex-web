@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 DB_URL = os.getenv("DB_URL") or os.getenv("DATABASE_URL") or os.getenv("MYSQL_URL")
 if not DB_URL:
     # fallback local (won't be used on Railway, but helpful for dev)
-    DB_URL = "mysql+pymysql://root:password@localhost:3306/prueba"
+    DB_URL = "mysql+pymysql://root:password@localhost:3306/railway"
 
 # Ensure driver prefix if plain mysql://
 if DB_URL.startswith("mysql://"):
