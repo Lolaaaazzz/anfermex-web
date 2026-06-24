@@ -58,6 +58,9 @@ class DescargaUpdate(BaseModel):
 class DescargasList(BaseModel):
     items: List[DescargaOut]
     total: int
+    page: int
+    per_page: int
+    total_pages: int
     total_m3_cargados: float
     total_m3_descargados: float
     total_diferencia: float
@@ -193,13 +196,80 @@ def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: floa
         print(f"Error actualizando pagos_historial: {str(e)}")
 
 # ====== Endpoints ======
-@router.get("/", response_model=DescargasList)
+
+class DescargaQueryParams(BaseModel):
+    # Paginación
+    page: Optional[int] = 1
+    per_page: Optional[int] = 100
+    
+    # Ordenamiento
+    sort_by: Optional[str] = 'id_descarga'
+    sort_order: Optional[str] = 'desc'  # 'asc' o 'desc'
+    
+    # Filtros de folio
+    folio_desde: Optional[str] = None
+    folio_hasta: Optional[str] = None
+    
+    # Filtros de fechas
+    fecha_carga_desde: Optional[str] = None
+    fecha_carga_hasta: Optional[str] = None
+    fecha_descarga_desde: Optional[str] = None
+    fecha_descarga_hasta: Optional[str] = None
+    
+    # Filtros de texto
+    operador: Optional[str] = None
+    placas_tracto: Optional[str] = None
+    placas_g1: Optional[str] = None
+    placas_g2: Optional[str] = None
+    destino: Optional[str] = None
+    proveedor: Optional[str] = None
+    ticket_g1: Optional[str] = None
+    ticket_g2: Optional[str] = None
+    
+    # Filtros numéricos
+    m3_mina_min: Optional[float] = None
+    m3_g1_min: Optional[float] = None
+    m3_g2_min: Optional[float] = None
+    total_min: Optional[float] = None
+    
+    # Filtros de selección
+    diferencia: Optional[str] = None  # 'positiva', 'negativa', 'cero'
+    observaciones: Optional[str] = None  # 'con', 'sin'
+    conciliaciones: Optional[List[str]] = None  # ['1', '2', 'null']
+
 def listar_descargas(
+    # ====== PARÁMETROS DE CONSULTA ======
+    page: Optional[int] = 1,
+    per_page: Optional[int] = 100,
+    sort_by: Optional[str] = 'id_descarga',
+    sort_order: Optional[str] = 'desc',
+    folio_desde: Optional[str] = None,
+    folio_hasta: Optional[str] = None,
+    fecha_carga_desde: Optional[str] = None,
+    fecha_carga_hasta: Optional[str] = None,
+    fecha_descarga_desde: Optional[str] = None,
+    fecha_descarga_hasta: Optional[str] = None,
+    operador: Optional[str] = None,
+    placas_tracto: Optional[str] = None,
+    placas_g1: Optional[str] = None,
+    placas_g2: Optional[str] = None,
+    destino: Optional[str] = None,
+    proveedor: Optional[str] = None,
+    ticket_g1: Optional[str] = None,
+    ticket_g2: Optional[str] = None,
+    m3_mina_min: Optional[float] = None,
+    m3_g1_min: Optional[float] = None,
+    m3_g2_min: Optional[float] = None,
+    total_min: Optional[float] = None,
+    diferencia: Optional[str] = None,
+    observaciones: Optional[str] = None,
+    conciliaciones: Optional[List[str]] = None,  # Recibir como lista
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener todas las descargas con información de cargas relacionadas"""
+    """Obtener descargas con filtros, paginación y ordenamiento"""
     try:
+        # ====== 1. CONSTRUIR QUERY BASE ======
         query = text("""
         SELECT 
             d.id_descarga,
@@ -208,12 +278,10 @@ def listar_descargas(
             d.fecha_descarga,
             d.hora_descarga,
             c.fecha_carga,
-            
-                COALESCE(c.nombre_operador,on_nuevo.nombre_operador) as nombre_operador,
-                COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
-                COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
-                COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
-            
+            COALESCE(c.nombre_operador, on_nuevo.nombre_operador) as nombre_operador,
+            COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
+            COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
+            COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
             c.total_m3_cargados AS m3_cargados,
             d.m3_descargados_g1,
             COALESCE(d.m3_descargados_g2, 0) as m3_descargados_g2,
@@ -228,16 +296,155 @@ def listar_descargas(
             c.observaciones
         FROM descargas d
         INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-
-        -- RUTA NUEVA: A través de id_operador_version
         LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
         LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
         LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-        ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
+        WHERE 1=1
         """)
+
+        # ====== 2. APLICAR FILTROS ======
+        params = {}
         
-        descargas = db.execute(query).fetchall()
+        # Filtros de folio
+        if folio_desde:
+            query = text(str(query) + " AND CAST(c.folio AS UNSIGNED) >= :folio_desde")
+            params['folio_desde'] = folio_desde
+        if folio_hasta:
+            query = text(str(query) + " AND CAST(c.folio AS UNSIGNED) <= :folio_hasta")
+            params['folio_hasta'] = folio_hasta
         
+        # Filtros de fechas
+        if fecha_carga_desde:
+            query = text(str(query) + " AND c.fecha_carga >= :fecha_carga_desde")
+            params['fecha_carga_desde'] = fecha_carga_desde
+        if fecha_carga_hasta:
+            query = text(str(query) + " AND c.fecha_carga <= :fecha_carga_hasta")
+            params['fecha_carga_hasta'] = fecha_carga_hasta
+        if fecha_descarga_desde:
+            query = text(str(query) + " AND d.fecha_descarga >= :fecha_descarga_desde")
+            params['fecha_descarga_desde'] = fecha_descarga_desde
+        if fecha_descarga_hasta:
+            query = text(str(query) + " AND d.fecha_descarga <= :fecha_descarga_hasta")
+            params['fecha_descarga_hasta'] = fecha_descarga_hasta
+        
+        # Filtros de texto (LIKE)
+        if operador:
+            query = text(str(query) + " AND LOWER(COALESCE(c.nombre_operador, on_nuevo.nombre_operador)) LIKE :operador")
+            params['operador'] = f'%{operador.lower()}%'
+        if placas_tracto:
+            query = text(str(query) + " AND LOWER(COALESCE(c.placas_tractocamion, ov.placas_tractocamion)) LIKE :placas_tracto")
+            params['placas_tracto'] = f'%{placas_tracto.lower()}%'
+        if placas_g1:
+            query = text(str(query) + " AND LOWER(COALESCE(c.placas_gondola1, ov.placas_gondola1)) LIKE :placas_g1")
+            params['placas_g1'] = f'%{placas_g1.lower()}%'
+        if placas_g2:
+            query = text(str(query) + " AND LOWER(COALESCE(c.placas_gondola2, ov.placas_gondola2)) LIKE :placas_g2")
+            params['placas_g2'] = f'%{placas_g2.lower()}%'
+        if destino:
+            query = text(str(query) + " AND LOWER(COALESCE(d.destino, c.destino)) LIKE :destino")
+            params['destino'] = f'%{destino.lower()}%'
+        if proveedor:
+            query = text(str(query) + " AND LOWER(p.proveedor_nombre) LIKE :proveedor")
+            params['proveedor'] = f'%{proveedor.lower()}%'
+        if ticket_g1:
+            query = text(str(query) + " AND LOWER(d.codigo_barras_ticket_descarga) LIKE :ticket_g1")
+            params['ticket_g1'] = f'%{ticket_g1.lower()}%'
+        if ticket_g2:
+            query = text(str(query) + " AND LOWER(d.codigo_barras_ticket_descarga_1) LIKE :ticket_g2")
+            params['ticket_g2'] = f'%{ticket_g2.lower()}%'
+        
+        # Filtros numéricos
+        if m3_mina_min is not None:
+            query = text(str(query) + " AND c.total_m3_cargados >= :m3_mina_min")
+            params['m3_mina_min'] = m3_mina_min
+        if m3_g1_min is not None:
+            query = text(str(query) + " AND d.m3_descargados_g1 >= :m3_g1_min")
+            params['m3_g1_min'] = m3_g1_min
+        if m3_g2_min is not None:
+            query = text(str(query) + " AND COALESCE(d.m3_descargados_g2, 0) >= :m3_g2_min")
+            params['m3_g2_min'] = m3_g2_min
+        if total_min is not None:
+            query = text(str(query) + " AND d.m3_descargados >= :total_min")
+            params['total_min'] = total_min
+        
+        # Filtro de diferencia
+        if diferencia == 'positiva':
+            query = text(str(query) + " AND (d.m3_descargados - c.total_m3_cargados) > 0")
+        elif diferencia == 'negativa':
+            query = text(str(query) + " AND (d.m3_descargados - c.total_m3_cargados) < 0")
+        elif diferencia == 'cero':
+            query = text(str(query) + " AND (d.m3_descargados - c.total_m3_cargados) = 0")
+        
+        # Filtro de observaciones
+        if observaciones == 'con':
+            query = text(str(query) + " AND c.observaciones IS NOT NULL AND c.observaciones != ''")
+        elif observaciones == 'sin':
+            query = text(str(query) + " AND (c.observaciones IS NULL OR c.observaciones = '')")
+        
+        # Filtro de conciliaciones
+        if conciliaciones and len(conciliaciones) > 0:
+            if 'null' in conciliaciones:
+                # Incluir pendientes
+                numeros = [c for c in conciliaciones if c != 'null']
+                if numeros:
+                    placeholders = ','.join([f':conc_{i}' for i in range(len(numeros))])
+                    conc_params = {f'conc_{i}': num for i, num in enumerate(numeros)}
+                    query = text(str(query) + f" AND (d.concilio_numero IN ({placeholders}) OR d.concilio_numero IS NULL)")
+                    params.update(conc_params)
+                else:
+                    query = text(str(query) + " AND d.concilio_numero IS NULL")
+            else:
+                placeholders = ','.join([f':conc_{i}' for i in range(len(conciliaciones))])
+                conc_params = {f'conc_{i}': num for i, num in enumerate(conciliaciones)}
+                query = text(str(query) + f" AND d.concilio_numero IN ({placeholders})")
+                params.update(conc_params)
+
+        # ====== 3. CONTAR TOTAL DE REGISTROS (para paginación) ======
+        count_query = text(str(query).replace(
+            "SELECT ...", "SELECT COUNT(*) as total"
+        ).replace(
+            "d.id_descarga, d.id_carga, c.folio, d.fecha_descarga, ...", "COUNT(*) as total"
+        ))
+        
+        total_result = db.execute(count_query, params).fetchone()
+        total_registros = total_result[0] if total_result else 0
+
+        # ====== 4. APLICAR ORDENAMIENTO ======
+        # Mapeo de campos permitidos para ordenamiento
+        sort_mapping = {
+            'id_descarga': 'd.id_descarga',
+            'folio': 'CAST(c.folio AS UNSIGNED)',
+            'fecha_carga': 'c.fecha_carga',
+            'fecha_descarga': 'd.fecha_descarga',
+            'nombre_operador': 'COALESCE(c.nombre_operador, on_nuevo.nombre_operador)',
+            'placas_tractocamion': 'COALESCE(c.placas_tractocamion, ov.placas_tractocamion)',
+            'placas_gondola1': 'COALESCE(c.placas_gondola1, ov.placas_gondola1)',
+            'placas_gondola2': 'COALESCE(c.placas_gondola2, ov.placas_gondola2)',
+            'destino': 'COALESCE(d.destino, c.destino)',
+            'm3_cargados': 'c.total_m3_cargados',
+            'm3_descargados_g1': 'd.m3_descargados_g1',
+            'm3_descargados_g2': 'COALESCE(d.m3_descargados_g2, 0)',
+            'total_m3_descargados': 'd.m3_descargados',
+            'diferencia': '(d.m3_descargados - c.total_m3_cargados)',
+            'ticket_g1': 'd.codigo_barras_ticket_descarga',
+            'ticket_g2': 'd.codigo_barras_ticket_descarga_1',
+            'proveedor': 'p.proveedor_nombre',
+            'concilio_numero': 'd.concilio_numero'
+        }
+        
+        sort_column = sort_mapping.get(sort_by, 'd.id_descarga')
+        sort_order_sql = 'DESC' if sort_order.lower() == 'desc' else 'ASC'
+        
+        query = text(str(query) + f" ORDER BY {sort_column} {sort_order_sql}")
+
+        # ====== 5. APLICAR PAGINACIÓN ======
+        offset = (page - 1) * per_page
+        query = text(str(query) + f" LIMIT {per_page} OFFSET {offset}")
+
+        # ====== 6. EJECUTAR QUERY ======
+        descargas = db.execute(query, params).fetchall()
+
+        # ====== 7. PROCESAR RESULTADOS ======
         items = []
         total_m3_cargados = 0.0
         total_m3_descargados = 0.0
@@ -250,12 +457,11 @@ def listar_descargas(
             total_m3 = float(descarga.total_m3_descargados)
             diferencia = float(descarga.diferencia)
             
-            # LIMPIAR EL NOMBRE DEL OPERADOR - QUITAR EL TELÉFONO
+            # Limpiar nombre del operador
             nombre_operador_limpio = descarga.nombre_operador or "N/A"
             if '|' in nombre_operador_limpio:
                 nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
             
-            # Manejar el campo conciliado (puede ser None en registros antiguos)
             conciliado_val = bool(descarga.conciliado) if descarga.conciliado is not None else False
             concilio_numero_val = descarga.concilio_numero if descarga.concilio_numero is not None else None
 
@@ -284,14 +490,19 @@ def listar_descargas(
                 "observaciones": descarga.observaciones or ""
             })
             
-            # Acumular totales
             total_m3_cargados += m3_cargados
             total_m3_descargados += total_m3
             total_diferencia += diferencia
         
+        # Calcular total de páginas
+        total_pages = (total_registros + per_page - 1) // per_page if per_page > 0 else 1
+        
         return {
-            "items": items, 
-            "total": len(items),
+            "items": items,
+            "total": total_registros,
+            "page": page,
+            "per_page": per_page,
+            "total_pages": total_pages,
             "total_m3_cargados": total_m3_cargados,
             "total_m3_descargados": total_m3_descargados,
             "total_diferencia": total_diferencia
