@@ -2225,9 +2225,9 @@
                     ordenActual.campo = campo;
                     ordenActual.ascendente = true;
                 }
+                
                 let datosAOrdenar;
-
-                if(descargasFiltradasActuales.length > 0){
+                if (descargasFiltradasActuales.length > 0) {
                     datosAOrdenar = descargasFiltradasActuales;
                 } else {
                     datosAOrdenar = todasLasDescargas;
@@ -2252,12 +2252,15 @@
                     if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
                     return 0;
                 });
-                if(descargasFiltradasActuales.length > 0){
+                
+                if (descargasFiltradasActuales.length > 0) {
                     descargasFiltradasActuales = descargasOrdenadas;
                 } else {
                     todasLasDescargas = descargasOrdenadas;
-                }   
-                mostrarDescargas(descargasOrdenadas);
+                }
+                
+                paginaActual = 1;
+                renderizarTabla();
             }
             function extraerNumeroFolio(folio) {
                 if (!folio) return 0;
