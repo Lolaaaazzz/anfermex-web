@@ -236,7 +236,8 @@ class DescargaQueryParams(BaseModel):
     diferencia: Optional[str] = None  # 'positiva', 'negativa', 'cero'
     observaciones: Optional[str] = None  # 'con', 'sin'
     conciliaciones: Optional[List[str]] = None  # ['1', '2', 'null']
-
+    
+@router.get("/", response_model=DescargasList)
 def listar_descargas(
     # ====== PARÁMETROS DE CONSULTA ======
     page: Optional[int] = 1,
