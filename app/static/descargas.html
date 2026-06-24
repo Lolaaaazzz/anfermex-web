@@ -718,11 +718,15 @@
             }
 
             function mostrarDescargas(descargas) {
-                descargasFiltradasActuales = [...descargas];
                 const tbody = document.getElementById('descargas-body');
                 const contador = document.getElementById('contador-registros');
                 
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(descargas.length)} registros`;
+                // Mostrar el total de registros filtrados (no solo los paginados)
+                const totalRegistros = descargasFiltradasActuales.length > 0 
+                    ? descargasFiltradasActuales.length 
+                    : todasLasDescargas.length;
+                
+                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(totalRegistros)} registros`;
                 
                 if (descargas.length === 0) {
                     tbody.innerHTML = `
@@ -746,7 +750,6 @@
                     let claseDiferencia = 'diferencia-cero';
                     let simboloDiferencia = '';
                     
-                    // AHORA: positivo = más descargados, negativo = menos descargados
                     if (diferencia > 0) {
                         claseDiferencia = 'diferencia-positiva';
                         simboloDiferencia = '+';
@@ -764,7 +767,7 @@
                             <td>${escapeHtml(descarga.placas_tractocamion || '')}</td>
                             <td>${escapeHtml(descarga.placas_gondola1 || '')}</td> 
                             <td>${escapeHtml(descarga.placas_gondola2 || '')}</td>
-                            <td>${escapeHtml(descarga.destino || '')}</td>  <!-- NUEVA COLUMNA DESTINO -->
+                            <td>${escapeHtml(descarga.destino || '')}</td>
                             <td class="fw-bold">${formatearNumero(m3Cargados)} m³</td>
                             <td class="fw-bold">${formatearNumero(m3Gondola1)} m³</td>
                             <td class="fw-bold">${formatearNumero(m3Gondola2)} m³</td>
@@ -814,61 +817,53 @@
                 }).join('');
                 actualizarBotonesAccionesDescargas();
                 extraerNumerosConciliacionFiltro();
-
-                // Mostrar totales si están disponibles
-                if (descargas.total_m3_descargados !== undefined && descargas.total_diferencia !== undefined) {
-                    console.log('📊 Totales:', {
-                        total_m3_descargados: descargas.total_m3_descargados,
-                        total_diferencia: descargas.total_diferencia
-                    });
-                }
                 actualizarTooltips();
                 actualizarBotonesAccionesDescargas();
             }
-            fetch('navbar.html')
-                .then(response => response.text())
-                .then(data => {
-                document.getElementById('navbar-placeholder').innerHTML = data;
 
-                // Marcar el enlace activo automáticamente
-                const path = window.location.pathname.split('/').pop();
-                document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                    if (link.href.includes(path)) {
-                    link.classList.add('active');
-                    }
-                });
-                const btnSalir = document.getElementById('btnSalir');
-                if (btnSalir) {
-                    btnSalir.addEventListener('click', function() {
-                        console.log("Cerrando sesión...");
-                        localStorage.removeItem("token");
-                        localStorage.removeItem("role");
-                        location.href = "/app/static/index.html";
-                    });
+        fetch('navbar.html')
+            .then(response => response.text())
+            .then(data => {
+            document.getElementById('navbar-placeholder').innerHTML = data;
+
+            // Marcar el enlace activo automáticamente
+            const path = window.location.pathname.split('/').pop();
+            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                if (link.href.includes(path)) {
+                link.classList.add('active');
                 }
-                })
-                .catch(err => console.error('Error cargando navbar:', err));
-                function secureFetch(path, options = {}) {
-                    // Si la URL ya es absoluta (por ejemplo https://...), no la modifica
-                    if (path.startsWith('http')) {
-                        return fetch(path.replace('http://', 'https://'), options);
-                    }
-
-                    // Si API_BASE está vacío, construye desde el origen actual de la página
-                    const base = window.location.origin.replace('http://', 'https://');
-                    const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
-
-                    return fetch(fullUrl, options);
-            }
-            function actualizarTooltips() {
-                document.querySelectorAll('.observacion-icon').forEach(el => {
-                    new bootstrap.Tooltip(el);
+            });
+            const btnSalir = document.getElementById('btnSalir');
+            if (btnSalir) {
+                btnSalir.addEventListener('click', function() {
+                    console.log("Cerrando sesión...");
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("role");
+                    location.href = "/app/static/index.html";
                 });
             }
-            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+            })
+            .catch(err => console.error('Error cargando navbar:', err));
+            function secureFetch(path, options = {}) {
+                if (path.startsWith('http')) {
+                    return fetch(path.replace('http://', 'https://'), options);
+                }
+
+                // Si API_BASE está vacío, construye desde el origen actual de la página
+                const base = window.location.origin.replace('http://', 'https://');
+                const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+
+                return fetch(fullUrl, options);
+        }
+        function actualizarTooltips() {
+            document.querySelectorAll('.observacion-icon').forEach(el => {
                 new bootstrap.Tooltip(el);
             });
-            // ====== FUNCIONES DE FILTROS ======
+        }
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+            new bootstrap.Tooltip(el);
+        });
+
         function aplicarFiltros() {
             const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
             const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
@@ -890,12 +885,9 @@
             const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
             const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
             const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
-            
-            // CORRECCIÓN: Usar conciliacionesSeleccionadasFiltro directamente
             const filtroConciliaciones = conciliacionesSeleccionadasFiltro;
 
             const descargasFiltradas = todasLasDescargas.filter(descarga => {
-                // Filtro por rango de folio
                 let cumpleRangoFolio = true;
                 if (filtroFolioDesde && descarga.folio) {
                     const folioNum = extraerNumeroFolio(descarga.folio);
@@ -919,7 +911,6 @@
                     cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
                 }
                 
-                    // CORRECCIÓN: Filtro por conciliaciones seleccionadas
                 let cumpleConciliaciones = true;
                 if (filtroConciliaciones.length > 0) {
                     if(filtroConciliaciones.includes(null)) {
@@ -933,7 +924,6 @@
                     }
                 }
                 
-                // Filtro por rango de fecha de carga
                 let cumpleRangoFechaCarga = true;
                 if (filtroFechaCargaDesde && descarga.fecha_carga) {
                     cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga >= filtroFechaCargaDesde;
@@ -942,23 +932,20 @@
                     cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga <= filtroFechaCargaHasta;
                 }
 
-                // Calcular total y diferencia para filtros
                 const totalM3 = (parseFloat(descarga.m3_descargados_g1) || 0) + 
                             (parseFloat(descarga.m3_descargados_g2) || 0);
                 const diferencia = parseFloat(descarga.diferencia) || 0;
 
-                // Determinar tipo de diferencia
                 let tipoDiferencia = 'cero';
                 if (diferencia > 0) tipoDiferencia = 'positiva';
                 else if (diferencia < 0) tipoDiferencia = 'negativa';
 
-                // CORRECCIÓN: Incluir todas las condiciones en el return
                 return (
                     cumpleRangoFolio &&
                     cumpleProveedor &&
                     cumpleRangoFechaDescarga &&
                     cumpleRangoFechaCarga &&
-                    cumpleConciliaciones && // <-- CORREGIDO: usar cumpleConciliaciones
+                    cumpleConciliaciones &&
                     (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
                     (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
                     (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
@@ -977,7 +964,12 @@
                 );
             });
 
-            mostrarDescargas(descargasFiltradas);
+            // GUARDAR los datos filtrados completos
+            descargasFiltradasActuales = descargasFiltradas;
+            
+            // Reiniciar a la primera página y renderizar respetando el límite
+            paginaActual = 1;
+            renderizarTabla();
         }
             function limpiarFiltros() {
                 document.getElementById('filter-folio-desde').value = '';
@@ -2774,14 +2766,14 @@
             actualizarBadgeConciliacionesSeleccionadas();
         }
         function renderizarTabla() {
-            const datos = descargasFiltradasActuales.length
-                ? descargasFiltradasActuales
+            const datos = descargasFiltradasActuales.length > 0 
+                ? descargasFiltradasActuales 
                 : todasLasDescargas;
+
 
             let datosAMostrar = datos;
 
-            // Aplicar límite solo si existe
-            if (elementosPorPagina) {
+            if (elementosPorPagina && elementosPorPagina > 0) {
                 const inicio = (paginaActual - 1) * elementosPorPagina;
                 const fin = inicio + elementosPorPagina;
                 datosAMostrar = datos.slice(inicio, fin);
