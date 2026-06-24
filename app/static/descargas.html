@@ -641,13 +641,16 @@
         <script src="/app/static/ScriptsGenerales/obtencionFecha.js"></script>
 
         <script>
+            // ====== CONFIGURACIÓN ======
             let paginaActual = 1;
             let elementosPorPagina = 1000;
+            let totalRegistros = 0;
+            let totalPaginas = 0;
             const API_BASE = '';
             let todasLasDescargas = [];
             let listaOperadoresFiltro = [];
             let listaCargasDisponibles = [];
-            let ordenActual = { campo: null, ascendente: true };
+            let ordenActual = { campo: 'id_descarga', ascendente: false };
             let datosPrecargados = false;
             let dividirPorEmpresa = false;
             let modoImpresionDescargas = 'general';
@@ -656,6 +659,8 @@
             let conciliacionesSeleccionadasFiltro = [];
             let descargasFiltradasActuales = [];
             let fechaReportePersonalizada = null;
+            let timeoutFiltros = null; // Para debounce
+
             const COLUMNAS_DESCARGAS = [
                 { key: 'index', label: '#', default: true, type: 'numero' },
                 { key: 'id_descarga', label: 'ID', default: false, type: 'numero' },
@@ -678,10 +683,7 @@
                 { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' }
             ];
 
-            function imprimirPorDestino() {
-                abrirModalImpresionDescargas('destino');
-            }
-            // ====== CARGAR DATOS ======
+            // ====== FUNCIÓN PRINCIPAL: Cargar descargas con filtros y paginación ======
             async function cargarDescargas() {
                 try {
                     const token = localStorage.getItem('token');
@@ -690,7 +692,61 @@
                         return;
                     }
 
-                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/`, {
+                    // Construir URL con parámetros
+                    const params = new URLSearchParams();
+                    
+                    // Paginación
+                    params.append('page', paginaActual);
+                    params.append('per_page', elementosPorPagina || 1000);
+                    
+                    // Ordenamiento
+                    if (ordenActual.campo) {
+                        params.append('sort_by', ordenActual.campo);
+                        params.append('sort_order', ordenActual.ascendente ? 'asc' : 'desc');
+                    }
+                    
+                    // ====== RECOLECTAR FILTROS DE LOS INPUTS ======
+                    const filtrosInputs = {
+                        'folio_desde': document.getElementById('filter-folio-desde')?.value,
+                        'folio_hasta': document.getElementById('filter-folio-hasta')?.value,
+                        'fecha_carga_desde': document.getElementById('filter-fecha-carga-desde')?.value,
+                        'fecha_carga_hasta': document.getElementById('filter-fecha-carga-hasta')?.value,
+                        'fecha_descarga_desde': document.getElementById('filter-fecha-desde')?.value,
+                        'fecha_descarga_hasta': document.getElementById('filter-fecha-hasta')?.value,
+                        'operador': document.getElementById('filter-operador')?.value,
+                        'placas_tracto': document.getElementById('filter-placas-tracto')?.value,
+                        'placas_g1': document.getElementById('filter-placas-g1')?.value,
+                        'placas_g2': document.getElementById('filter-placas-g2')?.value,
+                        'destino': document.getElementById('filter-destino')?.value,
+                        'm3_mina_min': document.getElementById('filter-m3-mina-min')?.value,
+                        'm3_g1_min': document.getElementById('filter-m3-g1-min')?.value,
+                        'm3_g2_min': document.getElementById('filter-m3-g2-min')?.value,
+                        'total_min': document.getElementById('filter-total-min')?.value,
+                        'diferencia': document.getElementById('filter-diferencia')?.value,
+                        'ticket_g1': document.getElementById('filter-ticket-g1')?.value,
+                        'ticket_g2': document.getElementById('filter-ticket-g2')?.value,
+                        'proveedor': document.getElementById('filter-proveedor')?.value,
+                        'observaciones': document.getElementById('filter-observaciones')?.value
+                    };
+                    
+                    // Agregar filtros no vacíos
+                    Object.entries(filtrosInputs).forEach(([key, value]) => {
+                        if (value && value.trim() !== '') {
+                            params.append(key, value.trim());
+                        }
+                    });
+                    
+                    // Agregar conciliaciones seleccionadas
+                    if (conciliacionesSeleccionadasFiltro.length > 0) {
+                        conciliacionesSeleccionadasFiltro.forEach(val => {
+                            params.append('conciliaciones', val === null ? 'null' : val);
+                        });
+                    }
+                    
+                    const url = `${API_BASE}/api/lasdescargas/?${params.toString()}`;
+                    console.log('🔍 Cargando descargas con URL:', url);
+                    
+                    const response = await secureFetch(url, {
                         method: 'GET',
                         headers: {
                             'Authorization': 'Bearer ' + token,
@@ -699,39 +755,183 @@
                         mode: 'cors'
                     });
 
-                    if (!response.ok) throw new Error(`Error ${response.status}`);
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || `Error ${response.status}`);
+                    }
 
                     const data = await response.json();
-                    todasLasDescargas = data.items;
-                    descargasFiltradasActuales = [];
-                    paginaActual = 1;
-                    renderizarTabla();
+                    
+                    // Guardar datos y metadatos
+                    todasLasDescargas = data.items || [];
+                    totalRegistros = data.total || 0;
+                    totalPaginas = data.total_pages || 1;
+                    paginaActual = data.page || 1;
+                    elementosPorPagina = data.per_page || 1000;
+                    
+                    // Mostrar en la tabla
+                    mostrarDescargas(todasLasDescargas);
+                    renderizarControlesPaginacion();
+                    
+                    // Actualizar contador
+                    const contador = document.getElementById('contador-registros');
+                    contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(totalRegistros)} registros`;
                     
                 } catch (error) {
                     console.error('Error cargando descargas:', error);
                     document.getElementById('descargas-body').innerHTML = 
-                        `<tr><td colspan="12" class="text-center text-danger">
+                        `<tr><td colspan="20" class="text-center text-danger">
                             <i class="fas fa-exclamation-triangle"></i><br>
                             Error: ${error.message}
                         </td></tr>`;
                 }
             }
 
+            // ====== FUNCIÓN CON DEBOUNCE PARA FILTROS ======
+            function aplicarFiltros() {
+                // Limpiar timeout anterior
+                if (timeoutFiltros) {
+                    clearTimeout(timeoutFiltros);
+                }
+                
+                // Esperar 300ms después de la última tecla antes de ejecutar
+                timeoutFiltros = setTimeout(() => {
+                    // Reiniciar a la primera página cuando se aplican filtros
+                    paginaActual = 1;
+                    cargarDescargas();
+                    timeoutFiltros = null;
+                }, 300);
+            }
+
+            // ====== FUNCIÓN PARA APLICAR FILTROS INMEDIATAMENTE (al presionar Enter) ======
+            function aplicarFiltrosInmediato() {
+                if (timeoutFiltros) {
+                    clearTimeout(timeoutFiltros);
+                    timeoutFiltros = null;
+                }
+                paginaActual = 1;
+                cargarDescargas();
+            }
+
+            // ====== FUNCIÓN DE ORDENAMIENTO ======
+            function ordenarPor(campo) {
+                if (ordenActual.campo === campo) {
+                    ordenActual.ascendente = !ordenActual.ascendente;
+                } else {
+                    ordenActual.campo = campo;
+                    ordenActual.ascendente = true;
+                }
+                cargarDescargas(); // Recargar con el nuevo orden
+            }
+
+            // ====== FUNCIÓN DE CAMBIO DE PÁGINA ======
+            function cambiarPagina(nuevaPagina) {
+                if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
+                paginaActual = nuevaPagina;
+                cargarDescargas();
+                // Scroll al inicio de la tabla
+                document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            // ====== FUNCIÓN DE ACTUALIZACIÓN DE PAGINACIÓN ======
+            function actualizarPaginacion() {
+                const input = document.getElementById('input-limit');
+                const valor = parseInt(input.value);
+
+                if (!valor || valor <= 0) {
+                    elementosPorPagina = 1000;
+                } else {
+                    elementosPorPagina = valor;
+                }
+
+                paginaActual = 1;
+                cargarDescargas();
+            }
+
+            // ====== FUNCIÓN PARA RENDERIZAR CONTROLES DE PAGINACIÓN ======
+            function renderizarControlesPaginacion() {
+                const info = document.getElementById('info-paginacion');
+                const contenedor = document.getElementById('controles-paginacion');
+
+                if (!elementosPorPagina || totalRegistros <= elementosPorPagina) {
+                    info.textContent = `Mostrando ${formatearNumero(totalRegistros)} registros`;
+                    contenedor.innerHTML = '';
+                    return;
+                }
+
+                // Calcular rango de registros mostrados
+                const inicio = ((paginaActual - 1) * elementosPorPagina) + 1;
+                const fin = Math.min(paginaActual * elementosPorPagina, totalRegistros);
+                
+                info.textContent = `Mostrando ${formatearNumero(inicio)} - ${formatearNumero(fin)} de ${formatearNumero(totalRegistros)} registros`;
+
+                // Generar botones de paginación
+                let botonesHtml = '';
+                
+                // Botón Anterior
+                botonesHtml += `
+                    <button class="btn btn-outline-secondary btn-sm" 
+                        ${paginaActual === 1 ? 'disabled' : ''} 
+                        onclick="cambiarPagina(${paginaActual - 1})">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                `;
+                
+                // Números de página (mostrar máximo 5)
+                let inicioPaginas = Math.max(1, paginaActual - 2);
+                let finPaginas = Math.min(totalPaginas, paginaActual + 2);
+                
+                if (finPaginas - inicioPaginas < 4) {
+                    if (inicioPaginas === 1) {
+                        finPaginas = Math.min(5, totalPaginas);
+                    } else if (finPaginas === totalPaginas) {
+                        inicioPaginas = Math.max(1, totalPaginas - 4);
+                    }
+                }
+                
+                if (inicioPaginas > 1) {
+                    botonesHtml += `
+                        <button class="btn btn-outline-secondary btn-sm" onclick="cambiarPagina(1)">1</button>
+                        ${inicioPaginas > 2 ? '<span class="px-1">...</span>' : ''}
+                    `;
+                }
+                
+                for (let i = inicioPaginas; i <= finPaginas; i++) {
+                    botonesHtml += `
+                        <button class="btn ${i === paginaActual ? 'btn-primary' : 'btn-outline-secondary'} btn-sm" 
+                            onclick="cambiarPagina(${i})">
+                            ${i}
+                        </button>
+                    `;
+                }
+                
+                if (finPaginas < totalPaginas) {
+                    botonesHtml += `
+                        ${finPaginas < totalPaginas - 1 ? '<span class="px-1">...</span>' : ''}
+                        <button class="btn btn-outline-secondary btn-sm" onclick="cambiarPagina(${totalPaginas})">${totalPaginas}</button>
+                    `;
+                }
+                
+                // Botón Siguiente
+                botonesHtml += `
+                    <button class="btn btn-outline-secondary btn-sm" 
+                        ${paginaActual === totalPaginas ? 'disabled' : ''} 
+                        onclick="cambiarPagina(${paginaActual + 1})">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                `;
+                
+                contenedor.innerHTML = botonesHtml;
+            }
+
+            // ====== FUNCIÓN PARA MOSTRAR DESCARGAS EN LA TABLA ======
             function mostrarDescargas(descargas) {
                 const tbody = document.getElementById('descargas-body');
-                const contador = document.getElementById('contador-registros');
-                
-                // Mostrar el total de registros filtrados (no solo los paginados)
-                const totalRegistros = descargasFiltradasActuales.length > 0 
-                    ? descargasFiltradasActuales.length 
-                    : todasLasDescargas.length;
-                
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(totalRegistros)} registros`;
                 
                 if (descargas.length === 0) {
                     tbody.innerHTML = `
                         <tr>
-                            <td colspan="16" class="text-center text-muted py-4">
+                            <td colspan="20" class="text-center text-muted py-4">
                                 <i class="fas fa-inbox fa-2x mb-2"></i><br>
                                 No hay registros de descargas
                             </td>
@@ -757,9 +957,13 @@
                         claseDiferencia = 'diferencia-negativa';
                     }
                     
+                    // Calcular el índice real (considerando paginación)
+                    const numeroReal = ((paginaActual - 1) * elementosPorPagina) + index + 1;
+                    
                     return `
                         <tr>
-                            <td class="fw-bold text-center">${descarga.id_descarga}</td>
+                            <td class="fw-bold text-center">${numeroReal}</td>
+                            <td><strong>${escapeHtml(descarga.id_descarga || '')}</strong></td>
                             <td><strong>${escapeHtml(descarga.folio || '')}</strong></td>
                             <td>${escapeHtml(formatearFecha(descarga.fecha_carga))}</td>
                             <td>${escapeHtml(formatearFecha(descarga.fecha_descarga))}</td>
@@ -797,7 +1001,7 @@
                                 <div class="btn-group btn-group-sm">
                                     <button class="btn btn-outline-primary" onclick="editarDescarga(${descarga.id_descarga})" 
                                             title="Editar descarga">
-                                        <i class="fas fa-edit"></i> Editar
+                                        <i class="fas fa-edit"></i>
                                     </button>
                                     <button class="btn btn-outline-danger" onclick="eliminarDescarga(${descarga.id_descarga})" 
                                             title="Eliminar descarga">
@@ -815,162 +1019,190 @@
                         </tr>
                     `;
                 }).join('');
+                
                 actualizarBotonesAccionesDescargas();
                 extraerNumerosConciliacionFiltro();
                 actualizarTooltips();
-                actualizarBotonesAccionesDescargas();
             }
 
-        fetch('navbar.html')
-            .then(response => response.text())
-            .then(data => {
-            document.getElementById('navbar-placeholder').innerHTML = data;
-
-            // Marcar el enlace activo automáticamente
-            const path = window.location.pathname.split('/').pop();
-            document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                if (link.href.includes(path)) {
-                link.classList.add('active');
-                }
-            });
-            const btnSalir = document.getElementById('btnSalir');
-            if (btnSalir) {
-                btnSalir.addEventListener('click', function() {
-                    console.log("Cerrando sesión...");
-                    localStorage.removeItem("token");
-                    localStorage.removeItem("role");
-                    location.href = "/app/static/index.html";
-                });
+            // ====== FUNCIÓN PARA EXTRAER NÚMEROS DE CONCILIACIÓN ======
+            function extraerNumerosConciliacionFiltro() {
+                if (todasLasDescargas.length === 0) return;
+                
+                const numerosConcilio = [...new Set(todasLasDescargas
+                    .filter(descarga => descarga.concilio_numero !== null && descarga.concilio_numero !== undefined)
+                    .map(descarga => descarga.concilio_numero)
+                    .sort((a, b) => a - b)
+                )];
+                
+                const pendientes = todasLasDescargas.filter(descarga => 
+                    descarga.concilio_numero === null || descarga.concilio_numero === undefined
+                ).length;
+                
+                numerosConciliacionDisponibles = [
+                    { tipo: 'pendiente', label: 'Pendientes (sin concilio)', valor: null, conteo: pendientes },
+                    ...numerosConcilio.map(num => ({
+                        tipo: 'concilio',
+                        label: `Concilio ${num}`,
+                        valor: num,
+                        conteo: 0
+                    }))
+                ];
+                
+                mostrarListaConciliacionesFiltro();
             }
-            })
-            .catch(err => console.error('Error cargando navbar:', err));
-            function secureFetch(path, options = {}) {
-                if (path.startsWith('http')) {
-                    return fetch(path.replace('http://', 'https://'), options);
+
+            // ====== FUNCIONES PARA CONCILIACIONES FILTRO ======
+            function cargarNumerosConciliacionFiltro() {
+                try {
+                    extraerNumerosConciliacionFiltro();
+                    mostrarListaConciliacionesFiltro();
+                } catch (error) {
+                    console.warn('Error cargando números de conciliación:', error);
+                    mostrarListaConciliacionesFiltro();
                 }
+            }
 
-                // Si API_BASE está vacío, construye desde el origen actual de la página
-                const base = window.location.origin.replace('http://', 'https://');
-                const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
-
-                return fetch(fullUrl, options);
-        }
-        function actualizarTooltips() {
-            document.querySelectorAll('.observacion-icon').forEach(el => {
-                new bootstrap.Tooltip(el);
-            });
-        }
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
-            new bootstrap.Tooltip(el);
-        });
-
-        function aplicarFiltros() {
-            const filtroFolioDesde = document.getElementById('filter-folio-desde').value;
-            const filtroFolioHasta = document.getElementById('filter-folio-hasta').value;
-            const filtroFechaCargaDesde = document.getElementById('filter-fecha-carga-desde').value;
-            const filtroFechaCargaHasta = document.getElementById('filter-fecha-carga-hasta').value;
-            const filtroFechaDesde = document.getElementById('filter-fecha-desde').value;
-            const filtroFechaHasta = document.getElementById('filter-fecha-hasta').value;
-            const filtroOperador = document.getElementById('filter-operador').value.toLowerCase();
-            const filtroPlacasTracto = document.getElementById('filter-placas-tracto').value.toLowerCase();
-            const filtroPlacasG1 = document.getElementById('filter-placas-g1').value.toLowerCase();
-            const filtroPlacasG2 = document.getElementById('filter-placas-g2').value.toLowerCase();
-            const filtroDestino = document.getElementById('filter-destino').value.toLowerCase();
-            const filtroM3CargadosMin = document.getElementById('filter-m3-mina-min').value;
-            const filtroM3G1Min = document.getElementById('filter-m3-g1-min').value;
-            const filtroM3G2Min = document.getElementById('filter-m3-g2-min').value;
-            const filtroTotalMin = document.getElementById('filter-total-min').value;
-            const filtroDiferencia = document.getElementById('filter-diferencia').value;
-            const filtroTicketG1 = document.getElementById('filter-ticket-g1').value.toLowerCase();
-            const filtroTicketG2 = document.getElementById('filter-ticket-g2').value.toLowerCase();
-            const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
-            const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
-            const filtroConciliaciones = conciliacionesSeleccionadasFiltro;
-
-            const descargasFiltradas = todasLasDescargas.filter(descarga => {
-                let cumpleRangoFolio = true;
-                if (filtroFolioDesde && descarga.folio) {
-                    const folioNum = extraerNumeroFolio(descarga.folio);
-                    cumpleRangoFolio = cumpleRangoFolio && folioNum >= parseInt(filtroFolioDesde);
-                }
-                if (filtroFolioHasta && descarga.folio) {
-                    const folioNum = extraerNumeroFolio(descarga.folio);
-                    cumpleRangoFolio = cumpleRangoFolio && folioNum <= parseInt(filtroFolioHasta);
-                }
+            function mostrarListaConciliacionesFiltro() {
+                const lista = document.getElementById('lista-conciliaciones-filtro');
+                const input = document.getElementById('filter-conciliado-input');
+                const terminoBusqueda = input ? input.value.toLowerCase() : '';
                 
-                let cumpleProveedor = true;
-                if (filtroProveedor) {
-                    cumpleProveedor = (descarga.proveedor || '').toLowerCase().includes(filtroProveedor);
-                }
-
-                let cumpleRangoFechaDescarga = true;
-                if (filtroFechaDesde) {
-                    cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga >= filtroFechaDesde;
-                }
-                if (filtroFechaHasta) {
-                    cumpleRangoFechaDescarga = cumpleRangoFechaDescarga && descarga.fecha_descarga <= filtroFechaHasta;
-                }
-                
-                let cumpleConciliaciones = true;
-                if (filtroConciliaciones.length > 0) {
-                    if(filtroConciliaciones.includes(null)) {
-                        cumpleConciliaciones = descarga.concilio_numero === null || 
-                        descarga.concilio_numero === undefined;
-                    } else {
-                        const numeroConcilio = descarga.concilio_numero;
-                        cumpleConciliaciones = numeroConcilio !== null && 
-                        numeroConcilio !== undefined && 
-                        filtroConciliaciones.includes(numeroConcilio);
+                const conteoPorConcilio = {};
+                todasLasDescargas.forEach(descarga => {
+                    if (descarga.concilio_numero !== null && descarga.concilio_numero !== undefined) {
+                        conteoPorConcilio[descarga.concilio_numero] = (conteoPorConcilio[descarga.concilio_numero] || 0) + 1;
                     }
+                });
+                
+                const opcionesFiltradas = numerosConciliacionDisponibles.filter(opcion => 
+                    terminoBusqueda === '' || 
+                    opcion.label.toLowerCase().includes(terminoBusqueda) ||
+                    (opcion.valor && opcion.valor.toString().includes(terminoBusqueda))
+                );
+                
+                if (opcionesFiltradas.length === 0) {
+                    lista.innerHTML = '<div class="text-center text-muted"><small>No se encontraron conciliaciones</small></div>';
+                    return;
                 }
                 
-                let cumpleRangoFechaCarga = true;
-                if (filtroFechaCargaDesde && descarga.fecha_carga) {
-                    cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga >= filtroFechaCargaDesde;
-                }
-                if (filtroFechaCargaHasta && descarga.fecha_carga) {
-                    cumpleRangoFechaCarga = cumpleRangoFechaCarga && descarga.fecha_carga <= filtroFechaCargaHasta;
-                }
+                lista.innerHTML = opcionesFiltradas.map(opcion => {
+                    const conteo = opcion.tipo === 'pendiente' 
+                        ? opcion.conteo 
+                        : conteoPorConcilio[opcion.valor] || 0;
+                    
+                    const estaSeleccionado = opcion.tipo === 'pendiente'
+                        ? conciliacionesSeleccionadasFiltro.includes(null)
+                        : conciliacionesSeleccionadasFiltro.includes(opcion.valor);
+                    
+                    const idUnico = opcion.tipo === 'pendiente' 
+                        ? 'concilio-pendiente' 
+                        : `concilio-${opcion.valor}`;
+                    
+                    return `
+                        <div class="checkbox-conciliacion d-flex align-items-center justify-content-between mb-1 p-1">
+                            <div class="d-flex align-items-center">
+                                <input type="checkbox" 
+                                    id="${idUnico}" 
+                                    value="${opcion.valor !== null ? opcion.valor : 'pendiente'}"
+                                    ${estaSeleccionado ? 'checked' : ''}
+                                    onchange="toggleConciliacionFiltro(${opcion.valor !== null ? opcion.valor : 'null'})"
+                                    style="margin-right: 8px;">
+                                <label for="${idUnico}" class="mb-0">
+                                    ${opcion.label}
+                                </label>
+                            </div>
+                            <span class="badge ${opcion.tipo === 'pendiente' ? 'bg-warning' : 'bg-secondary'}">
+                                ${conteo}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+                
+                actualizarBadgeConciliacionesSeleccionadas();
+            }
 
-                const totalM3 = (parseFloat(descarga.m3_descargados_g1) || 0) + 
-                            (parseFloat(descarga.m3_descargados_g2) || 0);
-                const diferencia = parseFloat(descarga.diferencia) || 0;
-
-                let tipoDiferencia = 'cero';
-                if (diferencia > 0) tipoDiferencia = 'positiva';
-                else if (diferencia < 0) tipoDiferencia = 'negativa';
-
-                return (
-                    cumpleRangoFolio &&
-                    cumpleProveedor &&
-                    cumpleRangoFechaDescarga &&
-                    cumpleRangoFechaCarga &&
-                    cumpleConciliaciones &&
-                    (filtroOperador === '' || (descarga.nombre_operador && descarga.nombre_operador.toLowerCase().includes(filtroOperador))) &&
-                    (filtroPlacasTracto === '' || (descarga.placas_tractocamion && descarga.placas_tractocamion.toLowerCase().includes(filtroPlacasTracto))) &&
-                    (filtroPlacasG1 === '' || (descarga.placas_gondola1 && descarga.placas_gondola1.toLowerCase().includes(filtroPlacasG1))) &&
-                    (filtroPlacasG2 === '' || (descarga.placas_gondola2 && descarga.placas_gondola2.toLowerCase().includes(filtroPlacasG2))) &&
-                    (filtroDestino === '' || (descarga.destino && descarga.destino.toLowerCase().includes(filtroDestino))) &&
-                    (filtroM3CargadosMin === '' || descarga.m3_cargados >= parseFloat(filtroM3CargadosMin)) &&
-                    (filtroM3G1Min === '' || descarga.m3_descargados_g1 >= parseFloat(filtroM3G1Min)) &&
-                    (filtroM3G2Min === '' || descarga.m3_descargados_g2 >= parseFloat(filtroM3G2Min)) &&
-                    (filtroTotalMin === '' || totalM3 >= parseFloat(filtroTotalMin)) &&
-                    (filtroDiferencia === '' || tipoDiferencia === filtroDiferencia) &&
-                    (filtroTicketG1 === '' || (descarga.ticket_g1 && descarga.ticket_g1.toLowerCase().includes(filtroTicketG1))) &&
-                    (filtroObservaciones === '' || 
-                    (filtroObservaciones === 'con' && descarga.observaciones && descarga.observaciones.trim() !== '') ||
-                    (filtroObservaciones === 'sin' && (!descarga.observaciones || descarga.observaciones.trim() === ''))) &&
-                    (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
+            function toggleConciliacionFiltro(valor) {
+                const valorReal = valor === 'null' || valor === null ? null : valor;
+                
+                const index = conciliacionesSeleccionadasFiltro.findIndex(item => 
+                    item === valorReal || (item === null && valorReal === null)
                 );
-            });
+                
+                if (index === -1) {
+                    conciliacionesSeleccionadasFiltro.push(valorReal);
+                } else {
+                    conciliacionesSeleccionadasFiltro.splice(index, 1);
+                }
+                
+                conciliacionesSeleccionadasFiltro.sort((a, b) => {
+                    if (a === null && b === null) return 0;
+                    if (a === null) return -1;
+                    if (b === null) return 1;
+                    return a - b;
+                });
+                
+                actualizarBadgeConciliacionesSeleccionadas();
+                aplicarFiltros();
+            }
 
-            // GUARDAR los datos filtrados completos
-            descargasFiltradasActuales = descargasFiltradas;
-            
-            // Reiniciar a la primera página y renderizar respetando el límite
-            paginaActual = 1;
-            renderizarTabla();
-        }
+            function seleccionarTodasConciliaciones(seleccionar) {
+                if (seleccionar) {
+                    const todosValores = numerosConciliacionDisponibles.map(opcion => opcion.valor);
+                    conciliacionesSeleccionadasFiltro = todosValores;
+                } else {    
+                    conciliacionesSeleccionadasFiltro = [];
+                }
+                
+                mostrarListaConciliacionesFiltro();
+                aplicarFiltros();
+            }
+
+            function actualizarBadgeConciliacionesSeleccionadas() {
+                const container = document.getElementById('concilio-seleccionados');
+                
+                if (conciliacionesSeleccionadasFiltro.length === 0) {
+                    container.innerHTML = '<small class="text-muted">Ningún concilio seleccionado</small>';
+                    return;
+                }
+                
+                const pendientesSeleccionados = conciliacionesSeleccionadasFiltro.includes(null);
+                const conciliosNumericos = conciliacionesSeleccionadasFiltro.filter(item => item !== null);
+                
+                const mostrar = [];
+                
+                if (pendientesSeleccionados) {
+                    mostrar.push({ tipo: 'pendiente', label: 'Pendientes' });
+                }
+                
+                const mostrarConcilios = conciliosNumericos.slice(0, 3);
+                mostrarConcilios.forEach(num => {
+                    mostrar.push({ tipo: 'concilio', label: `Concilio ${num}` });
+                });
+                
+                const extras = Math.max(0, conciliosNumericos.length - 3);
+                
+                container.innerHTML = `
+                    <small class="text-muted d-block mb-1">Seleccionados:</small>
+                    ${mostrar.map(item => 
+                        `<span class="badge ${item.tipo === 'pendiente' ? 'bg-warning' : 'bg-primary'} me-1 mb-1">
+                            ${item.label}
+                        </span>`
+                    ).join('')}
+                    ${extras > 0 ? `<span class="badge bg-info">+${extras} más</span>` : ''}
+                `;
+            }
+
+            function limpiarFiltroConciliaciones() {
+                conciliacionesSeleccionadasFiltro = [];
+                const input = document.getElementById('filter-conciliado-input');
+                if (input) input.value = '';
+                mostrarListaConciliacionesFiltro();
+                actualizarBadgeConciliacionesSeleccionadas();
+                aplicarFiltros();
+            }
+
+            // ====== FUNCIÓN PARA LIMPIAR TODOS LOS FILTROS ======
             function limpiarFiltros() {
                 document.getElementById('filter-folio-desde').value = '';
                 document.getElementById('filter-folio-hasta').value = '';
@@ -991,732 +1223,806 @@
                 document.getElementById('filter-ticket-g2').value = '';
                 document.getElementById('filter-proveedor').value = '';
                 document.getElementById('filter-observaciones').value = '';
+                document.getElementById('filter-destino').value = '';
                 limpiarFiltroConciliaciones();
-                mostrarDescargas(todasLasDescargas);
             }
 
-            // ====== FUNCIONES PARA AUTOCOMPLETADO DE FILTROS ======
-        function extraerDatosDeDescargasParaFiltros() {
-            if (todasLasDescargas.length === 0) return;
-            
-            // Extraer operadores
-            const operadoresUnicos = [...new Set(todasLasDescargas
-                .filter(descarga => descarga.nombre_operador && descarga.nombre_operador.trim() !== '')
-                .map(descarga => descarga.nombre_operador.trim())
-            )].sort();
-            
-            listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
-            
-            console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
-        }
-        function seleccionarTodasDescargas(seleccionar) {
-            const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
-            checkboxes.forEach(cb => cb.checked = seleccionar);
-            actualizarBotonesAccionesDescargas();
-        }
-
-        function obtenerIdsSeleccionadosDescargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
-            return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
-        }
-
-        function actualizarBotonesAccionesDescargas() {
-            const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
-            const btnConciliar = document.getElementById('btn-conciliar');
-            
-            if (!btnConciliar) return;
-            
-            if (checkboxesSeleccionados.length === 0) {
-                btnConciliar.disabled = true;
-                btnConciliar.classList.remove('btn-warning');
-                btnConciliar.classList.add('btn-secondary');
-                btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Marcar como Conciliado`;
-            } else {
-                btnConciliar.disabled = false;
-                btnConciliar.classList.remove('btn-secondary');
-                btnConciliar.classList.add('btn-warning');
-                btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Conciliar (${checkboxesSeleccionados.length})`;
+            // ====== FUNCIONES DE SELECCIÓN ======
+            function seleccionarTodasDescargas(seleccionar) {
+                const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
+                checkboxes.forEach(cb => cb.checked = seleccionar);
+                actualizarBotonesAccionesDescargas();
             }
-        }
-        function confirmarDesdeModalDescargas() {
-            // Obtener columnas seleccionadas
-            columnasImpresionSeleccionadasDescargas = Array.from(
-                document.querySelectorAll('.col-print-descarga:checked')
-            ).map(c => c.value);
 
-            // Cerrar el modal
-            const modal = bootstrap.Modal.getInstance(
-                document.getElementById('modalImpresionDescargas')
-            );
-            if (modal) modal.hide();
-
-            // Llamar a la función de impresión según el modo
-            switch(modoImpresionDescargas) {
-                case 'general':
-                    confirmarImpresionGeneralDescargas();
-                    break;
-                case 'destino':
-                    confirmarImpresionDestinoDescargas();
-                    break;
-                case 'seleccionados':
-                    confirmarImpresionSeleccionadosDescargas();
-                    break;
+            function obtenerIdsSeleccionadosDescargas() {
+                const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
+                return Array.from(checkboxesSeleccionados).map(cb => parseInt(cb.value));
             }
-        }
-        function abrirModalImpresionDescargas(modo) {
-            modoImpresionDescargas = modo;
-            
-            // Si es modo seleccionados, verificar que haya descargas seleccionadas
-            if (modo === 'seleccionados') {
+
+            function actualizarBotonesAccionesDescargas() {
+                const checkboxesSeleccionados = document.querySelectorAll('.seleccion-descarga:checked');
+                const btnConciliar = document.getElementById('btn-conciliar');
+                
+                if (!btnConciliar) return;
+                
+                if (checkboxesSeleccionados.length === 0) {
+                    btnConciliar.disabled = true;
+                    btnConciliar.classList.remove('btn-warning');
+                    btnConciliar.classList.add('btn-secondary');
+                    btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Marcar como Conciliado`;
+                } else {
+                    btnConciliar.disabled = false;
+                    btnConciliar.classList.remove('btn-secondary');
+                    btnConciliar.classList.add('btn-warning');
+                    btnConciliar.innerHTML = `<i class="fas fa-check-double"></i> Conciliar (${checkboxesSeleccionados.length})`;
+                }
+            }
+
+            // ====== FUNCIONES DE IMPRESIÓN ======
+            function abrirModalImpresionDescargas(modo) {
+                modoImpresionDescargas = modo;
+                
+                if (modo === 'seleccionados') {
+                    const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+                    if (idsSeleccionados.length === 0) {
+                        mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+                        return;
+                    }
+                }
+                
+                cargarSelectorColumnasDescargas();
+                configurarFechaModal();
+                const modal = new bootstrap.Modal(
+                    document.getElementById('modalImpresionDescargas')
+                );
+                modal.show();
+            }
+
+            function cargarSelectorColumnasDescargas() {
+                const cont = document.getElementById('selectorColumnasDescargas');
+                cont.innerHTML = '';
+
+                COLUMNAS_DESCARGAS.forEach(col => {
+                    cont.innerHTML += `
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input class="form-check-input col-print-descarga" 
+                                type="checkbox" 
+                                value="${col.key}" 
+                                ${col.default ? 'checked' : ''}>
+                            <label class="form-check-label">
+                                ${col.label}
+                            </label>
+                        </div>
+                    </div>
+                    `;
+                });
+            }
+
+            function configurarFechaModal() {
+                const hoy = new Date();
+                const hoyStr = hoy.toISOString().split('T')[0];
+                document.getElementById('fecha-reporte').value = hoyStr;
+                
+                document.getElementById('usar-fecha-actual').addEventListener('change', function() {
+                    const fechaInput = document.getElementById('fecha-reporte');
+                    if (this.checked) {
+                        fechaInput.value = hoyStr;
+                        fechaInput.disabled = true;
+                    } else {
+                        fechaInput.disabled = false;
+                    }
+                });
+                
+                // Trigger inicial
+                document.getElementById('usar-fecha-actual').checked = true;
+                document.getElementById('fecha-reporte').disabled = true;
+            }
+
+            function obtenerFechaReporteFormateada() {
+                const usarActual = document.getElementById('usar-fecha-actual')?.checked;
+                let fechaStr;
+                
+                if (usarActual) {
+                    const hoy = new Date();
+                    fechaStr = hoy.toISOString().split('T')[0];
+                } else {
+                    fechaStr = document.getElementById('fecha-reporte')?.value;
+                }
+                
+                if (!fechaStr) return '';
+                
+                const partes = fechaStr.split('-');
+                const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+                return `${partes[2]} de ${meses[parseInt(partes[1]) - 1]} de ${partes[0]}`;
+            }
+
+            function confirmarDesdeModalDescargas() {
+                columnasImpresionSeleccionadasDescargas = Array.from(
+                    document.querySelectorAll('.col-print-descarga:checked')
+                ).map(c => c.value);
+
+                const modal = bootstrap.Modal.getInstance(
+                    document.getElementById('modalImpresionDescargas')
+                );
+                if (modal) modal.hide();
+
+                switch(modoImpresionDescargas) {
+                    case 'general':
+                        prepararImpresionDescargas('general');
+                        break;
+                    case 'destino':
+                        prepararImpresionDescargas('destino');
+                        break;
+                    case 'seleccionados':
+                        const descargasSeleccionadas = obtenerDescargasSeleccionadas();
+                        if (descargasSeleccionadas.length === 0) return;
+                        prepararImpresionDescargas('seleccionados', descargasSeleccionadas);
+                        break;
+                }
+            }
+
+            function obtenerDescargasSeleccionadas() {
                 const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+                
                 if (idsSeleccionados.length === 0) {
-                    mostrarMensaje('No hay elementos seleccionados para imprimir', 'warning');
+                    mostrarMensaje('No hay elementos seleccionados', 'warning');
+                    return [];
+                }
+                
+                const descargasSeleccionadas = todasLasDescargas.filter(descarga => 
+                    idsSeleccionados.includes(descarga.id_descarga)
+                );
+                
+                return descargasSeleccionadas;
+            }
+
+            // ====== FUNCIONES DE IMPRESIÓN (generación de PDF) ======
+            function prepararImpresionDescargas(modo = 'general', descargasSeleccionadas = []) {
+                const areaImpresion = document.getElementById('areaImpresion');
+                
+                let descargasAImprimir = [];
+                
+                if (modo === 'seleccionados') {
+                    descargasAImprimir = descargasSeleccionadas;
+                } else if (todasLasDescargas.length > 0) {
+                    descargasAImprimir = [...todasLasDescargas];
+                }
+
+                if (descargasAImprimir.length === 0) {
+                    mostrarMensaje('No hay datos para imprimir', 'warning');
                     return;
                 }
-            }
-            
-            cargarSelectorColumnasDescargas();
-            configurarFechaModal();
-            const modal = new bootstrap.Modal(
-                document.getElementById('modalImpresionDescargas')
-            );
-            modal.show();
-        }
-        function imprimirSeleccionados() {
-            abrirModalImpresionDescargas('seleccionados');
-        }
-        function imprimirTabla() {
-            abrirModalImpresionDescargas('general');
-        }
-        function prepararImpresionDescargasSeleccionadas(descargasSeleccionadas, titulo = "DESCARGAS SELECCIONADAS") {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            const html = `
-                <div class="logo-container">
-                    <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" 
-                        style="max-width:100%; height:auto; max-height:150px;">
-                </div>
-                ${generarTablaImpresion(descargasSeleccionadas,0, titulo)}
-            `;
 
-            areaImpresion.innerHTML = html;
-        }
-        function generarTablaImpresion(descargas, titulo = "", columnasSeleccionadas = null) {
-            if (!descargas || descargas.length === 0) {
-                return '<p>No hay registros para mostrar</p>';
-            }
-
-            // Determinar qué columnas mostrar
-            const columnas = columnasSeleccionadas && columnasSeleccionadas.length > 0
-                ? columnasSeleccionadas
-                : COLUMNAS_DESCARGAS.filter(col => col.default).map(col => col.key);
-
-            // Calcular totales
-            const totales = descargas.reduce((acc, descarga) => {
-                acc.m3_cargados += descarga.m3_cargados || 0;
-                acc.m3_g1 += descarga.m3_descargados_g1 || 0;
-                acc.m3_g2 += descarga.m3_descargados_g2 || 0;
-                acc.total_descargado += descarga.total_m3_descargados || 0;
-                acc.diferencia_total += descarga.diferencia || 0;
-                return acc;
-            }, { 
-                m3_cargados: 0,
-                m3_g1: 0,
-                m3_g2: 0,
-                total_descargado: 0,
-                diferencia_total: 0
-            });
-
-            // ====== NUEVO: CALCULAR ANCHOS DINÁMICOS ======
-            const anchosColumnas = calcularAnchosColumnas(descargas, columnas);
-            
-            let html = `
-            <table border="1" cellpadding="4" cellspacing="0"
-                style="width:100%; border-collapse:collapse; font-size:10px; margin-bottom:5px; table-layout:fixed;">
-                <thead style="background:#B0B0B0;color:black;">
-                    <tr>`;
-
-            // 🔹 HEADERS DINÁMICOS con anchos calculados
-            columnas.forEach((key, index) => {
-                const col = COLUMNAS_DESCARGAS.find(c => c.key === key);
-                if (col) {
-                    const ancho = anchosColumnas[index] || 'auto';
-                    html += `<th style="padding:4px; text-align:center; width:${ancho}%; font-size:9px;">${col.label}</th>`;
-                }
-            });
-
-            html += `
-                    </tr>
-                </thead>
-                <tbody>`;
-
-            // 🔹 FILAS DE DATOS
-            descargas.forEach((descarga, rowIndex) => {
-                // Calcular diferencia (descargados - cargados)
-                const diferencia = descarga.diferencia || 0;
-                const colorDiferencia = diferencia > 0 ? 'diferencia-positiva' : 
-                                        diferencia < 0 ? 'diferencia-negativa' : '';
+                const fechaReporte = obtenerFechaReporteFormateada();
                 
-                html += `<tr>`;
+                let html = `<div style="font-family:Arial,sans-serif;">`;
 
-                columnas.forEach(key => {
-                    let valor = '';
-                    let estiloCelda = `padding:3px 4px; font-size:9px; `;
-                    const colIndex = columnas.indexOf(key);
-                    const ancho = anchosColumnas[colIndex] || 'auto';
-                    estiloCelda += `width:${ancho}%; `;
-
-                    switch (key) {
-                        case 'index':
-                            valor = rowIndex + 1;
-                            estiloCelda += 'text-align:center; font-weight:bold;';
-                            html += `<td style="${estiloCelda}">${valor}</td>`;
-                            break;
-
-                        case 'id_descarga':
-                            html += `<td style="${estiloCelda} text-align:center;"><strong>${descarga.id_descarga}</strong></td>`;
-                            break;
-
-                        case 'folio':
-                            valor = descarga.folio || '';
-                            // Folio más compacto
-                            estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
-                            break;
-
-                        case 'fecha_carga':
-                        case 'fecha_descarga':
-                            valor = descarga[key] || '';
-                            // Fechas más compactas
-                            estiloCelda += 'text-align:center; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
-                            break;
-
-                        case 'nombre_operador':
-                            valor = descarga.nombre_operador || '';
-                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 28))}${valor.length > 28 ? '...' : ''}</td>`;
-                            break;
-
-                        case 'placas_tractocamion':
-                        case 'placas_gondola1':
-                        case 'placas_gondola2':
-                            valor = descarga[key] || '';
-                            estiloCelda += 'text-align:center; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
-                            break;
-
-                        case 'destino':
-                            valor = descarga.destino || '';
-                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 15))}${valor.length > 15 ? '...' : ''}</td>`;
-                            break;
-
-                        case 'm3_cargados':
-                        case 'm3_descargados_g1':
-                        case 'm3_descargados_g2':
-                        case 'total_m3_descargados':
-                            valor = formatearNumero(descarga[key] || 0);
-                            estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${valor}</td>`;
-                            break;
-
-                        case 'diferencia':
-                            valor = formatearNumero(descarga.diferencia || 0);
-                            const signo = descarga.diferencia > 0 ? '+' : '';
-                            estiloCelda += `text-align:center; font-weight:bold; padding:3px 2px; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
-                            html += `<td style="${estiloCelda}">${signo}${valor}</td>`;
-                            break;
-
-                        case 'ticket_g1':
-                        case 'ticket_g2':
-                            valor = descarga[key] || '';
-                            // Tickets más anchos para códigos largos
-                            estiloCelda += 'text-align:center; font-family:monospace; font-size:8px; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
-                            break;
-
-                        case 'concilio_numero':
-                            valor = descarga.concilio_numero || '';
-                            estiloCelda += 'text-align:center; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${valor}</td>`;
-                            break;
-
-                        case 'proveedor':
-                            valor = descarga.proveedor || '';
-                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 12))}${valor.length > 12 ? '...' : ''}</td>`;
-                            break;
-                    }
-                });
-
-                html += `</tr>`;
-            });
-
-            // 🔹 FILA DE TOTALES
-            if (columnas.some(col => ['m3_cargados', 'm3_descargados_g1', 'm3_descargados_g2', 'total_m3_descargados', 'diferencia'].includes(col))) {
-                const signoDiferencia = totales.diferencia_total > 0 ? '+' : '';
-                const colorDiferenciaTotal = totales.diferencia_total > 0 ? 'diferencia-positiva' : 
-                                            totales.diferencia_total < 0 ? 'diferencia-negativa' : '';
-                
-                html += `
-                    <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
-                `;
-                
-                // Determinar posición de las columnas numéricas
-                const posiciones = {
-                    m3_cargados: columnas.indexOf('m3_cargados'),
-                    m3_descargados_g1: columnas.indexOf('m3_descargados_g1'),
-                    m3_descargados_g2: columnas.indexOf('m3_descargados_g2'),
-                    total_m3_descargados: columnas.indexOf('total_m3_descargados'),
-                    diferencia: columnas.indexOf('diferencia')
-                };
-                
-                // Crear celdas según las columnas visibles
-                columnas.forEach((key, index) => {
-                    let contenido = '';
-                    const colIndex = columnas.indexOf(key);
-                    const ancho = anchosColumnas[colIndex] || 'auto';
-                    let estilo = `padding:4px; font-weight:bold; width:${ancho}%; font-size:9px;`;
-                    
-                    if (index === 0) {
-                        contenido = 'TOTALES:';
-                        estilo += 'text-align:right;';
-                    } else if (posiciones.m3_cargados === index) {
-                        contenido = formatearNumero(totales.m3_cargados);
-                        estilo += 'text-align:center;';
-                    } else if (posiciones.m3_descargados_g1 === index) {
-                        contenido = formatearNumero(totales.m3_g1);
-                        estilo += 'text-align:center;';
-                    } else if (posiciones.m3_descargados_g2 === index) {
-                        contenido = formatearNumero(totales.m3_g2);
-                        estilo += 'text-align:center;';
-                    } else if (posiciones.total_m3_descargados === index) {
-                        contenido = formatearNumero(totales.total_descargado);
-                        estilo += 'text-align:center;';
-                    } else if (posiciones.diferencia === index) {
-                        contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)}`;
-                        if (colorDiferenciaTotal) {
-                            contenido = `<span class="${colorDiferenciaTotal}">${contenido}</span>`;
-                        }
-                        estilo += 'text-align:center;';
-                    } else {
-                        contenido = '';
-                        estilo += 'text-align:center;';
-                    }
-                    
-                    html += `<td style="${estilo}">${contenido}</td>`;
-                });
-                
-                html += `</tr>`;
-            }
-
-            html += `</tbody></table>`;
-            return html;
-        }
-        function calcularAnchosColumnas(descargas, columnas) {
-            const anchosBase = {
-                'index': 2,        
-                'id_descarga': 2,    
-                'folio': 2,           
-                'fecha_carga': 4,     
-                'fecha_descarga': 4,  
-                'placas_tractocamion': 4,  
-                'placas_gondola1': 4,     
-                'placas_gondola2': 4,      
-                'm3_cargados': 2,          
-                'm3_descargados_g1': 2,    
-                'm3_descargados_g2': 2,    
-                'total_m3_descargados': 3, 
-                'diferencia': 2,         
-                'conciliado': 1,      
-                
-                'nombre_operador': 8,     
-                'destino': 5,            
-                'proveedor': 5,           
-                
-                'ticket_g1': 9,           
-                'ticket_g2': 9            
-            };
-
-            // Calcular anchos totales
-            const anchos = [];
-            let anchoTotal = 0;
-            
-            columnas.forEach(key => {
-                const ancho = anchosBase[key] || 10; 
-                anchos.push(ancho);
-                anchoTotal += ancho;
-            });
-
-            // Convertir a porcentajes para que sumen 100%
-            return anchos.map(ancho => {
-                const porcentaje = (ancho / anchoTotal) * 100;
-                return porcentaje.toFixed(1);
-            });
-        }
-        function cargarSelectorColumnasDescargas() {
-            const cont = document.getElementById('selectorColumnasDescargas');
-            cont.innerHTML = '';
-
-            COLUMNAS_DESCARGAS.forEach(col => {
-                cont.innerHTML += `
-                <div class="col-md-4">
-                    <div class="form-check">
-                        <input class="form-check-input col-print-descarga" 
-                            type="checkbox" 
-                            value="${col.key}" 
-                            ${col.default ? 'checked' : ''}>
-                        <label class="form-check-label">
-                            ${col.label}
-                        </label>
-                    </div>
-                </div>
-                `;
-            });
-        }
-        function confirmarImpresion() {
-
-            const modalElement = document.getElementById('modalImpresionDescargas');
-            
-            if (!modalElement) {
-                // Si no existe el modal, imprimir directamente
-                prepararImpresionDescargas('general');
-                return;
-            }
-            
-            // Si existe, abrir el modal
-            const modal = new bootstrap.Modal(modalElement);
-            modal.show();
-        }
-
-        function confirmarImpresionGeneralDescargas() {
-            prepararImpresionDescargas('general');
-        }
-
-        function confirmarImpresionDestinoDescargas() {
-            prepararImpresionDescargas('destino');
-        }
-
-        function confirmarImpresionSeleccionadosDescargas() {
-            const descargasSeleccionadas = obtenerDescargasSeleccionadas();
-            if (descargasSeleccionadas.length === 0) return;
-            prepararImpresionDescargas('seleccionados', descargasSeleccionadas);
-        }
-        function prepararImpresionDescargas(modo = 'general', descargasSeleccionadas = []) {
-            const areaImpresion = document.getElementById('areaImpresion');
-            
-            // Determinar qué descargas imprimir
-            let descargasAImprimir = [];
-            
-            if (modo === 'seleccionados') {
-                descargasAImprimir = descargasSeleccionadas;
-            } else if (descargasFiltradasActuales.length > 0) {
-                descargasAImprimir = [...descargasFiltradasActuales];
-            } else {
-                descargasAImprimir = [...todasLasDescargas];
-            }
-
-            if (descargasAImprimir.length === 0) {
-                mostrarMensaje('No hay datos para imprimir', 'warning');
-                return;
-            }
-
-            // Transformar datos para impresión
-            const descargasFormateadas = descargasAImprimir.map(descarga => ({
-                id_descarga: descarga.id_descarga,
-                folio: descarga.folio || '',
-                fecha_carga: formatearFecha(descarga.fecha_carga),
-                fecha_descarga: formatearFecha(descarga.fecha_descarga),
-                nombre_operador: descarga.nombre_operador || '',
-                placas_tractocamion: descarga.placas_tractocamion || '',
-                placas_gondola1: descarga.placas_gondola1 || '',
-                placas_gondola2: descarga.placas_gondola2 || '',
-                destino: descarga.destino || 'N/A',
-                m3_cargados: parseFloat(descarga.m3_cargados) || 0,
-                m3_descargados_g1: parseFloat(descarga.m3_descargados_g1) || 0,
-                m3_descargados_g2: parseFloat(descarga.m3_descargados_g2) || 0,
-                total_m3_descargados: parseFloat(descarga.total_m3_descargados) || 0,
-                diferencia: parseFloat(descarga.diferencia) || 0,
-                ticket_g1: descarga.ticket_g1 || '',
-                ticket_g2: descarga.ticket_g2 || '',
-                proveedor: descarga.proveedor || '',
-                conciliado: descarga.conciliado ? 'Sí' : 'No'
-            }));
-            
-            const fechaReporte = obtenerFechaReporteFormateada();            
-            let tituloProveedor = '';
-            const filtroProveedor = document.getElementById('filter-proveedor')?.value;
-            
-            if (filtroProveedor && filtroProveedor.trim() !== '') {
-                if (descargasAImprimir.length > 0 && descargasAImprimir[0].proveedor) {
-                    tituloProveedor = ` - ${descargasAImprimir[0].proveedor.trim()}`;
-                }
-            }
-            
-            let html = `<div style="font-family:Arial,sans-serif;">`;
-
-            // === IMPRESIÓN GENERAL ===
-            if (modo === 'general') {
-                html += `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas ${fechaReporte}${tituloProveedor}</h3>
-                    </div>
-                    ${generarTablaImpresion(descargasFormateadas, "REPORTE GENERAL DE DESCARGA", columnasImpresionSeleccionadasDescargas)}
-                `;
-            }
-            
-            // === IMPRESIÓN POR DESTINO ===
-            else if (modo === 'destino') {
-                // AGRUPAR POR DESTINO
-                const grupos = {};
-                descargasFormateadas.forEach(descarga => {
-                    const clave = descarga.destino || "SIN DESTINO";
-                    if (!grupos[clave]) grupos[clave] = [];
-                    grupos[clave].push(descarga);
-                });
-
-                html += `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas por Destino - ${fechaReporte}${tituloProveedor}</h3>
-                    </div>
-                    <div id="bloquesAgrupados" style="font-family:Arial,sans-serif;">
-                `;
-
-                for (const [nombreGrupo, registros] of Object.entries(grupos)) {
-                    const tituloGrupo = `DESTINO: ${nombreGrupo}`;
-                    
+                if (modo === 'general') {
                     html += `
-                        <div class="grupo-bloque" style="margin-bottom:25px;">
-                            <h2>${tituloGrupo}</h2>
-                            ${generarTablaImpresion(registros, tituloGrupo, columnasImpresionSeleccionadasDescargas)}
+                        <div style="text-align:center; margin-bottom:15px;">
+                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
                         </div>
+                        <div style="margin-bottom: 15px;">
+                            <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                            <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas - ${fechaReporte}</h3>
+                        </div>
+                        ${generarTablaImpresion(descargasAImprimir, "REPORTE GENERAL DE DESCARGA", columnasImpresionSeleccionadasDescargas)}
+                    `;
+                } else if (modo === 'destino') {
+                    const grupos = {};
+                    descargasAImprimir.forEach(descarga => {
+                        const clave = descarga.destino || "SIN DESTINO";
+                        if (!grupos[clave]) grupos[clave] = [];
+                        grupos[clave].push(descarga);
+                    });
+
+                    html += `
+                        <div style="text-align:center; margin-bottom:15px;">
+                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                            <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas por Destino - ${fechaReporte}</h3>
+                        </div>
+                        <div id="bloquesAgrupados">
+                    `;
+
+                    for (const [nombreGrupo, registros] of Object.entries(grupos)) {
+                        html += `
+                            <div class="grupo-bloque" style="margin-bottom:25px;">
+                                <h2 style="text-align:center;">DESTINO: ${nombreGrupo}</h2>
+                                ${generarTablaImpresion(registros, `DESTINO: ${nombreGrupo}`, columnasImpresionSeleccionadasDescargas)}
+                            </div>
+                        `;
+                    }
+
+                    html += `</div>`;
+                } else if (modo === 'seleccionados') {
+                    html += `
+                        <div style="text-align:center; margin-bottom:15px;">
+                            <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
+                            <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas Seleccionadas - ${fechaReporte}</h3>
+                            <h4 style="text-align:center; margin:5px 0; color: #666;">
+                                ${descargasAImprimir.length} descargas seleccionadas
+                            </h4>
+                        </div>
+                        ${generarTablaImpresion(descargasAImprimir, "DESCARGAS SELECCIONADAS", columnasImpresionSeleccionadasDescargas)}
                     `;
                 }
 
                 html += `</div>`;
+                areaImpresion.innerHTML = html;
+                
+                crearVentanaImpresionDescargas(areaImpresion.innerHTML, `ANFERMEX - Reporte de Descargas`);
             }
-            
-            // === IMPRESIÓN POR SELECCIÓN ===
-            else if (modo === 'seleccionados') {
+
+            function generarTablaImpresion(descargas, titulo = "", columnasSeleccionadas = null) {
+                if (!descargas || descargas.length === 0) {
+                    return '<p>No hay registros para mostrar</p>';
+                }
+
+                const columnas = columnasSeleccionadas && columnasSeleccionadas.length > 0
+                    ? columnasSeleccionadas
+                    : COLUMNAS_DESCARGAS.filter(col => col.default).map(col => col.key);
+
+                const totales = descargas.reduce((acc, descarga) => {
+                    acc.m3_cargados += descarga.m3_cargados || 0;
+                    acc.m3_g1 += descarga.m3_descargados_g1 || 0;
+                    acc.m3_g2 += descarga.m3_descargados_g2 || 0;
+                    acc.total_descargado += descarga.total_m3_descargados || 0;
+                    acc.diferencia_total += descarga.diferencia || 0;
+                    return acc;
+                }, { 
+                    m3_cargados: 0,
+                    m3_g1: 0,
+                    m3_g2: 0,
+                    total_descargado: 0,
+                    diferencia_total: 0
+                });
+
+                const anchosColumnas = calcularAnchosColumnas(descargas, columnas);
+                
+                let html = `
+                <table border="1" cellpadding="4" cellspacing="0"
+                    style="width:100%; border-collapse:collapse; font-size:10px; margin-bottom:5px; table-layout:fixed;">
+                    <thead style="background:#B0B0B0;color:black;">
+                        <tr>`;
+
+                columnas.forEach((key, index) => {
+                    const col = COLUMNAS_DESCARGAS.find(c => c.key === key);
+                    if (col) {
+                        const ancho = anchosColumnas[index] || 'auto';
+                        html += `<th style="padding:4px; text-align:center; width:${ancho}%; font-size:9px;">${col.label}</th>`;
+                    }
+                });
+
                 html += `
-                    <div style="text-align:center; margin-bottom:15px;">
-                        <img src="assets/anfermex_mineria.jpg" alt="ANFERMEX Minería" style="width:100%; height:100px; object-fit:cover;">
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <h2 style="text-align:center; margin:5px 0;">Mina Santa Fe</h2>
-                        <h3 style="text-align:center; margin:5px 0;">Reporte de Descargas Seleccionadas - ${fechaReporte}${tituloProveedor}</h3>
-                        <h4 style="text-align:center; margin:5px 0; color: #666;">
-                            ${descargasSeleccionadas.length} descargas seleccionadas
-                        </h4>
-                    </div>
-                    ${generarTablaImpresion(descargasFormateadas, "DESCARGAS SELECCIONADAS", columnasImpresionSeleccionadasDescargas)}
-                `;
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+                descargas.forEach((descarga, rowIndex) => {
+                    const diferencia = descarga.diferencia || 0;
+                    const colorDiferencia = diferencia > 0 ? 'diferencia-positiva' : 
+                                            diferencia < 0 ? 'diferencia-negativa' : '';
+                    
+                    html += `<tr>`;
+
+                    columnas.forEach(key => {
+                        let valor = '';
+                        let estiloCelda = `padding:3px 4px; font-size:9px; `;
+                        const colIndex = columnas.indexOf(key);
+                        const ancho = anchosColumnas[colIndex] || 'auto';
+                        estiloCelda += `width:${ancho}%; `;
+
+                        switch (key) {
+                            case 'index':
+                                valor = rowIndex + 1;
+                                estiloCelda += 'text-align:center; font-weight:bold;';
+                                html += `<td style="${estiloCelda}">${valor}</td>`;
+                                break;
+
+                            case 'id_descarga':
+                                html += `<td style="${estiloCelda} text-align:center;"><strong>${descarga.id_descarga}</strong></td>`;
+                                break;
+
+                            case 'folio':
+                                valor = descarga.folio || '';
+                                estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                                break;
+
+                            case 'fecha_carga':
+                            case 'fecha_descarga':
+                                valor = descarga[key] || '';
+                                estiloCelda += 'text-align:center; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                                break;
+
+                            case 'nombre_operador':
+                                valor = descarga.nombre_operador || '';
+                                estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                                html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 28))}${valor.length > 28 ? '...' : ''}</td>`;
+                                break;
+
+                            case 'placas_tractocamion':
+                            case 'placas_gondola1':
+                            case 'placas_gondola2':
+                                valor = descarga[key] || '';
+                                estiloCelda += 'text-align:center; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                                break;
+
+                            case 'destino':
+                                valor = descarga.destino || '';
+                                estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                                html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 15))}${valor.length > 15 ? '...' : ''}</td>`;
+                                break;
+
+                            case 'm3_cargados':
+                            case 'm3_descargados_g1':
+                            case 'm3_descargados_g2':
+                            case 'total_m3_descargados':
+                                valor = formatearNumero(descarga[key] || 0);
+                                estiloCelda += 'text-align:center; font-weight:bold; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${valor}</td>`;
+                                break;
+
+                            case 'diferencia':
+                                valor = formatearNumero(descarga.diferencia || 0);
+                                const signo = descarga.diferencia > 0 ? '+' : '';
+                                estiloCelda += `text-align:center; font-weight:bold; padding:3px 2px; ${colorDiferencia ? `class="${colorDiferencia}"` : ''}`;
+                                html += `<td style="${estiloCelda}">${signo}${valor}</td>`;
+                                break;
+
+                            case 'ticket_g1':
+                            case 'ticket_g2':
+                                valor = descarga[key] || '';
+                                estiloCelda += 'text-align:center; font-family:monospace; font-size:8px; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                                break;
+
+                            case 'concilio_numero':
+                                valor = descarga.concilio_numero || '';
+                                estiloCelda += 'text-align:center; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}">${valor}</td>`;
+                                break;
+
+                            case 'proveedor':
+                                valor = descarga.proveedor || '';
+                                estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
+                                html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 12))}${valor.length > 12 ? '...' : ''}</td>`;
+                                break;
+                        }
+                    });
+
+                    html += `</tr>`;
+                });
+
+                // Fila de totales
+                if (columnas.some(col => ['m3_cargados', 'm3_descargados_g1', 'm3_descargados_g2', 'total_m3_descargados', 'diferencia'].includes(col))) {
+                    const signoDiferencia = totales.diferencia_total > 0 ? '+' : '';
+                    const colorDiferenciaTotal = totales.diferencia_total > 0 ? 'diferencia-positiva' : 
+                                                totales.diferencia_total < 0 ? 'diferencia-negativa' : '';
+                    
+                    html += `
+                        <tr style="background-color:#FFE12E; font-weight:bold; border-top: 2px solid #000;">
+                    `;
+                    
+                    const posiciones = {
+                        m3_cargados: columnas.indexOf('m3_cargados'),
+                        m3_descargados_g1: columnas.indexOf('m3_descargados_g1'),
+                        m3_descargados_g2: columnas.indexOf('m3_descargados_g2'),
+                        total_m3_descargados: columnas.indexOf('total_m3_descargados'),
+                        diferencia: columnas.indexOf('diferencia')
+                    };
+                    
+                    columnas.forEach((key, index) => {
+                        let contenido = '';
+                        const colIndex = columnas.indexOf(key);
+                        const ancho = anchosColumnas[colIndex] || 'auto';
+                        let estilo = `padding:4px; font-weight:bold; width:${ancho}%; font-size:9px;`;
+                        
+                        if (index === 0) {
+                            contenido = 'TOTALES:';
+                            estilo += 'text-align:right;';
+                        } else if (posiciones.m3_cargados === index) {
+                            contenido = formatearNumero(totales.m3_cargados);
+                            estilo += 'text-align:center;';
+                        } else if (posiciones.m3_descargados_g1 === index) {
+                            contenido = formatearNumero(totales.m3_g1);
+                            estilo += 'text-align:center;';
+                        } else if (posiciones.m3_descargados_g2 === index) {
+                            contenido = formatearNumero(totales.m3_g2);
+                            estilo += 'text-align:center;';
+                        } else if (posiciones.total_m3_descargados === index) {
+                            contenido = formatearNumero(totales.total_descargado);
+                            estilo += 'text-align:center;';
+                        } else if (posiciones.diferencia === index) {
+                            contenido = `${signoDiferencia}${formatearNumero(totales.diferencia_total)}`;
+                            if (colorDiferenciaTotal) {
+                                contenido = `<span class="${colorDiferenciaTotal}">${contenido}</span>`;
+                            }
+                            estilo += 'text-align:center;';
+                        } else {
+                            contenido = '';
+                            estilo += 'text-align:center;';
+                        }
+                        
+                        html += `<td style="${estilo}">${contenido}</td>`;
+                    });
+                    
+                    html += `</tr>`;
+                }
+
+                html += `</tbody></table>`;
+                return html;
             }
 
-            html += `</div>`;
-            areaImpresion.innerHTML = html;
-            
-            // Usar la función auxiliar para crear la ventana
-            crearVentanaImpresionDescargas(areaImpresion.innerHTML, `ANFERMEX - Reporte de Descargas`);
-        }
+            function calcularAnchosColumnas(descargas, columnas) {
+                const anchosBase = {
+                    'index': 2,        
+                    'id_descarga': 2,    
+                    'folio': 2,           
+                    'fecha_carga': 4,     
+                    'fecha_descarga': 4,  
+                    'placas_tractocamion': 4,  
+                    'placas_gondola1': 4,     
+                    'placas_gondola2': 4,      
+                    'm3_cargados': 2,          
+                    'm3_descargados_g1': 2,    
+                    'm3_descargados_g2': 2,    
+                    'total_m3_descargados': 3, 
+                    'diferencia': 2,         
+                    'conciliado': 1,      
+                    'nombre_operador': 8,     
+                    'destino': 5,            
+                    'proveedor': 5,           
+                    'ticket_g1': 9,           
+                    'ticket_g2': 9            
+                };
 
-        function crearVentanaImpresionDescargas(contenidoHTML, tituloPagina) {
-            const ventanaImpresion = window.open('', '_blank');
-            
-            ventanaImpresion.document.write(`
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>${tituloPagina}</title>
-                    <style>
-                        * {
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                            box-sizing: border-box;
-                        }
-                        body {
-                            font-family: Arial, sans-serif;
-                            margin: 0;
-                            padding: 5px;
-                            font-size: 10px;
-                            color: #000;
-                            width: 100%;
-                        }
-                        @media print {
-                            @page {
-                                margin: 0.2cm;
-                                size: landscape;
+                const anchos = [];
+                let anchoTotal = 0;
+                
+                columnas.forEach(key => {
+                    const ancho = anchosBase[key] || 10; 
+                    anchos.push(ancho);
+                    anchoTotal += ancho;
+                });
+
+                return anchos.map(ancho => {
+                    const porcentaje = (ancho / anchoTotal) * 100;
+                    return porcentaje.toFixed(1);
+                });
+            }
+
+            function crearVentanaImpresionDescargas(contenidoHTML, tituloPagina) {
+                const ventanaImpresion = window.open('', '_blank');
+                
+                ventanaImpresion.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>${tituloPagina}</title>
+                        <style>
+                            * {
+                                -webkit-print-color-adjust: exact !important;
+                                print-color-adjust: exact !important;
+                                color-adjust: exact !important;
+                                box-sizing: border-box;
                             }
-                            
                             body {
-                                font-size: 8px !important;
-                                margin: 0 !important;
-                                padding: 2px !important;
+                                font-family: Arial, sans-serif;
+                                margin: 0;
+                                padding: 5px;
+                                font-size: 10px;
+                                color: #000;
+                                width: 100%;
                             }
-                            
+                            @media print {
+                                @page {
+                                    margin: 0.2cm;
+                                    size: landscape;
+                                }
+                                body {
+                                    font-size: 8px !important;
+                                    margin: 0 !important;
+                                    padding: 2px !important;
+                                }
+                                table {
+                                    width: 100% !important;
+                                    max-width: 100% !important;
+                                    font-size: 8px !important;
+                                    table-layout: fixed !important;
+                                }
+                                th, td {
+                                    padding: 2px 3px !important;
+                                    line-height: 1.1 !important;
+                                    overflow: hidden;
+                                    text-overflow: ellipsis;
+                                    word-wrap: break-word;
+                                }
+                                th {
+                                    font-weight: bold;
+                                    background-color: #B0B0B0 !important;
+                                    color: black !important;
+                                    font-size: 8px !important;
+                                }
+                                td {
+                                    padding: 2px 3px !important;
+                                    line-height: 1.1 !important;
+                                    overflow: visible !important;
+                                    text-overflow: clip !important;
+                                    word-wrap: break-word !important;
+                                    white-space: normal !important;
+                                }
+                                .diferencia-positiva {
+                                    color: #155724 !important;
+                                    font-weight: bold !important;
+                                }
+                                .diferencia-negativa {
+                                    color: #721c24 !important;
+                                    font-weight: bold !important;
+                                }
+                                tr:last-child {
+                                    background-color: #FFE12E !important;
+                                    font-weight: bold !important;
+                                }
+                                tr:last-child td {
+                                    border-top: 2px solid #000 !important;
+                                    font-size: 9px !important;
+                                }
+                            }
                             table {
-                                width: 100% !important;
-                                max-width: 100% !important;
-                                font-size: 8px !important;
-                                table-layout: fixed !important;
+                                width: 100%;
+                                border-collapse: collapse;
+                                table-layout: fixed;
                             }
-                            
-                            th, td {
-                                padding: 2px 3px !important;
-                                line-height: 1.1 !important;
-                                overflow: hidden;
-                                text-overflow: ellipsis;
-                                word-wrap: break-word;
-                            }
-                            
                             th {
+                                background-color: #B0B0B0;
+                                color: black;
+                                padding: 4px;
+                                text-align: center;
                                 font-weight: bold;
-                                background-color: #B0B0B0 !important;
-                                color: black !important;
-                                font-size: 8px !important;
+                                font-size: 9px;
                             }
                             td {
-                                padding: 2px 3px !important;
-                                line-height: 1.1 !important;
-                                overflow: visible !important;  /* CAMBIAR: de hidden a visible */
-                                text-overflow: clip !important; /* CAMBIAR: de ellipsis a clip */
-                                word-wrap: break-word !important;
-                                white-space: normal !important; /* CAMBIAR: de nowrap a normal */
+                                padding: 3px 4px;
+                                border: 1px solid #ddd;
+                                vertical-align: middle;
+                                font-size: 9px;
                             }
-                            td[title*="operador"],
-                            td[title*="destino"],
-                            td[title*="proveedor"] {
-                                white-space: normal !important;
-                                word-break: break-word !important;
-                                font-size: 7px !important; /* Reducir ligeramente si es necesario */
-                            }
-                            /* Estilo para diferencia positiva/negativa */
                             .diferencia-positiva {
-                                color: #155724 !important;
-                                font-weight: bold !important;
+                                color: #155724;
+                                font-weight: bold;
                             }
                             .diferencia-negativa {
-                                color: #721c24 !important;
-                                font-weight: bold !important;
+                                color: #721c24;
+                                font-weight: bold;
                             }
-                            
-                            /* Para códigos largos */
-                            .ticket-code {
-                                font-family: 'Courier New', monospace !important;
-                                font-size: 7px !important;
-                                letter-spacing: 0.5px;
+                            h2, h3, h4 {
+                                text-align: center;
+                                margin: 3px 0;
                             }
-                            
-                            /* Ajustar anchos específicos */
-                            .col-index { width: 3% !important; }
-                            .col-id { width: 4% !important; }
-                            .col-folio { width: 6% !important; }
-                            .col-fecha { width: 6% !important; }
-                            .col-placas { width: 6% !important; }
-                            .col-m3 { width: 6% !important; }
-                            .col-operador { width: 12% !important; }
-                            .col-destino { width: 10% !important; }
-                            .col-proveedor { width: 10% !important; }
-                            .col-ticket { width: 12% !important; }
-                            .col-conciliado { width: 5% !important; }
-                            
-                            /* Para fila de totales */
-                            tr:last-child {
-                                background-color: #FFE12E !important;
-                                font-weight: bold !important;
-                            }
-                            
-                            tr:last-child td {
-                                border-top: 2px solid #000 !important;
-                                font-size: 9px !important;
-                            }
+                            h2 { font-size: 14px; }
+                            h3 { font-size: 12px; color: #666; }
+                            h4 { font-size: 10px; color: #888; }
+                        </style>
+                    </head>
+                    <body>
+                        ${contenidoHTML}
+                    </body>
+                    </html>
+                `);
+                ventanaImpresion.document.close();
+                
+                setTimeout(() => {
+                    ventanaImpresion.print();
+                }, 500);
+            }
+
+            // ====== FUNCIONES DE CRUD ======
+            async function crearDescarga() {
+                try {
+                    const token = localStorage.getItem('token');
+                    
+                    const fechaInput = document.getElementById('nueva-fecha-descarga').value;
+                    const fechaAjustada = ajustarFechaZonaHoraria(fechaInput);
+                    
+                    const formData = {
+                        id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
+                        fecha_descarga: fechaAjustada,
+                        hora_descarga: document.getElementById('nueva-hora-descarga').value,
+                        m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
+                        m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
+                        ticket_g1: document.getElementById('nuevo-ticket-g1').value,
+                        ticket_g2: document.getElementById('nuevo-ticket-g2').value,
+                        observaciones: document.getElementById('nuevo-observaciones').value.trim() || null
+                    };
+
+                    if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
+                        throw new Error('Todos los campos marcados con * son obligatorios');
+                    }
+
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Error al crear descarga');
+                    }
+
+                    const result = await response.json();
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaDescarga'));
+                    modal.hide();
+                    
+                    mostrarMensaje(result.message, 'success');
+                    cargarDescargas();
+                    
+                } catch (error) {
+                    console.error('Error creando descarga:', error);
+                    const alerta = document.getElementById('alertaErrorDescarga');
+                    alerta.textContent = error.message;
+                    alerta.classList.remove('d-none');
+                }
+            }
+
+            async function actualizarDescarga() {
+                try {
+                    const token = localStorage.getItem('token');
+                    const descargaId = document.getElementById('editar-id-descarga').value;
+
+                    const formData = {
+                        fecha_descarga: document.getElementById('editar-fecha-descarga').value,
+                        hora_descarga: document.getElementById('editar-hora-descarga').value,
+                        m3_descargados_g1: parseFloat(document.getElementById('editar-m3-gondola1').value),
+                        m3_descargados_g2: parseFloat(document.getElementById('editar-m3-gondola2').value) || 0,
+                        ticket_g1: document.getElementById('editar-ticket-g1').value,
+                        ticket_g2: document.getElementById('editar-ticket-g2').value,
+                        observaciones: document.getElementById('editar-observaciones').value
+                    };
+
+                    if (!formData.fecha_descarga || !formData.m3_descargados_g1) {
+                        throw new Error('Fecha y m³ Góndola 1 son obligatorios');
+                    }
+
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Error al actualizar descarga');
+                    }
+
+                    const result = await response.json();
+                    
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarDescarga'));
+                    modal.hide();
+                    
+                    mostrarMensaje(result.message, 'success');
+                    cargarDescargas();
+                    
+                } catch (error) {
+                    console.error('Error actualizando descarga:', error);
+                    const alerta = document.getElementById('alertaErrorEdicion');
+                    alerta.textContent = error.message;
+                    alerta.classList.remove('d-none');
+                }
+            }
+
+            async function eliminarDescarga(descargaId) {
+                if (!confirm('¿Estás seguro de que deseas eliminar esta descarga?')) {
+                    return;
+                }
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
                         }
-                        
-                        /* Estilos para pantalla (vista previa) */
-                        table {
-                            width: 100%;
-                            border-collapse: collapse;
-                            table-layout: fixed;
-                        }
-                        
-                        th {
-                            background-color: #B0B0B0;
-                            color: black;
-                            padding: 4px;
-                            text-align: center;
-                            font-weight: bold;
-                            font-size: 9px;
-                        }
-                        
-                        td {
-                            padding: 3px 4px;
-                            border: 1px solid #ddd;
-                            vertical-align: middle;
-                            font-size: 9px;
-                        }
-                        
-                        .diferencia-positiva {
-                            color: #155724;
-                            font-weight: bold;
-                        }
-                        
-                        .diferencia-negativa {
-                            color: #721c24;
-                            font-weight: bold;
-                        }
-                        
-                        h2, h3, h4 {
-                            text-align: center;
-                            margin: 3px 0;
-                        }
-                        
-                        h2 {
-                            font-size: 14px;
-                        }
-                        
-                        h3 {
-                            font-size: 12px;
-                            color: #666;
-                        }
-                        
-                        h4 {
-                            font-size: 10px;
-                            color: #888;
-                        }
-                        
-                        .logo {
-                            text-align: center;
-                            margin-bottom: 5px;
-                        }
-                        
-                        .logo img {
-                            max-width: 180px;
-                            height: auto;
-                        }
-                    </style>
-                </head>
-                <body>
-                    ${contenidoHTML}
-                </body>
-                </html>
-            `);
-            ventanaImpresion.document.close();
-            
-            // Esperar a que se cargue el contenido antes de imprimir
-            setTimeout(() => {
-                ventanaImpresion.print();
-            }, 500);
-        }
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Error al eliminar descarga');
+                    }
+
+                    const result = await response.json();
+                    mostrarMensaje(result.message, 'success');
+                    cargarDescargas();
+                    
+                } catch (error) {
+                    console.error('Error eliminando descarga:', error);
+                    mostrarMensaje(error.message, 'danger');
+                }
+            }
+
+            async function marcarComoConciliado() {
+                const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
+                
+                if (idsSeleccionados.length === 0) {
+                    mostrarMensaje('No hay elementos seleccionados', 'warning');
+                    return;
+                }
+                
+                const numeroConcilio = prompt(`Ingrese el número de concilio para ${idsSeleccionados.length} descarga(s):`, "");
+                
+                if (numeroConcilio === null) {
+                    return;
+                }
+                
+                const numero = parseInt(numeroConcilio);
+                if (isNaN(numero) || numero <= 0) {
+                    mostrarMensaje('Número de concilio inválido. Debe ser un número positivo.', 'danger');
+                    return;
+                }
+                
+                if (!confirm(`¿Marcar ${idsSeleccionados.length} descarga(s) en Concilio ${numero}?`)) {
+                    return;
+                }
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/conciliar-lote`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ 
+                            ids_descargas: idsSeleccionados,
+                            concilio_numero: numero
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.detail || 'Error al conciliar descargas');
+                    }
+
+                    const result = await response.json();
+                    mostrarMensaje(result.message, 'success');
+                    cargarDescargas();
+                    
+                } catch (error) {
+                    console.error('Error conciliando descargas:', error);
+                    mostrarMensaje(error.message, 'danger');
+                }
+            }
+
+            // ====== FUNCIONES DE AUTENTICACIÓN Y SEGURIDAD ======
+            function secureFetch(path, options = {}) {
+                if (path.startsWith('http')) {
+                    return fetch(path.replace('http://', 'https://'), options);
+                }
+                const base = window.location.origin.replace('http://', 'https://');
+                const fullUrl = `${base}${path.startsWith('/') ? path : '/' + path}`;
+                return fetch(fullUrl, options);
+            }
+
+            // ====== FUNCIONES DE UTILERÍA ======
             function formatearNumero(numero) {
                 return new Intl.NumberFormat('es-MX', {
                     minimumFractionDigits: 2,
@@ -1734,28 +2040,211 @@
             function formatearFecha(fecha) {
                 if (!fecha) return '';
                 try {
-                    // Si la fecha viene con información de zona horaria, ajustarla
                     let fechaAjustada = new Date(fecha);
-                    
-                    // Compensar diferencia de zona horaria para mostrar correctamente
                     const offset = fechaAjustada.getTimezoneOffset();
                     fechaAjustada = new Date(fechaAjustada.getTime() + (offset * 60000));
-                    
                     return fechaAjustada.toLocaleDateString('es-MX');
                 } catch {
                     return fecha;
                 }
             }
+
+            function ajustarFechaZonaHoraria(fechaString) {
+                if (!fechaString) return fechaString;
+                try {
+                    const fechaLocal = new Date(fechaString);
+                    const fechaAjustada = new Date(fechaLocal.getTime() + (fechaLocal.getTimezoneOffset() * 60000));
+                    return fechaAjustada.toISOString().split('T')[0];
+                } catch (error) {
+                    console.warn('Error ajustando fecha, usando original:', error);
+                    return fechaString;
+                }
+            }
+
+            function mostrarMensaje(mensaje, tipo) {
+                const toast = document.createElement('div');
+                toast.className = `toast align-items-center text-bg-${tipo} border-0`;
+                toast.innerHTML = `
+                    <div class="d-flex">
+                        <div class="toast-body">${mensaje}</div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                `;
+                
+                const container = document.createElement('div');
+                container.className = 'toast-container position-fixed top-0 end-0 p-3';
+                container.appendChild(toast);
+                document.body.appendChild(container);
+                
+                const bsToast = new bootstrap.Toast(toast);
+                bsToast.show();
+                
+                toast.addEventListener('hidden.bs.toast', () => container.remove());
+            }
+
+            function actualizarTooltips() {
+                document.querySelectorAll('.observacion-icon').forEach(el => {
+                    new bootstrap.Tooltip(el);
+                });
+            }
+
+            // ====== FUNCIONES DE CARGAS DISPONIBLES ======
+            async function cargarDatosParaNuevaDescarga() {
+                try {
+                    const token = localStorage.getItem('token');
+                    
+                    const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    
+                    if (!responseCargas.ok) {
+                        throw new Error(`Error ${responseCargas.status} cargando cargas disponibles`);
+                    }
+                    
+                    const data = await responseCargas.json();
+                    listaCargasDisponibles = data.cargas || [];
+                    
+                    const selectFolios = document.getElementById('nuevo-folio-carga');
+                    selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
+                    listaCargasDisponibles.map(carga => {
+                        return `
+                            <option value="${carga.id_carga}" 
+                                    data-operador="${carga.id_operador || ''}" 
+                                    data-m3="${carga.total_m3_cargados || '0'}"
+                                    data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
+                                    data-placas-tracto="${escapeHtml(carga.placas_tracto || '')}"
+                                    data-placas-g1="${escapeHtml(carga.placas_g1 || '')}"
+                                    data-placas-g2="${escapeHtml(carga.placas_g2 || '')}"
+                                    data-empresa="${carga.id_empresa || ''}"
+                                    data-proveedor="${escapeHtml(carga.proveedor || '')}"
+                                    data-observaciones="${escapeHtml(carga.observaciones || '')}">
+                                ${carga.folio} - ${carga.nombre_operador || 'Sin Nombre'} - ${carga.total_m3_cargados} m³
+                            </option>
+                        `;
+                    }).join('');
+                    
+                    configurarAutocompletadoNuevaDescarga();
+                    
+                } catch (error) {
+                    console.error('Error cargando datos para nueva descarga:', error);
+                    const alerta = document.getElementById('alertaErrorDescarga');
+                    alerta.textContent = 'Error cargando datos: ' + error.message;
+                    alerta.classList.remove('d-none');
+                }
+            }
+
+            function configurarAutocompletadoNuevaDescarga() {
+                const selectFolioCarga = document.getElementById('nuevo-folio-carga');
+                
+                // Limpiar event listeners previos
+                const newSelect = selectFolioCarga.cloneNode(true);
+                selectFolioCarga.parentNode.replaceChild(newSelect, selectFolioCarga);
+                
+                document.getElementById('nuevo-folio-carga').addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    
+                    if (selectedOption && selectedOption.value) {
+                        const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
+                        const m3Cargados = selectedOption.getAttribute('data-m3');
+                        const placasTracto = selectedOption.getAttribute('data-placas-tracto');
+                        const placasG1 = selectedOption.getAttribute('data-placas-g1');
+                        const placasG2 = selectedOption.getAttribute('data-placas-g2');
+                        const proveedor = selectedOption.getAttribute('data-proveedor');
+                        const observaciones = selectedOption.getAttribute('data-observaciones');
+                        
+                        document.getElementById('nuevo-operador-info').value = nombreOperador || '';
+                        document.getElementById('nuevo-m3-mina').value = m3Cargados ? parseFloat(m3Cargados).toFixed(2) : '';
+                        document.getElementById('nuevo-placas-tracto-info').value = placasTracto || '';
+                        document.getElementById('nuevo-placas-g1-info').value = placasG1 || '';
+                        document.getElementById('nuevo-placas-g2-info').value = placasG2 || '';
+                        document.getElementById('nuevo-proveedor-info').value = proveedor || '';
+                        
+                        const observacionesTextarea = document.getElementById('nuevo-observaciones');
+                        if (observacionesTextarea) {
+                            if (observaciones && observaciones.trim() !== '') {
+                                observacionesTextarea.value = observaciones;
+                            } else {
+                                observacionesTextarea.value = "";
+                            }
+                        }
+                    } else {
+                        document.getElementById('nuevo-operador-info').value = '';
+                        document.getElementById('nuevo-m3-mina').value = '';
+                        document.getElementById('nuevo-placas-tracto-info').value = '';
+                        document.getElementById('nuevo-placas-g1-info').value = '';
+                        document.getElementById('nuevo-placas-g2-info').value = '';
+                        document.getElementById('nuevo-proveedor-info').value = '';
+                        document.getElementById('nuevo-observaciones').value = '';
+                    }
+                });
+            }
+
+            function mostrarModalNuevaDescarga() {
+                const modal = new bootstrap.Modal(document.getElementById('modalNuevaDescarga'));
+                modal.show();
+                
+                document.getElementById('formNuevaDescarga').reset();
+                document.getElementById('alertaErrorDescarga').classList.add('d-none');
+                const hoy = new Date();
+                const hoyAjustado = ajustarFechaZonaHoraria(hoy.toISOString().split('T')[0]);
+                document.getElementById('nueva-fecha-descarga').value = hoyAjustado;
+                document.getElementById('nueva-hora-descarga').value = hoy.toTimeString().substring(0, 5);
+                
+                cargarDatosParaNuevaDescarga();
+            }
+
+            async function editarDescarga(descargaId) {
+                try {
+                    const token = localStorage.getItem('token');
+                    
+                    const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
+                    if (!descarga) {
+                        throw new Error('Descarga no encontrada');
+                    }
+
+                    document.getElementById('editar-id-descarga').value = descarga.id_descarga;
+                    document.getElementById('editar-fecha-descarga').value = descarga.fecha_descarga;
+                    document.getElementById('editar-hora-descarga').value = descarga.hora_descarga ? descarga.hora_descarga.substring(0, 5) : '';
+                    document.getElementById('editar-m3-gondola1').value = descarga.m3_descargados_g1 || '';
+                    document.getElementById('editar-m3-gondola2').value = descarga.m3_descargados_g2 || '';
+                    document.getElementById('editar-ticket-g1').value = descarga.ticket_g1 || '';
+                    document.getElementById('editar-ticket-g2').value = descarga.ticket_g2 || '';
+                    document.getElementById('editar-folio-info').value = descarga.folio || '';
+                    document.getElementById('editar-operador-info').value = descarga.nombre_operador || '';
+                    document.getElementById('editar-m3-mina').value = descarga.m3_cargados || '';
+                    document.getElementById('editar-observaciones').value = descarga.observaciones || '';
+
+                    const modal = new bootstrap.Modal(document.getElementById('modalEditarDescarga'));
+                    modal.show();
+                    
+                    document.getElementById('alertaErrorEdicion').classList.add('d-none');
+
+                } catch (error) {
+                    console.error('Error preparando edición:', error);
+                    mostrarMensaje(error.message, 'danger');
+                }
+            }
+
+            // ====== FUNCIONES DE FILTRO DE OPERADORES ======
+            function extraerDatosDeDescargasParaFiltros() {
+                if (todasLasDescargas.length === 0) return;
+                
+                const operadoresUnicos = [...new Set(todasLasDescargas
+                    .filter(descarga => descarga.nombre_operador && descarga.nombre_operador.trim() !== '')
+                    .map(descarga => descarga.nombre_operador.trim())
+                )].sort();
+                
+                listaOperadoresFiltro = operadoresUnicos.map(nombre => ({ nombre }));
+            }
+
             async function cargarOperadoresFiltro() {
                 try {
-                    // Si ya tenemos datos de descargas, extraer operadores de ahí
                     if (todasLasDescargas.length > 0) {
                         extraerDatosDeDescargasParaFiltros();
                         mostrarListaOperadoresFiltro();
                         return;
                     }
                     
-                    // Si no hay datos disponibles
                     listaOperadoresFiltro = [];
                     mostrarListaOperadoresFiltro();
                     
@@ -1794,496 +2283,7 @@
 
             function seleccionarOperadorFiltro(nombre) {
                 document.getElementById('filter-operador').value = nombre;
-                // Cerrar el dropdown automáticamente después de seleccionar
-                const dropdownElement = document.querySelector('#filter-operador').closest('.dropdown-filter');
-                const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
-                if (dropdown) {
-                    dropdown.hide();
-                }
-            }
-
-            // ====== FUNCIONES PARA NUEVA DESCARGA ======
-        function mostrarModalNuevaDescarga() {
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevaDescarga'));
-            modal.show();
-            
-            document.getElementById('formNuevaDescarga').reset();
-            document.getElementById('alertaErrorDescarga').classList.add('d-none');
-            const hoy = new Date();
-            const hoyAjustado = ajustarFechaZonaHoraria(hoy.toISOString().split('T')[0]);
-            document.getElementById('nueva-fecha-descarga').value = hoyAjustado;
-            document.getElementById('nueva-hora-descarga').value = hoy.toTimeString().substring(0, 5);
-            
-            const label = document.getElementById('nuevo-observaciones').previousElementSibling;
-            if (label && label.tagName === 'LABEL') {
-                label.innerHTML = '<i class="fas fa-info-circle text-info"></i> Observaciones';
-            }
-            
-            cargarDatosParaNuevaDescarga();
-        }
-
-        async function cargarDatosParaNuevaDescarga() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                console.log('🔍 Cargando datos para nueva descarga...');
-                
-                // Cargar cargas disponibles
-                const responseCargas = await secureFetch(`${API_BASE}/api/lasdescargas/cargas-disponibles`, {
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                
-                if (!responseCargas.ok) {
-                    throw new Error(`Error ${responseCargas.status} cargando cargas disponibles`);
-                }
-                
-                const data = await responseCargas.json();
-                listaCargasDisponibles = data.cargas || [];
-                console.log('📦 Cargas disponibles:', listaCargasDisponibles);
-                
-                const selectFolios = document.getElementById('nuevo-folio-carga');
-                selectFolios.innerHTML = '<option value="">Seleccionar folio de carga...</option>' +
-                listaCargasDisponibles.map(carga => {
-                return `
-                    <option value="${carga.id_carga}" 
-                            data-operador="${carga.id_operador || ''}" 
-                            data-m3="${carga.total_m3_cargados || '0'}"
-                            data-nombre-operador="${escapeHtml(carga.nombre_operador || '')}"
-                            data-placas-tracto="${escapeHtml(carga.placas_tracto || '')}"
-                            data-placas-g1="${escapeHtml(carga.placas_g1 || '')}"
-                            data-placas-g2="${escapeHtml(carga.placas_g2 || '')}"
-                            data-empresa="${carga.id_empresa || ''}"
-                            data-proveedor="${escapeHtml(carga.proveedor || '')}"
-                            data-observaciones="${escapeHtml(carga.observaciones || '')}">
-                        ${carga.folio} - ${carga.nombre_operador || 'Sin Nombre'} - ${carga.total_m3_cargados} m³
-                    </option>
-                `;
-                }).join('');
-                
-                // Configurar event listener para autocompletado
-                configurarAutocompletadoNuevaDescarga();
-                
-            } catch (error) {
-                console.error('❌ Error cargando datos para nueva descarga:', error);
-                const alerta = document.getElementById('alertaErrorDescarga');
-                alerta.textContent = 'Error cargando datos: ' + error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-            function configurarEventListenersNuevaDescarga() {
-            const selectFolioCarga = document.getElementById('nuevo-folio-carga');
-            
-            console.log('🎯 Configurando event listener para autocompletado...');
-            
-            // SOLUCIÓN DIRECTA Y SIMPLE
-            selectFolioCarga.onchange = function() {
-                console.log('🔄 SELECT CAMBIADO - Iniciando autocompletado...');
-                
-                const selectedIndex = this.selectedIndex;
-                console.log('Índice seleccionado:', selectedIndex);
-                
-                if (selectedIndex > 0) { // No es la opción por defecto (índice 0)
-                    const selectedOption = this.options[selectedIndex];
-                    
-                    // Obtener datos directamente de los atributos data-
-                    const operadorId = selectedOption.getAttribute('data-operador');
-                    const m3Cargados = selectedOption.getAttribute('data-m3');
-                    
-                    console.log('📊 Datos extraídos:', {
-                        operadorId: operadorId,
-                        m3Cargados: m3Cargados
-                    });
-                    
-                    // 1. AUTOCOMPLETAR OPERADOR
-                    const operadorSelect = document.getElementById('nuevo-operador');
-                    if (operadorSelect && operadorId) {
-                        operadorSelect.value = operadorId;
-                        console.log('✅ OPERADOR AUTOMÁTICO:', operadorId);
-                    } else {
-                        console.log('❌ No se pudo encontrar el select de operador');
-                    }
-                    
-                    // 2. AUTOCOMPLETAR m³ CARGADOS
-                    const m3Input = document.getElementById('nuevo-m3-mina');
-                    if (m3Input && m3Cargados) {
-                        m3Input.value = parseFloat(m3Cargados).toFixed(2);
-                        console.log('✅ m³ AUTOMÁTICO:', m3Cargados);
-                    } else {
-                        console.log('❌ No se pudo encontrar el input de m³');
-                    }
-                    
-                } else {
-                    console.log('⚠️ Opción por defecto seleccionada - limpiando campos');
-                    // Limpiar campos si se selecciona la opción por defecto
-                    document.getElementById('nuevo-operador').value = '';
-                    document.getElementById('nuevo-m3-mina').value = '';
-                }
-            };
-            
-            console.log('✅ Event listener configurado correctamente');
-        }
-            // ====== FUNCIONES PARA EDITAR DESCARGA ======
-            async function editarDescarga(descargaId) {
-                try {
-                    const token = localStorage.getItem('token');
-                    
-                    // Buscar la descarga específica
-                    const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
-                    if (!descarga) {
-                        throw new Error('Descarga no encontrada');
-                    }
-
-                    // Llenar el formulario con los datos actuales
-                    document.getElementById('editar-id-descarga').value = descarga.id_descarga;
-                    document.getElementById('editar-fecha-descarga').value = descarga.fecha_descarga;
-                    document.getElementById('editar-hora-descarga').value = descarga.hora_descarga ? descarga.hora_descarga.substring(0, 5) : '';
-                    
-                    // USAR m3_descargados_g1 y m3_descargados_g2
-                    document.getElementById('editar-m3-gondola1').value = descarga.m3_descargados_g1 || '';
-                    document.getElementById('editar-m3-gondola2').value = descarga.m3_descargados_g2 || '';
-                    
-                    document.getElementById('editar-ticket-g1').value = descarga.ticket_g1 || '';
-                    document.getElementById('editar-ticket-g2').value = descarga.ticket_g2 || '';
-
-                    document.getElementById('editar-folio-info').value = descarga.folio || '';
-                    document.getElementById('editar-operador-info').value = descarga.nombre_operador || '';
-                    document.getElementById('editar-m3-mina').value = descarga.m3_cargados || '';
-                    document.getElementById('editar-observaciones').value = descarga.observaciones || '';
-
-                    // Mostrar modal
-                    const modal = new bootstrap.Modal(document.getElementById('modalEditarDescarga'));
-                    modal.show();
-                    
-                    // Limpiar alertas
-                    document.getElementById('alertaErrorEdicion').classList.add('d-none');
-
-                } catch (error) {
-                    console.error('Error preparando edición:', error);
-                    mostrarMensaje(error.message, 'danger');
-                }
-            }
-        function obtenerDescargasSeleccionadas() {
-            const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
-            
-            if (idsSeleccionados.length === 0) {
-                mostrarMensaje('No hay elementos seleccionados', 'warning');
-                return [];
-            }
-            
-            const descargasSeleccionadas = todasLasDescargas.filter(descarga => 
-                idsSeleccionados.includes(descarga.id_descarga)
-            );
-            
-            if (descargasSeleccionadas.length === 0) {
-                mostrarMensaje('No se encontraron las descargas seleccionadas', 'danger');
-                return [];
-            }
-            
-            return descargasSeleccionadas;
-        }
-        function configurarAutocompletadoNuevaDescarga() {
-            const selectFolioCarga = document.getElementById('nuevo-folio-carga');
-            
-            console.log('🎯 Configurando autocompletado para nueva descarga...');
-            
-            // Limpiar event listeners previos
-            const newSelect = selectFolioCarga.cloneNode(true);
-            selectFolioCarga.parentNode.replaceChild(newSelect, selectFolioCarga);
-            
-            // Configurar nuevo event listener
-            document.getElementById('nuevo-folio-carga').addEventListener('change', function() {
-                console.log('🔄 Cambio detectado en select de folio');
-                
-                const selectedOption = this.options[this.selectedIndex];
-                
-                if (selectedOption && selectedOption.value) {
-                    // Obtener datos de los atributos data-
-                    const operadorId = selectedOption.getAttribute('data-operador');
-                    const m3Cargados = selectedOption.getAttribute('data-m3');
-                    const nombreOperador = selectedOption.getAttribute('data-nombre-operador');
-                    const placasTracto = selectedOption.getAttribute('data-placas-tracto');
-                    const placasG1 = selectedOption.getAttribute('data-placas-g1');
-                    const placasG2 = selectedOption.getAttribute('data-placas-g2');
-                    const idEmpresa = selectedOption.getAttribute('data-empresa');
-                    const proveedor = selectedOption.getAttribute('data-proveedor'); // NUEVO
-                    const observaciones = selectedOption.getAttribute('data-observaciones');
-                    
-                    console.log('📊 Datos extraídos con proveedor:', {
-                        operadorId: operadorId,
-                        m3Cargados: m3Cargados,
-                        nombreOperador: nombreOperador,
-                        placasTracto: placasTracto,
-                        placasG1: placasG1,
-                        placasG2: placasG2,
-                        idEmpresa: idEmpresa,
-                        proveedor: proveedor,
-                        observaciones: observaciones
-                    });
-                    
-                    // 1. MOSTRAR INFORMACIÓN DEL OPERADOR (solo lectura)
-                    const operadorInfo = document.getElementById('nuevo-operador-info');
-                    if (operadorInfo && nombreOperador) {
-                        operadorInfo.value = nombreOperador;
-                        console.log('✅ Información operador:', nombreOperador);
-                    }
-                    
-                    // 2. AUTOCOMPLETAR m³ CARGADOS
-                    const m3Input = document.getElementById('nuevo-m3-mina');
-                    if (m3Input && m3Cargados) {
-                        m3Input.value = parseFloat(m3Cargados).toFixed(2);
-                        console.log('✅ m³ Mina autocompletado:', m3Cargados);
-                    }
-                    
-                    // 3. AUTOCOMPLETAR INFORMACIÓN DE VEHÍCULOS
-                    const placasTractoInfo = document.getElementById('nuevo-placas-tracto-info');
-                    if (placasTractoInfo && placasTracto) {
-                        placasTractoInfo.value = placasTracto;
-                        console.log('✅ Placas tracto autocompletadas:', placasTracto);
-                    }
-                    
-                    const placasG1Info = document.getElementById('nuevo-placas-g1-info');
-                    if (placasG1Info && placasG1) {
-                        placasG1Info.value = placasG1;
-                        console.log('✅ Placas góndola 1 autocompletadas:', placasG1);
-                    }
-                    
-                    const placasG2Info = document.getElementById('nuevo-placas-g2-info');
-                    if (placasG2Info && placasG2) {
-                        placasG2Info.value = placasG2;
-                        console.log('✅ Placas góndola 2 autocompletadas:', placasG2);
-                    }
-                    
-                    // 4. AUTOCOMPLETAR PROVEEDOR (CORRECCIÓN IMPORTANTE)
-                    const proveedorInfo = document.getElementById('nuevo-proveedor-info');
-                    if (proveedorInfo && proveedor) {
-                        proveedorInfo.value = proveedor;
-                        console.log('✅ Proveedor autocompletado:', proveedor);
-                    } else if (proveedorInfo) {
-                        proveedorInfo.value = ''; // Limpiar si no hay proveedor
-                        console.log('⚠️ No hay proveedor para esta carga');
-                    }
-                    
-                    // 5. AUTOCOMPLETAR OBSERVACIONES (si existen)
-                    const observacionesTextarea = document.getElementById('nuevo-observaciones');
-                    if (observacionesTextarea) {
-                        if (observaciones && observaciones.trim() !== '') {
-                            observacionesTextarea.value = observaciones;
-                            observacionesTextarea.classList.add('observaciones-heredadas');
-                            observacionesTextarea.title = "Observaciones heredadas de la carga original";
-                        } else {
-                            observacionesTextarea.value = "";
-                            observacionesTextarea.classList.remove('observaciones-heredadas');
-                            observacionesTextarea.title = "";
-                        }
-                    }
-                    
-                    console.log('🏢 Empresa vinculada:', idEmpresa);
-                    
-                } else {
-                    console.log('⚠️  No hay selección válida - limpiando campos');
-                    // Limpiar campos si no hay selección válida
-                    document.getElementById('nuevo-operador-info').value = '';
-                    document.getElementById('nuevo-m3-mina').value = '';
-                    document.getElementById('nuevo-placas-tracto-info').value = '';
-                    document.getElementById('nuevo-placas-g1-info').value = '';
-                    document.getElementById('nuevo-placas-g2-info').value = '';
-                    document.getElementById('nuevo-proveedor-info').value = ''; // Limpiar proveedor
-                    document.getElementById('nuevo-observaciones').value = '';
-                }
-            });
-            
-            console.log('✅ Autocompletado configurado correctamente');
-        }
-
-            async function actualizarDescarga() {
-                try {
-                    const token = localStorage.getItem('token');
-                    const descargaId = document.getElementById('editar-id-descarga').value;
-
-                    const formData = {
-                        fecha_descarga: document.getElementById('editar-fecha-descarga').value,
-                        hora_descarga: document.getElementById('editar-hora-descarga').value,
-                        m3_descargados_g1: parseFloat(document.getElementById('editar-m3-gondola1').value),
-                        m3_descargados_g2: parseFloat(document.getElementById('editar-m3-gondola2').value) || 0,
-                        ticket_g1: document.getElementById('editar-ticket-g1').value,
-                        ticket_g2: document.getElementById('editar-ticket-g2').value,
-                        observaciones: document.getElementById('editar-observaciones').value
-                    };
-
-                    // Validaciones CORREGIDAS - solo validar campos editables
-                    if (!formData.fecha_descarga || !formData.m3_descargados_g1) {
-                        throw new Error('Fecha y m³ Góndola 1 son obligatorios');
-                    }
-
-                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
-                        method: 'PUT',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(formData)
-                    });
-
-                    if (!response.ok) {
-                        const errorData = await response.json();
-                        throw new Error(errorData.detail || 'Error al actualizar descarga');
-                    }
-
-                    const result = await response.json();
-                    
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarDescarga'));
-                    modal.hide();
-                    
-                    mostrarMensaje(result.message, 'success');
-                    cargarDescargas();
-                    
-                } catch (error) {
-                    console.error('Error actualizando descarga:', error);
-                    const alerta = document.getElementById('alertaErrorEdicion');
-                    alerta.textContent = error.message;
-                    alerta.classList.remove('d-none');
-                }
-            }
-            function toggleSubmenu(event, submenuId) {
-                event.preventDefault();
-                event.stopPropagation();
-                
-                const submenu = document.getElementById(submenuId);
-                if (!submenu) return;
-                
-                const estaAbierto = submenu.style.display === 'block' && submenuAbierto === submenuId;
-                
-                // Cerrar todos los submenús primero
-                closeAllSubmenus();
-                
-                // Si no estaba abierto, abrirlo
-                if (!estaAbierto) {
-                    submenu.style.display = 'block';
-                    submenuAbierto = submenuId;
-                    
-                    // Posicionar el submenú
-                    positionSubmenu(event.target, submenu);
-                }
-            }
-            function positionSubmenu(submenuElement) {
-                const parentElement = submenuElement.parentElement;
-                const viewportWidth = window.innerWidth;
-                const submenuRect = submenuElement.getBoundingClientRect();
-                const parentRect = parentElement.getBoundingClientRect();
-                
-                // Si el submenú se sale por la derecha, mostrarlo a la izquierda
-                if (parentRect.right + submenuRect.width > viewportWidth) {
-                    submenuElement.style.left = 'auto';
-                    submenuElement.style.right = '100%';
-                } else {
-                    submenuElement.style.left = '100%';
-                    submenuElement.style.right = 'auto';
-                }
-            }
-            function closeAllSubmenus() {
-                const submenus = document.querySelectorAll('.submenu-container');
-                submenus.forEach(submenu => {
-                    submenu.style.display = 'none';
-                });
-                submenuAbierto = null;
-            }
-            async function eliminarDescarga(descargaId) {
-                if (!confirm('¿Estás seguro de que deseas eliminar esta descarga?')) {
-                    return;
-                }
-
-                try {
-                    const token = localStorage.getItem('token');
-                    const response = await secureFetch(`${API_BASE}/api/lasdescargas/${descargaId}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        }
-                    });
-
-                    if (!response.ok) {
-                        const errorData = await response.json();
-                        throw new Error(errorData.detail || 'Error al eliminar descarga');
-                    }
-
-                    const result = await response.json();
-                    mostrarMensaje(result.message, 'success');
-                    cargarDescargas();
-                    
-                } catch (error) {
-                    console.error('Error eliminando descarga:', error);
-                    mostrarMensaje(error.message, 'danger');
-                }
-            }
-
-            // ====== FUNCIONES DE ORDENAMIENTO ======
-            function ordenarPor(campo) {
-                if (ordenActual.campo === campo) {
-                    ordenActual.ascendente = !ordenActual.ascendente;
-                } else {
-                    ordenActual.campo = campo;
-                    ordenActual.ascendente = true;
-                }
-                let datosAOrdenar;
-
-                if(descargasFiltradasActuales.length > 0){
-                    datosAOrdenar = descargasFiltradasActuales;
-                } else {
-                    datosAOrdenar = todasLasDescargas;
-                }
-
-                const descargasOrdenadas = [...datosAOrdenar].sort((a, b) => {
-                    let valorA = a[campo];
-                    let valorB = b[campo];
-
-                    if (campo === 'fecha_descarga' || campo === 'fecha_carga') {
-                        valorA = new Date(valorA);
-                        valorB = new Date(valorB);
-                    } else if (campo === 'folio') {
-                        valorA = extraerNumeroFolio(valorA);
-                        valorB = extraerNumeroFolio(valorB);
-                    } else if (campo.includes('m3') || campo === 'total_m3' || campo === 'diferencia') {
-                        valorA = parseFloat(valorA) || 0;
-                        valorB = parseFloat(valorB) || 0;
-                    }
-
-                    if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
-                    if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
-                    return 0;
-                });
-                if(descargasFiltradasActuales.length > 0){
-                    descargasFiltradasActuales = descargasOrdenadas;
-                } else {
-                    todasLasDescargas = descargasOrdenadas;
-                }   
-                mostrarDescargas(descargasOrdenadas);
-            }
-            function extraerNumeroFolio(folio) {
-                if (!folio) return 0;
-                const numeros = folio.match(/\d+/g);
-                return numeros && numeros.length > 0 ? parseInt(numeros.join('')) : 0;
-            }
-
-            function mostrarMensaje(mensaje, tipo) {
-                const toast = document.createElement('div');
-                toast.className = `toast align-items-center text-bg-${tipo} border-0`;
-                toast.innerHTML = `
-                    <div class="d-flex">
-                        <div class="toast-body">${mensaje}</div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                    </div>
-                `;
-                
-                const container = document.createElement('div');
-                container.className = 'toast-container position-fixed top-0 end-0 p-3';
-                container.appendChild(toast);
-                document.body.appendChild(container);
-                
-                const bsToast = new bootstrap.Toast(toast);
-                bsToast.show();
-                
-                toast.addEventListener('hidden.bs.toast', () => container.remove());
+                aplicarFiltros();
             }
 
             // ====== INICIALIZACIÓN ======
@@ -2293,24 +2293,26 @@
                     return;
                 }
                 
-                // Cargar datos principales
                 cargarDescargas();
                 
-                // Inicializar dropdowns de filtros
                 const dropdowns = document.querySelectorAll('.dropdown-filter');
                 dropdowns.forEach(dropdown => {
                     new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
                 });
                 
-                // Event listeners para filtros
+                // Event listeners para filtros con Enter
                 const filterInputs = document.querySelectorAll('.filter-input');
                 filterInputs.forEach(input => {
                     input.addEventListener('keypress', function(e) {
-                        if (e.key === 'Enter') aplicarFiltros();
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            aplicarFiltrosInmediato();
+                        }
                     });
                 });
-                    const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
-    
+                
+                // Configurar submenús
+                const dropdownSubmenus = document.querySelectorAll('.dropdown-submenu');
                 dropdownSubmenus.forEach(function(submenu) {
                     const toggle = submenu.querySelector('.dropdown-toggle');
                     const submenuList = submenu.querySelector('.dropdown-menu');
@@ -2319,18 +2321,13 @@
                         e.preventDefault();
                         e.stopPropagation();
                         
-                        // Cerrar otros submenús abiertos
                         document.querySelectorAll('.dropdown-submenu > .dropdown-menu.show').forEach(function(openSubmenu) {
                             if (openSubmenu !== submenuList) {
                                 openSubmenu.classList.remove('show');
                             }
                         });
                         
-                        // Alternar el submenú actual
                         submenuList.classList.toggle('show');
-                        
-                        // Posicionar el submenú correctamente
-                        positionSubmenu(submenuList);
                     });
                     
                     submenuList.addEventListener('click', function(e) {
@@ -2345,13 +2342,14 @@
                         });
                     }
                 });
-                    const inputConciliacion = document.getElementById('filter-conciliado-input');
+                
+                // Configurar filtro de conciliaciones
+                const inputConciliacion = document.getElementById('filter-conciliado-input');
                 if (inputConciliacion) {
                     inputConciliacion.addEventListener('input', function() {
                         mostrarListaConciliacionesFiltro();
                     });
                     
-                    // Permitir borrar con tecla Escape
                     inputConciliacion.addEventListener('keydown', function(e) {
                         if (e.key === 'Escape') {
                             this.value = '';
@@ -2360,7 +2358,6 @@
                     });
                 }
                 
-                // Cerrar dropdown al hacer clic fuera
                 document.addEventListener('click', function(e) {
                     if (!e.target.closest('.dropdown-filter')) {
                         const dropdown = document.getElementById('dropdown-conciliaciones-filtro');
@@ -2373,448 +2370,27 @@
                     }
                 });
             });
-            document.getElementById('btnSalir').addEventListener('click', function() {
-                console.log("Cerrando sesión...");
-                localStorage.removeItem("token");
-                localStorage.removeItem("role");
-                location.href = "/";
+
+            // Cerrar sesión
+            document.addEventListener('DOMContentLoaded', function() {
+                const btnSalir = document.getElementById('btnSalir');
+                if (btnSalir) {
+                    btnSalir.addEventListener('click', function() {
+                        console.log("Cerrando sesión...");
+                        localStorage.removeItem("token");
+                        localStorage.removeItem("role");
+                        location.href = "/";
+                    });
+                }
             });
+
+            // Atajo de teclado para imprimir (Ctrl+P)
             document.addEventListener('keydown', function(e) {
                 if (e.ctrlKey && e.key === 'p') {
                     e.preventDefault();
-                    imprimirTabla();
+                    abrirModalImpresionDescargas('general');
                 }
             });
-        async function crearDescarga() {
-            try {
-                const token = localStorage.getItem('token');
-                
-                // CORRECCIÓN: Ajustar fecha para evitar problemas de zona horaria
-                const fechaInput = document.getElementById('nueva-fecha-descarga').value;
-                const fechaAjustada = ajustarFechaZonaHoraria(fechaInput);
-                
-                const formData = {
-                    id_carga: parseInt(document.getElementById('nuevo-folio-carga').value),
-                    fecha_descarga: fechaAjustada,
-                    hora_descarga: document.getElementById('nueva-hora-descarga').value,
-                    m3_descargados_g1: parseFloat(document.getElementById('nuevo-m3-gondola1').value),
-                    m3_descargados_g2: parseFloat(document.getElementById('nuevo-m3-gondola2').value) || 0,
-                    ticket_g1: document.getElementById('nuevo-ticket-g1').value,
-                    ticket_g2: document.getElementById('nuevo-ticket-g2').value,
-                    observaciones: document.getElementById('nuevo-observaciones').value.trim() || null
-                };
-
-                if (!formData.id_carga || !formData.fecha_descarga || !formData.m3_descargados_g1) {
-                    throw new Error('Todos los campos marcados con * son obligatorios');
-                }
-
-                const response = await secureFetch(`${API_BASE}/api/lasdescargas/`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al crear descarga');
-                }
-
-                const result = await response.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaDescarga'));
-                modal.hide();
-                
-                mostrarMensaje(result.message, 'success');
-                cargarDescargas();
-                
-            } catch (error) {
-                console.error('Error creando descarga:', error);
-                const alerta = document.getElementById('alertaErrorDescarga');
-                alerta.textContent = error.message;
-                alerta.classList.remove('d-none');
-            }
-        }
-
-        // FUNCIÓN NUEVA: Ajustar fecha para problemas de zona horaria
-        function ajustarFechaZonaHoraria(fechaString) {
-            if (!fechaString) return fechaString;
-            
-            try {
-                // Crear fecha en zona horaria local
-                const fechaLocal = new Date(fechaString);
-                
-                // Ajustar para compensar diferencia de zona horaria
-                const fechaAjustada = new Date(fechaLocal.getTime() + (fechaLocal.getTimezoneOffset() * 60000));
-                
-                return fechaAjustada.toISOString().split('T')[0];
-            } catch (error) {
-                console.warn('Error ajustando fecha, usando original:', error);
-                return fechaString;
-            }
-        }
-        async function conciliarDescarga(idDescarga) {
-            if (!confirm('¿Marcar esta descarga como conciliada?')) {
-                return;
-            }
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/lasdescargas/${idDescarga}/conciliar`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al conciliar descarga');
-                }
-
-                mostrarMensaje('Descarga marcada como conciliada', 'success');
-                cargarDescargas();
-                
-            } catch (error) {
-                console.error('Error conciliando descarga:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-        async function desconciliarDescarga(idDescarga) {
-            if (!confirm('¿Desmarcar esta descarga como conciliada?')) {
-                return;
-            }
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/lasdescargas/${idDescarga}/desconciliar`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al desconciliar descarga');
-                }
-
-                mostrarMensaje('Descarga desconciliada', 'success');
-                cargarDescargas();
-                
-            } catch (error) {
-                console.error('Error desconciliando descarga:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-        async function marcarComoConciliado() {
-            const idsSeleccionados = obtenerIdsSeleccionadosDescargas();
-            
-            if (idsSeleccionados.length === 0) {
-                mostrarMensaje('No hay elementos seleccionados', 'warning');
-                return;
-            }
-            
-            // Pedir el número de concilio
-            const numeroConcilio = prompt(`Ingrese el número de concilio para ${idsSeleccionados.length} descarga(s):`, "");
-            
-            if (numeroConcilio === null) {
-                return; // Usuario canceló
-            }
-            
-            const numero = parseInt(numeroConcilio);
-            if (isNaN(numero) || numero <= 0) {
-                mostrarMensaje('Número de concilio inválido. Debe ser un número positivo.', 'danger');
-                return;
-            }
-            
-            if (!confirm(`¿Marcar ${idsSeleccionados.length} descarga(s) en Concilio ${numero}?`)) {
-                return;
-            }
-
-            try {
-                const token = localStorage.getItem('token');
-                const response = await secureFetch(`${API_BASE}/api/lasdescargas/conciliar-lote`, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer ' + token,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ 
-                        ids_descargas: idsSeleccionados,
-                        concilio_numero: numero  // NUEVO
-                    })
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.detail || 'Error al conciliar descargas');
-                }
-
-                const result = await response.json();
-                mostrarMensaje(result.message, 'success');
-                cargarDescargas();
-                
-            } catch (error) {
-                console.error('Error conciliando descargas:', error);
-                mostrarMensaje(error.message, 'danger');
-            }
-        }
-        function actualizarPaginacion() {
-            const input = document.getElementById('input-limit');
-            const valor = parseInt(input.value);
-
-            if (!valor || valor <= 0) {
-                elementosPorPagina = null;
-            } else {
-                elementosPorPagina = valor;
-            }
-
-            paginaActual = 1;
-            renderizarTabla();
-        }
-        function extraerNumerosConciliacionFiltro() {
-            if (todasLasDescargas.length === 0) return;
-            
-            // Extraer números únicos de conciliación (incluyendo null como pendientes)
-            const numerosConcilio = [...new Set(todasLasDescargas
-                .filter(descarga => descarga.concilio_numero !== null && descarga.concilio_numero !== undefined)
-                .map(descarga => descarga.concilio_numero)
-                .sort((a, b) => a - b)
-            )];
-            
-            // Contar pendientes (sin concilio)
-            const pendientes = todasLasDescargas.filter(descarga => 
-                descarga.concilio_numero === null || descarga.concilio_numero === undefined
-            ).length;
-            
-            // Almacenar como objetos con tipo para diferenciar
-            numerosConciliacionDisponibles = [
-                { tipo: 'pendiente', label: 'Pendientes (sin concilio)', valor: null, conteo: pendientes },
-                ...numerosConcilio.map(num => ({
-                    tipo: 'concilio',
-                    label: `Concilio ${num}`,
-                    valor: num,
-                    conteo: 0 // Se calculará después
-                }))
-            ];
-        }
-
-        // Función para cargar y mostrar la lista de conciliaciones
-        function cargarNumerosConciliacionFiltro() {
-            try {
-                // Extraer números de conciliación de los datos cargados
-                extraerNumerosConciliacionFiltro();
-                mostrarListaConciliacionesFiltro();
-                
-            } catch (error) {
-                console.warn('Error cargando números de conciliación:', error);
-                mostrarListaConciliacionesFiltro();
-            }
-        }
-
-        // Función para mostrar la lista de conciliaciones en el dropdown
-        function mostrarListaConciliacionesFiltro() {
-            const lista = document.getElementById('lista-conciliaciones-filtro');
-            const input = document.getElementById('filter-conciliado-input');
-            const terminoBusqueda = input ? input.value.toLowerCase() : '';
-            
-            const conteoPorConcilio = {};
-            todasLasDescargas.forEach(descarga => {
-                if (descarga.concilio_numero !== null && descarga.concilio_numero !== undefined) {
-                    conteoPorConcilio[descarga.concilio_numero] = (conteoPorConcilio[descarga.concilio_numero] || 0) + 1;
-                }
-            });
-            
-            // Filtrar por búsqueda
-            const opcionesFiltradas = numerosConciliacionDisponibles.filter(opcion => 
-                terminoBusqueda === '' || 
-                opcion.label.toLowerCase().includes(terminoBusqueda) ||
-                (opcion.valor && opcion.valor.toString().includes(terminoBusqueda))
-            );
-            
-            if (opcionesFiltradas.length === 0) {
-                lista.innerHTML = '<div class="text-center text-muted"><small>No se encontraron conciliaciones</small></div>';
-                return;
-            }
-            
-            // Generar HTML para cada opción
-            lista.innerHTML = opcionesFiltradas.map(opcion => {
-                const conteo = opcion.tipo === 'pendiente' 
-                    ? opcion.conteo 
-                    : conteoPorConcilio[opcion.valor] || 0;
-                
-                const estaSeleccionado = opcion.tipo === 'pendiente'
-                    ? conciliacionesSeleccionadasFiltro.includes(null)
-                    : conciliacionesSeleccionadasFiltro.includes(opcion.valor);
-                
-                const idUnico = opcion.tipo === 'pendiente' 
-                    ? 'concilio-pendiente' 
-                    : `concilio-${opcion.valor}`;
-                
-                return `
-                    <div class="checkbox-conciliacion d-flex align-items-center justify-content-between mb-1 p-1">
-                        <div class="d-flex align-items-center">
-                            <input type="checkbox" 
-                                id="${idUnico}" 
-                                value="${opcion.valor !== null ? opcion.valor : 'pendiente'}"
-                                ${estaSeleccionado ? 'checked' : ''}
-                                onchange="toggleConciliacionFiltro(${opcion.valor !== null ? opcion.valor : 'null'})"
-                                style="margin-right: 8px;">
-                            <label for="${idUnico}" class="mb-0">
-                                ${opcion.label}
-                            </label>
-                        </div>
-                        <span class="badge ${opcion.tipo === 'pendiente' ? 'bg-warning' : 'bg-secondary'}">
-                            ${conteo}
-                        </span>
-                    </div>
-                `;
-            }).join('');
-            
-            actualizarBadgeConciliacionesSeleccionadas();
-        }
-
-        function toggleConciliacionFiltro(valor) {
-            const valorReal = valor === 'null' || valor === null ? null : valor;
-            
-            const index = conciliacionesSeleccionadasFiltro.findIndex(item => 
-                item === valorReal || (item === null && valorReal === null)
-            );
-            
-            if (index === -1) {
-                conciliacionesSeleccionadasFiltro.push(valorReal);
-            } else {
-                conciliacionesSeleccionadasFiltro.splice(index, 1);
-            }
-            
-            conciliacionesSeleccionadasFiltro.sort((a, b) => {
-                if (a === null && b === null) return 0;
-                if (a === null) return -1;
-                if (b === null) return 1;
-                return a - b;
-            });
-            
-            console.log('Conciliaciones seleccionadas:', conciliacionesSeleccionadasFiltro);
-            
-            actualizarBadgeConciliacionesSeleccionadas();
-            
-            aplicarFiltros();
-        }
-
-        // Función para seleccionar/deseleccionar todos
-        function seleccionarTodasConciliaciones(seleccionar) {
-            if (seleccionar) {
-                const todosValores = numerosConciliacionDisponibles.map(opcion => opcion.valor);
-                conciliacionesSeleccionadasFiltro = todosValores;
-            } else {    
-                conciliacionesSeleccionadasFiltro = [];
-            }
-            
-            mostrarListaConciliacionesFiltro();
-            
-            aplicarFiltros();
-        }
-
-        function actualizarBadgeConciliacionesSeleccionadas() {
-            const container = document.getElementById('concilio-seleccionados');
-            
-            if (conciliacionesSeleccionadasFiltro.length === 0) {
-                container.innerHTML = '<small class="text-muted">Ningún concilio seleccionado</small>';
-                return;
-            }
-            
-            // Separar pendientes de concilios numéricos
-            const pendientesSeleccionados = conciliacionesSeleccionadasFiltro.includes(null);
-            const conciliosNumericos = conciliacionesSeleccionadasFiltro.filter(item => item !== null);
-            
-            // Mostrar los primeros 3 elementos seleccionados
-            const mostrar = [];
-            
-            if (pendientesSeleccionados) {
-                mostrar.push({ tipo: 'pendiente', label: 'Pendientes' });
-            }
-            
-            const mostrarConcilios = conciliosNumericos.slice(0, 3);
-            mostrarConcilios.forEach(num => {
-                mostrar.push({ tipo: 'concilio', label: `Concilio ${num}` });
-            });
-            
-            const extras = Math.max(0, conciliosNumericos.length - 3);
-            
-            container.innerHTML = `
-                <small class="text-muted d-block mb-1">Seleccionados:</small>
-                ${mostrar.map(item => 
-                    `<span class="badge ${item.tipo === 'pendiente' ? 'bg-warning' : 'bg-primary'} me-1 mb-1">
-                        ${item.label}
-                    </span>`
-                ).join('')}
-                ${extras > 0 ? `<span class="badge bg-info">+${extras} más</span>` : ''}
-            `;
-        }
-
-        // Función para limpiar el filtro de conciliaciones
-        function limpiarFiltroConciliaciones() {
-            conciliacionesSeleccionadasFiltro = [];
-            const input = document.getElementById('filter-conciliado-input');
-            if (input) input.value = '';
-            mostrarListaConciliacionesFiltro();
-            actualizarBadgeConciliacionesSeleccionadas();
-        }
-        function renderizarTabla() {
-            const datos = descargasFiltradasActuales.length > 0 
-                ? descargasFiltradasActuales 
-                : todasLasDescargas;
-
-
-            let datosAMostrar = datos;
-
-            if (elementosPorPagina && elementosPorPagina > 0) {
-                const inicio = (paginaActual - 1) * elementosPorPagina;
-                const fin = inicio + elementosPorPagina;
-                datosAMostrar = datos.slice(inicio, fin);
-            }
-
-            mostrarDescargas(datosAMostrar);
-            renderizarControlesPaginacion(datos.length);
-        }
-        function renderizarControlesPaginacion(totalElementos) {
-            const info = document.getElementById('info-paginacion');
-            const contenedor = document.getElementById('controles-paginacion');
-
-            // Si no hay límite → no hay paginación
-            if (!elementosPorPagina) {
-                info.textContent = `Mostrando todos los ${totalElementos} registros`;
-                contenedor.innerHTML = '';
-                return;
-            }
-
-            const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
-
-            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
-
-            contenedor.innerHTML = `
-                <button class="btn btn-outline-secondary" 
-                    ${paginaActual === 1 ? 'disabled' : ''} 
-                    onclick="cambiarPagina(${paginaActual - 1})">
-                    «
-                </button>
-                <button class="btn btn-outline-secondary" 
-                    ${paginaActual === totalPaginas ? 'disabled' : ''} 
-                    onclick="cambiarPagina(${paginaActual + 1})">
-                    »
-                </button>
-            `;
-        }
-        function cambiarPagina(nuevaPagina) {
-            paginaActual = nuevaPagina;
-            renderizarTabla();
-        }
-
         </script>
     </body>
     </html>
