@@ -91,6 +91,7 @@
                             value="1000"
                             min="1"
                             onchange="actualizarPaginacion()"
+                            oninput="cargarDescargas()"
                             >
                     </div>
                         <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
@@ -695,7 +696,7 @@
                             'Authorization': 'Bearer ' + token,
                             'Content-Type': 'application/json'
                         },
-                           mode: 'cors'
+                        mode: 'cors'
                     });
 
                     if (!response.ok) throw new Error(`Error ${response.status}`);
@@ -975,8 +976,8 @@
                     (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
                 );
             });
-            descargasFiltradasActuales = descargasFiltradas;
-            renderizarTabla();
+
+            mostrarDescargas(descargasFiltradas);
         }
             function limpiarFiltros() {
                 document.getElementById('filter-folio-desde').value = '';
@@ -2572,8 +2573,15 @@
             }
         }
         function actualizarPaginacion() {
-            const valorLimite = document.getElementById('input-limit').value;
-            elementosPorPagina = (valorLimite && parseInt(valorLimite) > 0) ? parseInt(valorLimite) : false;
+            const input = document.getElementById('input-limit');
+            const valor = parseInt(input.value);
+
+            if (!valor || valor <= 0) {
+                elementosPorPagina = null;
+            } else {
+                elementosPorPagina = valor;
+            }
+
             paginaActual = 1;
             renderizarTabla();
         }
