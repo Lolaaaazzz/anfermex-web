@@ -71,8 +71,8 @@
                                 id="input-limit" 
                                 class="form-control form-control-sm" 
                                 style="width: 120px"
-                                placeholder="200"
-                                value="200"
+                                placeholder="100"
+                                value="100"
                                 min="1"
                                 oninput="actualizarPaginacion()">
                         </div>
@@ -783,7 +783,7 @@
 
     <script>
         let paginaActual = 1;
-        let elementosPorPagina = 200;
+        let elementosPorPagina = 100;
         let fechaReportePersonalizada = null;
         const API_BASE = '';
         let listaOperadores = [];
@@ -1694,6 +1694,7 @@
 
             // === MOSTRAR RESULTADOS ===
             mostrarCargas(cargasFiltradasActuales);
+            renderizarTabla()
         }
         function verObservacion(observacion) {
             const modalHTML = `
@@ -3011,10 +3012,11 @@
             if (ordenActual.campo === campo) {
                 ordenActual.ascendente = !ordenActual.ascendente;
             } else {
-                ordenActual = { campo, ascendente: true };
+                ordenActual.campo = campo;
+                ordenActual.ascendente = true;
             }
-
-            aplicarFiltros(); // Reaplica los filtros activos con el nuevo orden
+            paginaActual = 1;
+            aplicarFiltros(); 
         }
 
         function actualizarIndicadorOrdenamiento(campo) {
