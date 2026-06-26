@@ -1,4 +1,4 @@
-.navbar-brand { font-weight: 800; }
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
 .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
 .badge-estado { font-size: 0.8em; }
 .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
@@ -6,7 +6,18 @@
 .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
 .sort-btn:hover { background-color: #e9ecef; }
 
-/* Estados de pago */
+.navbar-brand { 
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 1.5rem !important; 
+    color: #ffffff !important;   
+}
+.navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.5) !important; /* Borde del botón sutilmente blanco */
+}
+.navbar-toggler-icon {
+    filter: invert(1) brightness(100%) !important; 
+}
 .estado-pendiente {
     background-color: #fff3cd !important;
     color: #856404 !important;
