@@ -15,6 +15,18 @@
 .navbar-toggler {
     border-color: rgba(255, 255, 255, 0.5) !important; /* Borde del botón sutilmente blanco */
 }
+.btn-custom-anfermex {
+    background-color: #c6902f !important;
+    border-color: #c6902f !important;
+    color: #ffffff !important; /* Texto blanco para que contraste */
+}
+.btn-custom-anfermex:hover, 
+.btn-custom-anfermex:focus, 
+.btn-custom-anfermex:active {
+    background-color: #a47421 !important; /* Un tono un poco más oscuro al pasar el mouse */
+    border-color: #a47421 !important;
+    color: #ffffff !important;
+}
 .navbar-toggler-icon {
     filter: invert(1) brightness(100%) !important; 
 }
