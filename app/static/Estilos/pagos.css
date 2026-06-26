@@ -1,3 +1,4 @@
+            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
             .navbar-brand { font-weight: 800; }
             .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
             .badge-estado { font-size: 0.8em; }
@@ -9,7 +10,6 @@
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
-            /* Estados con colores TENUES */
             .estado-pendiente {
                 background-color: #fffdf0 !important; /* Amarillo muy tenue */
                 color: #856404 !important;
