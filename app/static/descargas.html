@@ -13,101 +13,109 @@
         <!-- Incluir barra de navegación -->
          
         <div id="navbar-placeholder"></div>
-        <div class="container-fluid mt-4">
-            <!-- Controles -->
-            <div class="row mb-3 no-print align-items-center">
-                <div class="col-md-6">
-                    <div class="d-flex align-items-center gap-2">
+            <div class="container-fluid mt-4">
+                <!-- Controles -->
+                <div class="row mb-3 no-print align-items-center">
+                    <!-- Columna izquierda: Generar Documento -->
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="dropdown">
+                                <button class="btn btn-custom-anfermex dropdown-toggle" type="button" 
+                                        data-bs-toggle="dropdown" aria-expanded="false" 
+                                        id="dropdownGenerarDocumento">
+                                    <i class="fas fa-file-export"></i> Generar Documento
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
+                                    <li class="dropdown-submenu">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
+                                            <i class="fas fa-file-excel"></i> Impresión General
+                                        </a>
+                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                            <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('general')">
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
+                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                            </a></li>
+                                        </ul>
+                                    </li>
+                                    <li class="dropdown-submenu">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
+                                            <i class="fas fa-file-excel"></i> Impresión por Destino
+                                        </a>
+                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                            <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('destino')">
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
+                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                            </a></li>
+                                        </ul>
+                                    </li>
+                                    <li class="dropdown-submenu">
+                                        <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
+                                            <i class="fas fa-file-excel"></i> Impresión por Selección
+                                        </a>
+                                        <ul class="dropdown-menu dropdown-menu-dark">
+                                            <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('seleccionados')">
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
+                                            </a></li>
+                                            <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
+                                                <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
+                                            </a></li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
 
-                        <div class="dropdown">
-                            <button class="btn btn-custom-anfermex dropdown-toggle" type="button" 
-                                    data-bs-toggle="dropdown" aria-expanded="false" 
-                                    id="dropdownGenerarDocumento">
-                                <i class="fas fa-file-export"></i> Generar Documento
+                    <!-- Columna central: Contador y Elementos a mostrar -->
+                    <div class="col-md-4">
+                        <div class="d-flex justify-content-center align-items-center gap-3 flex-wrap">
+                            <span class="text-muted" id="contador-registros">
+                                <i class="fas fa-database"></i> Cargando...
+                            </span>
+                            
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="mb-0 fw-semibold text-nowrap">Elementos:</label>
+                                <input 
+                                    type="number" 
+                                    id="input-limit" 
+                                    class="form-control form-control-sm" 
+                                    style="width: 80px"
+                                    placeholder="1000"
+                                    value="1000"
+                                    min="1"
+                                    onchange="actualizarPaginacion()"
+                                    oninput="cargarDescargas()"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna derecha: Acciones principales -->
+                    <div class="col-md-4">
+                        <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                            <button class="btn btn-outline-primary btn-sm" onclick="cargarDescargas()" title="Actualizar datos">
+                                <i class="fas fa-sync"></i>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
-                                        <i class="fas fa-file-excel"></i> Impresión General
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('general')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelGeneral()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
-                                        <i class="fas fa-file-excel"></i> Impresión por Destino
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('destino')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelPorDestinos()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                                <li class="dropdown-submenu">
-                                    <a class="dropdown-item dropdown-toggle" href="#" onclick="return false;">
-                                        <i class="fas fa-file-excel"></i> Impresión por Selección
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-dark">
-                                        <li><a class="dropdown-item" href="#" onclick="abrirModalImpresionDescargas('seleccionados')">
-                                            <i class="fas fa-file-pdf me-2 text-danger"></i>Generar PDF
-                                        </a></li>
-                                        <li><a class="dropdown-item" href="#" onclick="generarExcelSeleccionados()">
-                                            <i class="fas fa-file-excel me-2 text-success"></i>Generar Excel
-                                        </a></li>
-                                    </ul>
-                                </li>
-                            </ul>
+
+                            <button class="btn btn-outline-secondary btn-sm" onclick="limpiarFiltros()" title="Limpiar filtros">
+                                <i class="fas fa-times"></i> Limpiar
+                            </button>
+
+                            <button class="btn btn-custom-anfermex btn-sm" onclick="mostrarModalNuevaDescarga()">
+                                <i class="fas fa-plus"></i> Nueva
+                            </button>
+
+                            <button class="btn btn-warning btn-sm" onclick="marcarComoConciliado()" 
+                                    id="btn-conciliar" disabled>
+                                <i class="fas fa-check-double"></i> Conciliar
+                            </button>
                         </div>
                     </div>
                 </div>
-
-                <div class="col-md-6">
-                    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
-
-                        <span class="text-muted" id="contador-registros">
-                            <i class="fas fa-database"></i> Cargando...
-                        </span>
-
-                        <button class="btn btn-outline-primary" onclick="cargarDescargas()">
-                            <i class="fas fa-sync"></i> Actualizar
-                        </button>
-                        <div class="d-flex align-items-center gap-2 ms-3">
-                        <label class="mb-0 fw-semibold">Elementos a mostrar:</label>
-                        <input 
-                            type="number" 
-                            id="input-limit" 
-                            class="form-control form-control-sm" 
-                            style="width: 120px"
-                            placeholder="1000"
-                            value="1000"
-                            min="1"
-                            onchange="actualizarPaginacion()"
-                            oninput="cargarDescargas()"
-                            >
-                    </div>
-                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                            <i class="fas fa-times"></i> Limpiar Filtros
-                        </button>
-
-                        <button class="btn btn-custom-anfermex btn-sm" onclick="mostrarModalNuevaDescarga()">
-                            <i class="fas fa-plus"></i> Nueva Descarga
-                        </button>
-                        <button class="btn btn-warning btn-sm" onclick="marcarComoConciliado()" 
-                                id="btn-conciliar" disabled>
-                            <i class="fas fa-check-double"></i> Marcar como Conciliado
-                        </button>
-                    </div>
-                </div>
-
             </div>
 
             <!-- Tabla de descargas -->
