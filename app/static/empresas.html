@@ -50,24 +50,40 @@
       <div id="navbar-placeholder"></div>
 
       <div class="container-fluid mt-4">
-          <!-- Controles superiores -->
-          <div class="row mb-3 no-print align-items-center">
-              <div class="col-md-8">
-                  <button class="btn btn-outline-primary" onclick="cargarEmpresas()">
-                      <i class="fas fa-sync"></i> Actualizar
-                  </button>
-                  <button class="btn btn-success" onclick="imprimirTabla()">
-                      <i class="fas fa-print"></i> Imprimir
-                  </button>
-                  <button class="btn btn-primary" onclick="mostrarModalNuevo()">
-                      <i class="fas fa-plus"></i> Nueva Empresa
-                  </button>
-                              <span class="text-muted" id="contador-registros">
-                      <i class="fas fa-database"></i> Cargando...
-                  </span>
-              </div>
-          </div>
-      </div>
+        <!-- Controles superiores -->
+        <div class="row mb-3 no-print align-items-center">
+            <!-- Columna izquierda: Acciones principales -->
+            <div class="col-md-4">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button class="btn btn-outline-primary btn-sm" onclick="cargarEmpresas()" title="Actualizar datos">
+                        <i class="fas fa-sync"></i>
+                    </button>
+                    
+                    <button class="btn btn-success btn-sm" onclick="imprimirTabla()">
+                        <i class="fas fa-print"></i> Imprimir
+                    </button>
+                    
+                    <button class="btn btn-primary btn-sm" onclick="mostrarModalNuevo()">
+                        <i class="fas fa-plus"></i> Nueva
+                    </button>
+                </div>
+            </div>
+
+            <!-- Columna central: Contador de registros -->
+            <div class="col-md-4">
+                <div class="d-flex justify-content-center align-items-center">
+                    <span class="text-muted" id="contador-registros">
+                        <i class="fas fa-database"></i> Cargando...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Columna derecha: (Espacio reservado para futuros botones) -->
+            <div class="col-md-4">
+                <!-- Puedes agregar más botones aquí si lo necesitas -->
+            </div>
+        </div>
+    </div>
 
       <!-- Tabla de empresas -->
       <div class="card">
