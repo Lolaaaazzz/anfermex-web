@@ -115,29 +115,46 @@
         <div id="navbar-placeholder"></div>
         <div class="container-fluid mt-4">
             <!-- Controles -->
-            <div class="row mb-3 no-print">
-                <div class="col-md-6">
-                    <button class="btn btn-success" onclick="imprimirTabla()">
-                        <i class="fas fa-print"></i> Imprimir General
-                    </button>
-                    <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
-                        <i class="fas fa-building"></i> Imprimir por Empresa
-                    </button>                    
-                    <span class="ms-3 text-muted" id="contador-registros">
-                        <i class="fas fa-database"></i> Cargando...
-                    </span>
+            <div class="row mb-3 no-print align-items-center">
+                <!-- Columna izquierda: Acciones de impresión -->
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button class="btn btn-success" onclick="imprimirTabla()">
+                            <i class="fas fa-print"></i> Imprimir General
+                        </button>
+                        <button class="btn btn-warning" onclick="imprimirPorEmpresa()">
+                            <i class="fas fa-building"></i> Imprimir por Empresa
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-6 text-end">
-                    <button class="btn btn-outline-primary" onclick="cargarOperadores()">
-                        <i class="fas fa-sync"></i> Actualizar
-                    </button>
-                    <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
-                        <i class="fas fa-times"></i> Limpiar Filtros
-                    </button>
-                    <button class="btn btn-success btn-sm" onclick="mostrarModalNuevoOperador()">
-                        <i class="fas fa-plus"></i> Nuevo Operador
+
+                <!-- Columna central: Contador de registros -->
+                <div class="col-md-4">
+                    <div class="d-flex justify-content-center align-items-center">
+                        <span class="text-muted" id="contador-registros">
+                            <i class="fas fa-database"></i> Cargando...
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Columna derecha: Acciones de control -->
+                <div class="col-md-4">
+                    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                        <button class="btn btn-outline-primary" onclick="cargarOperadores()">
+                            <i class="fas fa-sync"></i> Actualizar
+                        </button>
+                        
+                        <button class="btn btn-outline-secondary" onclick="limpiarFiltros()">
+                            <i class="fas fa-times"></i> Limpiar Filtros
+                        </button>
+                        
+                        <button class="btn btn-success" onclick="mostrarModalNuevoOperador()">
+                            <i class="fas fa-plus"></i> Nuevo Operador
+                        </button>
+                    </div>
                 </div>
             </div>
+        </div>
 
             <!-- Tabla de operadores -->
             <div class="card">
