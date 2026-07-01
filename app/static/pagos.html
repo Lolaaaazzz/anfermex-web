@@ -131,362 +131,361 @@
             </div>
         </div>
             <!-- Tabla de pagos -->
-            <div class="card">
-                <div class="card-header no-print">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-list"></i> Historial de Pagos
-                    </h5>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover table-striped mb-0" id="tablaPagos">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th>#</th>
-                                    <th>
-                                        ID 
-                                        <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Folio Viaje
-                                        <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Operador
-                                        <button class="sort-btn text-light" onclick="ordenarPor('operador')" title="Ordenar por Operador">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Empresa
-                                        <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Origen
-                                        <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>                                        
-                                    <th>
-                                        Destino
-                                        <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>                                
-                                    <th>
-                                        m³ Descargados
-                                        <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')" title="Ordenar por m³">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Fecha Registro
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Fecha Carga
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')" title="Ordenar por Fecha Carga">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>                                        
-                                    <th>
-                                        Fecha Pago
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Monto
-                                        <button class="sort-btn text-light" onclick="ordenarPor('monto')" title="Ordenar por Monto">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Proveedor
-                                        <button class="sort-btn text-light" onclick="ordenarPor('proveedor')" title="Ordenar por Proveedor">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Estado
-                                        <button class="sort-btn text-light" onclick="ordenarPor('estado')" title="Ordenar por Estado">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th>
-                                        Observaciones
-                                        <button class="sort-btn text-light" onclick="ordenarPor('observaciones')" 
-                                                title="Ordenar por Observaciones">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="no-print">
-                                        Pagar
-                                        <button class="btn btn-sm btn-outline-light ms-1" onclick="marcarTodosComoPagados()" title="Marcar todos como pagados">
-                                            <i class="fas fa-check-double"></i>
-                                        </button>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <!-- Fila de filtros -->
-                            <tbody class="filter-row no-print">
-                                <tr>
-                                    <td><!-- Columna # --></td>
-                                    <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id" oninput="aplicarFiltros()"></td>
-                                    <td>
-                                        <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
-                                            <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde" oninput="aplicarFiltros()">
-                                            <input type="number" class="form-control form-control-sm" placeholder="Hasta" id="filter-folio-hasta" oninput="aplicarFiltros()">
-                                        </div>
-                                        <small class="text-muted">Rango de folios</small>
-                                    </td>     
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar operador..." 
-                                                id="filter-operador"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarOperadores()"
-                                                oninput="mostrarListaOperadores(); aplicarFiltros()"
-                                                readonly>
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <h6 class="mb-0">Seleccionar Operadores</h6>
-                                                    <div>
-                                                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosOperadores(true)">Todos</button>
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosOperadores(false)">Ninguno</button>
-                                                    </div>
-                                                </div>
-                                                <div class="mb-2">
-                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar operador..." id="search-operador" oninput="filtrarListaOperadores()">
-                                                </div>
-                                                <div id="lista-operadores" style="max-height: 200px; overflow-y: auto;">
-                                                    <div class="text-center text-muted">
-                                                        <small>Cargando operadores...</small>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2 pt-2 border-top">
-                                                    <small class="text-muted" id="contador-operadores">0 seleccionados</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar empresa..." 
-                                                id="filter-empresa"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarEmpresas()"
-                                                oninput="mostrarListaEmpresas(); aplicarFiltros()"
-                                                readonly>
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <h6 class="mb-0">Seleccionar Empresas</h6>
-                                                    <div>
-                                                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasEmpresas(true)">Todos</button>
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasEmpresas(false)">Ninguno</button>
-                                                    </div>
-                                                </div>
-                                                <div class="mb-2">
-                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas(); aplicarFiltros()">
-                                                </div>
-                                                <div id="lista-empresas" style="max-height: 200px; overflow-y: auto;">
-                                                    <div class="text-center text-muted">
-                                                        <small>Cargando empresas...</small>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2 pt-2 border-top">
-                                                    <small class="text-muted" id="contador-empresas">0 seleccionadas</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
+        <div class="card">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Historial de Pagos
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <!-- ✅ NUEVO: Contenedor con scroll horizontal -->
+                <div class="table-responsive" style="overflow-x: auto; max-width: 100%;">
+                    <table class="table table-hover table-striped mb-0" id="tablaPagos" style="min-width: 1800px; width: 100%;">
+                        <thead class="table-dark">
+                            <tr>
+                                <th style="min-width: 50px;">#</th>
+                                <th style="min-width: 80px;">
+                                    ID 
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Folio Viaje
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Operador
+                                    <button class="sort-btn text-light" onclick="ordenarPor('operador')" title="Ordenar por Operador">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Empresa
+                                    <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Origen
+                                    <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>                                        
+                                <th style="min-width: 100px;">
+                                    Destino
+                                    <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>                                
+                                <th style="min-width: 120px;">
+                                    m³ Descargados
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')" title="Ordenar por m³">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Fecha Registro
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Fecha Carga
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')" title="Ordenar por Fecha Carga">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>                                        
+                                <th style="min-width: 120px;">
+                                    Fecha Pago
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Monto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('monto')" title="Ordenar por Monto">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Proveedor
+                                    <button class="sort-btn text-light" onclick="ordenarPor('proveedor')" title="Ordenar por Proveedor">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Estado
+                                    <button class="sort-btn text-light" onclick="ordenarPor('estado')" title="Ordenar por Estado">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Observaciones
+                                    <button class="sort-btn text-light" onclick="ordenarPor('observaciones')" 
+                                            title="Ordenar por Observaciones">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th class="no-print" style="min-width: 100px;">
+                                    Pagar
+                                    <button class="btn btn-sm btn-outline-light ms-1" onclick="marcarTodosComoPagados()" title="Marcar todos como pagados">
+                                        <i class="fas fa-check-double"></i>
+                                    </button>
+                                </th>
+                            </tr>
+                        </thead>
+                        <!-- Fila de filtros -->
+                        <tbody class="filter-row no-print">
+                            <tr>
+                                <td><!-- Columna # --></td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id" oninput="aplicarFiltros()"></td>
+                                <td>
+                                    <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
+                                        <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde" oninput="aplicarFiltros()">
+                                        <input type="number" class="form-control form-control-sm" placeholder="Hasta" id="filter-folio-hasta" oninput="aplicarFiltros()">
+                                    </div>
+                                    <small class="text-muted">Rango de folios</small>
+                                </td>     
+                                <td>
+                                    <div class="dropdown-filter">
                                         <input type="text" 
                                             class="form-control form-control-sm filter-input" 
-                                            placeholder="Filtrar origen..." 
-                                            id="filter-origen"
-                                            oninput="aplicarFiltros()">
-                                    </td>
-                                    </td>                                        
-                                    <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino" oninput="aplicarFiltros()"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01" oninput="aplicarFiltros()"></td>
-                                    <td>
-                                        <div class="row g-1">
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde" oninput="aplicarFiltros()">
+                                            placeholder="Filtrar operador..." 
+                                            id="filter-operador"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarOperadores()"
+                                            oninput="mostrarListaOperadores(); aplicarFiltros()"
+                                            readonly>
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h6 class="mb-0">Seleccionar Operadores</h6>
+                                                <div>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosOperadores(true)">Todos</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosOperadores(false)">Ninguno</button>
+                                                </div>
                                             </div>
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta" oninput="aplicarFiltros()">
+                                            <div class="mb-2">
+                                                <input type="text" class="form-control form-control-sm" placeholder="Buscar operador..." id="search-operador" oninput="filtrarListaOperadores()">
+                                            </div>
+                                            <div id="lista-operadores" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted">
+                                                    <small>Cargando operadores...</small>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2 pt-2 border-top">
+                                                <small class="text-muted" id="contador-operadores">0 seleccionados</small>
                                             </div>
                                         </div>
-                                        <small class="text-muted">Fecha Registro</small>
-                                    </td>
-                                    <td>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar empresa..." 
+                                            id="filter-empresa"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarEmpresas()"
+                                            oninput="mostrarListaEmpresas(); aplicarFiltros()"
+                                            readonly>
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h6 class="mb-0">Seleccionar Empresas</h6>
+                                                <div>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasEmpresas(true)">Todos</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasEmpresas(false)">Ninguno</button>
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <input type="text" class="form-control form-control-sm" placeholder="Buscar empresa..." id="search-empresa" oninput="filtrarListaEmpresas(); aplicarFiltros()">
+                                            </div>
+                                            <div id="lista-empresas" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted">
+                                                    <small>Cargando empresas...</small>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2 pt-2 border-top">
+                                                <small class="text-muted" id="contador-empresas">0 seleccionadas</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="text" 
+                                        class="form-control form-control-sm filter-input" 
+                                        placeholder="Filtrar origen..." 
+                                        id="filter-origen"
+                                        oninput="aplicarFiltros()">
+                                </td>
+                                <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino" oninput="aplicarFiltros()"></td>
+                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01" oninput="aplicarFiltros()"></td>
+                                <td>
                                     <div class="row g-1">
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" 
-                                                    placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde" oninput="aplicarFiltros()">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta" oninput="aplicarFiltros()">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Fecha Registro</small>
+                                </td>
+                                <td>
+                                    <div class="row g-1">
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="date" class="form-control form-control-sm filter-input" 
+                                                placeholder="Hasta" id="filter-fecha-carga-hasta" oninput="aplicarFiltros()">
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">Fecha Carga</small>
+                                </td>
+                                <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
+                                <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="1000" oninput="aplicarFiltros()"></td>
+                                <td>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar proveedor..." 
+                                            id="filter-proveedor"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarProveedores()"
+                                            oninput="mostrarListaProveedores(); aplicarFiltros()"
+                                            readonly>
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-proveedores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h6 class="mb-0">Seleccionar Proveedores</h6>
+                                                <div>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosProveedores(true)">Todos</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosProveedores(false)">Ninguno</button>
+                                                </div>
                                             </div>
-                                            <div class="col-6">
-                                                <input type="date" class="form-control form-control-sm filter-input" 
-                                                    placeholder="Hasta" id="filter-fecha-carga-hasta" oninput="aplicarFiltros()">
+                                            <div class="mb-2">
+                                                <input type="text" class="form-control form-control-sm" placeholder="Buscar proveedor..." id="search-proveedor" oninput="filtrarListaProveedores()">
+                                            </div>
+                                            <div id="lista-proveedores" style="max-height: 200px; overflow-y: auto;">
+                                                <div class="text-center text-muted">
+                                                    <small>Cargando proveedores...</small>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2 pt-2 border-top">
+                                                <small class="text-muted" id="contador-proveedores">0 seleccionados</small>
                                             </div>
                                         </div>
-                                        <small class="text-muted">Fecha Carga</small>
-                                    </td>
-                                    <td><input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago"></td>
-                                    <td><input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="1000" oninput="aplicarFiltros()"></td>
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar proveedor..." 
-                                                id="filter-proveedor"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarProveedores()"
-                                                oninput="mostrarListaProveedores(); aplicarFiltros()"
-                                                readonly>
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-proveedores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <h6 class="mb-0">Seleccionar Proveedores</h6>
-                                                    <div>
-                                                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosProveedores(true)">Todos</button>
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosProveedores(false)">Ninguno</button>
-                                                    </div>
-                                                </div>
-                                                <div class="mb-2">
-                                                    <input type="text" class="form-control form-control-sm" placeholder="Buscar proveedor..." id="search-proveedor" oninput="filtrarListaProveedores()">
-                                                </div>
-                                                <div id="lista-proveedores" style="max-height: 200px; overflow-y: auto;">
-                                                    <div class="text-center text-muted">
-                                                        <small>Cargando proveedores...</small>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2 pt-2 border-top">
-                                                    <small class="text-muted" id="contador-proveedores">0 seleccionados</small>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
-                                                Estados...
-                                            </button>
-                                            <div class="dropdown-menu p-2" style="min-width: 200px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked>
-                                                    <label class="form-check-label" for="estado-pendiente">Pendiente</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked>
-                                                    <label class="form-check-label" for="estado-pagado">Pagado</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked>
-                                                    <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked>
-                                                    <label class="form-check-label" for="estado-expirado">Expirado</label>
-                                                </div>
-                                                <hr class="my-1">
-                                                <button class="btn btn-sm btn-outline-primary w-100" onclick="seleccionarTodosEstados(true)">Todos</button>
-                                                <button class="btn btn-sm btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)">Ninguno</button>
-                                            </div>
-                                        </div>
-                                        <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
-                                    </td>
-                                    <td>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" 
-                                                    type="button" data-bs-toggle="dropdown" 
-                                                    style="width: 100%; text-align: left; font-size: 0.85rem;">
-                                                Observaciones...
-                                            </button>
-                                            <div class="dropdown-menu p-2" style="min-width: 200px;">
-                                                <div class="form-check">
-                                                    <input class="form-check-input observacion-checkbox" 
-                                                        type="checkbox" value="con-observaciones" 
-                                                        id="filtro-con-observaciones" checked>
-                                                    <label class="form-check-label" for="filtro-con-observaciones">
-                                                        Con observaciones
-                                                    </label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input observacion-checkbox" 
-                                                        type="checkbox" value="sin-observaciones" 
-                                                        id="filtro-sin-observaciones" checked>
-                                                    <label class="form-check-label" for="filtro-sin-observaciones">
-                                                        Sin observaciones
-                                                    </label>
-                                                </div>
-                                                <div class="form-check mb-2">
-                                                    <input class="form-check-input observacion-checkbox" 
-                                                        type="checkbox" value="buscar-texto" 
-                                                        id="filtro-buscar-texto">
-                                                    <label class="form-check-label" for="filtro-buscar-texto">
-                                                        Buscar por texto
-                                                    </label>
-                                                </div>
-                                                <div id="busqueda-texto-container" style="display: none;">
-                                                    <input type="text" class="form-control form-control-sm mb-2" 
-                                                        placeholder="Texto a buscar..." 
-                                                        id="filtro-texto-observaciones">
-                                                    <small class="text-muted">Busca en el contenido de las observaciones</small>
-                                                </div>
-                                                <hr class="my-1">
-                                                <button class="btn btn-sm btn-outline-primary w-100" 
-                                                        onclick="seleccionarTodasObservaciones(true)">
-                                                    Todos
-                                                </button>
-                                                <button class="btn btn-sm btn-outline-secondary w-100 mt-1" 
-                                                        onclick="seleccionarTodasObservaciones(false)">
-                                                    Ninguno
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <input type="hidden" id="filter-observaciones-seleccionadas" 
-                                            value="con-observaciones,sin-observaciones">
-                                    </td>
-                                    <td class="no-print">
-                                        <!-- BOTÓN BUSCAR NUEVO -->
-                                        <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
-                                            <i class="fas fa-search"></i> Buscar
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
+                                            Estados...
                                         </button>
-                                        
-                                        <div class="d-grid gap-1">
-                                            <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
-                                                <i class="fas fa-check-square"></i> Todos
+                                        <div class="dropdown-menu p-2" style="min-width: 200px;">
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked>
+                                                <label class="form-check-label" for="estado-pendiente">Pendiente</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked>
+                                                <label class="form-check-label" for="estado-pagado">Pagado</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked>
+                                                <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked>
+                                                <label class="form-check-label" for="estado-expirado">Expirado</label>
+                                            </div>
+                                            <hr class="my-1">
+                                            <button class="btn btn-sm btn-outline-primary w-100" onclick="seleccionarTodosEstados(true)">Todos</button>
+                                            <button class="btn btn-sm btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)">Ninguno</button>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" 
+                                                type="button" data-bs-toggle="dropdown" 
+                                                style="width: 100%; text-align: left; font-size: 0.85rem;">
+                                            Observaciones...
+                                        </button>
+                                        <div class="dropdown-menu p-2" style="min-width: 200px;">
+                                            <div class="form-check">
+                                                <input class="form-check-input observacion-checkbox" 
+                                                    type="checkbox" value="con-observaciones" 
+                                                    id="filtro-con-observaciones" checked>
+                                                <label class="form-check-label" for="filtro-con-observaciones">
+                                                    Con observaciones
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input observacion-checkbox" 
+                                                    type="checkbox" value="sin-observaciones" 
+                                                    id="filtro-sin-observaciones" checked>
+                                                <label class="form-check-label" for="filtro-sin-observaciones">
+                                                    Sin observaciones
+                                                </label>
+                                            </div>
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input observacion-checkbox" 
+                                                    type="checkbox" value="buscar-texto" 
+                                                    id="filtro-buscar-texto">
+                                                <label class="form-check-label" for="filtro-buscar-texto">
+                                                    Buscar por texto
+                                                </label>
+                                            </div>
+                                            <div id="busqueda-texto-container" style="display: none;">
+                                                <input type="text" class="form-control form-control-sm mb-2" 
+                                                    placeholder="Texto a buscar..." 
+                                                    id="filtro-texto-observaciones">
+                                                <small class="text-muted">Busca en el contenido de las observaciones</small>
+                                            </div>
+                                            <hr class="my-1">
+                                            <button class="btn btn-sm btn-outline-primary w-100" 
+                                                    onclick="seleccionarTodasObservaciones(true)">
+                                                Todos
                                             </button>
-                                            <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosPagos(false)">
-                                                <i class="fas fa-times-circle"></i> Ninguno
+                                            <button class="btn btn-sm btn-outline-secondary w-100 mt-1" 
+                                                    onclick="seleccionarTodasObservaciones(false)">
+                                                Ninguno
                                             </button>
                                         </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            <tbody id="pagos-body">
-                                <tr>
-                                    <td colspan="10" class="text-center">Cargando...</td>
-                                </tr>
-                            </tbody>
-                            <!-- CORREGIDO: colspan actualizado -->
+                                    </div>
+                                    <input type="hidden" id="filter-observaciones-seleccionadas" 
+                                        value="con-observaciones,sin-observaciones">
+                                </td>
+                                <td class="no-print">
+                                    <!-- BOTÓN BUSCAR NUEVO -->
+                                    <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
+                                        <i class="fas fa-search"></i> Buscar
+                                    </button>
+                                    
+                                    <div class="d-grid gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosPagos(true)">
+                                            <i class="fas fa-check-square"></i> Todos
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosPagos(false)">
+                                            <i class="fas fa-times-circle"></i> Ninguno
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody id="pagos-body">
+                            <tr>
+                                <td colspan="10" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
                         <tfoot id="tabla-total" style="display: none;">
                             <tr class="total-general">
                                 <td colspan="13" class="text-end fw-bold fs-6"> 
@@ -516,10 +515,10 @@
                                 <td class="no-print"></td>
                             </tr>
                         </tfoot>
-                        </table>
-                    </div>
+                    </table>
                 </div>
             </div>
+        </div>
         </div>
         <div class="d-flex justify-content-between align-items-center p-2">
             <div id="info-paginacion" class="text-muted small"></div>
