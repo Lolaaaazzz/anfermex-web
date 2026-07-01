@@ -735,12 +735,9 @@
                 const tbody = document.getElementById('descargas-body');
                 const contador = document.getElementById('contador-registros');
                 
-                // Mostrar el total de registros filtrados (no solo los paginados)
-                const totalRegistros = descargasFiltradasActuales.length > 0 
-                    ? descargasFiltradasActuales.length 
-                    : todasLasDescargas.length;
-                
-                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(totalRegistros)} registros`;
+                // Mostrar la cantidad de elementos que están en pantalla (descargas.length)
+                // NO el total de registros filtrados
+                contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(descargas.length)} registros en pantalla`;
                 
                 if (descargas.length === 0) {
                     tbody.innerHTML = `
@@ -2803,6 +2800,7 @@
                 datosAMostrar = datos.slice(inicio, fin);
             }
 
+            // Pasar los datos completos (datos) para la paginación y los datos a mostrar (datosAMostrar) para la tabla
             mostrarDescargas(datosAMostrar);
             renderizarControlesPaginacion(datos.length);
         }
@@ -2818,8 +2816,13 @@
             }
 
             const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
+            
+            // Calcular cuántos elementos se están mostrando en la página actual
+            const inicio = (paginaActual - 1) * elementosPorPagina;
+            const fin = Math.min(inicio + elementosPorPagina, totalElementos);
+            const elementosEnPantalla = fin - inicio;
 
-            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
+            info.textContent = `Mostrando ${elementosEnPantalla} de ${totalElementos} registros (Página ${paginaActual} de ${totalPaginas})`;
 
             contenedor.innerHTML = `
                 <button class="btn btn-outline-secondary" 
@@ -2827,6 +2830,7 @@
                     onclick="cambiarPagina(${paginaActual - 1})">
                     «
                 </button>
+                <span class="px-2 align-self-center">${paginaActual}/${totalPaginas}</span>
                 <button class="btn btn-outline-secondary" 
                     ${paginaActual === totalPaginas ? 'disabled' : ''} 
                     onclick="cambiarPagina(${paginaActual + 1})">
