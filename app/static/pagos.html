@@ -1514,7 +1514,8 @@
             ordenActual = [];
             actualizarIconosOrdenamientoMultiple();
             
-            mostrarPagos(pagosFiltradosActuales);
+            paginaActual = 1;
+            renderizarTabla();
         }
         async function cargarPagos() {
             try {
@@ -1549,42 +1550,48 @@
                 
                 todosLosPagos = data.items;
                 
-                // ✅ NUEVO: Extraer empresas y operadores de los datos cargados
+                // OBTENER EL VALOR DEL INPUT DE ELEMENTOS A MOSTRAR
+                const inputLimit = document.getElementById('input-limit');
+                if (inputLimit && inputLimit.value) {
+                    elementosPorPagina = parseInt(inputLimit.value) || 100;
+                }
+                
+                // Extraer empresas y operadores de los datos cargados
                 extraerDatosDePagos();
-                        
-                        // Guardar los totales para usar en la impresión
-                        window.totalesPagos = {
-                            general: data.total_general || 0,
-                            pagado: data.total_pagado || 0,
-                            pendiente: data.total_pendiente || 0
-                        };
-                        
-                        // Resetear filtros y ordenamiento cuando se cargan nuevos datos
-                        pagosFiltradosActuales = [];
-                        ordenActual = [];
-                        actualizarIconosOrdenamientoMultiple();
-                        
-                        mostrarPagos(todosLosPagos);
-                        
-                    } catch (error) {
-                        console.error('Error cargando pagos:', error)
-                        document.getElementById('pagos-body').innerHTML = 
-                            `<tr><td colspan="14" class="text-center text-danger">
-                                <i class="fas fa-exclamation-triangle"></i><br>
-                                Error: ${error.message}
-                            </td></tr>`;
-                    }
+                
+                // Guardar los totales para usar en la impresión
+                window.totalesPagos = {
+                    general: data.total_general || 0,
+                    pagado: data.total_pagado || 0,
+                    pendiente: data.total_pendiente || 0
+                };
+                
+                // Resetear filtros y ordenamiento cuando se cargan nuevos datos
+                pagosFiltradosActuales = [];
+                ordenActual = [];
+                actualizarIconosOrdenamientoMultiple();
+                
+                renderizarTabla();
+                
+            } catch (error) {
+                console.error('Error cargando pagos:', error)
+                document.getElementById('pagos-body').innerHTML = 
+                    `<tr><td colspan="14" class="text-center text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        Error: ${error.message}
+                    </td></tr>`;
+            }
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
-            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
+            console.log('📋 Mostrando pagos:', pagos.length, 'registros en pantalla');
             
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
+            // MOSTRAR LA CANTIDAD DE ELEMENTOS EN PANTALLA
+            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros en pantalla`;
             
             // Calcular totales dinámicos basados en los pagos que se muestran
             const totales = pagos.reduce((acc, pago) => {
@@ -1597,8 +1604,6 @@
                 }
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
-
-            console.log('💰 Totales calculados:', totales);
 
             if (pagos.length === 0) {
                 tbody.innerHTML = `
@@ -1664,7 +1669,6 @@
                                 </div>
                             </td>
                             <td>${formatearFecha(pago.fecha_creacion)}</td>
-                            <!-- ✅ NUEVA COLUMNA: Fecha Carga -->
                             <td>${formatearFecha(pago.fecha_carga)}</td>
                             <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
                                 '<span class="text-muted">Pendiente</span>' : 
@@ -1705,6 +1709,7 @@
                         </tr>
                     `;
                 }).join('');
+            
             setTimeout(() => {
                 const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
                 tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -1716,7 +1721,7 @@
                 });
             }, 100);
 
-            console.log('✅ Tabla actualizada con', pagos.length, 'registros');
+            console.log('✅ Tabla actualizada con', pagos.length, 'registros en pantalla');
             
             actualizarBotonesAcciones();
         }
@@ -3238,8 +3243,8 @@
                 ordenActual = [];
                 actualizarIconosOrdenamientoMultiple();
                 
-                // Mostrar todos los pagos sin filtrar
-                mostrarPagos(todosLosPagos); 
+                paginaActual = 1;
+                renderizarTabla();
             }
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
@@ -3321,19 +3326,26 @@
             renderizarTabla();
         }
         function renderizarTabla() {
-            const datos = pagosFiltradosActuales.length
-                ? pagosFiltradosActuales
+            // OBTENER EL VALOR ACTUAL DEL INPUT DE ELEMENTOS A MOSTRAR
+            const inputLimit = document.getElementById('input-limit');
+            if (inputLimit && inputLimit.value) {
+                elementosPorPagina = parseInt(inputLimit.value) || 100;
+            }
+            
+            const datos = pagosFiltradosActuales.length > 0 
+                ? pagosFiltradosActuales 
                 : todosLosPagos;
 
             let datosAMostrar = datos;
 
             // Aplicar límite solo si existe
-            if (elementosPorPagina) {
+            if (elementosPorPagina && elementosPorPagina > 0) {
                 const inicio = (paginaActual - 1) * elementosPorPagina;
                 const fin = inicio + elementosPorPagina;
                 datosAMostrar = datos.slice(inicio, fin);
             }
 
+            // Pasar los datos completos (datos) para la paginación y los datos a mostrar (datosAMostrar) para la tabla
             mostrarPagos(datosAMostrar);
             renderizarControlesPaginacion(datos.length);
         }
@@ -3349,8 +3361,13 @@
             }
 
             const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
+            
+            // Calcular cuántos elementos se están mostrando en la página actual
+            const inicio = (paginaActual - 1) * elementosPorPagina;
+            const fin = Math.min(inicio + elementosPorPagina, totalElementos);
+            const elementosEnPantalla = fin - inicio;
 
-            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
+            info.textContent = `Mostrando ${elementosEnPantalla} de ${totalElementos} registros (Página ${paginaActual} de ${totalPaginas})`;
 
             contenedor.innerHTML = `
                 <button class="btn btn-outline-secondary" 
@@ -3358,6 +3375,7 @@
                     onclick="cambiarPagina(${paginaActual - 1})">
                     «
                 </button>
+                <span class="px-2 align-self-center">${paginaActual}/${totalPaginas}</span>
                 <button class="btn btn-outline-secondary" 
                     ${paginaActual === totalPaginas ? 'disabled' : ''} 
                     onclick="cambiarPagina(${paginaActual + 1})">
@@ -3395,7 +3413,10 @@
                     }
                 });
             });
-            
+            const inputLimit = document.getElementById('input-limit');
+            if (inputLimit && inputLimit.value) {
+                elementosPorPagina = parseInt(inputLimit.value) || 100;
+            }
             // Event listener para actualizar filtros de estados
             const estadoCheckboxes = document.querySelectorAll('.estado-checkbox');
             estadoCheckboxes.forEach(checkbox => {
@@ -3462,6 +3483,8 @@
                     });
                 }
             // Pre-cargar listas después de un breve delay
+            cargarPagos();  
+            cargarRangoFolios();
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
                     cargarEmpresas();
