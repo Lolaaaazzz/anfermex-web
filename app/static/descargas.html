@@ -713,6 +713,12 @@
                     todasLasDescargas = data.items;
                     descargasFiltradasActuales = [];
                     paginaActual = 1;
+                    
+                    const inputLimit = document.getElementById('input-limit');
+                    if (inputLimit && inputLimit.value) {
+                        elementosPorPagina = parseInt(inputLimit.value) || 1000;
+                    }
+                    
                     renderizarTabla();
                     
                 } catch (error) {
@@ -2304,7 +2310,10 @@
                     return;
                 }
                 
-                // Cargar datos principales
+                const inputLimit = document.getElementById('input-limit');
+                if (inputLimit && inputLimit.value) {
+                    elementosPorPagina = parseInt(inputLimit.value) || 1000;
+                }
                 cargarDescargas();
                 
                 // Inicializar dropdowns de filtros
@@ -2777,10 +2786,14 @@
             actualizarBadgeConciliacionesSeleccionadas();
         }
         function renderizarTabla() {
+            const inputLimit = document.getElementById('input-limit');
+            if (inputLimit && inputLimit.value) {
+                elementosPorPagina = parseInt(inputLimit.value) || 1000;
+            }
+            
             const datos = descargasFiltradasActuales.length > 0 
                 ? descargasFiltradasActuales 
                 : todasLasDescargas;
-
 
             let datosAMostrar = datos;
 
