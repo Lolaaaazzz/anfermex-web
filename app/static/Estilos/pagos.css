@@ -27,6 +27,99 @@
                 background-color: #f0f8ff !important; /* Azul muy tenue */
                 color: #0c5460 !important;
             }
+            .table-scroll-container {
+                height: calc(100vh - 320px);
+                min-height: 400px;
+                max-height: 800px;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .table-scroll-container .table-responsive {
+                height: 100%;
+                overflow-x: auto !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Personalizar la barra de desplazamiento */
+            .table-scroll-container .table-responsive::-webkit-scrollbar {
+                width: 10px;
+                height: 10px;
+            }
+
+            .table-scroll-container .table-responsive::-webkit-scrollbar-track {
+                background: #f1f1f1;
+                border-radius: 5px;
+            }
+
+            .table-scroll-container .table-responsive::-webkit-scrollbar-thumb {
+                background: #888;
+                border-radius: 5px;
+            }
+
+            .table-scroll-container .table-responsive::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+            /* Forzar que la barra horizontal siempre sea visible */
+            .table-scroll-container .table-responsive {
+                overflow-x: scroll !important;
+            }
+
+            /* Para Firefox */
+            .table-scroll-container .table-responsive {
+                scrollbar-width: thin;
+            }
+
+            /* Asegurar que la tabla tenga un ancho mínimo para forzar el scroll */
+            #tablaPagos {
+                min-width: 1800px;
+                width: 100%;
+            }
+
+            /* Estilos para las celdas de la tabla */
+            #tablaPagos th,
+            #tablaPagos td {
+                white-space: nowrap;
+                padding: 8px 10px;
+            }
+
+            /* Para el contenido que pueda ser largo */
+            #tablaPagos td {
+                max-width: 200px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* Ajustar el ancho de las columnas de filtros */
+            .filter-row td {
+                padding: 6px 8px !important;
+                min-width: 80px;
+            }
+
+            /* ====== INDICADOR DE SCROLL ====== */
+            .table-scroll-indicator {
+                background: rgba(255, 255, 255, 0.95);
+                padding: 4px 10px;
+                text-align: center;
+                font-size: 12px;
+                border-top: 1px solid #dee2e6;
+                color: #6c757d;
+                position: sticky;
+                bottom: 0;
+                z-index: 10;
+                backdrop-filter: blur(5px);
+            }
+
+            .table-scroll-indicator i {
+                animation: pulse-scroll 2s ease-in-out infinite;
+            }
+
+            @keyframes pulse-scroll {
+                0%, 100% { opacity: 0.3; transform: translateX(0); }
+                50% { opacity: 1; transform: translateX(5px); }
+            }
             .btn-custom-anfermex {
                 background-color: #c6902f !important;
                 border-color: #c6902f !important;
@@ -396,3 +489,26 @@
                     margin-bottom: 10px;
                 }
             }
+            @media (max-width: 768px) {
+            .table-scroll-container {
+                height: calc(100vh - 380px);
+                min-height: 300px;
+            }
+            
+            #tablaPagos th,
+            #tablaPagos td {
+                padding: 4px 6px;
+                font-size: 11px;
+            }
+            
+            .table-scroll-indicator {
+                font-size: 10px;
+                padding: 3px 8px;
+            }
+        }
+
+        @media (max-height: 600px) {
+            .table-scroll-container {
+                min-height: 200px;
+            }
+        }
