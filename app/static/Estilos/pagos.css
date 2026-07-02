@@ -45,17 +45,18 @@
             /* Personalizar la barra de desplazamiento */
             .table-scroll-container .table-responsive::-webkit-scrollbar {
                 width: 10px;
-                height: 10px;
+                height: 20px;
             }
 
             .table-scroll-container .table-responsive::-webkit-scrollbar-track {
                 background: #f1f1f1;
-                border-radius: 5px;
+                border-radius: 7px;
             }
 
             .table-scroll-container .table-responsive::-webkit-scrollbar-thumb {
                 background: #888;
                 border-radius: 5px;
+                border: 2px solid #f1f1f1;
             }
 
             .table-scroll-container .table-responsive::-webkit-scrollbar-thumb:hover {
