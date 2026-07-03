@@ -12,13 +12,29 @@
     font-size: 1.5rem !important; 
     color: #ffffff !important;   
 }
+.card {
+    overflow: hidden;
+}
+
+.card-body {
+    overflow: hidden;
+    padding: 0 !important;
+}
 .navbar-toggler {
-    border-color: rgba(255, 255, 255, 0.5) !important; /* Borde del botón sutilmente blanco */
+    border-color: rgba(255, 255, 255, 0.5) !important; 
 }
 .btn-custom-anfermex {
     background-color: #c6902f !important;
     border-color: #c6902f !important;
     color: #ffffff !important; /* Texto blanco para que contraste */
+}
+.d-flex.justify-content-center.position-relative {
+    min-height: 50px;
+}
+
+.position-absolute.end-0 {
+    position: absolute !important;
+    right: 0 !important;
 }
 .btn-custom-anfermex:hover, 
 .btn-custom-anfermex:focus, 
@@ -34,6 +50,89 @@
     background-color: #fff3cd !important;
     color: #856404 !important;
 }
+.table-horizontal-scroll {
+    overflow-x: auto !important;
+    overflow-y: visible !important; /* Sin scroll vertical */
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+}
+.table-horizontal-scroll {
+    overflow-x: scroll !important;
+}
+.table-horizontal-scroll::-webkit-scrollbar {
+    height: 16px !important; /* Barra más ancha */
+    width: 0px !important; /* Sin scroll vertical */
+}
+.table-horizontal-scroll::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 8px;
+}
+.table-horizontal-scroll::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 8px;
+    border: 2px solid #f1f1f1;
+}
+
+.table-horizontal-scroll::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Para Firefox */
+.table-horizontal-scroll {
+    scrollbar-width: thick !important;
+    scrollbar-color: #888 #f1f1f1;
+}
+
+/* Asegurar que la tabla tenga un ancho mínimo para forzar el scroll */
+#tablaCargas {
+    min-width: 2200px;
+    width: 100%;
+}
+
+/* Estilos para las celdas de la tabla */
+#tablaCargas th,
+#tablaCargas td {
+    white-space: nowrap;
+    padding: 8px 10px;
+}
+
+/* Para el contenido que pueda ser largo */
+#tablaCargas td {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Ajustar el ancho de las columnas de filtros */
+.filter-row td {
+    padding: 6px 8px !important;
+    min-width: 80px;
+}
+
+/* ====== INDICADOR DE SCROLL ====== */
+.table-scroll-indicator {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 4px 10px;
+    text-align: center;
+    font-size: 12px;
+    border-top: 1px solid #dee2e6;
+    color: #6c757d;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    backdrop-filter: blur(5px);
+    width: 100%;
+}
+
+.table-scroll-indicator i {
+    animation: pulse-scroll 2s ease-in-out infinite;
+}
+
+@keyframes pulse-scroll {
+    0%, 100% { opacity: 0.3; transform: translateX(0); }
+    50% { opacity: 1; transform: translateX(5px); }
+}
+
 .estado-pagado {
     background-color: #d4edda !important;
     color: #155724 !important;
@@ -195,6 +294,16 @@ background-color: #ffe6e6 !important;
     
     .dropdown-submenu > .dropdown-item::after {
         content: "▼";
+    }
+    #tablaCargas th,
+    #tablaCargas td {
+        padding: 4px 6px;
+        font-size: 11px;
+    }
+    
+    .table-scroll-indicator {
+        font-size: 10px;
+        padding: 3px 8px;
     }
 }
 .dropdown-submenu > .dropdown-toggle::after {
