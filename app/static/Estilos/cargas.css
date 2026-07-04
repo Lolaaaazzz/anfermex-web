@@ -15,6 +15,117 @@
 .navbar-toggler {
     border-color: rgba(255, 255, 255, 0.5) !important; 
 }
+.table-responsive-wrapper {
+    position: relative;
+    overflow-x: auto;
+    overflow-y: visible;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+}
+
+/* Asegurar que la tabla tenga un ancho mínimo para forzar scroll */
+.table-responsive-wrapper table {
+    min-width: 1800px; /* Ajusta este valor según tus necesidades */
+    width: 100%;
+    table-layout: fixed;
+}
+
+/* Columnas con ancho fijo para mejor control */
+.table-responsive-wrapper table th,
+.table-responsive-wrapper table td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Ajustar anchos de columnas específicas */
+.table-responsive-wrapper table th:nth-child(1),
+.table-responsive-wrapper table td:nth-child(1) { min-width: 40px; max-width: 40px; } /* # */
+.table-responsive-wrapper table th:nth-child(2),
+.table-responsive-wrapper table td:nth-child(2) { min-width: 50px; max-width: 70px; } /* ID */
+.table-responsive-wrapper table th:nth-child(3),
+.table-responsive-wrapper table td:nth-child(3) { min-width: 80px; max-width: 100px; } /* Folio */
+.table-responsive-wrapper table th:nth-child(4),
+.table-responsive-wrapper table td:nth-child(4) { min-width: 90px; max-width: 110px; } /* Folio Mina */
+.table-responsive-wrapper table th:nth-child(5),
+.table-responsive-wrapper table td:nth-child(5) { min-width: 110px; max-width: 130px; } /* Fecha */
+.table-responsive-wrapper table th:nth-child(6),
+.table-responsive-wrapper table td:nth-child(6) { min-width: 120px; max-width: 160px; } /* Operador */
+.table-responsive-wrapper table th:nth-child(7),
+.table-responsive-wrapper table td:nth-child(7) { min-width: 90px; max-width: 110px; } /* Teléfono */
+.table-responsive-wrapper table th:nth-child(8),
+.table-responsive-wrapper table td:nth-child(8) { min-width: 100px; max-width: 120px; } /* Placas Tracto */
+.table-responsive-wrapper table th:nth-child(9),
+.table-responsive-wrapper table td:nth-child(9) { min-width: 90px; max-width: 110px; } /* Placas G1 */
+.table-responsive-wrapper table th:nth-child(10),
+.table-responsive-wrapper table td:nth-child(10) { min-width: 90px; max-width: 110px; } /* Placas G2 */
+.table-responsive-wrapper table th:nth-child(11),
+.table-responsive-wrapper table td:nth-child(11) { min-width: 70px; max-width: 90px; } /* m³ */
+.table-responsive-wrapper table th:nth-child(12),
+.table-responsive-wrapper table td:nth-child(12) { min-width: 100px; max-width: 130px; } /* Origen */
+.table-responsive-wrapper table th:nth-child(13),
+.table-responsive-wrapper table td:nth-child(13) { min-width: 100px; max-width: 130px; } /* Destino */
+.table-responsive-wrapper table th:nth-child(14),
+.table-responsive-wrapper table td:nth-child(14) { min-width: 90px; max-width: 110px; } /* Estado */
+.table-responsive-wrapper table th:nth-child(15),
+.table-responsive-wrapper table td:nth-child(15) { min-width: 110px; max-width: 140px; } /* Proveedor */
+.table-responsive-wrapper table th:nth-child(16),
+.table-responsive-wrapper table td:nth-child(16) { min-width: 50px; max-width: 70px; } /* Obs */
+.table-responsive-wrapper table th:nth-child(17),
+.table-responsive-wrapper table td:nth-child(17) { min-width: 120px; max-width: 150px; } /* Acciones */
+.table-responsive-wrapper table th:nth-child(18),
+.table-responsive-wrapper table td:nth-child(18) { min-width: 40px; max-width: 50px; } /* Checkbox */
+
+/* ===== CONTROLES DE PAGINACIÓN FIJOS EN LA PANTALLA ===== */
+.pagination-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
+    background: white;
+    border-top: 1px solid #dee2e6;
+    padding: 8px 12px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Contenedor principal de la tabla con altura flexible */
+.table-scroll-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 400px; /* Altura mínima para ver el scroll */
+}
+
+/* El área de la tabla ocupa el espacio disponible */
+.table-scroll-container .table-responsive-wrapper {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 350px); /* Ajusta según tu layout */
+}
+
+@media (max-width: 768px) {
+    .table-responsive-wrapper table {
+        min-width: 1400px;
+    }
+    
+    .pagination-sticky {
+        padding: 6px 10px;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+    
+    .table-scroll-container .table-responsive-wrapper {
+        max-height: calc(100vh - 250px);
+    }
+}
 .btn-custom-anfermex {
     background-color: #c6902f !important;
     border-color: #c6902f !important;
@@ -392,5 +503,32 @@ background-color: #ffe6e6 !important;
         color: #198754 !important;
         background-color: #f0fff4 !important;
         border-color: #198754 !important;
+    }
+}
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body > .container-fluid {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 56px); /* Resta la altura del navbar */
+    padding-bottom: 0;
+}
+
+.card.table-scroll-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0; /* Importante para flex */
+}
+
+/* Para pantallas muy pequeñas */
+@media (max-width: 576px) {
+    body > .container-fluid {
+        height: calc(100vh - 50px);
+        padding: 0 8px;
     }
 }
