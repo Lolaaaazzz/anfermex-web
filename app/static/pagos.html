@@ -139,7 +139,6 @@
                 </h5>
             </div>
             <div class="card-body p-0">
-                <!-- CONTENEDOR CON SCROLL SIEMPRE VISIBLE -->
                 <div class="table-scroll-container">
                     <div class="table-responsive">
                         <table class="table table-hover table-striped mb-0" id="tablaPagos">
@@ -2144,6 +2143,38 @@
             });
             submenuAbierto = null;
         }
+        function corregirDropdownsEnTablas() {
+            const dropdowns = document.querySelectorAll('#tablaPagos .dropdown, #tablaPagos .dropdown-filter');
+            
+            dropdowns.forEach(dropdown => {
+                const toggle = dropdown.querySelector('.dropdown-toggle, .filter-input');
+                const menu = dropdown.querySelector('.dropdown-menu');
+                
+                if (toggle && menu) {
+                    // Cuando se abre el dropdown
+                    toggle.addEventListener('shown.bs.dropdown', function() {
+                        // Verificar si se sale por abajo
+                        const rect = menu.getBoundingClientRect();
+                        const viewportHeight = window.innerHeight;
+                        
+                        // Si se sale por abajo, mostrar hacia arriba
+                        if (rect.bottom > viewportHeight) {
+                            menu.classList.add('show-up');
+                        } else {
+                            menu.classList.remove('show-up');
+                        }
+                        
+                        // Asegurar que el z-index sea alto
+                        menu.style.zIndex = '1060';
+                    });
+                    
+                    // Cuando se cierra el dropdown, limpiar
+                    toggle.addEventListener('hidden.bs.dropdown', function() {
+                        menu.classList.remove('show-up');
+                    });
+                }
+            });
+        }
 
         function positionSubmenu(triggerElement, submenu) {
             const triggerRect = triggerElement.getBoundingClientRect();
@@ -3432,6 +3463,14 @@
             dropdowns.forEach(dropdown => {
                 new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
             });
+            setTimeout(corregirDropdownsEnTablas, 500);
+                const observer = new MutationObserver(function(mutations) {
+                corregirDropdownsEnTablas();
+            });
+                const tabla = document.getElementById('tablaPagos');
+            if (tabla) {
+                observer.observe(tabla, { childList: true, subtree: true });
+            }
             // Cargar pagos (que también extraerá empresas y operadores)
             cargarPagos();
             cargarRangoFolios();
