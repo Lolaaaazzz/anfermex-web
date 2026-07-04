@@ -104,8 +104,8 @@
                                 id="input-limit" 
                                 class="form-control form-control-sm" 
                                 style="width: 80px"
-                                placeholder="100"
-                                value="100"
+                                placeholder="1000"
+                                value="1000"
                                 min="1"
                                 oninput="actualizarPaginacion()">
                         </div>
@@ -131,106 +131,104 @@
             </div>
         </div>
             <!-- Tabla de pagos -->
-        <!-- Tabla de pagos -->
-        <div class="card">
-            <div class="card-header no-print">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-list"></i> Historial de Pagos
-                </h5>
-            </div>
-            <div class="card-body p-0">
-                <div class="table-scroll-container">
+            <div class="card">
+                <div class="card-header no-print">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-list"></i> Historial de Pagos
+                    </h5>
+                </div>
+                <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover table-striped mb-0" id="tablaPagos">
                             <thead class="table-dark">
                                 <tr>
-                                    <th style="min-width: 50px;">#</th>
-                                    <th style="min-width: 80px;">
+                                    <th>#</th>
+                                    <th>
                                         ID 
                                         <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 100px;">
+                                    <th>
                                         Folio Viaje
                                         <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Operador
                                         <button class="sort-btn text-light" onclick="ordenarPor('operador')" title="Ordenar por Operador">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Empresa
                                         <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 100px;">
+                                    <th>
                                         Origen
                                         <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>                                        
-                                    <th style="min-width: 100px;">
+                                    <th>
                                         Destino
                                         <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>                                
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         m³ Descargados
                                         <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados')" title="Ordenar por m³">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Fecha Registro
                                         <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Fecha Carga
                                         <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')" title="Ordenar por Fecha Carga">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>                                        
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Fecha Pago
                                         <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Monto
                                         <button class="sort-btn text-light" onclick="ordenarPor('monto')" title="Ordenar por Monto">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Proveedor
                                         <button class="sort-btn text-light" onclick="ordenarPor('proveedor')" title="Ordenar por Proveedor">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 100px;">
+                                    <th>
                                         Estado
                                         <button class="sort-btn text-light" onclick="ordenarPor('estado')" title="Ordenar por Estado">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th style="min-width: 120px;">
+                                    <th>
                                         Observaciones
                                         <button class="sort-btn text-light" onclick="ordenarPor('observaciones')" 
                                                 title="Ordenar por Observaciones">
                                             <i class="fas fa-sort"></i>
                                         </button>
                                     </th>
-                                    <th class="no-print" style="min-width: 100px;">
+                                    <th class="no-print">
                                         Pagar
                                         <button class="btn btn-sm btn-outline-light ms-1" onclick="marcarTodosComoPagados()" title="Marcar todos como pagados">
                                             <i class="fas fa-check-double"></i>
@@ -323,6 +321,7 @@
                                             id="filter-origen"
                                             oninput="aplicarFiltros()">
                                     </td>
+                                    </td>                                        
                                     <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino" oninput="aplicarFiltros()"></td>
                                     <td><input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01" oninput="aplicarFiltros()"></td>
                                     <td>
@@ -337,7 +336,7 @@
                                         <small class="text-muted">Fecha Registro</small>
                                     </td>
                                     <td>
-                                        <div class="row g-1">
+                                    <div class="row g-1">
                                             <div class="col-6">
                                                 <input type="date" class="form-control form-control-sm filter-input" 
                                                     placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
@@ -466,7 +465,7 @@
                                             value="con-observaciones,sin-observaciones">
                                     </td>
                                     <td class="no-print">
-                                        <!-- BOTÓN BUSCAR -->
+                                        <!-- BOTÓN BUSCAR NUEVO -->
                                         <button class="btn btn-sm btn-primary w-100 mb-2" onclick="aplicarFiltros()">
                                             <i class="fas fa-search"></i> Buscar
                                         </button>
@@ -484,44 +483,43 @@
                             </tbody>
                             <tbody id="pagos-body">
                                 <tr>
-                                    <td colspan="16" class="text-center">Cargando...</td>
+                                    <td colspan="10" class="text-center">Cargando...</td>
                                 </tr>
                             </tbody>
-                            <tfoot id="tabla-total" style="display: none;">
-                                <tr class="total-general">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL GENERAL:
-                                    </td>
-                                    <td colspan="3" class="fw-bold fs-6" id="total-general">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                                <tr class="total-pagado">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL PAGADO:
-                                    </td>
-                                    <td colspan="3" class="fw-bold fs-6" id="total-pagado">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                                <tr class="total-a-pagar">
-                                    <td colspan="12" class="text-end fw-bold fs-6"> 
-                                        TOTAL POR PAGAR:
-                                    </td>
-                                    <td colspan="3" class="fw-bold fs-6" id="total-pendiente">
-                                        $0.00
-                                    </td>
-                                    <td class="no-print"></td>
-                                </tr>
-                            </tfoot>
+                            <!-- CORREGIDO: colspan actualizado -->
+                        <tfoot id="tabla-total" style="display: none;">
+                            <tr class="total-general">
+                                <td colspan="13" class="text-end fw-bold fs-6"> 
+                                    TOTAL GENERAL:
+                                </td>
+                                <td class="fw-bold fs-6" id="total-general">
+                                    $0.00
+                                </td>
+                                <td class="no-print"></td>
+                            </tr>
+                            <tr class="total-pagado">
+                                <td colspan="12" class="text-end fw-bold fs-6"> 
+                                    TOTAL PAGADO:
+                                </td>
+                                <td class="fw-bold fs-6" id="total-pagado">
+                                    $0.00
+                                </td>
+                                <td class="no-print"></td>
+                            </tr>
+                            <tr class="total-a-pagar">
+                                <td colspan="12" class="text-end fw-bold fs-6"> 
+                                    TOTAL POR PAGAR:
+                                </td>
+                                <td class="fw-bold fs-6" id="total-pendiente">
+                                    $0.00
+                                </td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
                         </table>
                     </div>
                 </div>
-            
             </div>
-        </div>
         </div>
         <div class="d-flex justify-content-between align-items-center p-2">
             <div id="info-paginacion" class="text-muted small"></div>
@@ -720,7 +718,7 @@
                         <script>
                 // ====== CONFIGURACIÓN ======
                 let paginaActual = 1;
-                let elementosPorPagina = 100;
+                let elementosPorPagina = 1000;
                 const API_BASE = '';
                 let pagoSeleccionadoId = null;
                 let todosLosPagos = [];
@@ -1245,28 +1243,6 @@
                 console.error('Error cargando rango de folios:', error);
             }
         }
-        function ajustarAlturaTabla() {
-            const container = document.querySelector('.table-scroll-container');
-            if (!container) return;
-            
-            // Calcular el espacio disponible
-            const windowHeight = window.innerHeight;
-            const navbarHeight = document.querySelector('#navbar-placeholder')?.offsetHeight || 60;
-            const controlsHeight = document.querySelector('.row.mb-3')?.offsetHeight || 100;
-            const cardHeaderHeight = document.querySelector('.card-header')?.offsetHeight || 50;
-            const paginationHeight = document.querySelector('.d-flex.justify-content-between.align-items-center.p-2')?.offsetHeight || 50;
-            const indicatorHeight = document.querySelector('.table-scroll-indicator')?.offsetHeight || 30;
-            const footerHeight = 20; // Margen extra
-            
-            // Calcular altura disponible para la tabla
-            const availableHeight = windowHeight - navbarHeight - controlsHeight - cardHeaderHeight - paginationHeight - indicatorHeight - footerHeight;
-            
-            // Establecer la altura del contenedor (con un mínimo de 300px)
-            const finalHeight = Math.max(300, availableHeight);
-            container.style.height = `${finalHeight}px`;
-            
-            console.log(`Altura ajustada: ${finalHeight}px`);
-        }
         function seleccionarOperador(nombre) {
             document.getElementById('filter-operador').value = nombre;
             // Cerrar el dropdown automáticamente después de seleccionar
@@ -1538,8 +1514,7 @@
             ordenActual = [];
             actualizarIconosOrdenamientoMultiple();
             
-            paginaActual = 1;
-            renderizarTabla();
+            mostrarPagos(pagosFiltradosActuales);
         }
         async function cargarPagos() {
             try {
@@ -1574,55 +1549,42 @@
                 
                 todosLosPagos = data.items;
                 
-                // OBTENER EL VALOR DEL INPUT DE ELEMENTOS A MOSTRAR
-                const inputLimit = document.getElementById('input-limit');
-                if (inputLimit && inputLimit.value) {
-                    elementosPorPagina = parseInt(inputLimit.value) || 100;
-                }
-                
-                // Extraer empresas, operadores y proveedores de los datos cargados
+                // ✅ NUEVO: Extraer empresas y operadores de los datos cargados
                 extraerDatosDePagos();
-                cargarEmpresas();
-                cargarOperadores();
-                cargarProveedores();
-                
-                // Guardar los totales para usar en la impresión
-                window.totalesPagos = {
-                    general: data.total_general || 0,
-                    pagado: data.total_pagado || 0,
-                    pendiente: data.total_pendiente || 0
-                };
-                
-                // Resetear filtros y ordenamiento cuando se cargan nuevos datos
-                pagosFiltradosActuales = [];
-                ordenActual = [];
-                actualizarIconosOrdenamientoMultiple();
-                
-                // Renderizar la tabla con paginación
-                renderizarTabla();
-                
-                // AJUSTAR ALTURA DE LA TABLA DESPUÉS DE CARGAR LOS DATOS
-                setTimeout(ajustarAlturaTabla, 300);
-                
-            } catch (error) {
-                console.error('Error cargando pagos:', error);
-                document.getElementById('pagos-body').innerHTML = 
-                    `<tr><td colspan="16" class="text-center text-danger">
-                        <i class="fas fa-exclamation-triangle"></i><br>
-                        Error: ${error.message}
-                    </td></tr>`;
-            }
+                        
+                        // Guardar los totales para usar en la impresión
+                        window.totalesPagos = {
+                            general: data.total_general || 0,
+                            pagado: data.total_pagado || 0,
+                            pendiente: data.total_pendiente || 0
+                        };
+                        
+                        // Resetear filtros y ordenamiento cuando se cargan nuevos datos
+                        pagosFiltradosActuales = [];
+                        ordenActual = [];
+                        actualizarIconosOrdenamientoMultiple();
+                        
+                        mostrarPagos(todosLosPagos);
+                        
+                    } catch (error) {
+                        console.error('Error cargando pagos:', error)
+                        document.getElementById('pagos-body').innerHTML = 
+                            `<tr><td colspan="14" class="text-center text-danger">
+                                <i class="fas fa-exclamation-triangle"></i><br>
+                                Error: ${error.message}
+                            </td></tr>`;
+                    }
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-            console.log('📋 Mostrando pagos:', pagos.length, 'registros en pantalla');
+            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
+            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
             
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
-            // MOSTRAR LA CANTIDAD DE ELEMENTOS EN PANTALLA
-            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros en pantalla`;
+            contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
             
             // Calcular totales dinámicos basados en los pagos que se muestran
             const totales = pagos.reduce((acc, pago) => {
@@ -1635,6 +1597,8 @@
                 }
                 return acc;
             }, { general: 0, pagado: 0, pendiente: 0 });
+
+            console.log('💰 Totales calculados:', totales);
 
             if (pagos.length === 0) {
                 tbody.innerHTML = `
@@ -1700,6 +1664,7 @@
                                 </div>
                             </td>
                             <td>${formatearFecha(pago.fecha_creacion)}</td>
+                            <!-- ✅ NUEVA COLUMNA: Fecha Carga -->
                             <td>${formatearFecha(pago.fecha_carga)}</td>
                             <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
                                 '<span class="text-muted">Pendiente</span>' : 
@@ -1740,7 +1705,6 @@
                         </tr>
                     `;
                 }).join('');
-            
             setTimeout(() => {
                 const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
                 tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -1752,7 +1716,7 @@
                 });
             }, 100);
 
-            console.log('✅ Tabla actualizada con', pagos.length, 'registros en pantalla');
+            console.log('✅ Tabla actualizada con', pagos.length, 'registros');
             
             actualizarBotonesAcciones();
         }
@@ -2082,146 +2046,7 @@
 
             setTimeout(() => ventanaImpresion.print(), 800);
         }
-        function inicializarDropdownsConFixed() {
-            // Para todos los dropdowns dentro de la tabla
-            const dropdowns = document.querySelectorAll('#tablaPagos .dropdown-filter, #tablaPagos .dropdown');
-            
-            dropdowns.forEach(dropdown => {
-                const toggle = dropdown.querySelector('.dropdown-toggle, .filter-input');
-                const menu = dropdown.querySelector('.dropdown-menu');
-                
-                if (toggle && menu) {
-                    // Remover eventos anteriores
-                    toggle.removeEventListener('click', posicionarDropdown);
-                    toggle.removeEventListener('shown.bs.dropdown', posicionarDropdown);
-                    
-                    // Agregar evento personalizado
-                    toggle.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        
-                        // Si el dropdown está abierto, cerrarlo
-                        if (dropdown.classList.contains('show')) {
-                            dropdown.classList.remove('show');
-                            menu.style.display = 'none';
-                            return;
-                        }
-                        
-                        // Cerrar otros dropdowns
-                        document.querySelectorAll('#tablaPagos .dropdown-filter.show, #tablaPagos .dropdown.show')
-                            .forEach(el => {
-                                el.classList.remove('show');
-                                el.querySelector('.dropdown-menu').style.display = 'none';
-                            });
-                        
-                        // Posicionar y mostrar
-                        posicionarDropdown.call(toggle, menu);
-                        dropdown.classList.add('show');
-                        menu.style.display = 'block';
-                    });
-                    
-                    // Cerrar al hacer clic fuera
-                    document.addEventListener('click', function(e) {
-                        if (!dropdown.contains(e.target)) {
-                            dropdown.classList.remove('show');
-                            menu.style.display = 'none';
-                        }
-                    });
-                }
-            });
-        }
-        function posicionarDropdown(menu) {
-            // Obtener posición del elemento que activa el dropdown
-            const rect = this.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const viewportWidth = window.innerWidth;
-            
-            // Calcular espacio disponible
-            const spaceBelow = viewportHeight - rect.bottom;
-            const spaceRight = viewportWidth - rect.left;
-            const menuHeight = Math.min(300, spaceBelow - 20);
-            const menuWidth = Math.min(300, spaceRight - 20);
-            
-            // Posicionar el menú
-            menu.style.position = 'fixed';
-            menu.style.top = (rect.bottom + 5) + 'px';
-            menu.style.left = rect.left + 'px';
-            menu.style.maxHeight = (spaceBelow - 20) + 'px';
-            menu.style.minWidth = Math.min(300, rect.width) + 'px';
-            menu.style.zIndex = '9999';
-            
-            // Si no hay espacio abajo, mostrar hacia arriba
-            if (spaceBelow < 200) {
-                menu.style.top = (rect.top - menuHeight - 5) + 'px';
-                menu.style.maxHeight = (rect.top - 20) + 'px';
-            }
-            
-            // Si no hay espacio a la derecha, alinear a la izquierda
-            if (spaceRight < 200) {
-                menu.style.left = (rect.right - menuWidth) + 'px';
-            }
-            
-            // Asegurar que no se salga de la pantalla
-            if (parseInt(menu.style.left) < 5) {
-                menu.style.left = '5px';
-            }
-        }
-        function actualizarAlturaScroll() {
-            const container = document.querySelector('.table-scroll-container');
-            if (!container) return;
-            
-            // Calcular el espacio disponible
-            const windowHeight = window.innerHeight;
-            const navbarHeight = document.querySelector('#navbar-placeholder')?.offsetHeight || 60;
-            const controlsHeight = document.querySelector('.row.mb-3')?.offsetHeight || 100;
-            const cardHeaderHeight = document.querySelector('.card-header')?.offsetHeight || 50;
-            const paginationHeight = document.querySelector('.d-flex.justify-content-between.align-items-center.p-2')?.offsetHeight || 50;
-            const footerHeight = 30; // Margen extra
-            
-            // Calcular altura disponible para la tabla
-            const availableHeight = windowHeight - navbarHeight - controlsHeight - cardHeaderHeight - paginationHeight - footerHeight;
-            
-            // Establecer la altura del contenedor (con un mínimo)
-            const finalHeight = Math.max(300, availableHeight);
-            container.style.height = `${finalHeight}px`;
-            
-            console.log(`📐 Altura del contenedor ajustada: ${finalHeight}px`);
-        }
 
-        // ====== FUNCIÓN PARA REINICIALIZAR DROPDOWNS ======
-
-        function reinicializarDropdowns() {
-            // Esperar a que el DOM se actualice
-            setTimeout(() => {
-                inicializarDropdownsConFixed();
-            }, 100);
-        }
-
-        // ====== INICIALIZACIÓN ======
-
-        document.addEventListener('DOMContentLoaded', function() {
-            // ... tu código existente ...
-            
-            // Configurar altura del scroll
-            setTimeout(actualizarAlturaScroll, 300);
-            
-            // Inicializar dropdowns
-            setTimeout(inicializarDropdownsConFixed, 500);
-            
-            // Re-inicializar cuando se actualiza la tabla
-            const observer = new MutationObserver(() => {
-                reinicializarDropdowns();
-                actualizarAlturaScroll();
-            });
-            
-            const tabla = document.getElementById('tablaPagos');
-            if (tabla) {
-                observer.observe(tabla, { childList: true, subtree: true });
-            }
-            
-            // Actualizar altura al redimensionar
-            window.addEventListener('resize', actualizarAlturaScroll);
-        });
         function inicializarDropdowns() {
             const dropdownEmpresas = document.getElementById('filter-empresa');
             const dropdownOperadores = document.getElementById('filter-operador');
@@ -2281,38 +2106,6 @@
                 submenu.style.display = 'none';
             });
             submenuAbierto = null;
-        }
-        function corregirDropdownsEnTablas() {
-            const dropdowns = document.querySelectorAll('#tablaPagos .dropdown, #tablaPagos .dropdown-filter');
-            
-            dropdowns.forEach(dropdown => {
-                const toggle = dropdown.querySelector('.dropdown-toggle, .filter-input');
-                const menu = dropdown.querySelector('.dropdown-menu');
-                
-                if (toggle && menu) {
-                    // Cuando se abre el dropdown
-                    toggle.addEventListener('shown.bs.dropdown', function() {
-                        // Verificar si se sale por abajo
-                        const rect = menu.getBoundingClientRect();
-                        const viewportHeight = window.innerHeight;
-                        
-                        // Si se sale por abajo, mostrar hacia arriba
-                        if (rect.bottom > viewportHeight) {
-                            menu.classList.add('show-up');
-                        } else {
-                            menu.classList.remove('show-up');
-                        }
-                        
-                        // Asegurar que el z-index sea alto
-                        menu.style.zIndex = '1060';
-                    });
-                    
-                    // Cuando se cierra el dropdown, limpiar
-                    toggle.addEventListener('hidden.bs.dropdown', function() {
-                        menu.classList.remove('show-up');
-                    });
-                }
-            });
         }
 
         function positionSubmenu(triggerElement, submenu) {
@@ -3445,8 +3238,8 @@
                 ordenActual = [];
                 actualizarIconosOrdenamientoMultiple();
                 
-                paginaActual = 1;
-                renderizarTabla();
+                // Mostrar todos los pagos sin filtrar
+                mostrarPagos(todosLosPagos); 
             }
             function formatearFecha(fecha) {
                 if (!fecha || fecha === 'Pendiente') return fecha;
@@ -3528,26 +3321,19 @@
             renderizarTabla();
         }
         function renderizarTabla() {
-            // OBTENER EL VALOR ACTUAL DEL INPUT DE ELEMENTOS A MOSTRAR
-            const inputLimit = document.getElementById('input-limit');
-            if (inputLimit && inputLimit.value) {
-                elementosPorPagina = parseInt(inputLimit.value) || 100;
-            }
-            
-            const datos = pagosFiltradosActuales.length > 0 
-                ? pagosFiltradosActuales 
+            const datos = pagosFiltradosActuales.length
+                ? pagosFiltradosActuales
                 : todosLosPagos;
 
             let datosAMostrar = datos;
 
             // Aplicar límite solo si existe
-            if (elementosPorPagina && elementosPorPagina > 0) {
+            if (elementosPorPagina) {
                 const inicio = (paginaActual - 1) * elementosPorPagina;
                 const fin = inicio + elementosPorPagina;
                 datosAMostrar = datos.slice(inicio, fin);
             }
 
-            // Pasar los datos completos (datos) para la paginación y los datos a mostrar (datosAMostrar) para la tabla
             mostrarPagos(datosAMostrar);
             renderizarControlesPaginacion(datos.length);
         }
@@ -3563,13 +3349,8 @@
             }
 
             const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
-            
-            // Calcular cuántos elementos se están mostrando en la página actual
-            const inicio = (paginaActual - 1) * elementosPorPagina;
-            const fin = Math.min(inicio + elementosPorPagina, totalElementos);
-            const elementosEnPantalla = fin - inicio;
 
-            info.textContent = `Mostrando ${elementosEnPantalla} de ${totalElementos} registros (Página ${paginaActual} de ${totalPaginas})`;
+            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
 
             contenedor.innerHTML = `
                 <button class="btn btn-outline-secondary" 
@@ -3577,7 +3358,6 @@
                     onclick="cambiarPagina(${paginaActual - 1})">
                     «
                 </button>
-                <span class="px-2 align-self-center">${paginaActual}/${totalPaginas}</span>
                 <button class="btn btn-outline-secondary" 
                     ${paginaActual === totalPaginas ? 'disabled' : ''} 
                     onclick="cambiarPagina(${paginaActual + 1})">
@@ -3602,14 +3382,6 @@
             dropdowns.forEach(dropdown => {
                 new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
             });
-            setTimeout(corregirDropdownsEnTablas, 500);
-                const observer = new MutationObserver(function(mutations) {
-                corregirDropdownsEnTablas();
-            });
-                const tabla = document.getElementById('tablaPagos');
-            if (tabla) {
-                observer.observe(tabla, { childList: true, subtree: true });
-            }
             // Cargar pagos (que también extraerá empresas y operadores)
             cargarPagos();
             cargarRangoFolios();
@@ -3623,10 +3395,7 @@
                     }
                 });
             });
-            const inputLimit = document.getElementById('input-limit');
-            if (inputLimit && inputLimit.value) {
-                elementosPorPagina = parseInt(inputLimit.value) || 100;
-            }
+            
             // Event listener para actualizar filtros de estados
             const estadoCheckboxes = document.querySelectorAll('.estado-checkbox');
             estadoCheckboxes.forEach(checkbox => {
@@ -3693,8 +3462,6 @@
                     });
                 }
             // Pre-cargar listas después de un breve delay
-            cargarPagos();  
-            cargarRangoFolios();
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
                     cargarEmpresas();
@@ -3704,9 +3471,6 @@
                 }
             }, 1000);
             inicializarDropdowns();
-            setTimeout(ajustarAlturaTabla, 300);
-    
-            window.addEventListener('resize', ajustarAlturaTabla);
         });
     </script>
     </body>
