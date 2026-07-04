@@ -2082,7 +2082,146 @@
 
             setTimeout(() => ventanaImpresion.print(), 800);
         }
+        function inicializarDropdownsConFixed() {
+            // Para todos los dropdowns dentro de la tabla
+            const dropdowns = document.querySelectorAll('#tablaPagos .dropdown-filter, #tablaPagos .dropdown');
+            
+            dropdowns.forEach(dropdown => {
+                const toggle = dropdown.querySelector('.dropdown-toggle, .filter-input');
+                const menu = dropdown.querySelector('.dropdown-menu');
+                
+                if (toggle && menu) {
+                    // Remover eventos anteriores
+                    toggle.removeEventListener('click', posicionarDropdown);
+                    toggle.removeEventListener('shown.bs.dropdown', posicionarDropdown);
+                    
+                    // Agregar evento personalizado
+                    toggle.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // Si el dropdown está abierto, cerrarlo
+                        if (dropdown.classList.contains('show')) {
+                            dropdown.classList.remove('show');
+                            menu.style.display = 'none';
+                            return;
+                        }
+                        
+                        // Cerrar otros dropdowns
+                        document.querySelectorAll('#tablaPagos .dropdown-filter.show, #tablaPagos .dropdown.show')
+                            .forEach(el => {
+                                el.classList.remove('show');
+                                el.querySelector('.dropdown-menu').style.display = 'none';
+                            });
+                        
+                        // Posicionar y mostrar
+                        posicionarDropdown.call(toggle, menu);
+                        dropdown.classList.add('show');
+                        menu.style.display = 'block';
+                    });
+                    
+                    // Cerrar al hacer clic fuera
+                    document.addEventListener('click', function(e) {
+                        if (!dropdown.contains(e.target)) {
+                            dropdown.classList.remove('show');
+                            menu.style.display = 'none';
+                        }
+                    });
+                }
+            });
+        }
+        function posicionarDropdown(menu) {
+            // Obtener posición del elemento que activa el dropdown
+            const rect = this.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            const viewportWidth = window.innerWidth;
+            
+            // Calcular espacio disponible
+            const spaceBelow = viewportHeight - rect.bottom;
+            const spaceRight = viewportWidth - rect.left;
+            const menuHeight = Math.min(300, spaceBelow - 20);
+            const menuWidth = Math.min(300, spaceRight - 20);
+            
+            // Posicionar el menú
+            menu.style.position = 'fixed';
+            menu.style.top = (rect.bottom + 5) + 'px';
+            menu.style.left = rect.left + 'px';
+            menu.style.maxHeight = (spaceBelow - 20) + 'px';
+            menu.style.minWidth = Math.min(300, rect.width) + 'px';
+            menu.style.zIndex = '9999';
+            
+            // Si no hay espacio abajo, mostrar hacia arriba
+            if (spaceBelow < 200) {
+                menu.style.top = (rect.top - menuHeight - 5) + 'px';
+                menu.style.maxHeight = (rect.top - 20) + 'px';
+            }
+            
+            // Si no hay espacio a la derecha, alinear a la izquierda
+            if (spaceRight < 200) {
+                menu.style.left = (rect.right - menuWidth) + 'px';
+            }
+            
+            // Asegurar que no se salga de la pantalla
+            if (parseInt(menu.style.left) < 5) {
+                menu.style.left = '5px';
+            }
+        }
+        function actualizarAlturaScroll() {
+            const container = document.querySelector('.table-scroll-container');
+            if (!container) return;
+            
+            // Calcular el espacio disponible
+            const windowHeight = window.innerHeight;
+            const navbarHeight = document.querySelector('#navbar-placeholder')?.offsetHeight || 60;
+            const controlsHeight = document.querySelector('.row.mb-3')?.offsetHeight || 100;
+            const cardHeaderHeight = document.querySelector('.card-header')?.offsetHeight || 50;
+            const paginationHeight = document.querySelector('.d-flex.justify-content-between.align-items-center.p-2')?.offsetHeight || 50;
+            const footerHeight = 30; // Margen extra
+            
+            // Calcular altura disponible para la tabla
+            const availableHeight = windowHeight - navbarHeight - controlsHeight - cardHeaderHeight - paginationHeight - footerHeight;
+            
+            // Establecer la altura del contenedor (con un mínimo)
+            const finalHeight = Math.max(300, availableHeight);
+            container.style.height = `${finalHeight}px`;
+            
+            console.log(`📐 Altura del contenedor ajustada: ${finalHeight}px`);
+        }
 
+        // ====== FUNCIÓN PARA REINICIALIZAR DROPDOWNS ======
+
+        function reinicializarDropdowns() {
+            // Esperar a que el DOM se actualice
+            setTimeout(() => {
+                inicializarDropdownsConFixed();
+            }, 100);
+        }
+
+        // ====== INICIALIZACIÓN ======
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // ... tu código existente ...
+            
+            // Configurar altura del scroll
+            setTimeout(actualizarAlturaScroll, 300);
+            
+            // Inicializar dropdowns
+            setTimeout(inicializarDropdownsConFixed, 500);
+            
+            // Re-inicializar cuando se actualiza la tabla
+            const observer = new MutationObserver(() => {
+                reinicializarDropdowns();
+                actualizarAlturaScroll();
+            });
+            
+            const tabla = document.getElementById('tablaPagos');
+            if (tabla) {
+                observer.observe(tabla, { childList: true, subtree: true });
+            }
+            
+            // Actualizar altura al redimensionar
+            window.addEventListener('resize', actualizarAlturaScroll);
+        });
         function inicializarDropdowns() {
             const dropdownEmpresas = document.getElementById('filter-empresa');
             const dropdownOperadores = document.getElementById('filter-operador');
