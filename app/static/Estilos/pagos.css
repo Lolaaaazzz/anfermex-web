@@ -27,155 +27,6 @@
                 background-color: #f0f8ff !important; /* Azul muy tenue */
                 color: #0c5460 !important;
             }
-            .table-scroll-container {
-                position: relative;
-                height: calc(100vh - 320px); 
-                min-height: 400px;
-                overflow: hidden !important;
-                border-radius: 0.375rem;
-            }
-
-            .table-scroll-container .table-responsive {
-                position: relative;
-            }
-            /* Personalizar la barra de desplazamiento */
-            .table-scroll-container .table-responsive::-webkit-scrollbar {
-                height: 16px !important;
-                width: 0px !important;
-            }
-
-            .table-scroll-container .table-responsive::-webkit-scrollbar-track {
-                background: #f1f1f1;
-                border-radius: 8px;
-            }
-
-            .table-scroll-container .table-responsive::-webkit-scrollbar-thumb {
-                background: #888;
-                border-radius: 8px;
-                border: 2px solid #f1f1f1;
-            }
-
-            .table-scroll-container .table-responsive::-webkit-scrollbar-thumb:hover {
-                background: #555;
-            }
-
-            /* Forzar que la barra horizontal siempre sea visible */
-            .table-scroll-container .table-responsive {
-                scrollbar-width: thick !important;
-                scrollbar-color: #888 #f1f1f1;
-            }
-
-            /* Para Firefox */
-            .table-scroll-container .table-responsive {
-                scrollbar-width: thin;
-            }
-
-            /* Asegurar que la tabla tenga un ancho mínimo para forzar el scroll */
-            #tablaPagos {
-                min-width: 1800px;
-                width: 100%;
-                position: relative;
-                border-collapse: separate;
-                border-spacing: 0;
-            }
-            #tablaPagos thead th {
-                position: sticky;
-                top: 0;
-                z-index: 10;
-                background-color: #212529;
-            }
-            /* Estilos para las celdas de la tabla */
-            #tablaPagos th,
-            #tablaPagos td {
-                overflow: visible !important;
-                position: relative;
-            }
-
-            /* Para el contenido que pueda ser largo */
-            #tablaPagos td {
-                max-width: 200px;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-            #tablaPagos tr {
-                position: relative;
-            }
-            /* Ajustar el ancho de las columnas de filtros */
-            .filter-row td {
-                padding: 6px 8px !important;
-                min-width: 80px;
-            }
-            .filter-row td .dropdown-filter,
-            .filter-row td .dropdown {
-                position: relative;
-                z-index: 1050 !important;
-            }
-            .dropdown-filter.show .dropdown-menu {
-                display: block !important;
-            }
-            #tablaPagos tfoot tr {
-                position: sticky;
-                bottom: 0;
-                z-index: 8;
-                background-color: #f8f9fa;
-            }
-            #tablaPagos td,
-            #tablaPagos th {
-                padding: 8px 10px;
-                white-space: nowrap;
-            }
-            #tablaPagos .filter-row th,
-            #tablaPagos .filter-row td {
-                position: sticky;
-                top: 42px; 
-                z-index: 9;
-                background-color: #f8f9fa;
-            }
-            #tablaPagos tbody tr,
-            #tablaPagos thead tr,
-            #tablaPagos tfoot tr {
-                position: relative;
-                z-index: auto;
-            }
-            #tablaPagos tbody td,
-            #tablaPagos thead td,
-            #tablaPagos tfoot td {
-                position: relative;
-                z-index: auto;
-                overflow: visible !important;
-            }
-            .filter-row td .dropdown .dropdown-menu {
-                position: fixed !important;
-                z-index: 9999 !important;
-                min-width: 200px;
-                max-height: 300px;
-                overflow-y: auto;
-            }
-            .filter-row td .dropdown.show .dropdown-menu {
-                display: block !important;
-            }
-            /* ====== INDICADOR DE SCROLL ====== */
-            .table-scroll-indicator {
-                background: rgba(255, 255, 255, 0.95);
-                padding: 4px 10px;
-                text-align: center;
-                font-size: 12px;
-                border-top: 1px solid #dee2e6;
-                color: #6c757d;
-                position: sticky;
-                bottom: 0;
-                z-index: 10;
-                backdrop-filter: blur(5px);
-            }
-
-            .table-scroll-indicator i {
-                animation: pulse-scroll 2s ease-in-out infinite;
-            }
-
-            @keyframes pulse-scroll {
-                0%, 100% { opacity: 0.3; transform: translateX(0); }
-                50% { opacity: 1; transform: translateX(5px); }
-            }
             .btn-custom-anfermex {
                 background-color: #c6902f !important;
                 border-color: #c6902f !important;
@@ -197,17 +48,8 @@
                 background-color: transparent !important;
                 color: #000000 !important;
             }
-            .card {
-                overflow: visible !important;
-                position: relative;
-                z-index: 1;
-            }
-            .card-body.p-0 {
-                overflow: visible !important;
-                position: relative;
-                z-index: 1;
-            }
 
+            /* Colores TENUES para los totales */
             .total-general {
                 background-color: #f8fff8 !important; /* Verde muy tenue */
                 color: #155724 !important;
@@ -234,29 +76,10 @@
             }
             .dropdown-filter {
                 position: relative;
-                z-index: 1;
-            }
-            .dropdown-filter .dropdown-menu.show-up {
-                top: auto !important;
-                bottom: 100% !important;
-            }
-            .dropdown-filter .dropdown-menu {
-                position: fixed !important;
-                /* position: absolute; */ /* CAMBIAR a fixed */
-                top: auto !important;
-                left: auto !important;
-                z-index: 9999 !important;
-                min-width: 300px;
-                max-height: 300px;
-                overflow-y: auto;
-                display: none;
-                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.3);
             }
             .dropdown-menu {
                 max-height: 300px;
                 overflow-y: auto;
-                position: absolute !important;
-                z-index: 1060 !important;
             }
             .dropend {
                 position: relative;
@@ -274,12 +97,9 @@
                 padding: 0.375rem 0.75rem;
             }
             .dropdown-menu-filter {
-                position: absolute !important;
-                z-index: 1060 !important;
                 max-height: 300px;
                 overflow-y: auto;
                 width: 100%;
-                min-width: 300px;
             }                      
             .dropend .dropdown-menu.show {
                 display: block; /* Mostrar cuando tenga clase show */
@@ -576,26 +396,3 @@
                     margin-bottom: 10px;
                 }
             }
-            @media (max-width: 768px) {
-            .table-scroll-container {
-                height: calc(100vh - 380px);
-                min-height: 300px;
-            }
-            
-            #tablaPagos th,
-            #tablaPagos td {
-                padding: 4px 6px;
-                font-size: 11px;
-            }
-            
-            .table-scroll-indicator {
-                font-size: 10px;
-                padding: 3px 8px;
-            }
-        }
-
-        @media (max-height: 600px) {
-            .table-scroll-container {
-                min-height: 200px;
-            }
-        }
