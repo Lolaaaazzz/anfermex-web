@@ -12,17 +12,6 @@
     font-size: 1.5rem !important; 
     color: #ffffff !important;   
 }
-.card {
-    overflow: visible !important;
-}
-body {
-    padding-bottom: 50px !important;
-}
-.card-body {
-    position: relative;
-    padding: 0 !important;
-    overflow: visible !important;
-}
 .navbar-toggler {
     border-color: rgba(255, 255, 255, 0.5) !important; 
 }
@@ -53,99 +42,6 @@ body {
     background-color: #fff3cd !important;
     color: #856404 !important;
 }
-.table-horizontal-scroll {
-    overflow-x: auto !important;
-    overflow-y: visible !important;
-    -webkit-overflow-scrolling: touch;
-    width: 100%;
-    padding-bottom: 50px;
-}
-.table-horizontal-scroll {
-    overflow-x: scroll !important;
-}
-.table-horizontal-scroll::-webkit-scrollbar {
-    height: 16px !important; 
-    width: 0px !important; 
-}
-.table-horizontal-scroll::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 8px;
-}
-.table-horizontal-scroll::-webkit-scrollbar-thumb {
-    background: #888;
-    border-radius: 8px;
-    border: 2px solid #f1f1f1;
-}
-
-.table-horizontal-scroll::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
-
-/* Para Firefox */
-.table-horizontal-scroll {
-    scrollbar-width: thick !important;
-    scrollbar-color: #888 #f1f1f1;
-}
-
-/* Asegurar que la tabla tenga un ancho mínimo para forzar el scroll */
-#tablaCargas {
-    min-width: 2200px;
-    width: 100%;
-}
-
-/* Estilos para las celdas de la tabla */
-#tablaCargas th,
-#tablaCargas td {
-    white-space: nowrap;
-    padding: 8px 10px;
-}
-
-/* Para el contenido que pueda ser largo */
-#tablaCargas td {
-    max-width: 200px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Ajustar el ancho de las columnas de filtros */
-.filter-row td {
-    padding: 6px 8px !important;
-    min-width: 80px;
-}
-.table-scroll-wrapper{
-    overflow: hidden;
-    position: relative;
-    width: 100%;
-}
-.table-scroll-indicator-sticky {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    background: rgba(255, 255, 255, 0.95);
-    padding: 8px 10px;
-    text-align: center;
-    font-size: 13px;
-    border-top: 2px solid #dee2e6;
-    color: #6c757d;
-    z-index: 9999 !important;
-    backdrop-filter: blur(5px);
-    width: 100%;
-    box-shadow: 0 -2px 15px rgba(0,0,0,0.15);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-}
-.table-scroll-indicator-sticky i {
-    animation: pulse-scroll 2s ease-in-out infinite;
-}
-
-@keyframes pulse-scroll {
-    0%, 100% { opacity: 0.3; transform: translateX(0); }
-    50% { opacity: 1; transform: translateX(5px); }
-}
-
 .estado-pagado {
     background-color: #d4edda !important;
     color: #155724 !important;
@@ -307,16 +203,6 @@ background-color: #ffe6e6 !important;
     
     .dropdown-submenu > .dropdown-item::after {
         content: "▼";
-    }
-    #tablaCargas th,
-    #tablaCargas td {
-        padding: 4px 6px;
-        font-size: 11px;
-    }
-    
-    .table-scroll-indicator {
-        font-size: 10px;
-        padding: 3px 8px;
     }
 }
 .dropdown-submenu > .dropdown-toggle::after {
