@@ -1,398 +1,465 @@
-            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
-            .navbar-brand { font-weight: 800; }
-            .table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
-            .badge-estado { font-size: 0.8em; }
-            .filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
-            .filter-input { font-size: 0.85rem; }
-            .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
-            .sort-btn:hover { background-color: #e9ecef; }
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            .estado-pendiente {
-                background-color: #fffdf0 !important; /* Amarillo muy tenue */
-                color: #856404 !important;
-            }
-            .navbar{
-                background-color: #063649;
-            }   
-            .navbar-brand { 
-                font-family: 'Montserrat', sans-serif !important;
-                font-weight: 800 !important;
-                font-size: 1.5rem !important;
-                color: #ffffff !important;   
-            }
-            .estado-proximo-a-pagar {
-                background-color: #f0f8ff !important; /* Azul muy tenue */
-                color: #0c5460 !important;
-            }
-            .btn-custom-anfermex {
-                background-color: #c6902f !important;
-                border-color: #c6902f !important;
-                color: #ffffff !important; 
-            }
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
 
-            .estado-expirado {
-                background-color: #fff0f0 !important; /* Rojo muy tenue */
-                color: #721c24 !important;
-            }
+/* ====== CONTENEDOR DE TABLA CON SCROLL INFERIOR FIJO ====== */
+.table-responsive {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    position: relative;
+    max-width: 100%;
+    /* La barra de desplazamiento aparecerá SOLO cuando sea necesario */
+}
 
-            .estado-pagado {
-                background-color: #f0fff0 !important; /* Verde muy tenue */
-                color: #155724 !important;
-            }
+/* Contenedor padre para el scroll inferior fijo */
+.scroll-wrapper {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+}
 
-            /* Quitar color a m3 descargados */
-            .m3-descargados {
-                background-color: transparent !important;
-                color: #000000 !important;
-            }
+/* El contenedor de la tabla con scroll en la parte inferior */
+.table-scroll-container {
+    overflow-x: auto;
+    overflow-y: visible;
+    width: 100%;
+    padding-bottom: 10px;
+    /* Altura fija para la barra de scroll */
+}
 
-            /* Colores TENUES para los totales */
-            .total-general {
-                background-color: #f8fff8 !important; /* Verde muy tenue */
-                color: #155724 !important;
-                font-weight: bold !important;
-            }
+/* La tabla mantiene su ancho mínimo */
+#tablaPagos {
+    min-width: 1800px;
+    width: 100%;
+    table-layout: auto;
+    margin-bottom: 0;
+}
 
-            .total-pagado {
-                background-color: #f0f8ff !important; /* Azul muy tenue */
-                color: #0c6d09 !important;
-                font-weight: bold !important;
-            }
+/* ====== FIJAR COLUMNAS DE ACCIÓN ====== */
+#tablaPagos thead th:last-child,
+#tablaPagos tbody td:last-child,
+#tablaPagos tfoot td:last-child {
+    position: sticky;
+    right: 0;
+    background-color: #f8f9fa;
+    z-index: 5;
+}
 
-            .total-a-pagar {
-                background-color: #fff8f0 !important; /* Naranja muy tenue */
-                color: #000000 !important;
-                font-weight: bold !important;
-            }
+#tablaPagos thead th:last-child {
+    background-color: #212529;
+}
 
-            /* Colores para montos individuales */
-            .monto-pagado {
-                background-color: #f8fcff !important;
-                color: #000000 !important;
-                font-weight: bold !important;
-            }
-            .dropdown-filter {
-                position: relative;
-            }
-            .dropdown-menu {
-                max-height: 300px;
-                overflow-y: auto;
-            }
-            .dropend {
-                position: relative;
-            }
-            .dropend .dropdown-menu {
-                top: 0;
-                left: 100%;
-                margin-top: 0;
-                margin-left: 0.125rem;
-                display: none; 
-            }
-            .dropdown-item-filter {
-                cursor: pointer;
-                font-size: 0.85rem;
-                padding: 0.375rem 0.75rem;
-            }
-            .dropdown-menu-filter {
-                max-height: 300px;
-                overflow-y: auto;
-                width: 100%;
-            }                      
-            .dropend .dropdown-menu.show {
-                display: block; /* Mostrar cuando tenga clase show */
-            }
-            .dropend .submenu {
-                position: absolute;
-                top: 0;
-                left: 100%;
-                margin-top: 0;
-                margin-left: 0.125rem;
-                display: none;
-                min-width: 200px;
-                background-color: #343a40;
-                border: 1px solid rgba(255,255,255,0.1);
-                border-radius: 0.375rem;
-                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-                z-index: 1001;
-            }
-            .dropdown-menu-dark .dropdown-item:hover {
-                background-color: #495057;
-                color: #fff;
-            }
-            .dropend .submenu.show {
-                display: block;
-            }
-            .dropdown-menu .dropdown-item {
-                padding: 0.5rem 1rem;
-            }
+/* ====== DROPDOWNS: ASEGURAR QUE NO QUEDEN DEBAJO DE LA TABLA ====== */
+/* Estos son los cambios críticos para los dropdowns */
+.dropdown-menu,
+.dropdown-menu-filter,
+.dropdown-menu-dark {
+    z-index: 1060 !important;
+    position: absolute !important;
+    overflow-y: auto !important;
+    max-height: 300px;
+    /* NO usar position: fixed aquí para que sigan el flujo */
+}
 
-            /* Mejorar la visibilidad de los iconos */
-            .dropdown-menu-dark .dropdown-item.text-danger:hover {
-                background-color: #dc3545;
-                color: white !important;
-            }
-            .dropdown-menu-dark .dropdown-item .text-danger {
-                color: #dc3545 !important;
-            }
-            .dropdown-menu-dark .dropdown-item.text-success:hover {
-                background-color: #198754;
-                color: white !important;
-            }
-            .dropdown-menu-dark .dropdown-item .text-success {
-                color: #28a745 !important;
-            }
+/* Para dropdowns dentro de celdas */
+td .dropdown,
+td .dropdown-filter {
+    position: relative;
+    z-index: 10;
+}
 
-            .dropdown-menu-dark .dropdown-item .text-info {
-                color: #17a2b8 !important;
-            }
+/* Cuando un dropdown está abierto, asegurar que se superponga */
+.dropdown.show .dropdown-menu,
+.dropdown-filter .dropdown-menu.show {
+    display: block !important;
+    z-index: 1070 !important;
+}
 
-            .dropdown-menu-dark .dropdown-item:hover .text-danger,
-            .dropdown-menu-dark .dropdown-item:hover .text-success,
-            .dropdown-menu-dark .dropdown-item:hover .text-info {
-                color: white !important;
-            }
+/* CORRECCIÓN: los dropdowns deben estar por encima de la tabla */
+.table-responsive .dropdown-menu {
+    position: absolute !important;
+    z-index: 1080 !important;
+    /* No usar fixed para evitar problemas de posicionamiento */
+}
 
-            /* Flecha indicadora */
-            .dropdown-toggle::after {
-                margin-left: 0.5em;
-                float: right;
-            }
-            .dropdown-menu-dark .dropdown-item.text-info:hover {
-                background-color: #0dcaf0;
-                color: black !important;
-            }
-            .dropdown-menu-dark .dropdown-item {
-                padding: 0.5rem 1rem;
-                color: #f8f9fa;
-                transition: all 0.2s ease;
-            }
-            .dropdown-menu-dark .dropdown-item:hover {
-                background-color: #495057;
-                color: #fff;
-            }
-            /* Flecha indicadora en items con submenú */
-            .dropdown-toggle::after {
-                margin-left: auto;
-            }
-            .dropdown-item:hover {
-                background-color: #f8f9fa;
-            }
-            .dropdown-item-filter:hover {
-                background-color: #f8f9fa;
-            }
-            .dropdown-item:active {
-                background-color: #0d6efd;
-                color: white;
-            }
-            .dropdown-item-filter:active {
-                background-color: #0d6efd;
-                color: white;
-            }
-            .monto-pendiente {
-                background-color: transparent !important;
-                color: #000000 !important;
-                font-weight: bold !important;
-            }
-            
-            /* Hacer las filas de totales un poco más altas */
-            #tabla-total tr td {
-                padding: 12px 8px !important;
-                font-size: 1.05em;
-            }
-            .navbar-nav .nav-link {
-                color: #fff !important;
-                transition: 0.2s;
-            }
+/* Asegurar que las celdas con dropdowns no oculten el contenido */
+td {
+    overflow: visible !important;
+}
 
-            .navbar-nav .nav-link:hover,
-            .navbar-nav .nav-link.active {
-                background-color: rgba(255, 255, 255, 0.15);
-                border-radius: 0.5rem;
-            }
-            .observacion-badge {
-                padding: 4px 8px;
-                font-size: 0.85rem;
-                cursor: help;
-                transition: all 0.2s;
-            }
-            
-            .observacion-badge:hover {
-                transform: scale(1.1);
-                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-            }
-            
-            .tooltip {
-                max-width: 300px !important;
-                white-space: pre-wrap !important;
-                word-wrap: break-word !important;
-            }
-            
-            .tooltip-inner {
-                text-align: left !important;
-                background-color: #fff3cd !important;
-                color: #856404 !important;
-                border: 1px solid #ffeaa7 !important;
-                max-width: 300px !important;
-            }
-            @media print {
-                body { font-family: Arial, sans-serif; }
-                .no-print { display: none !important; }
-                .table { font-size: 12px; }
-                * {
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                }
-        
-                table {
-                    border-collapse: collapse !important;
-                    width: 100% !important;
-                }
-        
-                th, td {
-                    border: 1px solid #000 !important;
-                    padding: 8px !important;
-                }
-                .dropdown-submenu {
-                    position: relative;
-                }
+/* Mejorar el comportamiento de los dropdowns en celdas pequeñas */
+td .dropdown-menu {
+    min-width: 200px;
+    max-width: 350px;
+}
 
-                .dropdown-submenu-content {
-                    display: none;
-                    position: absolute;
-                    left: 100%;
-                    top: 0;
-                    margin-top: -1px;
-                    min-width: 200px;
-                    background-color: #343a40;
-                    border: 1px solid rgba(255,255,255,0.1);
-                    border-radius: 0.375rem;
-                    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-                }
+/* ====== ESTILOS EXISTENTES (mantener) ====== */
+.navbar-brand { font-weight: 800; }
+.table-hover tbody tr:hover { background-color: rgba(0,123,255,0.1); }
+.badge-estado { font-size: 0.8em; }
+.filter-row { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; }
+.filter-input { font-size: 0.85rem; }
+.sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
+.sort-btn:hover { background-color: #e9ecef; }
+* {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+}
+.estado-pendiente {
+    background-color: #fffdf0 !important;
+    color: #856404 !important;
+}
+.navbar{
+    background-color: #063649;
+}   
+.navbar-brand { 
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 1.5rem !important;
+    color: #ffffff !important;   
+}
+.estado-proximo-a-pagar {
+    background-color: #f0f8ff !important;
+    color: #0c5460 !important;
+}
+.btn-custom-anfermex {
+    background-color: #c6902f !important;
+    border-color: #c6902f !important;
+    color: #ffffff !important; 
+}
+.estado-expirado {
+    background-color: #fff0f0 !important;
+    color: #721c24 !important;
+}
+.estado-pagado {
+    background-color: #f0fff0 !important;
+    color: #155724 !important;
+}
+.m3-descargados {
+    background-color: transparent !important;
+    color: #000000 !important;
+}
+.total-general {
+    background-color: #f8fff8 !important;
+    color: #155724 !important;
+    font-weight: bold !important;
+}
+.total-pagado {
+    background-color: #f0f8ff !important;
+    color: #0c6d09 !important;
+    font-weight: bold !important;
+}
+.total-a-pagar {
+    background-color: #fff8f0 !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+}
+.monto-pagado {
+    background-color: #f8fcff !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+}
+.dropdown-filter {
+    position: relative;
+    z-index: 10;
+}
+.dropdown-menu {
+    max-height: 300px;
+    overflow-y: auto;
+}
+.dropend {
+    position: relative;
+}
+.dropend .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: 0;
+    margin-left: 0.125rem;
+    display: none; 
+}
+.dropdown-item-filter {
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.375rem 0.75rem;
+}
+.dropdown-menu-filter {
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+}                      
+.dropend .dropdown-menu.show {
+    display: block;
+}
+.dropend .submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-top: 0;
+    margin-left: 0.125rem;
+    display: none;
+    min-width: 200px;
+    background-color: #343a40;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    z-index: 1001;
+}
+.dropdown-menu-dark .dropdown-item:hover {
+    background-color: #495057;
+    color: #fff;
+}
+.dropend .submenu.show {
+    display: block;
+}
+.dropdown-menu .dropdown-item {
+    padding: 0.5rem 1rem;
+}
+.dropdown-menu-dark .dropdown-item.text-danger:hover {
+    background-color: #dc3545;
+    color: white !important;
+}
+.dropdown-menu-dark .dropdown-item .text-danger {
+    color: #dc3545 !important;
+}
+.dropdown-menu-dark .dropdown-item.text-success:hover {
+    background-color: #198754;
+    color: white !important;
+}
+.dropdown-menu-dark .dropdown-item .text-success {
+    color: #28a745 !important;
+}
+.dropdown-menu-dark .dropdown-item .text-info {
+    color: #17a2b8 !important;
+}
+.dropdown-menu-dark .dropdown-item:hover .text-danger,
+.dropdown-menu-dark .dropdown-item:hover .text-success,
+.dropdown-menu-dark .dropdown-item:hover .text-info {
+    color: white !important;
+}
+.dropdown-toggle::after {
+    margin-left: 0.5em;
+    float: right;
+}
+.dropdown-menu-dark .dropdown-item.text-info:hover {
+    background-color: #0dcaf0;
+    color: black !important;
+}
+.dropdown-menu-dark .dropdown-item {
+    padding: 0.5rem 1rem;
+    color: #f8f9fa;
+    transition: all 0.2s ease;
+}
+.dropdown-menu-dark .dropdown-item:hover {
+    background-color: #495057;
+    color: #fff;
+}
+.dropdown-toggle::after {
+    margin-left: auto;
+}
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+}
+.dropdown-item-filter:hover {
+    background-color: #f8f9fa;
+}
+.dropdown-item:active {
+    background-color: #0d6efd;
+    color: white;
+}
+.dropdown-item-filter:active {
+    background-color: #0d6efd;
+    color: white;
+}
+.monto-pendiente {
+    background-color: transparent !important;
+    color: #000000 !important;
+    font-weight: bold !important;
+}
+#tabla-total tr td {
+    padding: 12px 8px !important;
+    font-size: 1.05em;
+}
+.navbar-nav .nav-link {
+    color: #fff !important;
+    transition: 0.2s;
+}
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-radius: 0.5rem;
+}
+.observacion-badge {
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    cursor: help;
+    transition: all 0.2s;
+}
+.observacion-badge:hover {
+    transform: scale(1.1);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+.tooltip {
+    max-width: 300px !important;
+    white-space: pre-wrap !important;
+    word-wrap: break-word !important;
+}
+.tooltip-inner {
+    text-align: left !important;
+    background-color: #fff3cd !important;
+    color: #856404 !important;
+    border: 1px solid #ffeaa7 !important;
+    max-width: 300px !important;
+}
+.dropdown-submenu {
+    position: relative;
+}
+.dropdown-submenu-content {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: 0;
+    margin-top: -1px;
+    min-width: 200px;
+    background-color: #343a40;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+.dropdown-submenu:hover .dropdown-submenu-content {
+    display: block;
+}
+.dropdown-submenu .dropdown-toggle::after {
+    float: right;
+    margin-top: 0.5em;
+}
+.submenu-container {
+    position: absolute;
+    z-index: 1060;
+    display: none;
+}
+#submenuGeneral {
+    top: 50px;
+    left: 260px;
+}
+.submenu-container .dropdown-menu {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+}
+#submenuEmpresas {
+    top: 90px;
+    left: 260px;
+}
+#submenuSeleccionados {
+    top: 130px;
+    left: 260px;
+}
+.dropdown-menu-dark {
+    background-color: #343a40;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+.dropdown-menu-dark .dropdown-item {
+    padding: 0.5rem 1rem;
+    color: #f8f9fa;
+    transition: all 0.2s ease;
+}
+.dropdown-menu-dark .dropdown-item:hover {
+    background-color: #495057;
+    color: #fff;
+}
+.dropdown-menu-dark .dropdown-item.text-success:hover {
+    background-color: #198754;
+    color: white;
+}
 
-                .dropdown-submenu:hover .dropdown-submenu-content {
-                    display: block;
-                }
+/* ====== MEDIA QUERY PARA PANTALLAS PEQUEÑAS ====== */
+@media (max-width: 768px) {
+    #tablaPagos {
+        min-width: 1400px;
+        font-size: 0.8rem;
+    }
+    
+    #tablaPagos th,
+    #tablaPagos td {
+        padding: 4px 6px !important;
+    }
+    
+    .filter-input {
+        font-size: 0.7rem;
+        padding: 2px 4px;
+    }
+    
+    .btn-sm {
+        font-size: 0.7rem;
+        padding: 2px 6px;
+    }
 
-                .dropdown-submenu .dropdown-toggle::after {
-                    float: right;
-                    margin-top: 0.5em;
-                }
-                .submenu-container {
-                    position: absolute;
-                    z-index: 1060;
-                    display: none;
-                }
-                #submenuGeneral {
-                    top: 50px;
-                    left: 260px;
-                }
-                .submenu-container .dropdown-menu {
-                    display: block !important;
-                    position: static !important;
-                    transform: none !important;
-                }
-                #submenuEmpresas {
-                    top: 90px;
-                    left: 260px;
-                }
+    .table-scroll-container {
+        padding-bottom: 5px;
+    }
+}
 
-                #submenuSeleccionados {
-                    top: 130px;
-                    left: 260px;
-                }
+/* ====== IMPRESIÓN ====== */
+@media print {
+    body { font-family: Arial, sans-serif; }
+    .no-print { display: none !important; }
+    .table { font-size: 12px; }
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
 
-                /* Asegurar que los dropdowns se vean bien */
-                .dropdown-menu-dark {
-                    background-color: #343a40;
-                    border: 1px solid rgba(255,255,255,0.1);
-                    border-radius: 0.375rem;
-                    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-                }
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
 
-                .dropdown-menu-dark .dropdown-item {
-                    padding: 0.5rem 1rem;
-                    color: #f8f9fa;
-                    transition: all 0.2s ease;
-                }
+    th, td {
+        border: 1px solid #000 !important;
+        padding: 8px !important;
+    }
 
-                .dropdown-menu-dark .dropdown-item:hover {
-                    background-color: #495057;
-                    color: #fff;
-                }
-                /* Mejoras visuales para los dropdowns */
+    .estado-pendiente,
+    .estado-proximo-a-pagar,
+    .estado-expirado,
+    .estado-pagado,
+    .total-general,
+    .total-pagado,
+    .total-a-pagar,
+    .monto-pagado {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        background-color: inherit !important;
+    }
 
-                .dropdown-menu-dark .dropdown-item.text-success:hover {
-                    background-color: #198754;
-                    color: white;
-                }
-                /* Asegurar que los colores se vean en impresión */
-                .estado-pendiente,
-                .estado-proximo-a-pagar,
-                .estado-expirado,
-                .estado-pagado,
-                .total-general,
-                .total-pagado,
-                .total-a-pagar,
-                .monto-pagado {
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                    background-color: inherit !important;
-                }
-                table, tr, td, thead, tbody, tfoot {
-                    page-break-inside: avoid !important;
-                }
-                .empresa-bloque {
-                    page-break-inside: avoid;
-                    margin-bottom: 25px;
-                }
-                .empresa-bloque.force-break {
-                    page-break-before: always;
-                }
-                /* Encabezado para cada página */
-                @page {
-                    margin: 1cm;
-                    
-                    thead { display: table-header-group; }
-                    tfoot { display: table-footer-group; }
+    table, tr, td, thead, tbody, tfoot {
+        page-break-inside: avoid !important;
+    }
 
-                    /* Evita que se partan las tablas o títulos */
-                    .empresa-bloque {
-                        page-break-inside: avoid;
-                        margin-bottom: 25px;
-                    }
+    .empresa-bloque {
+        page-break-inside: avoid;
+        margin-bottom: 25px;
+    }
 
-                    h2 {
-                        page-break-before: auto;
-                        page-break-after: avoid;
-                    }
+    .empresa-bloque.force-break {
+        page-break-before: always;
+    }
 
-                    /* Si el bloque siguiente no cabe, forzar salto de página */
-                    .empresa-bloque.force-break {
-                        page-break-before: always;
-                    }
-                    
-                    table, tr, td, thead, tbody, tfoot {
-                        page-break-inside: avoid !important;
-                    }                    
-                    .force-break {
-                        page-break-before: always;
-                    }                    
-                }
-                h2 {
-                    background-color: #003366;
-                    color: white;
-                    padding: 6px 10px;
-                    text-align: center;
-                    border-radius: 5px;
-                }
-                .header-image {
-                    position: running(header);
-                    width: 100%;
-                    height: 120px;
-                    object-fit: cover;
-                    margin-bottom: 10px;
-                }
-            }
+    @page {
+        margin: 1cm;
+        thead { display: table-header-group; }
+        tfoot { display: table-footer-group; }
+    }
+
+    h2 {
+        background-color: #003366;
+        color: white;
+        padding: 6px 10px;
+        text-align: center;
+        border-radius: 5px;
+    }
+
+    .table-scroll-container {
+        overflow: visible !important;
+    }
+}
