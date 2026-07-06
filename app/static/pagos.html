@@ -136,9 +136,9 @@
                         <i class="fas fa-list"></i> Historial de Pagos
                     </h5>
                 </div>
-                <div class="card-body p-0">
-                    <div class="scroll-wrapper">
-                        <div class="table-scroll-container">
+                <div class="card-body p-0" style="max-height: calc(100vh - 280px); display: flex; flex-direction: column;">
+                    <div class="scroll-wrapper" style="flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+                        <div class="table-scroll-container" style="flex: 1; overflow-x: auto; overflow-y: visible;">
                             <table class="table table-hover table-striped mb-0" id="tablaPagos">
                                 <thead class="table-dark">
                                     <tr>
@@ -1727,17 +1727,19 @@
             console.log('✅ Tabla actualizada con', pagos.length, 'registros');
             
             actualizarBotonesAcciones();
-            setTimeout(mantenerScrollInferior, 100);
+            setTimeout(() => {
+                mantenerScrollInferior();
+                ajustarAlturaTabla();
+            }, 100);
         }
         function mantenerScrollInferior() {
             const container = document.querySelector('.table-scroll-container');
             if (!container) return;
-            
-            // Si el contenido excede el ancho del contenedor, aseguramos que la barra de scroll esté visible
             if (container.scrollWidth > container.clientWidth) {
-                // La barra de scroll ya está en la parte inferior por defecto
-                // Solo aseguramos que el contenedor tenga el padding necesario
-                container.style.paddingBottom = '10px';
+                container.style.paddingBottom = '12px';
+
+            } else {
+                container.style.paddingBottom = '0px';
             }
         }
         function ajustarScrollAlCargar() {
@@ -3349,6 +3351,27 @@
             paginaActual = 1;
             renderizarTabla();
         }
+        function ajustarAlturaTabla() {
+            const cardBody = document.querySelector('.card-body.p-0');
+            if (!cardBody) return;
+            
+            // Calcular altura disponible
+            const windowHeight = window.innerHeight;
+            const navbarHeight = document.querySelector('.navbar')?.offsetHeight || 60;
+            const controlesHeight = document.querySelector('.container-fluid.mt-4 .row')?.offsetHeight || 100;
+            const cardHeaderHeight = document.querySelector('.card-header')?.offsetHeight || 50;
+            const paginacionHeight = document.querySelector('.d-flex.justify-content-between.align-items-center.p-2')?.offsetHeight || 50;
+            const paddingExtra = 40;
+            
+            const alturaDisponible = windowHeight - navbarHeight - controlesHeight - cardHeaderHeight - paginacionHeight - paddingExtra;
+            
+            if (alturaDisponible > 200) {
+                cardBody.style.maxHeight = `${alturaDisponible}px`;
+                cardBody.style.display = 'flex';
+                cardBody.style.flexDirection = 'column';
+            }
+        }
+
         function renderizarTabla() {
             const datos = pagosFiltradosActuales.length
                 ? pagosFiltradosActuales
@@ -3515,9 +3538,12 @@
             if (tabla) {
                 const observer = new ResizeObserver(() => {
                     mantenerScrollInferior();
+                    ajustarAlturaTabla();
                 });
                 observer.observe(tabla);
             }
+            
+            window.addEventListener('resize', ajustarAlturaTabla);
         });
     </script>
     </body>
