@@ -10,22 +10,35 @@
 }
 
 /* Contenedor padre para el scroll inferior fijo */
-.scroll-wrapper {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-}
+
 
 /* El contenedor de la tabla con scroll en la parte inferior */
 .table-scroll-container {
     overflow-x: auto;
     overflow-y: visible;
     width: 100%;
-    padding-bottom: 10px;
-    /* Altura fija para la barra de scroll */
+    flex: 1;
 }
-
-/* La tabla mantiene su ancho mínimo */
+.table-scroll-container::-webkit-scrollbar {
+    height: 12px;
+    background: #f1f1f1;
+}
+.table-scroll-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 6px;
+}
+.table-scroll-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+#tablaPagos thead th:last-child,
+#tablaPagos tbody td:last-child,
+#tablaPagos tfoot td:last-child {
+    position: sticky !important;
+    right: 0 !important;
+    background-color: #f8f9fa !important;
+    z-index: 20 !important;
+    box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+}
 #tablaPagos {
     min-width: 1800px;
     width: 100%;
@@ -33,22 +46,16 @@
     margin-bottom: 0;
 }
 
-/* ====== FIJAR COLUMNAS DE ACCIÓN ====== */
-#tablaPagos thead th:last-child,
-#tablaPagos tbody td:last-child,
-#tablaPagos tfoot td:last-child {
-    position: sticky;
-    right: 0;
-    background-color: #f8f9fa;
-    z-index: 5;
-}
-
 #tablaPagos thead th:last-child {
-    background-color: #212529;
+    background-color: #212529 !important;
+    z-index: 25 !important;
 }
-
-/* ====== DROPDOWNS: ASEGURAR QUE NO QUEDEN DEBAJO DE LA TABLA ====== */
-/* Estos son los cambios críticos para los dropdowns */
+#tablaPagos tbody td:last-child .form-check {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+}
 .dropdown-menu,
 .dropdown-menu-filter,
 .dropdown-menu-dark {
@@ -56,10 +63,16 @@
     position: absolute !important;
     overflow-y: auto !important;
     max-height: 300px;
-    /* NO usar position: fixed aquí para que sigan el flujo */
+}
+.d-flex.justify-content-between.align-items-center.p-2 {
+    background: white;
+    border-top: 1px solid #dee2e6;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding: 8px 16px !important;
 }
 
-/* Para dropdowns dentro de celdas */
 td .dropdown,
 td .dropdown-filter {
     position: relative;
@@ -110,6 +123,22 @@ td .dropdown-menu {
 .navbar{
     background-color: #063649;
 }   
+.card-body.p-0 {
+    position: relative;
+    overflow: hidden;
+    max-height: calc(100vh - 280px); /* Ajusta según tu navbar y controles */
+    display: flex;
+    flex-direction: column;
+}
+.scroll-wrapper {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
 .navbar-brand { 
     font-family: 'Montserrat', sans-serif !important;
     font-weight: 800 !important;
@@ -378,7 +407,17 @@ td .dropdown-menu {
         min-width: 1400px;
         font-size: 0.8rem;
     }
+    .card-body.p-0 {
+    max-height: calc(100vh - 320px);
+    }
     
+    #tablaPagos thead th:last-child,
+    #tablaPagos tbody td:last-child,
+    #tablaPagos tfoot td:last-child {
+        min-width: 60px;
+        max-width: 60px;
+    }
+
     #tablaPagos th,
     #tablaPagos td {
         padding: 4px 6px !important;
