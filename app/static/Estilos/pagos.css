@@ -128,7 +128,7 @@ td .dropdown-menu {
 .card-body.p-0 {
     position: relative;
     overflow: hidden;
-    max-height: calc(100vh - 280px); /* Ajusta según tu navbar y controles */
+    max-height: calc(100vh - 500px); /* Ajusta según tu navbar y controles */
     display: flex;
     flex-direction: column;
 }
