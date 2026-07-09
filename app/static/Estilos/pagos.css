@@ -418,6 +418,7 @@ td .dropdown-menu {
     #tablaPagos tfoot td:last-child {
         min-width: 60px;
         max-width: 60px;
+        position: sticky !important;
     }
 
     #tablaPagos th,
