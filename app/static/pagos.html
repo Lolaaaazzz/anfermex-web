@@ -946,58 +946,57 @@
                 
                 setTimeout(mantenerScrollInferior, 50);
             }
-            function forzarActualizacionConstante() {
+            function actualizarTablaCompleta() {
+                
+                const input = document.getElementById('input-limit');
+                const valor = parseInt(input.value);
+                
+                if (!valor || valor <= 0) {
+                    elementosPorPagina = null;
+                } else {
+                    elementosPorPagina = valor;
+                }
+                
+                paginaActual = 1;
+                renderizarTabla(); 
+                
+                console.log('🔄 Tabla actualizada como si hubieras escrito en el textbox');
+            }
+            function detectarZoomYActualizar() {
                 let ultimoAncho = window.innerWidth;
                 let ultimoAlto = window.innerHeight;
                 let timeoutId = null;
                 
-                function forzarActualizacion() {
+                function verificarCambio() {
                     const anchoActual = window.innerWidth;
                     const altoActual = window.innerHeight;
                     
+                    // Si hubo cualquier cambio significativo en el tamaño
                     if (anchoActual !== ultimoAncho || altoActual !== ultimoAlto) {
-                        console.log(`🔄 Cambio de tamaño detectado: ${ultimoAncho}x${ultimoAlto} → ${anchoActual}x${altoActual}`);
+                        console.log('🔄 Cambio de tamaño detectado - Actualizando tabla');
                         
-                        actualizarPaginacion();
-                        
-                        // También forzar un reflow completo
-                        const tabla = document.getElementById('tablaPagos');
-                        if (tabla) {
-                            // Forzar reflow cambiando el display
-                            tabla.style.display = 'table';
-                            // Leer una propiedad para forzar el reflow
-                            const temp = tabla.offsetHeight;
-                        }
+                        actualizarTablaCompleta(); // Esto llama a renderizarTabla()
                         
                         ultimoAncho = anchoActual;
                         ultimoAlto = altoActual;
                     }
                 }
                 
+                // Escuchar resize
                 window.addEventListener('resize', function() {
                     clearTimeout(timeoutId);
-                    timeoutId = setTimeout(forzarActualizacion, 30);
+                    timeoutId = setTimeout(verificarCambio, 50);
                 });
                 
+                // Escuchar wheel con Ctrl
                 document.addEventListener('wheel', function(e) {
                     if (e.ctrlKey) {
                         clearTimeout(timeoutId);
-                        timeoutId = setTimeout(forzarActualizacion, 50);
+                        timeoutId = setTimeout(verificarCambio, 80);
                     }
                 }, { passive: true });
                 
-                // Verificar cada 500ms como respaldo
-                setInterval(function() {
-                    const anchoActual = window.innerWidth;
-                    const altoActual = window.innerHeight;
-                    
-                    if (anchoActual !== ultimoAncho || altoActual !== ultimoAlto) {
-                        console.log('🔄 Cambio detectado por intervalo');
-                        forzarActualizacion();
-                    }
-                }, 500);
-                
-                console.log('✅ Forzador constante de actualización activado');
+                console.log('✅ Detector de zoom con actualización completa activado');
             }
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
@@ -3596,6 +3595,7 @@
             }
             
             window.addEventListener('resize', ajustarAlturaTabla);
+            detectarZoomYActualizar();
         });
     </script>
     </body>
