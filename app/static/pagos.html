@@ -946,62 +946,36 @@
                 
                 setTimeout(mantenerScrollInferior, 50);
             }
-            function detectarZoomOut() {
-                let zoomAnterior = window.devicePixelRatio || 1;
-                let timeoutId = null;
+            function detectarZoomOutAlternativo() {
+                let ultimoAncho = window.innerWidth;
+                let ultimoAlto = window.innerHeight;
                 
-                function verificarZoom() {
-                    const zoomActual = window.devicePixelRatio || 1;
+                // Esta función se ejecuta en cada frame de animación (60fps)
+                function verificarZoomFrame() {
+                    const anchoActual = window.innerWidth;
+                    const altoActual = window.innerHeight;
                     
-                    if (zoomActual < zoomAnterior) {
-                        console.log('🔍 Zoom Out detectado - Actualizando paginación');
-                        actualizarPaginacion();
+                    // Si hubo un cambio significativo en ambas dimensiones
+                    if ((anchoActual > ultimoAncho + 5 && altoActual > ultimoAlto + 5) ||
+                        (anchoActual < ultimoAncho - 5 && altoActual < ultimoAlto - 5)) {
+                        
+                        // Es zoom out si ambas dimensiones aumentaron
+                        if (anchoActual > ultimoAncho && altoActual > ultimoAlto) {
+                            console.log('🔍 Zoom Out detectado (frame)');
+                            actualizarPaginacion();
+                        }
+                        
+                        ultimoAncho = anchoActual;
+                        ultimoAlto = altoActual;
                     }
                     
-                    zoomAnterior = zoomActual;
+                    // Continuar verificando en el siguiente frame
+                    requestAnimationFrame(verificarZoomFrame);
                 }
                 
-                window.addEventListener('resize', function() {
-                    clearTimeout(timeoutId);
-                    timeoutId = setTimeout(verificarZoom, 100);
-                });
-                
-                document.addEventListener('wheel', function(e) {
-                    if (e.ctrlKey) {
-                        clearTimeout(timeoutId);
-                        timeoutId = setTimeout(verificarZoom, 50);
-                    }
-                }, { passive: true });
-                
-                let touchDistanceAnterior = 0;
-                document.addEventListener('touchmove', function(e) {
-                    if (e.touches.length === 2) {
-                        const touch1 = e.touches[0];
-                        const touch2 = e.touches[1];
-                        const distancia = Math.hypot(
-                            touch1.clientX - touch2.clientX,
-                            touch1.clientY - touch2.clientY
-                        );
-                        
-                        if (touchDistanceAnterior > 0) {
-                            if (distancia < touchDistanceAnterior) {
-                                clearTimeout(timeoutId);
-                                timeoutId = setTimeout(function() {
-                                    console.log('🔍 Zoom Out táctil detectado - Actualizando paginación');
-                                    actualizarPaginacion();
-                                }, 100);
-                            }
-                        }
-                        touchDistanceAnterior = distancia;
-                    }
-                }, { passive: true });
-                
-                // Resetear distancia táctil al soltar
-                document.addEventListener('touchend', function() {
-                    touchDistanceAnterior = 0;
-                }, { passive: true });
+                // Iniciar verificación por frames (más sensible que resize)
+                requestAnimationFrame(verificarZoomFrame);
             }
-
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
                 const nombre = checkbox ? checkbox.getAttribute('data-nombre') : '';
@@ -3599,7 +3573,7 @@
             }
             
             window.addEventListener('resize', ajustarAlturaTabla);
-            detectarZoomOut();
+            detectarZoomOutAlternativo();
         });
     </script>
     </body>
