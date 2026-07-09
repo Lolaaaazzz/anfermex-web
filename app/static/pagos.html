@@ -946,35 +946,35 @@
                 
                 setTimeout(mantenerScrollInferior, 50);
             }
-            function detectarZoomOutAlternativo() {
-                let ultimoAncho = window.innerWidth;
-                let ultimoAlto = window.innerHeight;
+            function forzarActualizacionEnZoom() {
+                let timeoutId = null;
                 
-                // Esta función se ejecuta en cada frame de animación (60fps)
-                function verificarZoomFrame() {
-                    const anchoActual = window.innerWidth;
-                    const altoActual = window.innerHeight;
-                    
-                    // Si hubo un cambio significativo en ambas dimensiones
-                    if ((anchoActual > ultimoAncho + 5 && altoActual > ultimoAlto + 5) ||
-                        (anchoActual < ultimoAncho - 5 && altoActual < ultimoAlto - 5)) {
+                window.addEventListener('resize', function() {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(function() {
+                        console.log('🔄 Resize detectado - Actualizando tabla');
                         
-                        // Es zoom out si ambas dimensiones aumentaron
-                        if (anchoActual > ultimoAncho && altoActual > ultimoAlto) {
-                            console.log('🔍 Zoom Out detectado (frame)');
-                            actualizarPaginacion();
+                        // Primero intentar con actualizarPaginacion
+                        actualizarPaginacion();
+                        
+                        // También forzar un reflow de la tabla
+                        const tbody = document.getElementById('pagos-body');
+                        if (tbody) {
+                            // Guardar el contenido actual
+                            const contenidoActual = tbody.innerHTML;
+                            // Forzar reflow
+                            tbody.style.display = 'none';
+                            // Forzar reflow con lectura de offsetHeight
+                            const temp = tbody.offsetHeight;
+                            // Restaurar
+                            tbody.style.display = '';
+                            // Reasignar contenido para forzar renderizado
+                            tbody.innerHTML = contenidoActual;
                         }
-                        
-                        ultimoAncho = anchoActual;
-                        ultimoAlto = altoActual;
-                    }
-                    
-                    // Continuar verificando en el siguiente frame
-                    requestAnimationFrame(verificarZoomFrame);
-                }
+                    }, 50);
+                });
                 
-                // Iniciar verificación por frames (más sensible que resize)
-                requestAnimationFrame(verificarZoomFrame);
+                console.log('✅ Forzador de actualización en zoom activado');
             }
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
@@ -3573,7 +3573,6 @@
             }
             
             window.addEventListener('resize', ajustarAlturaTabla);
-            detectarZoomOutAlternativo();
         });
     </script>
     </body>
