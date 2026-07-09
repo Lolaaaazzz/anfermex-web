@@ -119,295 +119,295 @@
             </div>
 
             <!-- Tabla de descargas -->
-            <div class="card-body p-0" style="max-height: calc(100vh - 280px); display: flex; flex-direction: column; min-height: 0;">
-                <div class="scroll-wrapper" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;">
-                    <div class="table-scroll-container" style="flex: 1; min-height: 0; overflow-x: auto; overflow-y: auto;">
-                        <table class="table table-hover table-striped mb-0" id="tablaDescargas" style="min-width: 2200px; width: 100%; table-layout: auto;">
-                            <thead class="table-dark">
-                                <tr>
-                                    <th style="min-width: 50px;">
-                                        ID
-                                        <button class="sort-btn text-light" onclick="ordenarPor('id_descarga')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 80px;">
-                                        Folio
-                                        <button class="sort-btn text-light" onclick="ordenarPor('folio')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Fecha Carga
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Fecha descarga
-                                        <button class="sort-btn text-light" onclick="ordenarPor('fecha_descarga')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 120px;">
-                                        Operador
-                                        <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Placas Tracto
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 90px;">
-                                        Placas G1
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 90px;">
-                                        Placas G2
-                                        <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Destino
-                                        <button class="sort-btn text-light" onclick="ordenarPor('destino')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 80px;">
-                                        m³ Mina
-                                        <button class="sort-btn text-light" onclick="ordenarPor('m3_cargados')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 70px;">
-                                        m³ G1
-                                        <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g1')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 70px;">
-                                        m³ G2
-                                        <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g2')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        TOTAL Descargado
-                                        <button class="sort-btn text-light" onclick="ordenarPor('total_m3_descargados')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 80px;">
-                                        DIF
-                                        <button class="sort-btn text-light" onclick="ordenarPor('diferencia')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 90px;">
-                                        Ticket G1
-                                        <button class="sort-btn text-light" onclick="ordenarPor('ticket_g1')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 90px;">
-                                        Ticket G2
-                                        <button class="sort-btn text-light" onclick="ordenarPor('ticket_g2')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Proveedor
-                                        <button class="sort-btn text-light" onclick="ordenarPor('proveedor')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Observaciones
-                                        <button class="sort-btn text-light" onclick="ordenarPor('observaciones')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th style="min-width: 100px;">
-                                        Conciliación
-                                        <button class="sort-btn text-light" onclick="ordenarPor('concilio_numero')">
-                                            <i class="fas fa-sort"></i>
-                                        </button>
-                                    </th>
-                                    <th class="no-print" style="min-width: 90px;">Acciones</th>
-                                    <th class="no-print" style="min-width: 60px;">Seleccionar</th>
-                                </tr>
-                            </thead>
-                            <!-- Fila de filtros -->
-                            <tbody class="filter-row no-print">
-                                <tr>
-                                    <td><!-- ID --></td>
-                                    <td>
-                                        <div class="d-flex flex-column">
-                                            <input type="number" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-folio-desde" min="0" oninput="aplicarFiltros()">
-                                            <input type="number" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-folio-hasta" min="0" oninput="aplicarFiltros()">
+        <div class="card-body p-0" style="max-height: calc(100vh - 280px); display: flex; flex-direction: column; min-height: 0;">
+            <div class="scroll-wrapper" style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;">
+                <div class="table-scroll-container" style="flex: 1; min-height: 0; overflow-x: auto; overflow-y: auto;">
+                    <table class="table table-hover table-striped mb-0" id="tablaDescargas" style="min-width: 2200px; width: 100%; table-layout: auto;">
+                        <thead class="table-dark">
+                            <tr>
+                                <th style="min-width: 50px;">
+                                    ID
+                                    <button class="sort-btn text-light" onclick="ordenarPor('id_descarga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 80px;">
+                                    Folio
+                                    <button class="sort-btn text-light" onclick="ordenarPor('folio')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Fecha Carga
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Fecha descarga
+                                    <button class="sort-btn text-light" onclick="ordenarPor('fecha_descarga')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 120px;">
+                                    Operador
+                                    <button class="sort-btn text-light" onclick="ordenarPor('nombre_operador')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Placas Tracto
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_tractocamion')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 90px;">
+                                    Placas G1
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola1')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 90px;">
+                                    Placas G2
+                                    <button class="sort-btn text-light" onclick="ordenarPor('placas_gondola2')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Destino
+                                    <button class="sort-btn text-light" onclick="ordenarPor('destino')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 80px;">
+                                    m³ Mina
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_cargados')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 70px;">
+                                    m³ G1
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g1')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 70px;">
+                                    m³ G2
+                                    <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g2')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    TOTAL Descargado
+                                    <button class="sort-btn text-light" onclick="ordenarPor('total_m3_descargados')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 80px;">
+                                    DIF
+                                    <button class="sort-btn text-light" onclick="ordenarPor('diferencia')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 90px;">
+                                    Ticket G1
+                                    <button class="sort-btn text-light" onclick="ordenarPor('ticket_g1')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 90px;">
+                                    Ticket G2
+                                    <button class="sort-btn text-light" onclick="ordenarPor('ticket_g2')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Proveedor
+                                    <button class="sort-btn text-light" onclick="ordenarPor('proveedor')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Observaciones
+                                    <button class="sort-btn text-light" onclick="ordenarPor('observaciones')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th style="min-width: 100px;">
+                                    Conciliación
+                                    <button class="sort-btn text-light" onclick="ordenarPor('concilio_numero')">
+                                        <i class="fas fa-sort"></i>
+                                    </button>
+                                </th>
+                                <th class="no-print" style="min-width: 90px;">Acciones</th>
+                                <th class="no-print" style="min-width: 60px;">Seleccionar</th>
+                            </tr>
+                        </thead>
+                        <!-- Fila de filtros -->
+                        <tbody class="filter-row no-print">
+                            <tr>
+                                <td><!-- ID --></td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <input type="number" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-folio-desde" min="0" oninput="aplicarFiltros()">
+                                        <input type="number" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-folio-hasta" min="0" oninput="aplicarFiltros()">
+                                    </div>
+                                    <small class="text-muted">Rango folios</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <input type="date" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-fecha-carga-hasta" oninput="aplicarFiltros()">
+                                    </div>
+                                    <small class="text-muted">Fecha carga</small> 
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <input type="date" class="form-control form-control-sm mb-1 filter-input" 
+                                            placeholder="Desde" id="filter-fecha-desde" oninput="aplicarFiltros()">
+                                        <input type="date" class="form-control form-control-sm filter-input" 
+                                            placeholder="Hasta" id="filter-fecha-hasta" oninput="aplicarFiltros()">
+                                    </div>
+                                    <small class="text-muted">Fecha descarga</small>
+                                </td>
+                                <td>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar operador..." 
+                                            id="filter-operador"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarOperadoresFiltro()"
+                                            oninput="mostrarListaOperadoresFiltro(); aplicarFiltros()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
+                                            <div class="text-center text-muted">
+                                                <small>Escriba para buscar operadores...</small>
+                                            </div>
                                         </div>
-                                        <small class="text-muted">Rango folios</small>
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-column">
-                                            <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-carga-desde" oninput="aplicarFiltros()">
-                                            <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-carga-hasta" oninput="aplicarFiltros()">
-                                        </div>
-                                        <small class="text-muted">Fecha carga</small> 
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-column">
-                                            <input type="date" class="form-control form-control-sm mb-1 filter-input" 
-                                                placeholder="Desde" id="filter-fecha-desde" oninput="aplicarFiltros()">
-                                            <input type="date" class="form-control form-control-sm filter-input" 
-                                                placeholder="Hasta" id="filter-fecha-hasta" oninput="aplicarFiltros()">
-                                        </div>
-                                        <small class="text-muted">Fecha descarga</small>
-                                    </td>
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar operador..." 
-                                                id="filter-operador"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarOperadoresFiltro()"
-                                                oninput="mostrarListaOperadoresFiltro(); aplicarFiltros()">
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores-filtro">
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas tracto..." id="filter-placas-tracto" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G1..." id="filter-placas-g1" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Placas G2..." id="filter-placas-g2" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Destino..." id="filter-destino" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="m³ min" id="filter-m3-mina-min" step="0.01" min="0" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="m³ min" id="filter-m3-g1-min" step="0.01" min="0" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="m³ min" id="filter-m3-g2-min" step="0.01" min="0" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm filter-input" 
+                                        placeholder="Total min" id="filter-total-min" step="0.01" min="0" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <select class="form-control form-control-sm filter-input" id="filter-diferencia">
+                                        <option value="">Todas</option>
+                                        <option value="positiva">Diferencia +</option>
+                                        <option value="negativa">Diferencia -</option>
+                                        <option value="cero">Sin diferencia</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Ticket G1..." id="filter-ticket-g1" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Ticket G2..." id="filter-ticket-g2" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm filter-input" 
+                                        placeholder="Proveedor..." id="filter-proveedor" oninput="aplicarFiltros()">
+                                </td>
+                                <td>
+                                    <select class="form-control form-control-sm filter-input" id="filter-observaciones">
+                                        <option value="">Todas</option>
+                                        <option value="con">Con Observación</option>
+                                        <option value="sin">Sin Observación</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <div class="dropdown-filter">
+                                        <input type="text" 
+                                            class="form-control form-control-sm filter-input" 
+                                            placeholder="Filtrar conciliación..." 
+                                            id="filter-conciliado-input"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            onfocus="cargarNumerosConciliacionFiltro()"
+                                            oninput="mostrarListaConciliacionesFiltro()">
+                                        <div class="dropdown-menu dropdown-menu-filter p-2" 
+                                            id="dropdown-conciliaciones-filtro" 
+                                            style="max-height: 300px; overflow-y: auto; min-width: 250px;">
+                                            <div class="mb-2">
+                                                <button class="btn btn-sm btn-outline-primary w-100 mb-1" 
+                                                        onclick="seleccionarTodasConciliaciones(true)">
+                                                    <i class="fas fa-check-square"></i> Todos
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-secondary w-100" 
+                                                        onclick="seleccionarTodasConciliaciones(false)">
+                                                    <i class="fas fa-times-circle"></i> Ninguno
+                                                </button>
+                                            </div>
+                                            <div class="border-top pt-2" id="lista-conciliaciones-filtro">
                                                 <div class="text-center text-muted">
-                                                    <small>Escriba para buscar operadores...</small>
+                                                    <small>Cargando conciliaciones...</small>
                                                 </div>
                                             </div>
                                         </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas tracto..." id="filter-placas-tracto" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G1..." id="filter-placas-g1" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Placas G2..." id="filter-placas-g2" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Destino..." id="filter-destino" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-mina-min" step="0.01" min="0" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-g1-min" step="0.01" min="0" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="m³ min" id="filter-m3-g2-min" step="0.01" min="0" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control form-control-sm filter-input" 
-                                            placeholder="Total min" id="filter-total-min" step="0.01" min="0" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <select class="form-control form-control-sm filter-input" id="filter-diferencia">
-                                            <option value="">Todas</option>
-                                            <option value="positiva">Diferencia +</option>
-                                            <option value="negativa">Diferencia -</option>
-                                            <option value="cero">Sin diferencia</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Ticket G1..." id="filter-ticket-g1" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Ticket G2..." id="filter-ticket-g2" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control form-control-sm filter-input" 
-                                            placeholder="Proveedor..." id="filter-proveedor" oninput="aplicarFiltros()">
-                                    </td>
-                                    <td>
-                                        <select class="form-control form-control-sm filter-input" id="filter-observaciones">
-                                            <option value="">Todas</option>
-                                            <option value="con">Con Observación</option>
-                                            <option value="sin">Sin Observación</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <div class="dropdown-filter">
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar conciliación..." 
-                                                id="filter-conciliado-input"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                onfocus="cargarNumerosConciliacionFiltro()"
-                                                oninput="mostrarListaConciliacionesFiltro()">
-                                            <div class="dropdown-menu dropdown-menu-filter p-2" 
-                                                id="dropdown-conciliaciones-filtro" 
-                                                style="max-height: 300px; overflow-y: auto; min-width: 250px;">
-                                                <div class="mb-2">
-                                                    <button class="btn btn-sm btn-outline-primary w-100 mb-1" 
-                                                            onclick="seleccionarTodasConciliaciones(true)">
-                                                        <i class="fas fa-check-square"></i> Todos
-                                                    </button>
-                                                    <button class="btn btn-sm btn-outline-secondary w-100" 
-                                                            onclick="seleccionarTodasConciliaciones(false)">
-                                                        <i class="fas fa-times-circle"></i> Ninguno
-                                                    </button>
-                                                </div>
-                                                <div class="border-top pt-2" id="lista-conciliaciones-filtro">
-                                                    <div class="text-center text-muted">
-                                                        <small>Cargando conciliaciones...</small>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div id="concilio-seleccionados" class="mt-1"></div>
-                                        </div>
-                                    </td>
-                                    <td class="no-print" style="min-width: 70px;">
-                                        <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
-                                            <i class="fas fa-search"></i>
+                                        <div id="concilio-seleccionados" class="mt-1"></div>
+                                    </div>
+                                </td>
+                                <td class="no-print" style="min-width: 70px;">
+                                    <button class="btn btn-sm btn-primary w-100" onclick="aplicarFiltros()">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </td>
+                                <td class="no-print" style="min-width: 70px;">
+                                    <div class="d-grid gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
+                                            <i class="fas fa-check-square"></i>
                                         </button>
-                                    </td>
-                                    <td class="no-print" style="min-width: 70px;">
-                                        <div class="d-grid gap-1">
-                                            <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodasDescargas(true)">
-                                                <i class="fas fa-check-square"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
-                                                <i class="fas fa-times-circle"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            <tbody id="descargas-body">
-                                <tr>
-                                    <td colspan="21" class="text-center">Cargando...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                                        <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodasDescargas(false)">
+                                            <i class="fas fa-times-circle"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tbody id="descargas-body">
+                            <tr>
+                                <td colspan="21" class="text-center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
+        </div>
         </div>
         <div class="d-flex justify-content-between align-items-center p-2">
             <div id="info-paginacion" class="text-muted small"></div>
