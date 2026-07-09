@@ -729,6 +729,7 @@
                 let pagosFiltradosActuales = [];
                 let dividirPorEmpresas = false;
                 let empresasSeleccionadas = [];
+                let timeoutZoom = null;
                 let submenuAbierto = null;
                 let operadoresSeleccionados = [];
                 let listaProveedores = [];
@@ -823,6 +824,38 @@
                     }
                     
                     mostrarListaProveedores();
+                }
+                function manejarCambioZoom() {
+                    if (timeoutZoom) {
+                        clearTimeout(timeoutZoom);
+                    }
+                    
+                    timeoutZoom = setTimeout(() => {                        
+                        ajustarAlturaTabla();
+                        const inputLimit = document.getElementById('input-limit');
+                        if (inputLimit) {
+                            const anchoPantalla = window.innerWidth;
+                            let nuevoLimite = 1000;
+                            
+                            if (anchoPantalla < 768) {
+                                nuevoLimite = 500;  
+                            } else if (anchoPantalla < 1200) {
+                                nuevoLimite = 750; 
+                            } else {
+                                nuevoLimite = 1000; 
+                            }
+                            
+                            const valorActual = parseInt(inputLimit.value) || 0;
+                            if (valorActual !== nuevoLimite) {
+                                inputLimit.value = nuevoLimite;
+                            }
+                        }
+                        
+                        renderizarTabla();
+                        
+                        setTimeout(mantenerScrollInferior, 100);
+                        
+                    }, 300); 
                 }
                 function mostrarListaProveedores() {
                     const listaContainer = document.getElementById('lista-proveedores');
@@ -3426,19 +3459,19 @@
                 return;
             }
             
-            // Cargar datos de respaldo inmediatamente
+            // ====== Cargar datos de respaldo inmediatamente ======
             
-            // Inicializar dropdowns
+            // ====== Inicializar dropdowns ======
             const dropdowns = document.querySelectorAll('.dropdown-filter');
             dropdowns.forEach(dropdown => {
                 new bootstrap.Dropdown(dropdown.querySelector('.filter-input'));
             });
             
-            // Cargar pagos (que también extraerá empresas y operadores)
+            // ====== Cargar pagos (que también extraerá empresas y operadores) ======
             cargarPagos();
             cargarRangoFolios();
             
-            // Agregar event listener para Enter en los campos de filtro
+            // ====== Agregar event listener para Enter en los campos de filtro ======
             const filterInputs = document.querySelectorAll('.filter-input');
             filterInputs.forEach(input => {
                 input.addEventListener('keypress', function(e) {
@@ -3448,12 +3481,13 @@
                 });
             });
             
-            // Event listener para actualizar filtros de estados
+            // ====== Event listener para actualizar filtros de estados ======
             const estadoCheckboxes = document.querySelectorAll('.estado-checkbox');
             estadoCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', actualizarFiltroEstados);
             });
             
+            // ====== Event listeners para editar m³ ======
             document.getElementById('nuevoM3G1')?.addEventListener('input', function() {
                 const pagoId = window.pagoEditandoM3;
                 if (pagoId) {
@@ -3474,18 +3508,20 @@
                 }
             });
             
-            document.addEventListener('DOMContentLoaded', function() {
-                const textareaObservaciones = document.getElementById('observacionesEditarM3');
-                if (textareaObservaciones) {
-                    textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
-                }
-                setTimeout(() => {
-                    if (listaProveedores.length === 0) {
-                        cargarProveedores();
-                    }
-                }, 1500);
-            });
+            // ====== Event listener para observaciones en editar m³ ======
+            const textareaObservaciones = document.getElementById('observacionesEditarM3');
+            if (textareaObservaciones) {
+                textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
+            }
             
+            // ====== Cargar proveedores después de un delay ======
+            setTimeout(() => {
+                if (listaProveedores.length === 0) {
+                    cargarProveedores();
+                }
+            }, 1500);
+            
+            // ====== Event listener para cerrar sesión ======
             document.getElementById('btnSalir').addEventListener('click', function() {
                 console.log("Cerrando sesión...");
                 localStorage.removeItem("token");
@@ -3493,12 +3529,13 @@
                 location.href = "/";
             });
             
+            // ====== Event listeners para filtros de observaciones ======
             const observacionCheckboxes = document.querySelectorAll('.observacion-checkbox');
             observacionCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', actualizarFiltroObservaciones);
             });
             
-            // Event listener para la búsqueda por texto en observaciones
+            // ====== Event listener para la búsqueda por texto en observaciones ======
             const filtroTextoObservaciones = document.getElementById('filtro-texto-observaciones');
             if (filtroTextoObservaciones) {
                 filtroTextoObservaciones.addEventListener('input', function() {
@@ -3509,7 +3546,7 @@
                 });
             }
             
-            // Event listener para el checkbox de "buscar por texto"
+            // ====== Event listener para el checkbox de "buscar por texto" ======
             const filtroBuscarTexto = document.getElementById('filtro-buscar-texto');
             if (filtroBuscarTexto) {
                 filtroBuscarTexto.addEventListener('change', function() {
@@ -3517,7 +3554,25 @@
                 });
             }
             
-            // Pre-cargar listas después de un breve delay
+            // ====== Event listener para el input de límite ======
+            const inputLimit = document.getElementById('input-limit');
+            if (inputLimit) {
+                inputLimit.addEventListener('change', function() {
+                    actualizarPaginacion();
+                });
+                
+                inputLimit.addEventListener('input', function() {
+                    const valor = parseInt(this.value);
+                    if (valor > 0 && !isNaN(valor)) {
+                        clearTimeout(this._timeout);
+                        this._timeout = setTimeout(() => {
+                            actualizarPaginacion();
+                        }, 500);
+                    }
+                });
+            }
+            
+            // ====== Pre-cargar listas después de un breve delay ======
             setTimeout(() => {
                 if (listaEmpresas.length === 0) {
                     cargarEmpresas();
@@ -3527,12 +3582,13 @@
                 }
             }, 1000);
             
+            // ====== Inicializar dropdowns adicionales ======
             inicializarDropdowns();
             
-            // ====== NUEVO: Ajustar scroll al cargar ======
+            // ====== Ajustar scroll al cargar ======
             ajustarScrollAlCargar();
             
-            // ====== NUEVO: Observar cambios en la tabla ======
+            // ====== Observar cambios en la tabla ======
             const tabla = document.getElementById('tablaPagos');
             if (tabla) {
                 const observer = new ResizeObserver(() => {
@@ -3542,7 +3598,94 @@
                 observer.observe(tabla);
             }
             
-            window.addEventListener('resize', ajustarAlturaTabla);
+            // ====== MANEJAR ZOOM Y REDIMENSIONAMIENTO ======
+            let timeoutZoom = null;
+            
+            function manejarCambioZoom() {
+                // Limpiar el timeout anterior
+                if (timeoutZoom) {
+                    clearTimeout(timeoutZoom);
+                }
+                
+                // Esperar a que termine el redimensionamiento
+                timeoutZoom = setTimeout(() => {
+                    console.log('🔄 Detectado cambio de zoom - Actualizando paginación');
+                    
+                    // Recalcular la altura de la tabla
+                    ajustarAlturaTabla();
+                    
+                    // Ajustar automáticamente el número de elementos según el tamaño de pantalla
+                    const anchoPantalla = window.innerWidth;
+                    let nuevoLimite = 1000;
+                    
+                    if (anchoPantalla < 768) {
+                        nuevoLimite = 500;  // Móvil: menos elementos
+                    } else if (anchoPantalla < 1200) {
+                        nuevoLimite = 750;  // Tablet: elementos intermedios
+                    } else {
+                        nuevoLimite = 1000; // Desktop: todos los elementos
+                    }
+                    
+                    // Solo actualizar si cambia
+                    const inputLimitLocal = document.getElementById('input-limit');
+                    if (inputLimitLocal) {
+                        const valorActual = parseInt(inputLimitLocal.value) || 0;
+                        if (valorActual !== nuevoLimite) {
+                            inputLimitLocal.value = nuevoLimite;
+                            actualizarPaginacion();
+                        } else {
+                            // Si no cambia el límite, solo re-renderizar
+                            renderizarTabla();
+                        }
+                    }
+                    
+                    // Mantener el scroll inferior
+                    setTimeout(mantenerScrollInferior, 100);
+                    
+                }, 300); // Esperar 300ms para evitar ejecuciones múltiples
+            }
+            
+            // Escuchar cambios de tamaño (incluye zoom)
+            window.addEventListener('resize', manejarCambioZoom);
+            
+            // Escuchar cambios de orientación en móviles
+            window.addEventListener('orientationchange', function() {
+                setTimeout(manejarCambioZoom, 500);
+            });
+            
+            // ====== Observar cambios en el contenedor de la tabla ======
+            function configurarObserverZoom() {
+                const cardBody = document.querySelector('.card-body.p-0');
+                if (!cardBody) return;
+                
+                // Usar ResizeObserver para detectar cambios en el tamaño del contenedor
+                const resizeObserver = new ResizeObserver(() => {
+                    console.log('🔄 El contenedor cambió de tamaño - Actualizando');
+                    manejarCambioZoom();
+                });
+                
+                resizeObserver.observe(cardBody);
+                
+                // Guardar el observer para limpiarlo si es necesario
+                window._resizeObserver = resizeObserver;
+            }
+            
+            configurarObserverZoom();
+            
+            // ====== Event listener para redimensionamiento de ventana ======
+            window.addEventListener('resize', function() {
+                ajustarAlturaTabla();
+                mantenerScrollInferior();
+            });
+            
+            // ====== Limpiar observers al cerrar la página ======
+            window.addEventListener('beforeunload', function() {
+                if (window._resizeObserver) {
+                    window._resizeObserver.disconnect();
+                }
+            });
+            
+            console.log('✅ DOM completamente cargado y configurado');
         });
     </script>
     </body>
