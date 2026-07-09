@@ -20,6 +20,7 @@ html, body {
     overflow-y: visible;
     width: 100%;
     flex: 1;
+    min-height: 0;
 }
 .table-scroll-container::-webkit-scrollbar {
     height: 12px;
@@ -122,9 +123,13 @@ td .dropdown-menu {
 .card-body.p-0 {
     position: relative;
     overflow: hidden;
-    max-height: calc(100vh - 500px); /* Ajusta según tu navbar y controles */
     display: flex;
     flex-direction: column;
+}
+.card{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 .scroll-wrapper {
     position: relative;
@@ -133,6 +138,7 @@ td .dropdown-menu {
     flex: 1;
     display: flex;
     flex-direction: column;
+    min-height: 0;
 }
 
 .navbar-brand { 
