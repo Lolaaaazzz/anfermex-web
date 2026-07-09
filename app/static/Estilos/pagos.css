@@ -9,10 +9,12 @@
     /* La barra de desplazamiento aparecerá SOLO cuando sea necesario */
 }
 
-/* Contenedor padre para el scroll inferior fijo */
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden; 
+}
 
-
-/* El contenedor de la tabla con scroll en la parte inferior */
 .table-scroll-container {
     overflow-x: auto;
     overflow-y: visible;
