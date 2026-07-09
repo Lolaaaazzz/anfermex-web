@@ -946,35 +946,58 @@
                 
                 setTimeout(mantenerScrollInferior, 50);
             }
-            function forzarActualizacionEnZoom() {
+            function forzarActualizacionConstante() {
+                let ultimoAncho = window.innerWidth;
+                let ultimoAlto = window.innerHeight;
                 let timeoutId = null;
+                
+                function forzarActualizacion() {
+                    const anchoActual = window.innerWidth;
+                    const altoActual = window.innerHeight;
+                    
+                    if (anchoActual !== ultimoAncho || altoActual !== ultimoAlto) {
+                        console.log(`🔄 Cambio de tamaño detectado: ${ultimoAncho}x${ultimoAlto} → ${anchoActual}x${altoActual}`);
+                        
+                        actualizarPaginacion();
+                        
+                        // También forzar un reflow completo
+                        const tabla = document.getElementById('tablaPagos');
+                        if (tabla) {
+                            // Forzar reflow cambiando el display
+                            tabla.style.display = 'table';
+                            // Leer una propiedad para forzar el reflow
+                            const temp = tabla.offsetHeight;
+                        }
+                        
+                        ultimoAncho = anchoActual;
+                        ultimoAlto = altoActual;
+                    }
+                }
                 
                 window.addEventListener('resize', function() {
                     clearTimeout(timeoutId);
-                    timeoutId = setTimeout(function() {
-                        console.log('🔄 Resize detectado - Actualizando tabla');
-                        
-                        // Primero intentar con actualizarPaginacion
-                        actualizarPaginacion();
-                        
-                        // También forzar un reflow de la tabla
-                        const tbody = document.getElementById('pagos-body');
-                        if (tbody) {
-                            // Guardar el contenido actual
-                            const contenidoActual = tbody.innerHTML;
-                            // Forzar reflow
-                            tbody.style.display = 'none';
-                            // Forzar reflow con lectura de offsetHeight
-                            const temp = tbody.offsetHeight;
-                            // Restaurar
-                            tbody.style.display = '';
-                            // Reasignar contenido para forzar renderizado
-                            tbody.innerHTML = contenidoActual;
-                        }
-                    }, 50);
+                    timeoutId = setTimeout(forzarActualizacion, 30);
                 });
                 
-                console.log('✅ Forzador de actualización en zoom activado');
+                document.addEventListener('wheel', function(e) {
+                    if (e.ctrlKey) {
+                        clearTimeout(timeoutId);
+                        timeoutId = setTimeout(forzarActualizacion, 50);
+                    }
+                }, { passive: true });
+                
+                // Verificar cada 500ms como respaldo
+                setInterval(function() {
+                    const anchoActual = window.innerWidth;
+                    const altoActual = window.innerHeight;
+                    
+                    if (anchoActual !== ultimoAncho || altoActual !== ultimoAlto) {
+                        console.log('🔄 Cambio detectado por intervalo');
+                        forzarActualizacion();
+                    }
+                }, 500);
+                
+                console.log('✅ Forzador constante de actualización activado');
             }
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
