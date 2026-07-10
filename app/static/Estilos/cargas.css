@@ -21,51 +21,14 @@
     display: inline-block;
     line-height: 1;
 }
-body {
-    overflow-y: hidden; /* Evita el scroll secundario del navegador si tu layout es de pantalla completa */
-}
 .card-body .table-responsive {
-    /* Ajusta los 170px si necesitas que suba o baje un poco más en la pantalla */
-    max-height: calc(100vh - 170px) !important; 
-    overflow-y: auto !important; /* Único scroll vertical (de la tabla) */
-    overflow-x: auto !important; /* Scroll horizontal acoplado abajo */
+    max-height: calc(100vh - 160px) !important; 
+    overflow-y: auto !important; 
+    overflow-x: auto !important;   
+    position: relative;
 }
-#tablaCargas {
-    display: table !important;
-    width: 100% !important;
-    margin-bottom: 0 !important;
-}
-#tablaCargas thead {
-    flex: 0 0 auto;
-    position: sticky;
-    top: 0;
-    z-index: 102;
-    background-color: #212529;
-}
-#tablaCargas thead th {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 102 !important;
-    background-color: #212529 !important; 
-}
-#tablaCargas .filter-row tr td {
-    position: sticky !important;
-    top: 40px !important; 
-    z-index: 101 !important;
-    background-color: #f8f9fa !important; /* Conserva el fondo gris de los filtros */
-}
-#tablaCargas tbody#cargas-body {
-    display: block;
-    flex: 1 1 auto;
-    overflow-y: auto !important;
-    overflow-x: hidden;
-}
-/* Mantener la alineación exacta de anchos usando table-layout fijo en las filas */
-#tablaCargas tr {
-    display: table;
-    width: 100%;
-    table-layout: fixed; /* Esto obliga a que los th y td midan exactamente lo mismo */
-}
+
+/* Opcional: Asegurar que los encabezados de la tabla se queden pegados arriba (sticky) al hacer scroll vertical */
 #tablaCargas thead th {
     position: sticky !important;
     top: 0 !important;
