@@ -32,6 +32,20 @@
                 height: calc(100vh - 280px) !important;
                 max-height: calc(100vh - 280px) !important;
             }
+            .d-flex.justify-content-between.align-items-center.p-2 {
+                flex-shrink: 0 !important;
+                background-color: #f8f9fa;
+                border-top: 1px solid #dee2e6;
+            }
+            .container-fluid.mt-4 {
+                height: calc(100vh - 56px) !important; 
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+            }
+            .row.mb-3.no-print {
+                flex-shrink: 0 !important;
+            }
             .btn-custom-anfermex:hover, 
             .btn-custom-anfermex:focus, 
             .btn-custom-anfermex:active {
