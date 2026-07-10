@@ -26,7 +26,7 @@ body, .container, .container-fluid {
     line-height: 1;
 }
 .card-body .table-responsive {
-    max-height: calc(100vh - 190px) !important; 
+    max-height: calc(100vh - 10px) !important; 
     max-width: 100% !important;               
     overflow-y: auto !important;              
     overflow-x: auto !important;               
