@@ -11,9 +11,8 @@
 <body>
         
     <div id="navbar-placeholder"></div>
-        <div class="container-fluid mt-4">
-            <!-- Primera fila: Título centrado con contador y botón limpiar a la derecha -->
-            <div class="row mb-3">
+        <div class="container-fluid mt-4 d-flex flex-column" style="height: calc(100vh - 80px);">            <!-- Primera fila: Título centrado con contador y botón limpiar a la derecha -->
+            <div class="row mb-3 flex-shrink-0">
                 <div class="col-12">
                     <div class="d-flex justify-content-center align-items-center position-relative">
                         <!-- Título centrado -->
@@ -37,7 +36,7 @@
             </div>
 
             <!-- Segunda fila: Generar documentos (izquierda), Elementos a mostrar (centro), Nueva carga (derecha) -->
-            <div class="row mb-3">
+            <div class="row mb-3 flex-shrink-0">
                 <div class="col-12">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <!-- Izquierda: Generar Documentos -->
@@ -117,17 +116,17 @@
         </div>
         <div class="d-flex align-items-center gap-2">
         </div>
-        <!-- ===== NUEVA ESTRUCTURA CON SCROLL Y PAGINACIÓN FIJA ===== -->
-        <div class="card table-scroll-container">
-            <div class="card-header no-print">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-list"></i> Historial de Cargas
-                </h5>
-            </div>
-            
-            <!-- Contenedor con scroll lateral y vertical -->
-            <div class="table-responsive-wrapper">
-                <table class="table table-hover table-striped mb-0" id="tablaCargas">
+        <div class="card d-flex flex-column flex-grow-1" style="min-height: 0;">
+    <div class="card-header no-print flex-shrink-0">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-list"></i> Historial de Cargas
+        </h5>
+    </div>
+    <div class="card-body p-0 d-flex flex-column flex-grow-1" style="min-height: 0;">
+        <div class="scroll-wrapper d-flex flex-column flex-grow-1" style="min-height: 0; overflow: hidden;">
+            <div class="table-scroll-container flex-grow-1" style="min-height: 0; overflow-x: auto; overflow-y: auto;">
+                
+                <table class="table table-hover table-striped mb-0" id="tablaCargas" style="min-width: 2500px; width: 100%; table-layout: auto;">
                     <thead class="table-dark">
                         <tr>           
                             <th>#</th>                
@@ -218,7 +217,6 @@
                             <th>Obs.</th>
                             <th class="no-print">Acciones</th>  
                             <th class="no-print">
-                                <!-- Checkbox para selección múltiple -->
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="select-all-cargas" 
                                         onchange="seleccionarTodasCargas(this.checked)">
@@ -226,13 +224,11 @@
                             </th>
                         </tr>
                     </thead>
-                    <!-- Fila de filtros -->
                     <tbody class="filter-row no-print">
                         <tr>
                             <td></td>
-                            <td><!-- ID --></td>
+                            <td></td>
                             <td>
-                                <!-- Folio: inputs apilados (primero arriba, segundo abajo) -->
                                 <div class="d-flex flex-column">
                                     <input type="number" class="form-control form-control-sm mb-1 filter-input" 
                                         placeholder="Desde" id="filter-folio-desde" min="0" oninput="aplicarFiltros()">
@@ -242,7 +238,6 @@
                                 <small class="text-muted">Rango folios</small>
                             </td>
                             <td>
-                                <!-- Folio Mina: inputs apilados (primero arriba, segundo abajo) -->
                                 <div class="d-flex flex-column">
                                     <input type="text" class="form-control form-control-sm mb-1 filter-input" 
                                         placeholder="Desde" id="filter-folio-mina-desde" oninput="aplicarFiltros()">
@@ -252,7 +247,6 @@
                                 <small class="text-muted">Rango folios mina</small>
                             </td>
                             <td>
-                                <!-- Fecha y hora: inputs apilados date -->
                                 <div class="d-flex flex-column">
                                     <input type="date" class="form-control form-control-sm mb-1 filter-input" 
                                             placeholder="Desde" id="filter-fecha-desde" oninput="aplicarFiltros()">
@@ -328,7 +322,6 @@
                                     <div class="dropdown-menu dropdown-menu-checklist p-2" 
                                         style="width: 300px; max-height: 400px; overflow-y: auto;"
                                         id="dropdown-destinos-checklist">
-                                        <!-- Se llenará dinámicamente -->
                                         <div class="text-center text-muted">
                                             <small>Cargando destinos...</small>
                                         </div>
@@ -395,26 +388,13 @@
                     </tbody>
                 </table>
             </div>
-            
-            <!-- Controles de paginación FIJOS en la parte inferior de la pantalla -->
-            <div class="pagination-sticky">
-                <div id="info-paginacion" class="text-muted small">
-                    <!-- Información de paginación -->
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-muted small me-2">Ir a página:</span>
-                    <input type="number" id="input-pagina-ir" 
-                        class="form-control form-control-sm" 
-                        style="width: 60px;"
-                        min="1"
-                        value="1"
-                        onchange="irAPagina(this.value)">
-                    <div class="btn-group btn-group-sm" id="controles-paginacion">
-                        <!-- Botones de paginación -->
-                    </div>
-                </div>
-            </div>
         </div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center p-2 flex-shrink-0">
+        <div id="info-paginacion" class="text-muted small"></div>
+        <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
+    </div>
+</div>
 
     <!-- Modal Nueva Carga -->
     <div class="modal fade no-print" id="modalNuevaCarga" tabindex="-1">
@@ -2919,20 +2899,7 @@
             // Agregar nuevo event listener
             selectOps.addEventListener('change', manejarCambioOperador);
         }
-        function irAPagina(numero) {
-            const totalElementos = cargasFiltradasActuales.length || todasLasCargas.length;
-            const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
-            let pagina = parseInt(numero);
-            
-            if (isNaN(pagina) || pagina < 1) pagina = 1;
-            if (pagina > totalPaginas) pagina = totalPaginas;
-            
-            paginaActual = pagina;
-            renderizarTabla();
-            
-            // Actualizar el input
-            document.getElementById('input-pagina-ir').value = pagina;
-        }
+
         function manejarCambioOperador() {
             const operadorId = this.value;
             const operador = listaOperadores.find(op => op.numero_operador == operadorId);
@@ -4012,7 +3979,7 @@
             const valor = parseInt(input.value);
 
             if (!valor || valor <= 0) {
-                elementosPorPagina = null;
+                elementosPorPagina = null; // null = sin límite
             } else {
                 elementosPorPagina = valor;
             }
@@ -4039,40 +4006,32 @@
         }
         function renderizarControlesPaginacion(totalElementos) {
             const info = document.getElementById('info-paginacion');
-                const contenedor = document.getElementById('controles-paginacion');
-                const inputIr = document.getElementById('input-pagina-ir');
+            const contenedor = document.getElementById('controles-paginacion');
 
-                if (!elementosPorPagina) {
-                    info.textContent = `Mostrando todos los ${totalElementos} registros`;
-                    contenedor.innerHTML = '';
-                    if (inputIr) inputIr.style.display = 'none';
-                    return;
-                }
+            // Si no hay límite → no hay paginación
+            if (!elementosPorPagina) {
+                info.textContent = `Mostrando todos los ${totalElementos} registros`;
+                contenedor.innerHTML = '';
+                return;
+            }
 
-                const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
+            const totalPaginas = Math.ceil(totalElementos / elementosPorPagina);
 
-                info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
+            info.textContent = `Página ${paginaActual} de ${totalPaginas} — ${totalElementos} registros`;
 
-                if (inputIr) {
-                    inputIr.style.display = 'inline-block';
-                    inputIr.value = paginaActual;
-                    inputIr.max = totalPaginas;
-                }
-
-                contenedor.innerHTML = `
-                    <button class="btn btn-outline-secondary btn-sm" 
-                        ${paginaActual === 1 ? 'disabled' : ''} 
-                        onclick="cambiarPagina(${paginaActual - 1})">
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-                    <span class="px-2 small">${paginaActual} / ${totalPaginas}</span>
-                    <button class="btn btn-outline-secondary btn-sm" 
-                        ${paginaActual === totalPaginas ? 'disabled' : ''} 
-                        onclick="cambiarPagina(${paginaActual + 1})">
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                `;
-}
+            contenedor.innerHTML = `
+                <button class="btn btn-outline-secondary" 
+                    ${paginaActual === 1 ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual - 1})">
+                    «
+                </button>
+                <button class="btn btn-outline-secondary" 
+                    ${paginaActual === totalPaginas ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual + 1})">
+                    »
+                </button>
+            `;
+        }
         function cambiarPagina(nuevaPagina) {
             paginaActual = nuevaPagina;
             renderizarTabla();
