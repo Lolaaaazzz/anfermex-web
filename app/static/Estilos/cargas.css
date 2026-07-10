@@ -17,7 +17,7 @@
     cursor: pointer;
     vertical-align: middle;
 }
-body, .container, .container-fluid {
+body, .container {
     max-width: 100vw !important;
     overflow-x: hidden !important; /* Elimina por completo el scroll horizontal del navegador */
 }
