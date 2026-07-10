@@ -54,12 +54,6 @@ body {
     z-index: 101 !important;
     background-color: #f8f9fa !important; /* Conserva el fondo gris de los filtros */
 }
-#tablaCargas tr {
-    display: table-row !important;
-}
-#tablaCargas th, #tablaCargas td {
-    display: table-cell !important;
-}
 #tablaCargas tbody#cargas-body {
     display: block;
     flex: 1 1 auto;
