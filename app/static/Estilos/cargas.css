@@ -17,14 +17,19 @@
     cursor: pointer;
     vertical-align: middle;
 }
+body, .container, .container-fluid {
+    max-width: 100vw !important;
+    overflow-x: hidden !important; /* Elimina por completo el scroll horizontal del navegador */
+}
 .sort-btn i {
     display: inline-block;
     line-height: 1;
 }
 .card-body .table-responsive {
-    max-height: calc(100vh - 160px) !important; 
-    overflow-y: auto !important; 
-    overflow-x: auto !important;   
+    max-height: calc(100vh - 190px) !important; 
+    max-width: 100% !important;               
+    overflow-y: auto !important;              
+    overflow-x: auto !important;               
     position: relative;
 }
 
@@ -32,8 +37,16 @@
 #tablaCargas thead th {
     position: sticky !important;
     top: 0 !important;
-    z-index: 100 !important;
-    background-color: #212529 !important; /* Mantiene el fondo oscuro table-dark al desplazarse */
+    z-index: 102 !important;
+    background-color: #212529 !important; 
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+}
+#tablaCargas .filter-row tr td {
+    position: sticky !important;
+    top: 37px !important; /* Se posiciona inmediatamente debajo de los TH oscuros */
+    z-index: 101 !important;
+    background-color: #f8f9fa !important; 
 }
 .navbar-brand { 
     font-family: 'Montserrat', sans-serif !important;
