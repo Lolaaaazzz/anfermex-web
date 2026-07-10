@@ -6,6 +6,22 @@
 .sort-btn { background: none; border: none; padding: 2px 5px; font-size: 0.8rem; }
 .sort-btn:hover { background-color: #e9ecef; }
 
+.sort-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 0 0 0 5px !important;
+    font-size: 0.8rem;
+    cursor: pointer;
+    vertical-align: middle;
+}
+.sort-btn i {
+    display: inline-block;
+    line-height: 1;
+}
+
 .navbar-brand { 
     font-family: 'Montserrat', sans-serif !important;
     font-weight: 800 !important;
@@ -49,6 +65,10 @@
 .estado-proximo {
     background-color: #ffeaa7 !important;
     color: #856404 !important;
+}
+#tablaCargas thead th {
+    white-space: nowrap !important;
+    vertical-align: middle !important;
 }
 .estado-expirado {
     background-color: #f8d7da !important;
