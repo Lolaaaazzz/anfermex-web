@@ -29,8 +29,7 @@
                 display: flex !important;
                 flex-direction: column !important;
                 min-height: 0 !important;
-                height: calc(100vh - 280px) !important;
-                max-height: calc(100vh - 280px) !important;
+                flex-grow: 1 !important; 
             }
             .d-flex.justify-content-between.align-items-center.p-2 {
                 flex-shrink: 0 !important;
