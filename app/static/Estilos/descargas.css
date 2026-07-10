@@ -36,6 +36,7 @@
                 flex-shrink: 0 !important;
                 background-color: #f8f9fa;
                 border-top: 1px solid #dee2e6;
+                margin-bottom: 0px;
             }
 
             .row.mb-3.no-print {
