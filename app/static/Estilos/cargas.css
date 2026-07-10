@@ -21,6 +21,20 @@
     display: inline-block;
     line-height: 1;
 }
+.card-body .table-responsive {
+    max-height: calc(100vh - 160px) !important; 
+    overflow-y: auto !important; 
+    overflow-x: auto !important;   
+    position: relative;
+}
+
+/* Opcional: Asegurar que los encabezados de la tabla se queden pegados arriba (sticky) al hacer scroll vertical */
+#tablaCargas thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    background-color: #212529 !important; /* Mantiene el fondo oscuro table-dark al desplazarse */
+}
 .navbar-brand { 
     font-family: 'Montserrat', sans-serif !important;
     font-weight: 800 !important;
