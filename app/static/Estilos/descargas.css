@@ -13,7 +13,10 @@
             .navbar{
                 background-color: #063649;
             }   
-            
+            html, body {
+                height: 100% !important;
+                overflow: hidden !important;
+            }
             .navbar-brand { 
                 font-family: 'Montserrat', sans-serif !important;
                 font-weight: 800 !important;
@@ -26,20 +29,44 @@
                 color: #ffffff !important; 
             }
             .card-body.p-0 {
+                flex: 1 !important;
+                min-height: 0 !important;
                 display: flex !important;
                 flex-direction: column !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                height: auto !important; /* SOBRESCRIBE el height fijo */
+                max-height: none !important; /* SOBRESCRIBE el max-height fijo */
+            }
+            .table-scroll-container {
+                flex: 1 !important;
                 min-height: 0 !important;
-                height: calc(100vh - 280px) !important;
-                max-height: calc(100vh - 280px) !important;
+                overflow-x: auto !important;
+                overflow-y: auto !important;
+            }
+            .d-flex.justify-content-between.align-items-center.p-2 {
+                flex-shrink: 0 !important;
+                margin-top: 0 !important;
+                padding: 8px 12px !important;
+                background-color: #f8f9fa !important;
+                border-top: 1px solid #dee2e6 !important;
             }
             .d-flex.justify-content-between.align-items-center.p-2 {
                 flex-shrink: 0 !important;
                 background-color: #f8f9fa;
                 border-top: 1px solid #dee2e6;
             }
-
+            .scroll-wrapper {
+                flex: 1 !important;
+                min-height: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+            }
             .row.mb-3.no-print {
                 flex-shrink: 0 !important;
+                margin-bottom: 8px !important;
+                padding: 0 12px !important;
             }
             .btn-custom-anfermex:hover, 
             .btn-custom-anfermex:focus, 
