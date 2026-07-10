@@ -407,7 +407,6 @@
                         </table>
                     </div>
                 </div>
-            </div>
         </div>
         <div class="d-flex justify-content-between align-items-center p-2">
             <div id="info-paginacion" class="text-muted small"></div>
@@ -2384,8 +2383,6 @@
                         }
                     }
                 });
-                ajustarAlturaTabla();
-                window.addEventListener('resize', ajustarAlturaTabla);
             });
             document.getElementById('btnSalir').addEventListener('click', function() {
                 console.log("Cerrando sesión...");
@@ -2630,27 +2627,8 @@
                 mostrarListaConciliacionesFiltro();
             }
         }
-        function ajustarAlturaTabla() {
-            const navbar = document.querySelector('.navbar');
-            const controlsRow = document.querySelector('.row.mb-3.no-print');
-            const paginationRow = document.querySelector('.d-flex.justify-content-between.align-items-center.p-2');
-            const cardBody = document.querySelector('.card-body.p-0');
-            
-            if (!cardBody || !controlsRow) return;
-            
-            // Calcular altura disponible
-            const alturaVentana = window.innerHeight;
-            const alturaNavbar = navbar ? navbar.offsetHeight : 56;
-            const alturaControles = controlsRow.offsetHeight + 16; // +16 por el margin-bottom
-            const alturaPaginacion = paginationRow ? paginationRow.offsetHeight : 50;
-            
-            // Calcular altura para la tabla
-            const alturaDisponible = alturaVentana - alturaNavbar - alturaControles - alturaPaginacion - 20;
-            
-            cardBody.style.height = alturaDisponible + 'px';
-            cardBody.style.maxHeight = alturaDisponible + 'px';
-        }
 
+        // Función para mostrar la lista de conciliaciones en el dropdown
         function mostrarListaConciliacionesFiltro() {
             const lista = document.getElementById('lista-conciliaciones-filtro');
             const input = document.getElementById('filter-conciliado-input');
