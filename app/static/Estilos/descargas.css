@@ -37,12 +37,6 @@
                 background-color: #f8f9fa;
                 border-top: 1px solid #dee2e6;
             }
-            .container-fluid.mt-4 {
-                height: calc(100vh - 56px) !important; 
-                display: flex !important;
-                flex-direction: column !important;
-                overflow: hidden !important;
-            }
             .row.mb-3.no-print {
                 flex-shrink: 0 !important;
             }
