@@ -22,13 +22,35 @@
     line-height: 1;
 }
 .card-body .table-responsive {
-    max-height: calc(100vh - 160px) !important; 
-    overflow-y: auto !important; 
-    overflow-x: auto !important;   
-    position: relative;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
 }
 
-/* Opcional: Asegurar que los encabezados de la tabla se queden pegados arriba (sticky) al hacer scroll vertical */
+#tablaCargas {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 170px) !important; 
+}
+#tablaCargas thead {
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    z-index: 102;
+    background-color: #212529;
+}
+#tablaCargas tbody#cargas-body {
+    display: block;
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+}
+/* Mantener la alineación exacta de anchos usando table-layout fijo en las filas */
+#tablaCargas tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed; /* Esto obliga a que los th y td midan exactamente lo mismo */
+}
 #tablaCargas thead th {
     position: sticky !important;
     top: 0 !important;
