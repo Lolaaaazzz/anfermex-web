@@ -13,6 +13,7 @@
             .navbar{
                 background-color: #063649;
             }   
+            
             .navbar-brand { 
                 font-family: 'Montserrat', sans-serif !important;
                 font-weight: 800 !important;
@@ -24,7 +25,17 @@
                 border-color: #c6902f !important;
                 color: #ffffff !important; 
             }
-
+            .container-fluid.mt-4 {
+                height: calc(100vh - 56px) !important;
+                display: flex !important;
+                flex-direction: column !important;
+                overflow: hidden !important;
+            }
+            .d-flex.justify-content-between.align-items-center.p-2 {
+                flex-shrink: 0 !important;
+                background-color: #f8f9fa;
+                border-top: 1px solid #dee2e6;
+            }
             .btn-custom-anfermex:hover, 
             .btn-custom-anfermex:focus, 
             .btn-custom-anfermex:active {
