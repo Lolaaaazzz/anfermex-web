@@ -13,6 +13,8 @@ from app.routers.losOperadores import router as losOperadores_router
 from app.routers.lasEmpresas import router as lasEmpresas_router
 from app.routers.lugares import router as lugares_router
 from app.routers.tarifas import router as tarifas_router
+from app.router.concilios import router as concilios_router
+from app.router.contratos import router as contratos_router
 
 APP_TITLE = "ANFERMEX Web"
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
@@ -61,6 +63,8 @@ app.include_router(losOperadores_router)
 app.include_router(lasEmpresas_router)
 app.include_router(lugares_router)
 app.include_router(tarifas_router)
+app.include_router(concilios_router)
+app.include_router(contratos_router)
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
