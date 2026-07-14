@@ -7,7 +7,6 @@ from typing import Optional, List
 from datetime import date
 
 from ..db import get_db
-# from ..auth import get_current_user # Descomenta si usas autenticación
 
 router = APIRouter(prefix="/api/contratos", tags=["contratos"])
 
@@ -15,22 +14,25 @@ router = APIRouter(prefix="/api/contratos", tags=["contratos"])
 class ContratoIn(BaseModel):
     nombre: str
     fecha_inicio: date
-    fecha_fin: date
+    fecha_fin: Optional[date] = None
     metros_cubicos_establecidos: float
 
 class ContratoUpdate(BaseModel):
     nombre: str
     fecha_inicio: date
-    fecha_fin: date
+    fecha_fin: Optional[date] = None
     metros_cubicos_establecidos: float
+
+class EstadoContratoIn(BaseModel):
+    activo: bool
 
 # ====== Endpoints ======
 
 @router.get("")
 def list_contratos(db: Session = Depends(get_db)):
     """
-    Obtiene todos los contratos y calcula los m3 actuales dinámicamente
-    sumando las descargas vinculadas a los concilios de cada contrato.
+    Obtiene todos los contratos calculando el progreso real en base a las descargas
+    de sus cargas asociadas. Incluye el estado 'activo'.
     """
     rows = db.execute(text("""
         SELECT 
@@ -39,15 +41,15 @@ def list_contratos(db: Session = Depends(get_db)):
             c.fecha_inicio,
             c.fecha_fin,
             c.metros_cubicos_establecidos,
-            -- Sumamos los m3 de las descargas vinculadas a sus concilios. 
-            -- Si no hay descargas, devuelve 0 usando COALESCE.
+            c.activo,
+            -- Suma de m3 descargados filtrando por las cargas asociadas a este contrato
             COALESCE(SUM(d.m3_descargados), 0) AS metros_cubicos_actuales
         FROM contratos c
-        LEFT JOIN concilios con ON c.contrato_id = con.contrato_id
-        LEFT JOIN descargas d ON con.id_concilio = d.id_concilio
+        LEFT JOIN cargasdescargas cg ON c.contrato_id = cg.contrato_id
+        LEFT JOIN descargas d ON cg.id_carga = d.id_carga
         GROUP BY 
-            c.contrato_id, c.nombre, c.fecha_inicio, c.fecha_fin, c.metros_cubicos_establecidos
-        ORDER BY c.fecha_inicio DESC
+            c.contrato_id, c.nombre, c.fecha_inicio, c.fecha_fin, c.metros_cubicos_establecidos, c.activo
+        ORDER BY c.activo DESC, c.fecha_inicio DESC
     """)).mappings().all()
 
     return {"items": [dict(r) for r in rows]}
@@ -55,7 +57,7 @@ def list_contratos(db: Session = Depends(get_db)):
 @router.post("", status_code=status.HTTP_201_CREATED)
 def crear_contrato(data: ContratoIn, db: Session = Depends(get_db)):
     """
-    Crea un nuevo contrato.
+    Crea un nuevo contrato (Abierto por defecto).
     """
     db.execute(text("""
         INSERT INTO contratos (
@@ -63,9 +65,9 @@ def crear_contrato(data: ContratoIn, db: Session = Depends(get_db)):
             fecha_inicio,
             fecha_fin,
             metros_cubicos_establecidos,
-            metros_cubicos_actuales
+            activo
         ) VALUES (
-            :nom, :fi, :ff, :m3est, 0
+            :nom, :fi, :ff, :m3est, 1
         )
     """), {
         "nom": data.nombre,
@@ -80,9 +82,8 @@ def crear_contrato(data: ContratoIn, db: Session = Depends(get_db)):
 @router.put("/{contrato_id}")
 def update_contrato(contrato_id: int, data: ContratoUpdate, db: Session = Depends(get_db)):
     """
-    Modifica los parámetros de un contrato existente.
+    Modifica parámetros del contrato.
     """
-    # Verificar existencia
     existe = db.execute(text("SELECT 1 FROM contratos WHERE contrato_id = :id"), {"id": contrato_id}).first()
     if not existe:
         raise HTTPException(status_code=404, detail="Contrato no encontrado")
@@ -105,3 +106,34 @@ def update_contrato(contrato_id: int, data: ContratoUpdate, db: Session = Depend
 
     db.commit()
     return {"message": "Contrato actualizado correctamente"}
+
+@router.patch("/{contrato_id}/estado")
+def cambiar_estado_contrato(contrato_id: int, data: EstadoContratoIn, db: Session = Depends(get_db)):
+    """
+    Cierra o abre un contrato. Si se cierra, asigna automáticamente la fecha de fin al día de hoy.
+    """
+    existe = db.execute(text("SELECT 1 FROM contratos WHERE contrato_id = :id"), {"id": contrato_id}).first()
+    if not existe:
+        raise HTTPException(status_code=404, detail="Contrato no encontrado")
+
+    hoy = date.today()
+
+    if not data.activo:
+        # Si se va a CERRAR (activo = 0), guardamos la fecha de fin hoy
+        db.execute(text("""
+            UPDATE contratos 
+            SET activo = 0, fecha_fin = :fecha 
+            WHERE contrato_id = :id
+        """), {"fecha": hoy, "id": contrato_id})
+        msg = "Contrato cerrado formalmente el día de hoy."
+    else:
+        # Si se va a REABRIR (activo = 1), removemos o reseteamos la fecha fin (o la dejamos nula para extensión)
+        db.execute(text("""
+            UPDATE contratos 
+            SET activo = 1, fecha_fin = NULL 
+            WHERE contrato_id = :id
+        """), {"id": contrato_id})
+        msg = "Contrato reabierto exitosamente."
+
+    db.commit()
+    return {"message": msg}
