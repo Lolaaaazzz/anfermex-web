@@ -67,11 +67,22 @@
             font-weight: bold;
             font-size: 0.85rem;
         }
+        
+        /* Color especial para cuando se excede el contrato */
+        .bg-excedido {
+            background-color: #6f42c1 !important;
+            color: #fff;
+        }
+        .text-excedido {
+            color: #6f42c1 !important;
+        }
+
         .stat-box {
             background-color: #f8f9fa;
             border-radius: 8px;
             padding: 10px;
             text-align: center;
+            height: 100%;
         }
         .stat-box span {
             display: block;
@@ -154,47 +165,69 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Simulamos datos de la base de datos para ver el diseño funcional
+        // Datos simulados (Incluye el caso 4 que está excedido para pruebas visuales)
         let contratosData = [
             { contrato_id: 1, nombre: "Minera del Norte - Extracción", fecha_inicio: "2024-01-01", fecha_fin: "2024-12-31", metros_cubicos_establecidos: 50000, metros_cubicos_actuales: 34500 },
             { contrato_id: 2, nombre: "Proyecto Sur - Transporte", fecha_inicio: "2024-03-15", fecha_fin: "2025-03-15", metros_cubicos_establecidos: 25000, metros_cubicos_actuales: 5000 },
             { contrato_id: 3, nombre: "Suministro Materiales Fase 2", fecha_inicio: "2024-05-10", fecha_fin: "2024-11-20", metros_cubicos_establecidos: 10000, metros_cubicos_actuales: 9500 },
-            { contrato_id: 4, nombre: "Suministro Materiales Fase 2", fecha_inicio: "2024-05-10", fecha_fin: "2024-11-20", metros_cubicos_establecidos: 10000, metros_cubicos_actuales: 12000 }
-
+            { contrato_id: 4, nombre: "Minera San José - Sobreproducción", fecha_inicio: "2024-02-01", fecha_fin: "2024-12-15", metros_cubicos_establecidos: 20000, metros_cubicos_actuales: 24500 }
         ];
 
         const contenedorContratos = document.getElementById('contenedorContratos');
         const modalContrato = new bootstrap.Modal(document.getElementById('modalContrato'));
         const formContrato = document.getElementById('formContrato');
 
-        // Renderizar los contratos al cargar
         function renderizarContratos() {
             contenedorContratos.innerHTML = '';
 
             contratosData.forEach(contrato => {
-                // Cálculos lógicos
-                let faltantes = contrato.metros_cubicos_establecidos - contrato.metros_cubicos_actuales;
-                if(faltantes < 0) faltantes = 0; // Por si se pasan de la meta
-                
+                // Cálculo de porcentaje real
                 let porcentaje = (contrato.metros_cubicos_actuales / contrato.metros_cubicos_establecidos) * 100;
-                porcentaje = Math.min(porcentaje, 100).toFixed(1); // Máximo 100% y a 1 decimal
+                let porcentajeTexto = porcentaje.toFixed(1);
+                let widthPorcentaje = Math.min(porcentaje, 100); // Cap visual para CSS de la barra
+
+                // Lógica de diferencia (Faltantes vs Excedentes)
+                let diferencia = contrato.metros_cubicos_establecidos - contrato.metros_cubicos_actuales;
+                let labelDiferencia = "Faltantes";
+                let claseDiferencia = "text-danger";
+                let valorDiferencia = diferencia;
+                let badgeExcedido = "";
+
+                if (diferencia < 0) {
+                    labelDiferencia = "Excedente";
+                    claseDiferencia = "text-excedido fw-bold";
+                    valorDiferencia = Math.abs(diferencia); // Convertir a positivo para mostrarlo limpio
+                    badgeExcedido = `<span class="badge bg-excedido ms-2"><i class="fas fa-arrow-up"></i> ¡Excedido!</span>`;
+                }
 
                 // Determinar color de la barra según el progreso
                 let barraColor = 'bg-primary';
-                if (porcentaje >= 90) barraColor = 'bg-success';
-                else if (porcentaje < 30) barraColor = 'bg-warning text-dark';
+                let textoColorProgreso = 'text-primary';
+                
+                if (porcentaje >= 100) {
+                    barraColor = 'bg-excedido progress-bar-striped progress-bar-animated';
+                    textoColorProgreso = 'text-excedido';
+                } else if (porcentaje >= 90) {
+                    barraColor = 'bg-success';
+                } else if (porcentaje < 30) {
+                    barraColor = 'bg-warning text-dark';
+                }
 
-                // Formatear números con comas para que se vean mejor (ej. 50,000)
                 const fmt = (num) => new Intl.NumberFormat('es-MX').format(num);
 
                 const cardHTML = `
                     <div class="col-xl-4 col-md-6 mb-4">
                         <div class="card shadow-sm h-100 card-contrato">
                             <div class="card-header card-header-contrato d-flex justify-content-between align-items-center py-3">
-                                <h5 class="mb-0 fw-bold text-truncate" title="${contrato.nombre}">${contrato.nombre}</h5>
-                                <button class="btn btn-sm btn-outline-secondary" onclick='editarContrato(${JSON.stringify(contrato)})' title="Modificar">
-                                    <i class="fas fa-edit"></i>
-                                </button>
+                                <h5 class="mb-0 fw-bold text-truncate" style="max-width: 75%;" title="${contrato.nombre}">
+                                    ${contrato.nombre}
+                                </h5>
+                                <div>
+                                    ${badgeExcedido}
+                                    <button class="btn btn-sm btn-outline-secondary ms-1" onclick='editarContrato(${JSON.stringify(contrato)})' title="Modificar">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
                             </div>
                             <div class="card-body">
                                 <div class="d-flex justify-content-between mb-2 small text-muted fw-bold">
@@ -203,11 +236,11 @@
                                 </div>
                                 
                                 <div class="mt-4 mb-2 d-flex justify-content-between align-items-end">
-                                    <span class="fw-bold">Progreso</span>
-                                    <span class="fw-bold text-primary fs-5">${porcentaje}%</span>
+                                    <span class="fw-bold">Progreso del Contrato</span>
+                                    <span class="fw-bold ${textoColorProgreso} fs-5">${porcentajeTexto}%</span>
                                 </div>
                                 <div class="progress mb-4 shadow-sm">
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated ${barraColor}" role="progressbar" style="width: ${porcentaje}%" aria-valuenow="${porcentaje}" aria-valuemin="0" aria-valuemax="100">${porcentaje}%</div>
+                                    <div class="progress-bar ${barraColor}" role="progressbar" style="width: ${widthPorcentaje}%" aria-valuenow="${widthPorcentaje}" aria-valuemin="0" aria-valuemax="100">${porcentajeTexto}%</div>
                                 </div>
 
                                 <div class="row g-2">
@@ -225,8 +258,8 @@
                                     </div>
                                     <div class="col-4">
                                         <div class="stat-box">
-                                            <span>Faltantes</span>
-                                            <strong class="text-danger">${fmt(faltantes)} <small>m³</small></strong>
+                                            <span>${labelDiferencia}</span>
+                                            <strong class="${claseDiferencia}">${fmt(valorDiferencia)} <small>m³</small></strong>
                                         </div>
                                     </div>
                                 </div>
@@ -238,7 +271,6 @@
             });
         }
 
-        // Función para Abrir modal en modo "Nuevo"
         function abrirModalContrato() {
             document.getElementById('formContrato').reset();
             document.getElementById('contrato_id').value = '';
@@ -246,7 +278,6 @@
             modalContrato.show();
         }
 
-        // Función para Abrir modal en modo "Editar"
         function editarContrato(contrato) {
             document.getElementById('contrato_id').value = contrato.contrato_id;
             document.getElementById('nombre').value = contrato.nombre;
@@ -259,13 +290,12 @@
             modalContrato.show();
         }
 
-        // Manejar el Guardado (Simulación)
         formContrato.addEventListener('submit', function(e) {
             e.preventDefault();
             
             const id = document.getElementById('contrato_id').value;
             const nuevoContrato = {
-                contrato_id: id ? parseInt(id) : Date.now(), // Genera ID si es nuevo
+                contrato_id: id ? parseInt(id) : Date.now(),
                 nombre: document.getElementById('nombre').value,
                 fecha_inicio: document.getElementById('fecha_inicio').value,
                 fecha_fin: document.getElementById('fecha_fin').value,
@@ -274,11 +304,9 @@
             };
 
             if(id) {
-                // Actualizar
                 const index = contratosData.findIndex(c => c.contrato_id == id);
                 contratosData[index] = nuevoContrato;
             } else {
-                // Insertar nuevo
                 contratosData.push(nuevoContrato);
             }
 
@@ -290,12 +318,11 @@
         // Inicializar
         renderizarContratos();
 
-        // Cargar Navbar (igual que en tu otro archivo)
+        // Cargar Navbar
         fetch('navbar.html')
             .then(response => response.text())
             .then(data => {
                 document.getElementById('navbar-placeholder').innerHTML = data;
-                // Marcar enlace activo...
             })
             .catch(err => console.error('Error cargando navbar:', err));
     </script>
