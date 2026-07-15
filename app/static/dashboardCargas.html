@@ -954,18 +954,32 @@
         async function cargarContratosActivos() {
             try {
                 const token = localStorage.getItem('token');
+                console.log('🔍 Token:', token ? 'Presente' : 'No hay token');
+                console.log('🔍 URL:', `${API_BASE}/api/lascargas/contratos/activos`);
+                
                 const response = await fetch(`${API_BASE}/api/lascargas/contratos/activos`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
+                
+                console.log('📡 Status:', response.status);
+                console.log('📡 OK:', response.ok);
+                
                 if (!response.ok) {
-                    console.warn('Error cargando contratos:', response.status);
+                    const errorText = await response.text();
+                    console.error('❌ Error response:', errorText);
                     return [];
                 }
+                
                 const data = await response.json();
+                console.log('✅ Datos recibidos:', data);
+                console.log('✅ Contratos:', data.contratos);
+                
                 contratosLista = data.contratos || [];
+                console.log('✅ contratosLista:', contratosLista);
+                
                 return contratosLista;
             } catch (error) {
-                console.error('Error cargando contratos:', error);
+                console.error('❌ Error cargando contratos:', error);
                 return [];
             }
         }
