@@ -2528,7 +2528,10 @@
             
             document.getElementById('nueva-fecha-carga').value = fechaLocal;
             document.getElementById('nueva-hora-carga').value = horaLocal;
-            
+            if (contratosLista.length === 0) {
+                await cargarContratosActivos();
+            }
+            llenarSelectsContratos();
             if (!datosPrecargados) {
                 await cargarDatosParaNuevaCarga();
             } else {
@@ -4226,6 +4229,10 @@
             
             cargarCargas();
             
+            cargarContratosActivos().then(() => {
+                console.log('✅ Contratos precargados:', contratosLista.length);
+                llenarSelectsContratos();
+            });
             setTimeout(() => {
                 precargarDatosModal();
             }, 1000);
