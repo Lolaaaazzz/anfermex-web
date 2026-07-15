@@ -33,7 +33,6 @@ class CargaOut(BaseModel):
     fecha_limite_pago: Optional[str] = None
     origen_id: Optional[int] = None
     destino_id: Optional[int] = None
-    contrato_id: Optional[int] = None
     origen_nombre: str
     destino_nombre: str
     estado_carga: str
@@ -58,7 +57,6 @@ class CargaCreate(BaseModel):
     total_m3_cargados: float
     origen_id: int
     destino_id: int
-    contrato_id: Optional[int] = None
     observaciones: Optional[str] = None
     proveedor_id: Optional[int] = None
     proveedor_carga: Optional[str] = None
