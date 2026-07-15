@@ -1442,6 +1442,7 @@
                                 }
                             </td>
                             <td>${escapeHtml(carga.proveedor_carga || '')}</td>
+                            <td>${escapeHtml(carga.contrato_nombre || '')}</td>
                             <td class="text-center">
                                 ${carga.observaciones && carga.observaciones.trim() !== ''
                                     ? `<i class="fas fa-sticky-note text-warning" 
@@ -1452,7 +1453,6 @@
                                     : `<span class="text-muted">—</span>`
                                 }
                             </td>
-                            <td>${escapeHtml(carga.contrato_nombre || '')}</td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
                                     <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
@@ -4228,7 +4228,7 @@
             }
             
             cargarCargas();
-            
+
             cargarContratosActivos().then(() => {
                 console.log('✅ Contratos precargados:', contratosLista.length);
                 llenarSelectsContratos();
