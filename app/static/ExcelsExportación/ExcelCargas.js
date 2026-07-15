@@ -193,7 +193,7 @@
 
         prepararDatosConSubtotalesYEncabezadosPorDestino(datosOrdenados) {
             const data = {
-                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor", "Contrato"],
                 rows: [],
                 totals: []
             };
@@ -236,7 +236,8 @@
                     fila.origen,
                     fila.destino,
                     fila.estado,
-                    fila.proveedor || ''
+                    fila.proveedor || '',
+                    fila.contrato || ''
                 ]);
                 subtotalCargado += fila.cargado;
                 totalGeneralCargado += fila.cargado;
@@ -257,7 +258,7 @@
 
         prepararDatosContinuos(datos) {
             const data = {
-                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor", "Contrato"],
                 rows: [],
                 totals: []
             };
@@ -282,7 +283,8 @@
                     fila.origen,
                     fila.destino,
                     fila.estado,
-                    fila.proveedor || ''
+                    fila.proveedor || '',
+                    fila.contrato || ''
                 ]);
                 totalGeneralCargado += fila.cargado;
             });
@@ -348,7 +350,8 @@
                         origen: this.extractCellContent(cells[11]),
                         destino: this.extractCellContent(cells[12]),
                         estado: this.extractCellContent(cells[13]),
-                        proveedor: this.extractCellContent(cells[14])
+                        proveedor: this.extractCellContent(cells[14]),
+                        contrato: this.extractCellContent([15])
                     };
                     
                     todosLosDatos.push(filaData);
@@ -380,7 +383,9 @@
                 }
                 return this.parseNumber(cell.textContent);
             }
-            
+                if (cell.cellIndex === 15) {
+                return this.cleanText(cell.textContent);
+            }
             
             return this.cleanText(cell.textContent);
         }
@@ -395,11 +400,11 @@
 
         crearFilaSubtotalDestino(subtotalCargado, numeroFila) {
             return [
-                numeroFila === null ? '' : numeroFila, // Si es null, usa cadena vacía
+                numeroFila === null ? '' : numeroFila,
                 '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(subtotalCargado),
-                '', '', '',''
+                '', '', '','', ''
             ];
         }
 
@@ -409,7 +414,7 @@
                 '', '', '', '', '', '', '','','',
                 'TOTALES:', 
                 this.formatearNumero(totalGeneralCargado),
-                '', '','',''
+                '', '','','', ''
                 ]
             ];
         }
@@ -437,7 +442,7 @@
 
         extractDataFromRows(rows) {
             const data = {
-                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor", "Contrato"],
                 rows: [],
                 totals: []
             };
@@ -468,6 +473,7 @@
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
                 if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
                 if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
+                if (cells[15]) rowData.push(this.extractCellContent(cells[15]));
                 data.rows.push(rowData);
             });
 
@@ -479,7 +485,7 @@
 
         extractTableData(table, options) {
             const data = {
-                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor"],
+                headers: ["#","ID", "Folio","Folio Mina", "Fecha", "Operador", "Telefono","Tracto", "G1","G2", "Cargado","Origen","Destino","Estado", "Proveedor", "Contrato"],
                 rows: [],
                 totals: []
             };
@@ -512,6 +518,7 @@
                 if (cells[12]) rowData.push(this.extractCellContent(cells[12]));
                 if (cells[13]) rowData.push(this.extractCellContent(cells[13]));
                 if (cells[14]) rowData.push(this.extractCellContent(cells[14]));
+                if (cells[15]) rowData.push(this.extractCellContent(cells[15]));
 
                 if (rowData.length > 0 && !this.isEmptyRow(rowData)) {
                     data.rows.push(rowData);
