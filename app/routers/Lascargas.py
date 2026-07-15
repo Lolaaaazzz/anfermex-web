@@ -33,11 +33,14 @@ class CargaOut(BaseModel):
     fecha_limite_pago: Optional[str] = None
     origen_id: Optional[int] = None
     destino_id: Optional[int] = None
+    contrato_id: Optional[int] = None
     origen_nombre: str
     destino_nombre: str
     estado_carga: str
     proveedor_carga: Optional[str] = None
     observaciones: Optional[str] = None
+    contrato_id: Optional[int] = None
+    contrato_nombre: Optional[str] = None
     
 class ProveedorSelect(BaseModel):
     proveedor_id: int
@@ -59,6 +62,7 @@ class CargaCreate(BaseModel):
     observaciones: Optional[str] = None
     proveedor_id: Optional[int] = None
     proveedor_carga: Optional[str] = None
+    contrato_id: Optional[int] = None
 
 class CargaUpdate(BaseModel):
     folio: Optional[str] = None
@@ -77,6 +81,7 @@ class CargaUpdate(BaseModel):
     destino_id: Optional[int] = None
     proveedor_id: Optional[int] = None
     observaciones: Optional[str] = None
+    contrato_id: Optional[int] = None
 
 class CargasList(BaseModel):
     items: List[CargaOut]
@@ -203,7 +208,7 @@ def actualizar_carga(
         
         # Obtener datos actuales de la carga
         query_actual = text("""
-            SELECT id_operador, origen_id, destino_id, total_m3_cargados
+            SELECT id_operador, origen_id, destino_id, total_m3_cargados, contrato_id
             FROM cargasdescargas 
             WHERE id_carga = :carga_id
         """)
@@ -213,6 +218,7 @@ def actualizar_carga(
         update_fields = []
         params = {"carga_id": carga_id}
         
+        # Campos básicos
         if carga.folio is not None:
             update_fields.append("folio = :folio")
             params["folio"] = carga.folio
@@ -233,22 +239,24 @@ def actualizar_carga(
             update_fields.append("hora_carga = :hora_carga")
             params["hora_carga"] = carga.hora_carga
             
+        # Operador
         if carga.id_operador is not None:
             update_fields.append("id_operador = :id_operador")
             params["id_operador"] = carga.id_operador
             
-            # Obtener nombre del operador (esto es redundante si usamos la versión, pero lo dejamos por si acaso)
+            # Obtener nombre del operador
             query_operador = text("SELECT nombre_operador FROM operadores_nuevo WHERE id_operador = :id_operador")
             operador = db.execute(query_operador, {"id_operador": carga.id_operador}).fetchone()
             if operador:
                 update_fields.append("nombre_operador = :nombre_operador")
                 params["nombre_operador"] = operador[0]
 
-        # --- NUEVO: Procesar id_operador_version ---
+        # Versión del operador
         if carga.id_operador_version is not None:
             update_fields.append("id_operador_version = :id_operador_version")
             params["id_operador_version"] = carga.id_operador_version
             
+        # Placas
         if carga.placas_tractocamion is not None:
             update_fields.append("placas_tractocamion = :placas_tractocamion")
             params["placas_tractocamion"] = carga.placas_tractocamion
@@ -261,36 +269,62 @@ def actualizar_carga(
             update_fields.append("placas_gondola2 = :placas_gondola2")
             params["placas_gondola2"] = carga.placas_gondola2
             
+        # Empresa
         if carga.id_empresa is not None:
             update_fields.append("id_empresa = :id_empresa")
             params["id_empresa"] = carga.id_empresa
             
+        # Destino
         if carga.destino is not None:
             update_fields.append("destino = :destino")
             params["destino"] = carga.destino
             
+        # m³
         if carga.total_m3_cargados is not None:
             update_fields.append("total_m3_cargados = :total_m3_cargados")
             params["total_m3_cargados"] = float(carga.total_m3_cargados)
             
+        # Origen
         if carga.origen_id is not None:
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
             
+        # Destino ID
         if carga.destino_id is not None:
             update_fields.append("destino_id = :destino_id")
             params["destino_id"] = carga.destino_id
         
+        # Proveedor
         if carga.proveedor_id is not None:
             update_fields.append("proveedor_id = :proveedor_id")
             params["proveedor_id"] = carga.proveedor_id
             
-            # Obtener nombre del proveedor y actualizar columna temporal
+            # Obtener nombre del proveedor
             query_proveedor = text("SELECT proveedor_nombre FROM proveedores WHERE proveedor_id = :proveedor_id")
             proveedor = db.execute(query_proveedor, {"proveedor_id": carga.proveedor_id}).fetchone()
             if proveedor:
                 update_fields.append("proveedor_carga = :nombre_proveedor")
                 params["nombre_proveedor"] = proveedor[0]
+
+        # ✅ NUEVO: CONTRATO
+        if carga.contrato_id is not None:
+            # Verificar que el contrato exista y esté activo
+            query_contrato = text("""
+                SELECT contrato_id, nombre, fecha_fin 
+                FROM contratos 
+                WHERE contrato_id = :contrato_id 
+                AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+            """)
+            contrato_valido = db.execute(query_contrato, {"contrato_id": carga.contrato_id}).fetchone()
+            
+            if not contrato_valido:
+                raise HTTPException(
+                    status_code=400, 
+                    detail="El contrato seleccionado no existe o no está activo"
+                )
+            
+            update_fields.append("contrato_id = :contrato_id")
+            params["contrato_id"] = carga.contrato_id
 
         # Si no hay campos para actualizar
         if not update_fields:
@@ -318,12 +352,10 @@ def actualizar_carga(
                     update_descarga_fields = []
                     descarga_params = {"carga_id": carga_id}
                     
-                    # Actualizar destino en descargas
                     if carga.destino_id is not None:
                         update_descarga_fields.append("destino_id = :destino_id")
                         descarga_params["destino_id"] = carga.destino_id
                     
-                    # Actualizar origen en descargas  
                     if carga.origen_id is not None:
                         update_descarga_fields.append("origen_id = :origen_id")
                         descarga_params["origen_id"] = carga.origen_id
@@ -346,6 +378,9 @@ def actualizar_carga(
     except HTTPException:
         db.rollback()
         raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.get("/operadores/{operador_id}/version-vigente")
 def obtener_version_vigente_operador(
@@ -502,6 +537,8 @@ def listar_cargas(
                 c.origen_id,
                 c.estado_carga,
                 c.destino_id,
+                c.contrato_id,
+                co.nombre as contrato_nombre,
                 COALESCE(lo.lugares_nombre, '') as origen_nombre,
                 COALESCE(ld.lugares_nombre, '') as destino_nombre,
                 
@@ -516,7 +553,7 @@ def listar_cargas(
             -- Join sistema nuevo
             LEFT JOIN operador_versiones op_ver ON c.id_operador_version = op_ver.id_operador_version
             LEFT JOIN operadores_nuevo op_nuevo ON op_ver.id_operador = op_nuevo.id_operador
-            
+            LEFT JOIN contratos co ON c.contrato_id = co.contrato_id
             LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
             LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
             LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
@@ -573,6 +610,8 @@ def listar_cargas(
                 "destino_nombre": carga.destino_nombre or "N/A",
                 "estado_carga": carga.estado_carga or "Pendiente",
                 "proveedor_carga": carga.proveedor_carga or "",
+                "contrato_id": carga.contrato_id,
+                "contrato_nombre": carga.contrato_nombre or "",
                 "observaciones": carga.observaciones or ""
             })
         
@@ -731,6 +770,47 @@ def obtener_versiones_operador(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al obtener versiones: {str(e)}")
 
+@router.get("/contratos/activos")
+def listar_contratos_activos(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de contratos activos (que no han terminado)"""
+    try:
+        query = text("""
+            SELECT 
+                contrato_id, 
+                nombre, 
+                fecha_inicio, 
+                fecha_fin,
+                metros_cubicos_establecidos,
+                CASE 
+                    WHEN fecha_fin IS NULL OR fecha_fin >= CURDATE() THEN 1
+                    ELSE 0
+                END as esta_activo
+            FROM contratos 
+            WHERE fecha_fin IS NULL OR fecha_fin >= CURDATE()
+            ORDER BY nombre
+        """)
+        
+        contratos = db.execute(query).fetchall()
+        
+        return {
+            "contratos": [
+                {
+                    "contrato_id": c.contrato_id,
+                    "nombre": c.nombre,
+                    "fecha_inicio": str(c.fecha_inicio) if c.fecha_inicio else None,
+                    "fecha_fin": str(c.fecha_fin) if c.fecha_fin else None,
+                    "metros_cubicos_establecidos": float(c.metros_cubicos_establecidos) if c.metros_cubicos_establecidos else None,
+                    "esta_activo": bool(c.esta_activo)
+                }
+                for c in contratos
+            ]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 @router.get("/lugares")  # ✅ SIN carga_id
 def listar_lugares(
     db: Session = Depends(get_db),
@@ -827,7 +907,6 @@ def obtener_rango_folios(
 def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     try:
         # 1. BUSCAR LA INFORMACIÓN REAL DEL OPERADOR (La fuente de verdad)
-        # Traemos nombre desde operadores_nuevo y detalles desde la versión vigente
         query_op = text("""
             SELECT 
                 v.id_operador_version, 
@@ -856,6 +935,23 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
                 {"v_id": info_sistema.id_operador_version}
             )
 
+        # 3. VERIFICAR QUE EL CONTRATO EXISTA Y ESTÉ ACTIVO (si se proporcionó)
+        if carga.contrato_id:
+            query_contrato = text("""
+                SELECT contrato_id, nombre, fecha_fin 
+                FROM contratos 
+                WHERE contrato_id = :contrato_id 
+                AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+            """)
+            contrato_valido = db.execute(query_contrato, {"contrato_id": carga.contrato_id}).fetchone()
+            
+            if not contrato_valido:
+                raise HTTPException(
+                    status_code=400, 
+                    detail="El contrato seleccionado no existe o no está activo"
+                )
+
+        # 4. INSERTAR LA CARGA CON EL CONTRATO
         query_insert = text("""
             INSERT INTO cargasdescargas (
                 folio, folio_mina, fecha_carga, hora_carga, 
@@ -884,7 +980,7 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
             "m3": carga.total_m3_cargados,
             "origen_id": carga.origen_id,
             "destino_id": carga.destino_id,
-            "contrato_id": carga.contrato_id,
+            "contrato_id": carga.contrato_id, 
             "prov_nombre": carga.proveedor_carga,
             "prov_id": carga.proveedor_id,
             "obs": carga.observaciones
@@ -893,8 +989,15 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         result = db.execute(query_insert, params)
         db.commit()
         
-        return {"ok": True, "message": "Carga guardada con datos oficiales del operador"}
+        return {
+            "ok": True, 
+            "message": "Carga guardada con datos oficiales del operador",
+            "carga_id": result.lastrowid
+        }
 
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
