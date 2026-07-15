@@ -856,6 +856,7 @@
         let modoImpresion = 'general'; 
         let contratosLista = [];
         let contratoSeleccionado = null;
+        let contratosSeleccionadosFiltro = [];
         let cargasFiltradasActuales = [];
         let columnasImpresionSeleccionadas = [];
         let submenuAbierto = null;
@@ -950,32 +951,134 @@
                 }
             }
         }
-        //Esta función no está en uso aún, cuando se implementen contratos se usará.
-        async function cargarContratos() {
+        async function cargarContratosActivos() {
             try {
                 const token = localStorage.getItem('token');
-                const resp = await fetch(`${API_BASE}/api/lascargas/contratos`, {
+                const response = await fetch(`${API_BASE}/api/lascargas/contratos/activos`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
-                if (!resp.ok) {
-                    console.warn('No se pudieron cargar contratos', resp.status);
-                    return;
+                if (!response.ok) {
+                    console.warn('Error cargando contratos:', response.status);
+                    return [];
                 }
-                const data = await resp.json();
+                const data = await response.json();
                 contratosLista = data.contratos || [];
-                const select = document.getElementById('select-contrato');
-                select.innerHTML = '<option value=""></option>';
-                contratosLista.forEach(c => {
-                    const opt = document.createElement('option');
-                    opt.value = c.contrato_id;
-                    opt.textContent = c.contrato_codigo + (c.nombre ? ' — ' + c.nombre : '');
-                    select.appendChild(opt);
-                });
-            } catch (e) {
-                console.error('Error cargando contratos', e);
+                return contratosLista;
+            } catch (error) {
+                console.error('Error cargando contratos:', error);
+                return [];
+            }
+        }
+        function llenarSelectsContratos() {
+            const selectNuevo = document.getElementById('nuevo-contrato');
+            const selectEditar = document.getElementById('editar-contrato');
+            
+            [selectNuevo, selectEditar].forEach(select => {
+                if (!select) return;
+                select.innerHTML = '<option value="">Seleccionar contrato...</option>';
+            });
+            
+            contratosLista.forEach(contrato => {
+                const optionNuevo = document.createElement('option');
+                optionNuevo.value = contrato.contrato_id;
+                optionNuevo.textContent = `${contrato.contrato_codigo || contrato.nombre} - ${contrato.nombre}`;
+                
+                selectNuevo.appendChild(optionNuevo.cloneNode(true));
+                selectEditar.appendChild(optionNuevo.cloneNode(true));
+            });
+        }
+
+        // Función para cargar checklist de contratos en el filtro
+        async function cargarChecklistContratos() {
+            try {
+                // Asegurar que tenemos la lista de contratos
+                if (contratosLista.length === 0) {
+                    await cargarContratosActivos();
+                }
+                
+                const dropdown = document.getElementById('dropdown-contratos-checklist');
+                let html = `
+                    <div class="d-flex justify-content-between mb-2">
+                        <button class="btn btn-sm btn-outline-primary" onclick="toggleTodosContratos(true)">Todos</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="toggleTodosContratos(false)">Ninguno</button>
+                    </div>
+                    <div style="max-height: 250px; overflow-y: auto;">
+                `;
+                
+                if (contratosLista.length === 0) {
+                    html += '<div class="text-center text-muted">No hay contratos activos</div>';
+                } else {
+                    contratosLista.forEach(contrato => {
+                        const checked = contratosSeleccionadosFiltro.includes(contrato.contrato_id) ? 'checked' : '';
+                        html += `
+                            <div class="form-check">
+                                <input class="form-check-input contrato-checkbox" type="checkbox" 
+                                    value="${contrato.contrato_id}" 
+                                    id="contrato-${contrato.contrato_id}"
+                                    ${checked}
+                                    onchange="actualizarContratoSeleccionado(this)">
+                                <label class="form-check-label" for="contrato-${contrato.contrato_id}">
+                                    ${contrato.contrato_codigo || contrato.nombre} - ${contrato.nombre}
+                                </label>
+                            </div>
+                        `;
+                    });
+                }
+                
+                html += '</div>';
+                dropdown.innerHTML = html;
+                
+                // Actualizar el texto del botón
+                actualizarBotonFiltroContratos();
+                
+            } catch (error) {
+                console.error('Error cargando contratos en checklist:', error);
             }
         }
 
+        function actualizarContratoSeleccionado(checkbox) {
+            const contratoId = parseInt(checkbox.value);
+            const index = contratosSeleccionadosFiltro.indexOf(contratoId);
+            
+            if (checkbox.checked && index === -1) {
+                contratosSeleccionadosFiltro.push(contratoId);
+            } else if (!checkbox.checked && index > -1) {
+                contratosSeleccionadosFiltro.splice(index, 1);
+            }
+            
+            actualizarBotonFiltroContratos();
+            aplicarFiltros();
+        }
+
+        function actualizarBotonFiltroContratos() {
+            const btn = document.getElementById('btn-filtro-contratos');
+            if (!btn) return;
+            
+            if (contratosSeleccionadosFiltro.length === 0) {
+                btn.textContent = 'Filtrar contratos...';
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-secondary');
+            } else {
+                btn.textContent = `Contratos (${contratosSeleccionadosFiltro.length})`;
+                btn.classList.remove('btn-outline-secondary');
+                btn.classList.add('btn-primary');
+            }
+        }
+
+        function toggleTodosContratos(seleccionar) {
+            const checkboxes = document.querySelectorAll('#dropdown-contratos-checklist .contrato-checkbox');
+            
+            contratosSeleccionadosFiltro = [];
+            checkboxes.forEach(cb => {
+                cb.checked = seleccionar;
+                if (seleccionar) {
+                    contratosSeleccionadosFiltro.push(parseInt(cb.value));
+                }
+            });
+            
+            actualizarBotonFiltroContratos();
+            aplicarFiltros();
+        }
         async function precargarDatosModal() {
             if (datosPrecargados || precargandoDatos) return;
             
@@ -1005,7 +1108,6 @@
                     listaLugares = [];
                 }
 
-                await cargarContratos();
                 try {
                     const responseOps = await fetch(`${API_BASE}/api/lascargas/operadores`, { headers });
                     if (responseOps.ok) {
@@ -1336,6 +1438,7 @@
                                     : `<span class="text-muted">—</span>`
                                 }
                             </td>
+                            <td>${escapeHtml(carga.contrato_nombre || '')}</td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
                                     <button class="btn btn-outline-primary" onclick="editarCargaCompleta(${carga.id_carga})" 
@@ -1711,6 +1814,12 @@
                         (c.proveedor_carga || '').toLowerCase().includes(proveedorFiltro)
                     );
                 }
+
+            if (contratosSeleccionadosFiltro.length > 0) {
+                cargasFiltradasActuales = cargasFiltradasActuales.filter(c =>
+                    c.contrato_id && contratosSeleccionadosFiltro.includes(c.contrato_id)
+                );
+            }
             // === FILTRO m³ MÍNIMO ===
             const m3Min = parseFloat(document.getElementById('filter-m3-min')?.value || 0);
             if (m3Min) {
@@ -2987,7 +3096,8 @@
                     destino_id: parseInt(document.getElementById('nuevo-destino').value),
                     contrato_id: contratoSeleccionado ? parseInt(contratoSeleccionado) : null,
                     observaciones: document.getElementById('nuevas-observaciones').value,
-                    proveedor_id: proveedorSelect.value ? parseInt(proveedorSelect.value) : null  // Nuevo campo
+                    proveedor_id: proveedorSelect.value ? parseInt(proveedorSelect.value) : null
+                    contrato_id: document.getElementById('nuevo-contrato').value ? parseInt(document.getElementById('nuevo-contrato').value) : null,
                 };
 
                 // Validaciones
@@ -3370,7 +3480,8 @@
                     origen_id: parseInt(document.getElementById('editar-origen').value),
                     destino_id: parseInt(document.getElementById('editar-destino').value),
                     proveedor_id: document.getElementById('editar-proveedor').value ? 
-                                parseInt(document.getElementById('editar-proveedor').value) : null,
+                    parseInt(document.getElementById('editar-proveedor').value) : null,
+                    contrato_id: document.getElementById('editar-contrato').value ? parseInt(document.getElementById('editar-contrato').value) : null,
                     observaciones: document.getElementById('observacionesEditar').value
                 };
 
@@ -3446,6 +3557,10 @@
                 document.getElementById('observacionesEditar').value = carga.observaciones || '';
                 document.getElementById('editar-placas-gondola1').value = carga.placas_gondola1 || '';
                 document.getElementById('editar-placas-gondola2').value = carga.placas_gondola2 || '';
+                const selectContrato = document.getElementById('editar-contrato');
+                if (carga.contrato_id) {
+                    selectContrato.value = carga.contrato_id;
+                }
                 const selectProveedor = document.getElementById('editar-proveedor');
                 if (carga.proveedor_id && listaProveedores.length > 0) {
                     // Buscar el proveedor por ID en la lista
