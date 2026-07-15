@@ -351,7 +351,7 @@
                         destino: this.extractCellContent(cells[12]),
                         estado: this.extractCellContent(cells[13]),
                         proveedor: this.extractCellContent(cells[14]),
-                        contrato: this.extractCellContent([15])
+                        contrato: this.extractCellContent(cells[15])
                     };
                     
                     todosLosDatos.push(filaData);
