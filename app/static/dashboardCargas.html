@@ -882,6 +882,7 @@
             { key: 'destino', label: 'Destino', default: true },
             { key: 'estado', label: 'Estado', default: true },
             { key: 'proveedor', label: 'Proveedor', default: false },
+            { key: 'contrato', label: 'Contrato', default: false },
             { key: 'observaciones', label: 'Observaciones', default: false }
         ];
 
@@ -2302,7 +2303,8 @@
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
                 empresa: carga.nombre_empresa || '',
-                proveedor: carga.proveedor_carga || '' 
+                proveedor: carga.proveedor_carga || '' ,
+                contrato: carga.contrato_nombre || ''
             }));
         
             const fechaReporte = obtenerFechaReporteFormateada();            
@@ -3670,7 +3672,8 @@
                 destino: carga.destino_nombre || carga.destino || '',
                 estado: carga.estado_carga || 'Pendiente',
                 empresa: carga.nombre_empresa || '',
-                proveedor: carga.proveedor_carga || ''
+                proveedor: carga.proveedor_carga || '',
+                contrato: carga.contrato_nombre || ''
             }));
             
             const fechaReporte = obtenerFechaReporteFormateada();
@@ -3829,6 +3832,10 @@
                         case 'proveedor':
                             html += `<td style="${estiloCelda}">${escapeHtml(carga.proveedor || '')}</td>`;
                             break;
+
+                            case 'contrato':
+                                html += `<td style="${estiloCelda}">${escapeHtml(carga.contrato || '')}</td>`;
+                                break;
 
                         case 'observaciones':
                             estiloCelda += 'font-size: 9px; max-width: 150px;';
