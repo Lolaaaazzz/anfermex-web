@@ -237,36 +237,42 @@ function getNavbarItems() {
 }
 
 function ocultarItemsSinPermiso() {
-    const items = getNavbarItems();
+    // Configuración de qué items del navbar requieren qué permiso
+    const items = [
+        { id: 'nav-cargas', permiso: 'ver_cargas' },
+        { id: 'nav-descargas', permiso: 'ver_descargas' },
+        { id: 'nav-pagos', permiso: 'ver_reportes' },
+        { id: 'nav-operadores', permiso: 'ver_usuarios' },
+        { id: 'nav-empresas', permiso: 'ver_configuracion' },
+        { id: 'nav-tarifas', permiso: 'ver_configuracion' },
+        { id: 'nav-concilios', permiso: 'ver_concilios' },
+        { id: 'nav-contratos', permiso: 'ver_contratos' },
+    ];
     
     items.forEach(item => {
         const elemento = document.getElementById(item.id);
         if (!elemento) return;
         
-        let visible = false;
-        
         // Admin siempre ve todo
         if (usuarioActual && usuarioActual.role === 'admin') {
-            visible = true;
-        } else if (item.soloAdmin) {
-            // Items solo para admin
-            visible = false;
-        } else if (item.permiso) {
-            // Verificar permiso específico
-            visible = tienePermiso(item.permiso);
-        } else {
-            // Si no tiene permiso definido, se muestra por defecto
-            visible = true;
+            elemento.style.display = '';
+            return;
         }
         
-        if (visible) {
+        // Items solo para admin
+        if (item.soloAdmin) {
+            elemento.style.display = 'none';
+            return;
+        }
+        
+        // Verificar permiso
+        if (item.permiso && tienePermiso(item.permiso)) {
             elemento.style.display = '';
         } else {
             elemento.style.display = 'none';
         }
     });
 }
-
 async function inicializarPermisos() {
     const cargado = await cargarPermisos();
     
