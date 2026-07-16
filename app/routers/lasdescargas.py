@@ -88,6 +88,160 @@ def _calcular_totales_y_diferencia(m3_cargados: float, m3_descargados_g1: float,
     diferencia = total_m3_descargados - m3_cargados  # INVERTIDO: descargados - cargados
     return total_m3_descargados, diferencia
 
+def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
+    """
+    Crea un viaje y su pago historial asociado a una descarga.
+    Toma los datos de la carga, operador, proveedor y tarifas.
+    """
+    try:
+        # 1. OBTENER DATOS DE LA CARGA
+        query_carga = text("""
+            SELECT 
+                c.id_carga,
+                c.id_operador,
+                c.id_operador_version,
+                c.id_empresa,
+                c.origen_id,
+                c.destino_id,
+                c.total_m3_cargados,
+                c.proveedor_id,
+                c.fecha_carga,
+                c.folio
+            FROM cargasdescargas c
+            WHERE c.id_carga = :carga_id
+        """)
+        carga = db.execute(query_carga, {"carga_id": carga_id}).fetchone()
+        
+        if not carga:
+            raise ValueError(f"Carga {carga_id} no encontrada")
+        
+        # 2. OBTENER DATOS DE LA DESCARGA
+        query_descarga = text("""
+            SELECT 
+                d.id_descarga,
+                d.fecha_descarga,
+                d.m3_descargados,
+                d.m3_descargados_g1,
+                d.m3_descargados_g2
+            FROM descargas d
+            WHERE d.id_descarga = :descarga_id
+        """)
+        descarga = db.execute(query_descarga, {"descarga_id": descarga_id}).fetchone()
+        
+        if not descarga:
+            raise ValueError(f"Descarga {descarga_id} no encontrada")
+        
+        # 3. OBTENER PROVEEDOR (si no tiene, usar 1 como default)
+        proveedor_id = carga.proveedor_id if carga.proveedor_id else 1
+        
+        # 4. CREAR VIAJE
+        query_viaje = text("""
+            INSERT INTO viajes (
+                carga_id,
+                descarga_id,
+                operador_id,
+                proveedor_id,
+                empresa_id,
+                inicio_viaje,
+                fin_viaje,
+                origen_id,
+                destino_id
+            ) VALUES (
+                :carga_id,
+                :descarga_id,
+                :operador_id,
+                :proveedor_id,
+                :empresa_id,
+                :inicio_viaje,
+                :fin_viaje,
+                :origen_id,
+                :destino_id
+            )
+        """)
+        
+        result = db.execute(query_viaje, {
+            "carga_id": carga.id_carga,
+            "descarga_id": descarga.id_descarga,
+            "operador_id": carga.id_operador,
+            "proveedor_id": proveedor_id,
+            "empresa_id": carga.id_empresa,
+            "inicio_viaje": carga.fecha_carga,
+            "fin_viaje": descarga.fecha_descarga,
+            "origen_id": carga.origen_id,
+            "destino_id": carga.destino_id
+        })
+        
+        viaje_id = result.lastrowid
+        
+        # 5. BUSCAR TARIFA VIGENTE
+        query_tarifa = text("""
+            SELECT 
+                tarifas_id,
+                distancia_km,
+                multiplicador
+            FROM tarifas 
+            WHERE origen_id = :origen_id 
+            AND destino_id = :destino_id 
+            AND fecha_inicio <= CURDATE() 
+            AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+            ORDER BY fecha_inicio DESC 
+            LIMIT 1
+        """)
+        tarifa = db.execute(query_tarifa, {
+            "origen_id": carga.origen_id,
+            "destino_id": carga.destino_id
+        }).fetchone()
+        
+        # 6. CALCULAR MONTO
+        if tarifa:
+            distancia_km = float(tarifa.distancia_km)
+            multiplicador = float(tarifa.multiplicador)
+            tarifa_id = tarifa.tarifas_id
+            monto = distancia_km * multiplicador * float(descarga.m3_descargados)
+        else:
+            tarifa_id = None
+            monto = 0.00
+        
+        # 7. CREAR PAGO HISTORIAL
+        query_pago = text("""
+            INSERT INTO pagos_historial (
+                viaje_id,
+                tarifa_id,
+                monto,
+                estado,
+                fecha_creacion,
+                esta_pagado
+            ) VALUES (
+                :viaje_id,
+                :tarifa_id,
+                :monto,
+                'Pendiente',
+                NOW(),
+                0
+            )
+        """)
+        
+        db.execute(query_pago, {
+            "viaje_id": viaje_id,
+            "tarifa_id": tarifa_id,
+            "monto": monto
+        })
+        
+        db.commit()
+        
+        return {
+            "viaje_id": viaje_id,
+            "tarifa_id": tarifa_id,
+            "monto": monto,
+            "proveedor_id": proveedor_id
+        }
+        
+    except Exception as e:
+        db.rollback()
+        print(f"Error en _crear_viaje_y_pago: {str(e)}")
+        raise
+
+
 def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
     """Actualizar pagos_historial cuando cambian los m³ descargados"""
     try:
@@ -536,16 +690,34 @@ def crear_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Crear nueva descarga"""
+    """
+    Crear nueva descarga.
+    Al crear una descarga:
+    1. Se actualiza la carga a estado 'Descargada'
+    2. Se crea un viaje con los datos de la carga y descarga
+    3. Se crea el pago historial con la tarifa vigente
+    """
     try:
-        # Verificar si la carga existe y obtener sus datos
+        # 1. Verificar si la carga existe y obtener sus datos
         query_carga = text("""
             SELECT 
-                c.folio, c.id_operador, o.nombre_operador, c.total_m3_cargados,
-                c.destino, c.destino_id, c.placas_gondola1, c.placas_gondola2,
-                c.id_empresa, c.origen_id, c.observaciones
+                c.id_carga,
+                c.folio,
+                c.id_operador,
+                c.id_operador_version,
+                c.nombre_operador,
+                c.total_m3_cargados,
+                c.destino,
+                c.destino_id,
+                c.placas_gondola1,
+                c.placas_gondola2,
+                c.id_empresa,
+                c.origen_id,
+                c.observaciones,
+                c.proveedor_id,
+                c.fecha_carga,
+                c.estado_carga
             FROM cargasdescargas c
-            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             WHERE c.id_carga = :id_carga
         """)
         carga_data = db.execute(query_carga, {"id_carga": descarga.id_carga}).fetchone()
@@ -553,20 +725,21 @@ def crear_descarga(
         if not carga_data:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
         
-        # Verificar si ya existe una descarga para esta carga
+        # 2. Verificar si ya existe una descarga para esta carga
         query_check = text("SELECT id_descarga FROM descargas WHERE id_carga = :id_carga")
         existing = db.execute(query_check, {"id_carga": descarga.id_carga}).fetchone()
         
         if existing:
             raise HTTPException(status_code=400, detail="Ya existe una descarga para esta carga")
         
-        # Calcular totales
+        # 3. Verificar que la carga no esté cancelada
+        if carga_data.estado_carga == 'Cancelada':
+            raise HTTPException(status_code=400, detail="No se puede descargar una carga cancelada")
+        
+        # 4. Calcular totales
         total_m3_descargados = descarga.m3_descargados_g1 + (descarga.m3_descargados_g2 or 0)
         
-        # CORRECCIÓN: Usar destino o establecer predeterminado
-        destino_final = carga_data.destino or "Destino no especificado"
-        
-        # Insertar nueva descarga CON TODOS LOS CAMPOS VINCULADOS DE LA CARGA
+        # 5. Insertar la descarga
         query_insert = text("""
             INSERT INTO descargas (
                 id_carga, fecha_descarga, hora_descarga, destino,
@@ -587,8 +760,8 @@ def crear_descarga(
             "id_carga": descarga.id_carga,
             "fecha_descarga": descarga.fecha_descarga,
             "hora_descarga": descarga.hora_descarga,
-            "destino": destino_final,
-            "m3_descargados": total_m3_descargados,  # NUEVO CAMPO: suma de g1 + g2
+            "destino": carga_data.destino or "Destino no especificado",
+            "m3_descargados": total_m3_descargados,
             "m3_descargados_g1": descarga.m3_descargados_g1,
             "m3_descargados_g2": descarga.m3_descargados_g2 or 0,
             "id_empresa": carga_data.id_empresa,
@@ -598,27 +771,59 @@ def crear_descarga(
             "origen_id": carga_data.origen_id
         })
         
+        # Obtener el ID de la descarga recién creada
+        query_last_id = text("SELECT LAST_INSERT_ID()")
+        descarga_id = db.execute(query_last_id).fetchone()[0]
+        
+        # 6. ACTUALIZAR ESTADO DE LA CARGA A "DESCARGADA"
+        query_update_carga = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = 'Descargada'
+            WHERE id_carga = :id_carga
+        """)
+        db.execute(query_update_carga, {"id_carga": descarga.id_carga})
+        
+        # 7. ACTUALIZAR OBSERVACIONES SI SE PROPORCIONARON
         if descarga.observaciones is not None:
             query_update_obs = text("""
                 UPDATE cargasdescargas 
                 SET observaciones = :observaciones
                 WHERE id_carga = :id_carga
             """)
-            
             db.execute(query_update_obs, {
                 "observaciones": descarga.observaciones,
                 "id_carga": descarga.id_carga
             })
-            
+        
         db.commit()
         
-        return {"ok": True, "message": "Descarga creada exitosamente"}
+        # 8.  CREAR VIAJE Y PAGO (LÓGICA DE NEGOCIO)
+        try:
+            resultado_viaje = _crear_viaje_y_pago(db, descarga_id, descarga.id_carga)
+            print(f"✅ Viaje {resultado_viaje['viaje_id']} creado para descarga {descarga_id}")
+        except Exception as e:
+            # Si falla la creación del viaje, hacemos rollback de todo
+            db.rollback()
+            raise HTTPException(
+                status_code=500, 
+                detail=f"Error al crear viaje y pago: {str(e)}"
+            )
+        
+        return {
+            "ok": True, 
+            "message": "Descarga creada exitosamente",
+            "descarga_id": descarga_id,
+            "viaje_id": resultado_viaje['viaje_id'],
+            "monto_pago": resultado_viaje['monto']
+        }
         
     except HTTPException:
+        db.rollback()
         raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 
 @router.put("/{descarga_id}")
 def actualizar_descarga(
