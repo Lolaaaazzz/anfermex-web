@@ -1004,9 +1004,16 @@ def eliminar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Eliminar una descarga y sus relaciones"""
+    """
+    Eliminar una descarga y sus relaciones.
+    Al eliminar la descarga:
+    1. Se elimina el pago historial asociado
+    2. Se elimina el viaje asociado
+    3. Se elimina la descarga
+    4. Se actualiza el estado de la carga a 'Pendiente'
+    """
     try:
-        # Verificar si existe
+        # 1. Verificar si la descarga existe y obtener su id_carga
         query_check = text("""
             SELECT id_descarga, id_carga 
             FROM descargas 
@@ -1017,7 +1024,9 @@ def eliminar_descarga(
         if not existing:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        # Obtener viaje relacionado
+        id_carga = existing.id_carga
+        
+        # 2. Obtener viaje relacionado
         query_viaje = text("""
             SELECT viajes_id 
             FROM viajes 
@@ -1025,18 +1034,20 @@ def eliminar_descarga(
         """)
         viaje = db.execute(query_viaje, {"descarga_id": descarga_id}).fetchone()
 
-        # Si existe viaje, eliminar su historial y el viaje
+        # 3. Si existe viaje, eliminar su historial y el viaje
         if viaje:
+            # Eliminar pagos_historial asociados al viaje
             db.execute(
                 text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
                 {"viaje_id": viaje[0]}
             )
+            # Eliminar el viaje
             db.execute(
                 text("DELETE FROM viajes WHERE descarga_id = :descarga_id"),
                 {"descarga_id": descarga_id}
             )
 
-        # Finalmente eliminar la descarga
+        # 4. Eliminar la descarga
         result = db.execute(
             text("DELETE FROM descargas WHERE id_descarga = :descarga_id"),
             {"descarga_id": descarga_id}
@@ -1045,11 +1056,25 @@ def eliminar_descarga(
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
 
+        # 5. ACTUALIZAR EL ESTADO DE LA CARGA A "PENDIENTE"
+        query_update_carga = text("""
+            UPDATE cargasdescargas 
+            SET estado_carga = 'Pendiente'
+            WHERE id_carga = :id_carga
+        """)
+        db.execute(query_update_carga, {"id_carga": id_carga})
+
         db.commit()
 
-        return {"ok": True, "message": "Descarga eliminada exitosamente"}
+        return {
+            "ok": True, 
+            "message": "Descarga eliminada exitosamente. La carga volvió a estado 'Pendiente'",
+            "id_carga": id_carga,
+            "nuevo_estado": "Pendiente"
+        }
 
     except HTTPException:
+        db.rollback()
         raise
     except Exception as e:
         db.rollback()
