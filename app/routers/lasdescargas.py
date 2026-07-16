@@ -134,46 +134,54 @@ def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
         # 3. OBTENER PROVEEDOR (si no tiene, usar 1 como default)
         proveedor_id = carga.proveedor_id if carga.proveedor_id else 1
         
-        # 4. CREAR VIAJE
+        # 4. CREAR VIAJE - SOLO COLUMNAS QUE EXISTEN EN LA TABLA
         query_viaje = text("""
             INSERT INTO viajes (
-                carga_id,
-                descarga_id,
                 operador_id,
                 proveedor_id,
-                empresa_id,
+                carga_id,
+                descarga_id,
                 inicio_viaje,
                 fin_viaje,
-                origen_id,
-                destino_id
+                empresa_id
             ) VALUES (
-                :carga_id,
-                :descarga_id,
                 :operador_id,
                 :proveedor_id,
-                :empresa_id,
+                :carga_id,
+                :descarga_id,
                 :inicio_viaje,
                 :fin_viaje,
-                :origen_id,
-                :destino_id
+                :empresa_id
             )
         """)
         
         result = db.execute(query_viaje, {
-            "carga_id": carga.id_carga,
-            "descarga_id": descarga.id_descarga,
             "operador_id": carga.id_operador,
             "proveedor_id": proveedor_id,
-            "empresa_id": carga.id_empresa,
+            "carga_id": carga.id_carga,
+            "descarga_id": descarga.id_descarga,
             "inicio_viaje": carga.fecha_carga,
             "fin_viaje": descarga.fecha_descarga,
-            "origen_id": carga.origen_id,
-            "destino_id": carga.destino_id
+            "empresa_id": carga.id_empresa
         })
         
         viaje_id = result.lastrowid
         
-        # 5. BUSCAR TARIFA VIGENTE
+        # 5. CALCULAR DIFERENCIA (m3_descargados - m3_cargados)
+        diferencia = float(descarga.m3_descargados) - float(carga.total_m3_cargados)
+        
+        # 6. ACTUALIZAR LA DIFERENCIA EN EL VIAJE
+        query_update_diferencia = text("""
+            UPDATE viajes 
+            SET diferencia = :diferencia
+            WHERE viajes_id = :viaje_id
+        """)
+        db.execute(query_update_diferencia, {
+            "diferencia": diferencia,
+            "viaje_id": viaje_id
+        })
+        
+        # 7. BUSCAR TARIFA VIGENTE
         query_tarifa = text("""
             SELECT 
                 tarifas_id,
@@ -192,7 +200,7 @@ def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
             "destino_id": carga.destino_id
         }).fetchone()
         
-        # 6. CALCULAR MONTO
+        # 8. CALCULAR MONTO
         if tarifa:
             distancia_km = float(tarifa.distancia_km)
             multiplicador = float(tarifa.multiplicador)
@@ -202,7 +210,7 @@ def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
             tarifa_id = None
             monto = 0.00
         
-        # 7. CREAR PAGO HISTORIAL
+        # 9. CREAR PAGO HISTORIAL
         query_pago = text("""
             INSERT INTO pagos_historial (
                 viaje_id,
@@ -233,7 +241,8 @@ def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
             "viaje_id": viaje_id,
             "tarifa_id": tarifa_id,
             "monto": monto,
-            "proveedor_id": proveedor_id
+            "proveedor_id": proveedor_id,
+            "diferencia": diferencia
         }
         
     except Exception as e:
