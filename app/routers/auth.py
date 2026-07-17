@@ -1,5 +1,4 @@
-# app/routers/auth.py - Versión completa y corregida
-
+# app/routers/auth.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -35,10 +34,26 @@ class UserInfoOut(BaseModel):
     nombre_usuario: str
     rol: str
     permisos: dict
-
-# ====== User fetch ======
+# ====== Obtener información del usuario actual ======
+@router.get("/me", response_model=UserInfoOut)
+def get_me(user: dict = Depends(get_current_user)):
+    """Obtener información del usuario actual con sus permisos"""
+    permisos = get_permisos_usuario(user["role"])
+    
+    return {
+        "id_usuario": user["id"],
+        "nombre_usuario": user["username"],
+        "rol": user["role"],
+        "permisos": permisos
+    }
+# ====== User fetch (soporta varias convenciones de columnas) ======
 def _fetch_user_row(db: Session, username: str):
+    """
+    Devuelve dict con: id, username, role, pass_hash o None si no existe.
+    Prioriza el esquema real que tienes.
+    """
     candidates = [
+        # Tu esquema observado
         """
         SELECT
           id_usuario      AS id,
@@ -49,6 +64,7 @@ def _fetch_user_row(db: Session, username: str):
         WHERE nombre_usuario = :u
         LIMIT 1
         """,
+        # Variantes alternativas por si el esquema cambia
         "SELECT id, usuario AS username, role, password_sha256 AS pass_hash FROM usuarios WHERE usuario=:u LIMIT 1",
         "SELECT id, username AS username, role, password_hash AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
         "SELECT id, username AS username, role, password AS pass_hash FROM usuarios WHERE username=:u LIMIT 1",
@@ -66,6 +82,7 @@ def _fetch_user_row(db: Session, username: str):
 # ====== Login ======
 @router.post("/login", response_model=LoginOut)
 def login(body: LoginBody, db: Session = Depends(get_db)):
+    """Iniciar sesión y obtener token con permisos"""
     user = _fetch_user_row(db, body.username)
     if not user:
         raise HTTPException(
@@ -73,6 +90,7 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
             detail="Usuario o contraseña incorrectos"
         )
 
+    # Verificar contraseña
     submitted = hash_plain(body.password)
     stored = (user.get("pass_hash") or "").strip()
     if submitted.lower() != stored.lower():
@@ -85,7 +103,10 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
     role = (user.get("role") or "operador").lower()
     username = user.get("username") or body.username
 
+    # Crear token
     token = create_token(user_id=uid, username=username, role=role)
+    
+    # Obtener permisos del usuario
     permisos = get_permisos_usuario(role)
 
     return {
@@ -96,35 +117,25 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
         "permisos": permisos
     }
 
-# ====== 🔥 ENDPOINT /me - CORREGIDO ======
-@router.get("/me", response_model=UserInfoOut)
-def get_me(user: dict = Depends(get_current_user)):
-    """Obtener información del usuario actual con sus permisos"""
-    permisos = get_permisos_usuario(user["role"])
-    
-    return {
-        "id_usuario": user["id"],
-        "nombre_usuario": user["username"],
-        "rol": user["role"],
-        "permisos": permisos
-    }
-
-# ====== Endpoint para obtener permisos de un rol ======
+# ====== Endpoint para obtener permisos de un rol (para frontend) ======
 @router.get("/permisos/{role}")
 def get_permisos_por_rol(role: str):
+    """Obtener todos los permisos de un rol específico"""
     if role not in PERMISOS:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Rol '{role}' no encontrado"
         )
+    
     return {
         "role": role,
         "permisos": PERMISOS.get(role, {})
     }
 
-# ====== Endpoint para listar todos los roles ======
+# ====== Endpoint para listar todos los roles disponibles ======
 @router.get("/roles")
 def listar_roles():
+    """Listar todos los roles disponibles en el sistema"""
     return {
         "roles": list(PERMISOS.keys()),
         "permisos_disponibles": list(PERMISOS["admin"].keys())
