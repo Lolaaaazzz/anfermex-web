@@ -21,7 +21,7 @@
                         <div class="dropdown">
                             <button class="btn btn-custom-anfermex dropdown-toggle" type="button" data-bs-toggle="dropdown" 
                                     aria-expanded="false" id="dropdownGenerarDocumento">
-                                <i class="fas fa-file-export"></i> Generar
+                                <i class="fas fa-file-export"></i> Generar Documento
                             </button>
                             <ul class="dropdown-menu dropdown-menu-dark" style="min-width: 250px;">
                                 <!-- Impresión General -->
@@ -715,6 +715,8 @@
             <script src="/app/static/ExcelsExportación/ExcelPagos.js"></script>
             <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
             <script src="https://cdn.jsdelivr.net/npm/xlsx-spreadsheet@1.0.0/dist/xlsx-spreadsheet.min.js"></script>
+            <script src="/app/static/ScriptsGenerales/permisos.js"></script>
+
                         <script>
                 // ====== CONFIGURACIÓN ======
                 let paginaActual = 1;
@@ -945,58 +947,6 @@
                 actualizarInputEmpresa();
                 
                 setTimeout(mantenerScrollInferior, 50);
-            }
-            function actualizarTablaCompleta() {
-                
-                const input = document.getElementById('input-limit');
-                const valor = parseInt(input.value);
-                
-                if (!valor || valor <= 0) {
-                    elementosPorPagina = null;
-                } else {
-                    elementosPorPagina = valor;
-                }
-                
-                paginaActual = 1;
-                renderizarTabla(); 
-                
-                console.log('🔄 Tabla actualizada como si hubieras escrito en el textbox');
-            }
-            function detectarZoomYActualizar() {
-                let ultimoAncho = window.innerWidth;
-                let ultimoAlto = window.innerHeight;
-                let timeoutId = null;
-                
-                function verificarCambio() {
-                    const anchoActual = window.innerWidth;
-                    const altoActual = window.innerHeight;
-                    
-                    // Si hubo cualquier cambio significativo en el tamaño
-                    if (anchoActual !== ultimoAncho || altoActual !== ultimoAlto) {
-                        console.log('🔄 Cambio de tamaño detectado - Actualizando tabla');
-                        
-                        actualizarTablaCompleta(); // Esto llama a renderizarTabla()
-                        
-                        ultimoAncho = anchoActual;
-                        ultimoAlto = altoActual;
-                    }
-                }
-                
-                // Escuchar resize
-                window.addEventListener('resize', function() {
-                    clearTimeout(timeoutId);
-                    timeoutId = setTimeout(verificarCambio, 50);
-                });
-                
-                // Escuchar wheel con Ctrl
-                document.addEventListener('wheel', function(e) {
-                    if (e.ctrlKey) {
-                        clearTimeout(timeoutId);
-                        timeoutId = setTimeout(verificarCambio, 80);
-                    }
-                }, { passive: true });
-                
-                console.log('✅ Detector de zoom con actualización completa activado');
             }
             function toggleEmpresa(id, seleccionado) {
                 const checkbox = document.getElementById(`empresa-${id}`);
@@ -3595,7 +3545,57 @@
             }
             
             window.addEventListener('resize', ajustarAlturaTabla);
-            detectarZoomYActualizar();
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔍 DOM cargado, iniciando...');
+            
+            // Función para cargar navbar y aplicar permisos
+            async function cargarNavbarYPermisos() {
+                try {
+                    // 1. Cargar navbar
+                    console.log('🔍 Cargando navbar...');
+                    const response = await fetch('navbar.html');
+                    const data = await response.text();
+                    document.getElementById('navbar-placeholder').innerHTML = data;
+                    console.log('✅ Navbar cargado');
+                    
+                    // 2. Marcar enlace activo
+                    const path = window.location.pathname.split('/').pop();
+                    document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                        if (link.href.includes(path)) {
+                            link.classList.add('active');
+                        }
+                    });
+                    
+                    // 3. Configurar botón de salir
+                    const btnSalir = document.getElementById('btnSalir');
+                    if (btnSalir) {
+                        btnSalir.addEventListener('click', function() {
+                            localStorage.removeItem("token");
+                            localStorage.removeItem("role");
+                            location.href = "/app/static/index.html";
+                        });
+                    }
+                    
+                    // 4. Cargar permisos (esperar a que termine)
+                    console.log('🔍 Cargando permisos...');
+                    const cargado = await cargarPermisos();
+                    console.log('✅ Permisos cargados:', cargado);
+                    
+                    // 5. Aplicar ocultamiento (con un pequeño delay para asegurar que el DOM esté listo)
+                    setTimeout(() => {
+                        console.log('🔍 Aplicando ocultamiento...');
+                        ocultarItemsSinPermiso();
+                        console.log('✅ Ocultamiento aplicado');
+                    }, 100);
+                    
+                } catch (error) {
+                    console.error('❌ Error:', error);
+                }
+            }
+            
+            // Ejecutar
+            cargarNavbarYPermisos();
         });
     </script>
     </body>
