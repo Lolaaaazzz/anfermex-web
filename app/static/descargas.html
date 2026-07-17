@@ -174,19 +174,19 @@
                                             </button>
                                         </th>
                                         <th style="min-width: 80px;">
-                                            m³ Cargados desde la mina
+                                            m³ Cargados mina
                                             <button class="sort-btn text-light" onclick="ordenarPor('m3_cargados')">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th style="min-width: 70px;">
-                                            m³ descargados por gondola 1
+                                            m³ g1
                                             <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g1')">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
                                         <th style="min-width: 70px;">
-                                            m³ descargados por gondola 2
+                                            m³ g2
                                             <button class="sort-btn text-light" onclick="ordenarPor('m3_descargados_g2')">
                                                 <i class="fas fa-sort"></i>
                                             </button>
@@ -636,6 +636,7 @@
         <script src="/app/static/ExcelsExportación/ExcelDescargas.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
         <script src="/app/static/ScriptsGenerales/obtencionFecha.js"></script>
+        <script src="/app/static/ScriptsGenerales/permisos.js"></script>
 
         <script>
             let paginaActual = 1;
@@ -2391,6 +2392,57 @@
                     imprimirTabla();
                 }
             });
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('🔍 DOM cargado, iniciando...');
+                
+                // Función para cargar navbar y aplicar permisos
+                async function cargarNavbarYPermisos() {
+                    try {
+                        // 1. Cargar navbar
+                        console.log('🔍 Cargando navbar...');
+                        const response = await fetch('navbar.html');
+                        const data = await response.text();
+                        document.getElementById('navbar-placeholder').innerHTML = data;
+                        console.log('✅ Navbar cargado');
+                        
+                        // 2. Marcar enlace activo
+                        const path = window.location.pathname.split('/').pop();
+                        document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                            if (link.href.includes(path)) {
+                                link.classList.add('active');
+                            }
+                        });
+                        
+                        // 3. Configurar botón de salir
+                        const btnSalir = document.getElementById('btnSalir');
+                        if (btnSalir) {
+                            btnSalir.addEventListener('click', function() {
+                                localStorage.removeItem("token");
+                                localStorage.removeItem("role");
+                                location.href = "/app/static/index.html";
+                            });
+                        }
+                        
+                        // 4. Cargar permisos (esperar a que termine)
+                        console.log('🔍 Cargando permisos...');
+                        const cargado = await cargarPermisos();
+                        console.log('✅ Permisos cargados:', cargado);
+                        
+                        // 5. Aplicar ocultamiento (con un pequeño delay para asegurar que el DOM esté listo)
+                        setTimeout(() => {
+                            console.log('🔍 Aplicando ocultamiento...');
+                            ocultarItemsSinPermiso();
+                            console.log('✅ Ocultamiento aplicado');
+                        }, 100);
+                        
+                    } catch (error) {
+                        console.error('❌ Error:', error);
+                    }
+                }
+            
+            // Ejecutar
+            cargarNavbarYPermisos();
+        });
         async function crearDescarga() {
             try {
                 const token = localStorage.getItem('token');
