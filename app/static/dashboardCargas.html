@@ -838,6 +838,7 @@
     <script src="/app/static/ExcelsExportación/ExcelCargas.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/app/static/ScriptsGenerales/obtencionFecha.js"></script>
+    <script src="/app/static/ScriptsGenerales/permisos.js"></script>
 
     <script>
         let paginaActual = 1;
@@ -4215,7 +4216,58 @@
             paginaActual = nuevaPagina;
             renderizarTabla();
         }
-        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔍 DOM cargado, iniciando...');
+            
+            // Función para cargar navbar y aplicar permisos
+            async function cargarNavbarYPermisos() {
+                try {
+                    // 1. Cargar navbar
+                    console.log('🔍 Cargando navbar...');
+                    const response = await fetch('navbar.html');
+                    const data = await response.text();
+                    document.getElementById('navbar-placeholder').innerHTML = data;
+                    console.log('✅ Navbar cargado');
+                    
+                    // 2. Marcar enlace activo
+                    const path = window.location.pathname.split('/').pop();
+                    document.querySelectorAll('#navbar-placeholder a').forEach(link => {
+                        if (link.href.includes(path)) {
+                            link.classList.add('active');
+                        }
+                    });
+                    
+                    // 3. Configurar botón de salir
+                    const btnSalir = document.getElementById('btnSalir');
+                    if (btnSalir) {
+                        btnSalir.addEventListener('click', function() {
+                            localStorage.removeItem("token");
+                            localStorage.removeItem("role");
+                            location.href = "/app/static/index.html";
+                        });
+                    }
+                    
+                    // 4. Cargar permisos (esperar a que termine)
+                    console.log('🔍 Cargando permisos...');
+                    const cargado = await cargarPermisos();
+                    console.log('✅ Permisos cargados:', cargado);
+                    
+                    // 5. Aplicar ocultamiento (con un pequeño delay para asegurar que el DOM esté listo)
+                    setTimeout(() => {
+                        console.log('🔍 Aplicando ocultamiento...');
+                        ocultarItemsSinPermiso();
+                        console.log('✅ Ocultamiento aplicado');
+                    }, 100);
+                    
+                } catch (error) {
+                    console.error('❌ Error:', error);
+                }
+            }
+            
+            // Ejecutar
+            cargarNavbarYPermisos();
+        });
+
         document.addEventListener('DOMContentLoaded', function() {
             const token = localStorage.getItem('token');
             if (!token) {
