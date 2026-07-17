@@ -1,5 +1,6 @@
+# app/main.py
 import os
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
@@ -15,9 +16,6 @@ from app.routers.tarifas import router as tarifas_router
 from app.routers.concilios import router as concilios_router
 from app.routers.contratos import router as contratos_router
 
-# 🔥 Importar funciones de auth
-from app.auth import get_current_user, get_permisos_usuario
-
 APP_TITLE = "ANFERMEX Web"
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 
@@ -29,6 +27,7 @@ app = FastAPI(
 )
 
 # ---------- CORS ----------
+# Puedes fijar CORS_ORIGINS="https://tu-dominio.com,https://otro.com"
 cors_origins = os.getenv("CORS_ORIGINS", "*")
 allow_origins = [o.strip() for o in cors_origins.split(",")] if cors_origins else ["*"]
 allow_credentials = os.getenv("CORS_ALLOW_CREDENTIALS", "true").lower() == "true"
@@ -42,6 +41,7 @@ app.add_middleware(
 )
 
 # ---------- Static ----------
+# Sirve /app/static/* (CSS/JS/HTML). Con html=True intenta servir index.html en carpetas.
 static_dir = os.path.join("app", "static")
 app.mount("/app/static", StaticFiles(directory=static_dir, html=True), name="static")
 
@@ -53,18 +53,6 @@ def root():
 @app.get("/panel")
 def panel():
     return RedirectResponse(url="/app/static/dashboardCargas.html", status_code=307)
-
-# ---------- 🔥 ENDPOINT DE RESPALDO PARA /me ----------
-@app.get("/api/auth/me")
-def get_me_fallback(user: dict = Depends(get_current_user)):
-    """Endpoint de respaldo para obtener información del usuario"""
-    permisos = get_permisos_usuario(user["role"])
-    return {
-        "id_usuario": user["id"],
-        "nombre_usuario": user["username"],
-        "rol": user["role"],
-        "permisos": permisos
-    }
 
 # ---------- Routers REST ----------
 app.include_router(auth.router)
