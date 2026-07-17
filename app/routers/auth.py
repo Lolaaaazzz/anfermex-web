@@ -34,18 +34,7 @@ class UserInfoOut(BaseModel):
     nombre_usuario: str
     rol: str
     permisos: dict
-# ====== Obtener información del usuario actual ======
-@router.get("/me", response_model=UserInfoOut)
-def get_me(user: dict = Depends(get_current_user)):
-    """Obtener información del usuario actual con sus permisos"""
-    permisos = get_permisos_usuario(user["role"])
-    
-    return {
-        "id_usuario": user["id"],
-        "nombre_usuario": user["username"],
-        "rol": user["role"],
-        "permisos": permisos
-    }
+
 # ====== User fetch (soporta varias convenciones de columnas) ======
 def _fetch_user_row(db: Session, username: str):
     """
