@@ -106,6 +106,19 @@ def login(body: LoginBody, db: Session = Depends(get_db)):
         "permisos": permisos
     }
 
+# ====== Obtener información del usuario actual ======
+@router.get("/me", response_model=UserInfoOut)
+def get_me(user: dict = Depends(get_current_user)):
+    """Obtener información del usuario actual con sus permisos"""
+    permisos = get_permisos_usuario(user["role"])
+    
+    return {
+        "id_usuario": user["id"],
+        "nombre_usuario": user["username"],
+        "rol": user["role"],
+        "permisos": permisos
+    }
+
 # ====== Endpoint para obtener permisos de un rol (para frontend) ======
 @router.get("/permisos/{role}")
 def get_permisos_por_rol(role: str):
