@@ -10,9 +10,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
 
     <style>
-        body {
+        /* ============================================================
+           ESTILOS GENERALES
+           ============================================================ */
+        html, body {
+            height: 100%;
+            margin: 0;
             font-family: 'Montserrat', sans-serif;
             background-color: #f4f6f9;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
         }
 
         .navbar-brand { 
@@ -70,10 +81,54 @@
         }
 
         /* ============================================================
-           NUEVOS ESTILOS PARA LA TABLA CON SCROLL
+           CONTENEDOR PRINCIPAL - OCUPA TODO EL ESPACIO
+           ============================================================ */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+        }
+
+        /* ============================================================
+           FILA DE CONTENIDO - OCUPA TODO EL ALTO DISPONIBLE
+           ============================================================ */
+        .content-row {
+            flex: 1;
+            display: flex;
+            min-height: 0; /* Importante para que funcione el flex */
+        }
+
+        /* ============================================================
+           PANEL DERECHO - OCUPA TODO EL ALTO
+           ============================================================ */
+        .panel-derecho {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .panel-derecho .card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .panel-derecho .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 0;
+        }
+
+        /* ============================================================
+           TABLA CON SCROLL - OCUPA TODO EL ESPACIO DISPONIBLE
            ============================================================ */
         .tabla-contenedor {
-            max-height: 450px;
+            flex: 1;
+            min-height: 200px;
+            max-height: none;
             overflow-y: auto;
             overflow-x: hidden;
             border: 1px solid #dee2e6;
@@ -116,7 +171,9 @@
             padding: 8px 10px;
         }
 
-        /* Personalizar scrollbar */
+        /* ============================================================
+           SCROLLBAR PERSONALIZADA
+           ============================================================ */
         .tabla-contenedor::-webkit-scrollbar {
             width: 8px;
         }
@@ -135,22 +192,37 @@
             background: #a47421;
         }
 
-        /* Para Firefox */
         .tabla-contenedor {
             scrollbar-width: thin;
             scrollbar-color: #c6902f #f1f1f1;
         }
 
-        /* Asegurar que el contenedor de la tabla no se desborde */
-        .card-body .table-responsive {
-            padding: 0;
-            overflow: visible;
+        /* ============================================================
+           PANEL IZQUIERDO - ALTURA FIJA
+           ============================================================ */
+        .panel-izquierdo .card {
+            height: 100%;
         }
 
-        /* Botones en la tabla */
-        .btn-group-sm .btn {
-            padding: 0.2rem 0.4rem;
-            font-size: 0.75rem;
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 992px) {
+            .content-row {
+                flex-direction: column;
+            }
+            
+            .panel-izquierdo {
+                margin-bottom: 1rem;
+            }
+            
+            .panel-izquierdo .card {
+                height: auto;
+            }
+            
+            .panel-derecho {
+                min-height: 400px;
+            }
         }
     </style>
 </head>
@@ -158,8 +230,11 @@
 
     <div id="navbar-placeholder"></div>
     
-    <div class="container-fluid px-4 py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- ============================================================
+         CONTENEDOR PRINCIPAL
+         ============================================================ -->
+    <div class="container-fluid main-container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
             <h3 class="fw-bold text-dark">
                 <i class="fas fa-folder-open text-primary"></i> Gestión de Concilios
             </h3>
@@ -168,16 +243,18 @@
             </button>
         </div>
 
-        <div class="row">
+        <!-- ============================================================
+             FILA DE CONTENIDO - OCUPA TODO EL ALTO
+             ============================================================ -->
+        <div class="row content-row">
             <!-- Panel izquierdo: Formulario -->
-            <div class="col-lg-4 mb-4">
-                <div class="card shadow-sm h-100" id="card-formulario">
+            <div class="col-lg-4 panel-izquierdo">
+                <div class="card shadow-sm" id="card-formulario">
                     <div class="card-header">
                         <h5 class="mb-0 fw-bold"><i class="fas fa-cloud-upload-alt text-primary"></i> Subir Documento</h5>
                     </div>
                     <div class="card-body">
                         <form id="formSubida">
-                            <!-- Selector de concilio existente -->
                             <div class="mb-3">
                                 <label for="concilioId" class="form-label fw-bold">Concilio Existente</label>
                                 <select class="form-select" id="concilioId">
@@ -190,7 +267,6 @@
                             <div class="text-center text-muted small">O</div>
                             <hr class="my-3">
                             
-                            <!-- Nuevo concilio -->
                             <div class="mb-3">
                                 <label for="numConcilio" class="form-label fw-bold">Número de Concilio</label>
                                 <input type="number" class="form-control" id="numConcilio" placeholder="Ej. 1024">
@@ -210,7 +286,7 @@
 
                             <div class="mb-3">
                                 <label for="observaciones" class="form-label fw-bold">Observaciones</label>
-                                <textarea class="form-control" id="observaciones" rows="3" placeholder="Añade detalles relevantes..."></textarea>
+                                <textarea class="form-control" id="observaciones" rows="2" placeholder="Añade detalles relevantes..."></textarea>
                             </div>
 
                             <div class="mb-3">
@@ -229,8 +305,8 @@
             </div>
 
             <!-- Panel derecho: Lista de concilios -->
-            <div class="col-lg-8 mb-4">
-                <div class="card shadow-sm h-100">
+            <div class="col-lg-8 panel-derecho">
+                <div class="card shadow-sm">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0 fw-bold"><i class="fas fa-table text-success"></i> Concilios</h5>
                         <span class="badge bg-secondary" id="contadorConcilios">0 registros</span>
@@ -255,9 +331,7 @@
                             </div>
                         </div>
 
-                        <!-- ============================================================
-                             CONTENEDOR DE TABLA CON SCROLL
-                             ============================================================ -->
+                        <!-- Contenedor de tabla - OCUPA TODO EL ESPACIO -->
                         <div class="tabla-contenedor">
                             <table class="table table-hover table-striped align-middle border-0">
                                 <thead>
@@ -322,7 +396,7 @@
 
     <script>
         // ============================================================
-        // CÓDIGO JAVASCRIPT (sin cambios, el mismo que antes)
+        // CÓDIGO JAVASCRIPT (sin cambios)
         // ============================================================
         let concilios = [];
         let contratos = [];
@@ -335,10 +409,6 @@
         const filtroContrato = document.getElementById('filtroContrato');
         const btnOrdenar = document.getElementById('btnOrdenar');
         const iconoOrden = document.getElementById('iconoOrden');
-
-        // ============================================================
-        // INICIALIZACIÓN
-        // ============================================================
 
         document.addEventListener('DOMContentLoaded', function() {
             console.log('🔍 DOM cargado, iniciando...');
