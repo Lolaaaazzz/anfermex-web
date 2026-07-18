@@ -1,18 +1,15 @@
-# app/routers/concilios.py
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
-from datetime import date, datetime
-import os
-import shutil
+from datetime import date
 import uuid
 from pathlib import Path
 
 from ..db import get_db
-from ..auth import get_current_user, require_permiso, require_roles
+from ..auth import require_permiso
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
@@ -28,7 +25,6 @@ class ConcilioOut(BaseModel):
     numero_concilio: int
     fecha_concilio: Optional[str] = None
     observaciones: Optional[str] = None
-    # Campos adicionales desde la tabla de archivos
     tiene_archivo: bool = False
     nombre_archivo: Optional[str] = None
     tipo_archivo: Optional[str] = None
@@ -144,7 +140,7 @@ def crear_concilio(
         if not contrato:
             raise HTTPException(status_code=404, detail="Contrato no encontrado")
         
-        # Verificar que el número de concilio no esté duplicado para este contrato
+        # Verificar que el número de concilio no esté duplicado
         query_check = text("""
             SELECT id_concilio FROM concilios 
             WHERE contrato_id = :contrato_id AND numero_concilio = :numero_concilio
@@ -160,7 +156,7 @@ def crear_concilio(
                 detail=f"Ya existe un concilio con el número {data.numero_concilio} para este contrato"
             )
         
-        # Crear el concilio - SOLO columnas que existen en tu tabla
+        # Crear el concilio
         query_insert = text("""
             INSERT INTO concilios (
                 contrato_id, numero_concilio, fecha_concilio, observaciones
@@ -194,8 +190,9 @@ def crear_concilio(
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
+# ✅ FUNCIÓN CORREGIDA CON 'async'
 @router.post("/{concilio_id}/archivo")
-def subir_archivo_concilio(
+async def subir_archivo_concilio(  # ← ASYNC AQUÍ
     concilio_id: int,
     archivo: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -203,13 +200,11 @@ def subir_archivo_concilio(
 ):
     """Subir un archivo (PDF o Excel) para un concilio existente"""
     try:
-        # Verificar que el concilio existe
         query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
         concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        # Validar tipo de archivo
         extension = archivo.filename.split('.')[-1].lower()
         if extension not in ['pdf', 'xls', 'xlsx']:
             raise HTTPException(
@@ -217,27 +212,22 @@ def subir_archivo_concilio(
                 detail="Solo se permiten archivos PDF o Excel (.pdf, .xls, .xlsx)"
             )
         
-        # Generar nombre único para el archivo
         nombre_original = archivo.filename
         nombre_unico = f"concilio_{concilio_id}_{uuid.uuid4().hex[:8]}.{extension}"
         ruta_archivo = UPLOAD_DIR / nombre_unico
         
-        # Guardar el archivo
         content = await archivo.read()
         with open(ruta_archivo, "wb") as f:
             f.write(content)
         
-        # Determinar tipo_archivo
         tipo_archivo = "pdf" if extension == "pdf" else "excel"
         
-        # Verificar si ya existe un archivo para este concilio
         query_check_archivo = text("""
             SELECT id_archivo FROM concilios_archivos WHERE id_concilio = :id
         """)
         archivo_existente = db.execute(query_check_archivo, {"id": concilio_id}).fetchone()
         
         if archivo_existente:
-            # Actualizar archivo existente
             query_update = text("""
                 UPDATE concilios_archivos 
                 SET nombre_archivo = :nombre_archivo,
@@ -253,7 +243,6 @@ def subir_archivo_concilio(
                 "id": concilio_id
             })
         else:
-            # Insertar nuevo archivo
             query_insert = text("""
                 INSERT INTO concilios_archivos (
                     id_concilio, nombre_archivo, ruta_archivo, tipo_archivo
@@ -283,6 +272,7 @@ def subir_archivo_concilio(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 
 @router.get("/{concilio_id}/descargar")
 def descargar_archivo_concilio(
