@@ -23,27 +23,23 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # ====== Modelos ======
 class ConcilioOut(BaseModel):
     id_concilio: int
-    contrato_id: int
+    contrato_id: Optional[int] = None
     contrato_nombre: Optional[str] = None
     numero_concilio: int
-    fecha_concilio: str
-    nombre_archivo: str
-    ruta_archivo: str
-    tipo_archivo: str
-    tipo_contrato: str
+    fecha_concilio: Optional[str] = None
     observaciones: Optional[str] = None
-    created_at: str
-    updated_at: str
+    # Campos adicionales desde la tabla de archivos
+    tiene_archivo: bool = False
+    nombre_archivo: Optional[str] = None
+    tipo_archivo: Optional[str] = None
 
 class ConcilioCreate(BaseModel):
     contrato_id: int
     numero_concilio: int
     fecha_concilio: Optional[str] = None
-    tipo_contrato: str
     observaciones: Optional[str] = None
 
 class ConcilioUpdate(BaseModel):
-    tipo_contrato: Optional[str] = None
     observaciones: Optional[str] = None
 
 class ConciliosList(BaseModel):
@@ -67,15 +63,13 @@ def listar_concilios(
                 co.nombre as contrato_nombre,
                 c.numero_concilio,
                 c.fecha_concilio,
-                c.nombre_archivo,
-                c.ruta_archivo,
-                c.tipo_archivo,
-                c.tipo_contrato,
                 c.observaciones,
-                c.created_at,
-                c.updated_at
+                ca.id_archivo as tiene_archivo,
+                ca.nombre_archivo,
+                ca.tipo_archivo
             FROM concilios c
             LEFT JOIN contratos co ON c.contrato_id = co.contrato_id
+            LEFT JOIN concilios_archivos ca ON c.id_concilio = ca.id_concilio
             WHERE 1=1
         """
         params = {}
@@ -96,13 +90,10 @@ def listar_concilios(
                 "contrato_nombre": concilio.contrato_nombre or "",
                 "numero_concilio": concilio.numero_concilio,
                 "fecha_concilio": str(concilio.fecha_concilio) if concilio.fecha_concilio else "",
-                "nombre_archivo": concilio.nombre_archivo or "",
-                "ruta_archivo": concilio.ruta_archivo or "",
-                "tipo_archivo": concilio.tipo_archivo or "",
-                "tipo_contrato": concilio.tipo_contrato or "",
                 "observaciones": concilio.observaciones or "",
-                "created_at": str(concilio.created_at) if concilio.created_at else "",
-                "updated_at": str(concilio.updated_at) if concilio.updated_at else ""
+                "tiene_archivo": bool(concilio.tiene_archivo),
+                "nombre_archivo": concilio.nombre_archivo or "",
+                "tipo_archivo": concilio.tipo_archivo or ""
             })
         
         return {"items": items, "total": len(items)}
@@ -140,12 +131,12 @@ def listar_contratos_para_concilios(
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def crear_concilio_sin_archivo(
+def crear_concilio(
     data: ConcilioCreate,
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("crear_concilios"))
 ):
-    """Crear un concilio sin archivo (para después subir el archivo)"""
+    """Crear un nuevo concilio"""
     try:
         # Verificar que el contrato existe
         query_contrato = text("SELECT contrato_id FROM contratos WHERE contrato_id = :contrato_id")
@@ -153,7 +144,7 @@ def crear_concilio_sin_archivo(
         if not contrato:
             raise HTTPException(status_code=404, detail="Contrato no encontrado")
         
-        # Verificar que el número de concilio no esté duplicado
+        # Verificar que el número de concilio no esté duplicado para este contrato
         query_check = text("""
             SELECT id_concilio FROM concilios 
             WHERE contrato_id = :contrato_id AND numero_concilio = :numero_concilio
@@ -169,12 +160,12 @@ def crear_concilio_sin_archivo(
                 detail=f"Ya existe un concilio con el número {data.numero_concilio} para este contrato"
             )
         
-        # Crear el concilio
+        # Crear el concilio - SOLO columnas que existen en tu tabla
         query_insert = text("""
             INSERT INTO concilios (
-                contrato_id, numero_concilio, fecha_concilio, tipo_contrato, observaciones
+                contrato_id, numero_concilio, fecha_concilio, observaciones
             ) VALUES (
-                :contrato_id, :numero_concilio, :fecha_concilio, :tipo_contrato, :observaciones
+                :contrato_id, :numero_concilio, :fecha_concilio, :observaciones
             )
         """)
         
@@ -182,7 +173,6 @@ def crear_concilio_sin_archivo(
             "contrato_id": data.contrato_id,
             "numero_concilio": data.numero_concilio,
             "fecha_concilio": data.fecha_concilio or date.today().isoformat(),
-            "tipo_contrato": data.tipo_contrato,
             "observaciones": data.observaciones
         })
         db.commit()
@@ -240,20 +230,44 @@ def subir_archivo_concilio(
         # Determinar tipo_archivo
         tipo_archivo = "pdf" if extension == "pdf" else "excel"
         
-        # Actualizar el concilio con la información del archivo
-        query_update = text("""
-            UPDATE concilios 
-            SET nombre_archivo = :nombre_archivo,
-                ruta_archivo = :ruta_archivo,
-                tipo_archivo = :tipo_archivo
-            WHERE id_concilio = :id
+        # Verificar si ya existe un archivo para este concilio
+        query_check_archivo = text("""
+            SELECT id_archivo FROM concilios_archivos WHERE id_concilio = :id
         """)
-        db.execute(query_update, {
-            "nombre_archivo": nombre_original,
-            "ruta_archivo": str(ruta_archivo),
-            "tipo_archivo": tipo_archivo,
-            "id": concilio_id
-        })
+        archivo_existente = db.execute(query_check_archivo, {"id": concilio_id}).fetchone()
+        
+        if archivo_existente:
+            # Actualizar archivo existente
+            query_update = text("""
+                UPDATE concilios_archivos 
+                SET nombre_archivo = :nombre_archivo,
+                    ruta_archivo = :ruta_archivo,
+                    tipo_archivo = :tipo_archivo,
+                    fecha_subida = NOW()
+                WHERE id_concilio = :id
+            """)
+            db.execute(query_update, {
+                "nombre_archivo": nombre_original,
+                "ruta_archivo": str(ruta_archivo),
+                "tipo_archivo": tipo_archivo,
+                "id": concilio_id
+            })
+        else:
+            # Insertar nuevo archivo
+            query_insert = text("""
+                INSERT INTO concilios_archivos (
+                    id_concilio, nombre_archivo, ruta_archivo, tipo_archivo
+                ) VALUES (
+                    :id_concilio, :nombre_archivo, :ruta_archivo, :tipo_archivo
+                )
+            """)
+            db.execute(query_insert, {
+                "id_concilio": concilio_id,
+                "nombre_archivo": nombre_original,
+                "ruta_archivo": str(ruta_archivo),
+                "tipo_archivo": tipo_archivo
+            })
+        
         db.commit()
         
         return {
@@ -281,20 +295,20 @@ def descargar_archivo_concilio(
         # Obtener la ruta del archivo
         query = text("""
             SELECT nombre_archivo, ruta_archivo 
-            FROM concilios 
+            FROM concilios_archivos 
             WHERE id_concilio = :id
         """)
-        concilio = db.execute(query, {"id": concilio_id}).fetchone()
+        archivo = db.execute(query, {"id": concilio_id}).fetchone()
         
-        if not concilio:
-            raise HTTPException(status_code=404, detail="Concilio no encontrado")
+        if not archivo:
+            raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        if not concilio.ruta_archivo or not Path(concilio.ruta_archivo).exists():
-            raise HTTPException(status_code=404, detail="El archivo no existe")
+        if not Path(archivo.ruta_archivo).exists():
+            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
         
         return FileResponse(
-            path=concilio.ruta_archivo,
-            filename=concilio.nombre_archivo,
+            path=archivo.ruta_archivo,
+            filename=archivo.nombre_archivo,
             media_type="application/octet-stream"
         )
         
@@ -313,30 +327,30 @@ def leer_archivo_concilio(
     try:
         query = text("""
             SELECT nombre_archivo, ruta_archivo, tipo_archivo 
-            FROM concilios 
+            FROM concilios_archivos 
             WHERE id_concilio = :id
         """)
-        concilio = db.execute(query, {"id": concilio_id}).fetchone()
+        archivo = db.execute(query, {"id": concilio_id}).fetchone()
         
-        if not concilio:
-            raise HTTPException(status_code=404, detail="Concilio no encontrado")
+        if not archivo:
+            raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        if not concilio.ruta_archivo or not Path(concilio.ruta_archivo).exists():
-            raise HTTPException(status_code=404, detail="El archivo no existe")
+        if not Path(archivo.ruta_archivo).exists():
+            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
         
         # Si es PDF, lo mostramos inline, si es Excel, forzamos descarga
-        if concilio.tipo_archivo == "pdf":
+        if archivo.tipo_archivo == "pdf":
             return FileResponse(
-                path=concilio.ruta_archivo,
-                filename=concilio.nombre_archivo,
+                path=archivo.ruta_archivo,
+                filename=archivo.nombre_archivo,
                 media_type="application/pdf",
                 headers={"Content-Disposition": "inline"}
             )
         else:
             # Para Excel, forzamos descarga
             return FileResponse(
-                path=concilio.ruta_archivo,
-                filename=concilio.nombre_archivo,
+                path=archivo.ruta_archivo,
+                filename=archivo.nombre_archivo,
                 media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
         
@@ -359,24 +373,16 @@ def actualizar_concilio(
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        update_fields = []
-        params = {"id": concilio_id}
-        
-        if data.tipo_contrato is not None:
-            update_fields.append("tipo_contrato = :tipo_contrato")
-            params["tipo_contrato"] = data.tipo_contrato
-        
         if data.observaciones is not None:
-            update_fields.append("observaciones = :observaciones")
-            params["observaciones"] = data.observaciones
-        
-        if update_fields:
-            query_update = text(f"""
+            query_update = text("""
                 UPDATE concilios 
-                SET {', '.join(update_fields)}
+                SET observaciones = :observaciones
                 WHERE id_concilio = :id
             """)
-            db.execute(query_update, params)
+            db.execute(query_update, {
+                "observaciones": data.observaciones,
+                "id": concilio_id
+            })
             db.commit()
         
         return {"ok": True, "message": "Concilio actualizado exitosamente"}
@@ -396,27 +402,29 @@ def eliminar_concilio(
 ):
     """Eliminar un concilio y su archivo asociado"""
     try:
-        # Obtener información del concilio
-        query = text("""
-            SELECT id_concilio, ruta_archivo 
-            FROM concilios 
-            WHERE id_concilio = :id
-        """)
-        concilio = db.execute(query, {"id": concilio_id}).fetchone()
-        
+        # Verificar que el concilio existe
+        query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
+        concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        # Eliminar el archivo físico si existe
-        if concilio.ruta_archivo and Path(concilio.ruta_archivo).exists():
+        # Obtener y eliminar el archivo si existe
+        query_archivo = text("""
+            SELECT ruta_archivo FROM concilios_archivos WHERE id_concilio = :id
+        """)
+        archivo = db.execute(query_archivo, {"id": concilio_id}).fetchone()
+        
+        if archivo and archivo.ruta_archivo and Path(archivo.ruta_archivo).exists():
             try:
-                Path(concilio.ruta_archivo).unlink()
+                Path(archivo.ruta_archivo).unlink()
             except Exception as e:
                 print(f"Error eliminando archivo: {str(e)}")
         
-        # Eliminar el registro de la base de datos
-        query_delete = text("DELETE FROM concilios WHERE id_concilio = :id")
-        db.execute(query_delete, {"id": concilio_id})
+        # Eliminar el registro de archivos
+        db.execute(text("DELETE FROM concilios_archivos WHERE id_concilio = :id"), {"id": concilio_id})
+        
+        # Eliminar el concilio
+        db.execute(text("DELETE FROM concilios WHERE id_concilio = :id"), {"id": concilio_id})
         db.commit()
         
         return {"ok": True, "message": "Concilio eliminado exitosamente"}
@@ -426,6 +434,54 @@ def eliminar_concilio(
         raise
     except Exception as e:
         db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/{concilio_id}")
+def obtener_concilio(
+    concilio_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_permiso("ver_concilios"))
+):
+    """Obtener un concilio específico con su información de archivo"""
+    try:
+        query = """
+            SELECT 
+                c.id_concilio,
+                c.contrato_id,
+                co.nombre as contrato_nombre,
+                c.numero_concilio,
+                c.fecha_concilio,
+                c.observaciones,
+                ca.id_archivo as tiene_archivo,
+                ca.nombre_archivo,
+                ca.tipo_archivo,
+                ca.ruta_archivo
+            FROM concilios c
+            LEFT JOIN contratos co ON c.contrato_id = co.contrato_id
+            LEFT JOIN concilios_archivos ca ON c.id_concilio = ca.id_concilio
+            WHERE c.id_concilio = :id
+        """
+        concilio = db.execute(text(query), {"id": concilio_id}).fetchone()
+        
+        if not concilio:
+            raise HTTPException(status_code=404, detail="Concilio no encontrado")
+        
+        return {
+            "id_concilio": concilio.id_concilio,
+            "contrato_id": concilio.contrato_id,
+            "contrato_nombre": concilio.contrato_nombre or "",
+            "numero_concilio": concilio.numero_concilio,
+            "fecha_concilio": str(concilio.fecha_concilio) if concilio.fecha_concilio else "",
+            "observaciones": concilio.observaciones or "",
+            "tiene_archivo": bool(concilio.tiene_archivo),
+            "nombre_archivo": concilio.nombre_archivo or "",
+            "tipo_archivo": concilio.tipo_archivo or "",
+            "ruta_archivo": concilio.ruta_archivo or ""
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/contratos/disponibles")
