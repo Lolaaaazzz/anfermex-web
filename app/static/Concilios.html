@@ -56,16 +56,10 @@
             margin-bottom: 15px;
         }
 
-        /* Visor de PDF */
         #visorIframe {
             width: 100%;
             height: 60vh;
             border: none;
-        }
-        
-        .archivo-preview {
-            max-width: 100%;
-            max-height: 60vh;
         }
         
         .badge-pdf {
@@ -91,7 +85,7 @@
         </div>
 
         <div class="row">
-            <!-- Panel izquierdo: Formulario de subida -->
+            <!-- Panel izquierdo: Formulario -->
             <div class="col-lg-4 mb-4">
                 <div class="card shadow-sm h-100" id="card-formulario">
                     <div class="card-header">
@@ -99,6 +93,7 @@
                     </div>
                     <div class="card-body">
                         <form id="formSubida">
+                            <!-- Selector de concilio existente -->
                             <div class="mb-3">
                                 <label for="concilioId" class="form-label fw-bold">Concilio Existente</label>
                                 <select class="form-select" id="concilioId">
@@ -111,14 +106,15 @@
                             <div class="text-center text-muted small">O</div>
                             <hr class="my-3">
                             
+                            <!-- Nuevo concilio -->
                             <div class="mb-3">
-                                <label for="numConcilio" class="form-label fw-bold">Nuevo Concilio</label>
-                                <input type="number" class="form-control" id="numConcilio" placeholder="Ej. 1024" required>
+                                <label for="numConcilio" class="form-label fw-bold">Número de Concilio</label>
+                                <input type="number" class="form-control" id="numConcilio" placeholder="Ej. 1024">
                             </div>
 
                             <div class="mb-3">
                                 <label for="contratoId" class="form-label fw-bold">Contrato</label>
-                                <select class="form-select" id="contratoId" required>
+                                <select class="form-select" id="contratoId">
                                     <option value="" selected disabled>Seleccione un contrato...</option>
                                 </select>
                             </div>
@@ -126,18 +122,6 @@
                             <div class="mb-3">
                                 <label for="fechaConcilio" class="form-label fw-bold">Fecha de Concilio</label>
                                 <input type="date" class="form-control" id="fechaConcilio">
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="tipoContrato" class="form-label fw-bold">Tipo de Contrato</label>
-                                <select class="form-select" id="tipoContrato" required>
-                                    <option value="" selected disabled>Seleccione un tipo...</option>
-                                    <option value="Servicios">Servicios</option>
-                                    <option value="Transporte">Transporte</option>
-                                    <option value="Arrendamiento">Arrendamiento</option>
-                                    <option value="Suministro">Suministro</option>
-                                    <option value="Otro">Otro</option>
-                                </select>
                             </div>
 
                             <div class="mb-3">
@@ -160,7 +144,7 @@
                 </div>
             </div>
 
-            <!-- Panel derecho: Lista de concilios -->
+            <!-- Panel derecho: Lista -->
             <div class="col-lg-8 mb-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -231,10 +215,6 @@
                         <i class="fas fa-file-excel text-success" style="font-size: 4rem;"></i>
                         <h4 class="mt-3">Archivo de Excel</h4>
                         <p class="text-muted" id="nombreArchivoExcel"></p>
-                        <p>
-                            <i class="fas fa-info-circle"></i> 
-                            <span id="infoExcel">Los archivos Excel se descargan para su visualización</span>
-                        </p>
                         <button class="btn btn-custom-anfermex" onclick="descargarDesdeModal()">
                             <i class="fas fa-download"></i> Descargar Archivo
                         </button>
@@ -301,7 +281,6 @@
                 const cargado = await cargarPermisos();
                 setTimeout(() => {
                     ocultarItemsSinPermiso();
-                    // Ocultar botón de nuevo concilio si no tiene permiso
                     if (!tienePermiso('crear_concilios')) {
                         const btnNuevo = document.getElementById('btn-nuevo-concilio');
                         if (btnNuevo) btnNuevo.style.display = 'none';
@@ -374,7 +353,7 @@
                     select.innerHTML = '<option value="">Seleccionar concilio existente...</option>';
                     
                     (data.items || []).forEach(concilio => {
-                        if (!concilio.nombre_archivo) {  // Solo concilios sin archivo
+                        if (!concilio.tiene_archivo) {
                             const option = document.createElement('option');
                             option.value = concilio.id_concilio;
                             option.textContent = `#${concilio.numero_concilio} - ${concilio.contrato_nombre || 'Sin contrato'}`;
@@ -442,7 +421,7 @@
             }
 
             datosFiltrados.forEach(concilio => {
-                const tieneArchivo = concilio.nombre_archivo && concilio.nombre_archivo !== '';
+                const tieneArchivo = concilio.tiene_archivo;
                 const esPDF = concilio.tipo_archivo === 'pdf';
                 const iconoArchivo = esPDF ? 
                     '<i class="fas fa-file-pdf text-danger"></i>' : 
@@ -459,7 +438,7 @@
                     <td>${concilio.contrato_nombre || 'Sin contrato'}</td>
                     <td>${concilio.fecha_concilio || ''}</td>
                     <td>
-                        ${tieneArchivo ? `${iconoArchivo} ${concilio.nombre_archivo} ${badgeTipo}` : 
+                        ${tieneArchivo ? `${iconoArchivo} ${concilio.nombre_archivo || ''} ${badgeTipo}` : 
                         '<span class="text-muted"><i class="fas fa-times"></i> Sin archivo</span>'}
                     </td>
                     <td class="text-center">
@@ -487,7 +466,7 @@
         }
 
         // ============================================================
-        // FUNCIONES DE ACCIONES
+        // FORMULARIO DE SUBIDA
         // ============================================================
 
         function abrirModalNuevoConcilio() {
@@ -496,17 +475,11 @@
             document.getElementById('numConcilio').value = '';
             document.getElementById('contratoId').value = '';
             document.getElementById('fechaConcilio').value = new Date().toISOString().split('T')[0];
-            document.getElementById('tipoContrato').value = '';
             document.getElementById('observaciones').value = '';
             document.getElementById('archivoInput').value = '';
             
-            // Scroll al formulario
             document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
         }
-
-        // ============================================================
-        // FORMULARIO DE SUBIDA
-        // ============================================================
 
         formSubida.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -515,7 +488,6 @@
             const numConcilio = document.getElementById('numConcilio').value;
             const contratoId = document.getElementById('contratoId').value;
             const fechaConcilio = document.getElementById('fechaConcilio').value;
-            const tipoContrato = document.getElementById('tipoContrato').value;
             const observaciones = document.getElementById('observaciones').value;
             const archivoInput = document.getElementById('archivoInput');
             const archivo = archivoInput.files[0];
@@ -526,9 +498,8 @@
 
                 // Si no hay concilioId, crear uno nuevo
                 if (!idConcilio) {
-                    // Validar campos obligatorios para nuevo concilio
-                    if (!numConcilio || !contratoId || !tipoContrato) {
-                        alert('Por favor, complete todos los campos obligatorios para crear un nuevo concilio.');
+                    if (!numConcilio || !contratoId) {
+                        alert('Por favor, complete el número de concilio y seleccione un contrato.');
                         return;
                     }
 
@@ -542,7 +513,6 @@
                             contrato_id: parseInt(contratoId),
                             numero_concilio: parseInt(numConcilio),
                             fecha_concilio: fechaConcilio || null,
-                            tipo_contrato: tipoContrato,
                             observaciones: observaciones || null
                         })
                     });
@@ -617,12 +587,12 @@
                 document.getElementById('modalVisorLabel').innerHTML = 
                     `<i class="fas fa-book-open"></i> Concilio #${concilio.numero_concilio} - ${concilio.contrato_nombre || ''}`;
                 
-                if (concilio.tipo_archivo === 'pdf') {
+                if (concilio.tiene_archivo && concilio.tipo_archivo === 'pdf') {
                     visorIframe.src = `/api/concilios/${id}/leer?t=${Date.now()}`;
                     visorIframe.style.display = 'block';
                     mensajeExcel.style.display = 'none';
                     btnDescargarModal.style.display = 'inline-block';
-                } else if (concilio.tipo_archivo === 'excel') {
+                } else if (concilio.tiene_archivo && concilio.tipo_archivo === 'excel') {
                     visorIframe.style.display = 'none';
                     mensajeExcel.style.display = 'block';
                     nombreArchivoExcel.textContent = concilio.nombre_archivo || 'Archivo Excel';
@@ -713,14 +683,11 @@
         }
 
         function subirArchivoConcilio(id) {
-            // Scroll al formulario
             document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
             
-            // Seleccionar el concilio en el select
             const select = document.getElementById('concilioId');
             select.value = id;
             
-            // Resaltar el select
             select.style.borderColor = '#c6902f';
             select.style.boxShadow = '0 0 0 0.2rem rgba(198, 144, 47, 0.25)';
             setTimeout(() => {
@@ -730,7 +697,7 @@
         }
 
         // ============================================================
-        // EVENTOS DEL FILTRO Y ORDENAMIENTO
+        // EVENTOS
         // ============================================================
 
         filtroContrato.addEventListener('change', renderizarTabla);
