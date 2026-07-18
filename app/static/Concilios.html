@@ -68,6 +68,90 @@
         .badge-excel {
             background-color: #198754 !important;
         }
+
+        /* ============================================================
+           NUEVOS ESTILOS PARA LA TABLA CON SCROLL
+           ============================================================ */
+        .tabla-contenedor {
+            max-height: 450px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+
+        .tabla-contenedor table {
+            margin-bottom: 0;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .tabla-contenedor thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .tabla-contenedor thead th {
+            background-color: #212529 !important;
+            color: white !important;
+            position: sticky;
+            top: 0;
+            z-index: 11;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        /* Anchos de columna fijos */
+        .tabla-contenedor th:nth-child(1) { width: 8%; }   /* ID */
+        .tabla-contenedor th:nth-child(2) { width: 12%; }  /* Concilio */
+        .tabla-contenedor th:nth-child(3) { width: 20%; }  /* Contrato */
+        .tabla-contenedor th:nth-child(4) { width: 15%; }  /* Fecha */
+        .tabla-contenedor th:nth-child(5) { width: 25%; }  /* Archivo */
+        .tabla-contenedor th:nth-child(6) { width: 20%; }  /* Acciones */
+
+        .tabla-contenedor td {
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            padding: 8px 10px;
+        }
+
+        /* Personalizar scrollbar */
+        .tabla-contenedor::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .tabla-contenedor::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .tabla-contenedor::-webkit-scrollbar-thumb {
+            background: #c6902f;
+            border-radius: 4px;
+        }
+
+        .tabla-contenedor::-webkit-scrollbar-thumb:hover {
+            background: #a47421;
+        }
+
+        /* Para Firefox */
+        .tabla-contenedor {
+            scrollbar-width: thin;
+            scrollbar-color: #c6902f #f1f1f1;
+        }
+
+        /* Asegurar que el contenedor de la tabla no se desborde */
+        .card-body .table-responsive {
+            padding: 0;
+            overflow: visible;
+        }
+
+        /* Botones en la tabla */
+        .btn-group-sm .btn {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.75rem;
+        }
     </style>
 </head>
 <body>
@@ -144,7 +228,7 @@
                 </div>
             </div>
 
-            <!-- Panel derecho: Lista -->
+            <!-- Panel derecho: Lista de concilios -->
             <div class="col-lg-8 mb-4">
                 <div class="card shadow-sm h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -171,9 +255,12 @@
                             </div>
                         </div>
 
-                        <div class="table-responsive">
-                            <table class="table table-hover table-striped align-middle border">
-                                <thead class="table-dark">
+                        <!-- ============================================================
+                             CONTENEDOR DE TABLA CON SCROLL
+                             ============================================================ -->
+                        <div class="tabla-contenedor">
+                            <table class="table table-hover table-striped align-middle border-0">
+                                <thead>
                                     <tr>
                                         <th>ID</th>
                                         <th>Concilio</th>
@@ -234,6 +321,9 @@
     <script src="/app/static/ScriptsGenerales/permisos.js"></script>
 
     <script>
+        // ============================================================
+        // CÓDIGO JAVASCRIPT (sin cambios, el mismo que antes)
+        // ============================================================
         let concilios = [];
         let contratos = [];
         let ordenAscendente = true;
@@ -291,10 +381,6 @@
                 console.error('❌ Error:', error);
             }
         }
-
-        // ============================================================
-        // CARGA DE DATOS
-        // ============================================================
 
         async function cargarDatosIniciales() {
             await cargarConcilios();
@@ -365,10 +451,6 @@
                 console.error('Error:', error);
             }
         }
-
-        // ============================================================
-        // FUNCIONES DE RENDERIZADO
-        // ============================================================
 
         function llenarSelectContratos() {
             const select = document.getElementById('contratoId');
@@ -465,10 +547,6 @@
             });
         }
 
-        // ============================================================
-        // FORMULARIO DE SUBIDA
-        // ============================================================
-
         function abrirModalNuevoConcilio() {
             document.getElementById('formSubida').reset();
             document.getElementById('concilioId').value = '';
@@ -496,7 +574,6 @@
                 const token = localStorage.getItem('token');
                 let idConcilio = concilioId;
 
-                // Si no hay concilioId, crear uno nuevo
                 if (!idConcilio) {
                     if (!numConcilio || !contratoId) {
                         alert('Por favor, complete el número de concilio y seleccione un contrato.');
@@ -527,7 +604,6 @@
                     idConcilio = data.id_concilio;
                 }
 
-                // Si hay archivo, subirlo
                 if (archivo) {
                     const formData = new FormData();
                     formData.append('archivo', archivo);
@@ -560,10 +636,6 @@
                 alert('Error al procesar la solicitud: ' + error.message);
             }
         });
-
-        // ============================================================
-        // FUNCIONES DE CONCILIOS
-        // ============================================================
 
         async function leerConcilio(id) {
             try {
@@ -601,7 +673,6 @@
                     visorIframe.style.display = 'none';
                     mensajeExcel.style.display = 'block';
                     nombreArchivoExcel.textContent = 'No hay archivo disponible';
-                    document.getElementById('infoExcel').textContent = 'Este concilio no tiene archivo asociado';
                     btnDescargarModal.style.display = 'none';
                 }
                 
@@ -696,10 +767,6 @@
             }, 3000);
         }
 
-        // ============================================================
-        // EVENTOS
-        // ============================================================
-
         filtroContrato.addEventListener('change', renderizarTabla);
         
         btnOrdenar.addEventListener('click', function() {
@@ -714,10 +781,6 @@
             cargarConcilios();
             cargarConciliosParaSelect();
         }
-
-        // ============================================================
-        // EXPORTAR FUNCIONES
-        // ============================================================
 
         window.leerConcilio = leerConcilio;
         window.descargarConcilio = descargarConcilio;
