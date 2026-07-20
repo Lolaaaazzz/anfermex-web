@@ -14,9 +14,9 @@ class Config:
     # No necesitamos public_html porque Railway sirve el frontend
     
     # Obtener configuración desde variables de entorno
-    HOSTINGER_HOST = os.getenv("HOSTINGER_HOST", "")  # Ej: ftp.usuario.com
-    HOSTINGER_USER = os.getenv("HOSTINGER_USER", "")
-    HOSTINGER_PASS = os.getenv("HOSTINGER_PASS", "")
+    HOSTINGER_HOST = os.getenv("HOSTINGER_HOST", "ftp://194.164.64.144") 
+    HOSTINGER_USER = os.getenv("HOSTINGER_USER", "u223710194")
+    HOSTINGER_PASS = os.getenv("HOSTINGER_PASS", "Algopocousual12@")
     HOSTINGER_ROOT = os.getenv("HOSTINGER_ROOT", "/home/u123456789/concilios_archivos")
     
     # Ruta local donde se monta el almacenamiento remoto
