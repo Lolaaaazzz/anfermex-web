@@ -1,21 +1,26 @@
+# app/routers/concilios.py
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
-from datetime import date
+from datetime import date, datetime
 import uuid
 from pathlib import Path
 
 from ..db import get_db
 from ..auth import require_permiso
+from ..config import config
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
 # ====== Directorio para almacenar archivos ======
-UPLOAD_DIR = Path("app/static/uploads/concilios")
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+STORAGE_PATH = config.get_storage_path()
+MAX_FILE_SIZE = config.MAX_FILE_SIZE
+ALLOWED_EXTENSIONS = config.ALLOWED_EXTENSIONS
+
+print(f"📁 Almacenamiento de concilios en: {STORAGE_PATH}")
 
 # ====== Modelos ======
 class ConcilioOut(BaseModel):
@@ -28,6 +33,7 @@ class ConcilioOut(BaseModel):
     tiene_archivo: bool = False
     nombre_archivo: Optional[str] = None
     tipo_archivo: Optional[str] = None
+    url_archivo: Optional[str] = None
 
 class ConcilioCreate(BaseModel):
     contrato_id: int
@@ -41,6 +47,11 @@ class ConcilioUpdate(BaseModel):
 class ConciliosList(BaseModel):
     items: List[ConcilioOut]
     total: int
+
+# ====== Función para generar URL pública ======
+def generar_url_archivo(nombre_archivo: str) -> str:
+    """Generar URL pública para acceder al archivo"""
+    return f"/api/concilios/archivos/{nombre_archivo}"
 
 # ====== Endpoints ======
 
@@ -80,6 +91,10 @@ def listar_concilios(
         
         items = []
         for concilio in concilios:
+            url_archivo = None
+            if concilio.tiene_archivo and concilio.nombre_archivo:
+                url_archivo = generar_url_archivo(concilio.nombre_archivo)
+            
             items.append({
                 "id_concilio": concilio.id_concilio,
                 "contrato_id": concilio.contrato_id,
@@ -89,7 +104,8 @@ def listar_concilios(
                 "observaciones": concilio.observaciones or "",
                 "tiene_archivo": bool(concilio.tiene_archivo),
                 "nombre_archivo": concilio.nombre_archivo or "",
-                "tipo_archivo": concilio.tipo_archivo or ""
+                "tipo_archivo": concilio.tipo_archivo or "",
+                "url_archivo": url_archivo
             })
         
         return {"items": items, "total": len(items)}
@@ -190,44 +206,86 @@ def crear_concilio(
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
-# ✅ FUNCIÓN CORREGIDA CON 'async'
 @router.post("/{concilio_id}/archivo")
-async def subir_archivo_concilio(  # ← ASYNC AQUÍ
+async def subir_archivo_concilio(
     concilio_id: int,
     archivo: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("crear_concilios"))
 ):
-    """Subir un archivo (PDF o Excel) para un concilio existente"""
+    """Subir un archivo a Hostinger para un concilio existente"""
     try:
+        # Verificar que el concilio existe
         query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
         concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
+        # Validar tipo de archivo
         extension = archivo.filename.split('.')[-1].lower()
-        if extension not in ['pdf', 'xls', 'xlsx']:
+        if extension not in ALLOWED_EXTENSIONS:
             raise HTTPException(
                 status_code=400,
-                detail="Solo se permiten archivos PDF o Excel (.pdf, .xls, .xlsx)"
+                detail=f"Solo se permiten archivos: {', '.join(ALLOWED_EXTENSIONS)}"
             )
         
-        nombre_original = archivo.filename
-        nombre_unico = f"concilio_{concilio_id}_{uuid.uuid4().hex[:8]}.{extension}"
-        ruta_archivo = UPLOAD_DIR / nombre_unico
-        
+        # Leer el contenido del archivo
         content = await archivo.read()
-        with open(ruta_archivo, "wb") as f:
-            f.write(content)
         
+        # Verificar tamaño
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=f"El archivo excede el tamaño máximo de {MAX_FILE_SIZE // (1024*1024)}MB"
+            )
+        
+        # Generar nombre único para el archivo
+        nombre_original = archivo.filename
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        nombre_unico = f"concilio_{concilio_id}_{timestamp}_{uuid.uuid4().hex[:8]}.{extension}"
+        
+        # Asegurar que el directorio existe en Hostinger
+        try:
+            STORAGE_PATH.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            print(f"❌ Error creando carpeta en Hostinger: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail="No se pudo crear la carpeta en Hostinger. Verifica los permisos."
+            )
+        
+        # Guardar archivo en Hostinger
+        ruta_archivo = STORAGE_PATH / nombre_unico
+        
+        try:
+            with open(ruta_archivo, "wb") as f:
+                f.write(content)
+            print(f"✅ Archivo guardado en: {ruta_archivo}")
+        except Exception as e:
+            print(f"❌ Error guardando archivo: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail="Error al guardar el archivo en Hostinger. Verifica los permisos de escritura."
+            )
+        
+        # Determinar tipo_archivo
         tipo_archivo = "pdf" if extension == "pdf" else "excel"
         
+        # Guardar en la base de datos
         query_check_archivo = text("""
-            SELECT id_archivo FROM concilios_archivos WHERE id_concilio = :id
+            SELECT id_archivo, ruta_archivo FROM concilios_archivos WHERE id_concilio = :id
         """)
         archivo_existente = db.execute(query_check_archivo, {"id": concilio_id}).fetchone()
         
         if archivo_existente:
+            # Si existe, eliminar el archivo anterior
+            try:
+                old_file = Path(archivo_existente.ruta_archivo)
+                if old_file.exists():
+                    old_file.unlink()
+            except Exception as e:
+                print(f"Error eliminando archivo anterior: {str(e)}")
+            
             query_update = text("""
                 UPDATE concilios_archivos 
                 SET nombre_archivo = :nombre_archivo,
@@ -259,11 +317,17 @@ async def subir_archivo_concilio(  # ← ASYNC AQUÍ
         
         db.commit()
         
+        # Generar URL pública
+        url_archivo = generar_url_archivo(nombre_unico)
+        
         return {
             "ok": True,
-            "message": "Archivo subido exitosamente",
+            "message": "Archivo subido exitosamente a Hostinger",
             "nombre_archivo": nombre_original,
-            "ruta_archivo": str(ruta_archivo)
+            "ruta_archivo": str(ruta_archivo),
+            "url_archivo": url_archivo,
+            "tamaño": len(content),
+            "ubicacion": str(STORAGE_PATH)
         }
         
     except HTTPException:
@@ -271,8 +335,53 @@ async def subir_archivo_concilio(  # ← ASYNC AQUÍ
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error al subir archivo: {str(e)}")
 
+@router.get("/archivos/{nombre_archivo}")
+def servir_archivo(
+    nombre_archivo: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_permiso("ver_concilios"))
+):
+    """Servir archivo desde Hostinger a través de la API"""
+    try:
+        # Buscar el archivo en la base de datos
+        query = text("""
+            SELECT nombre_archivo, ruta_archivo, tipo_archivo 
+            FROM concilios_archivos 
+            WHERE ruta_archivo LIKE :nombre
+        """)
+        archivo = db.execute(query, {"nombre": f"%{nombre_archivo}"}).fetchone()
+        
+        if not archivo:
+            raise HTTPException(status_code=404, detail="Archivo no encontrado")
+        
+        ruta = Path(archivo.ruta_archivo)
+        if not ruta.exists():
+            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
+        
+        # Determinar el tipo de contenido
+        extension = nombre_archivo.split('.')[-1].lower()
+        
+        if extension == "pdf":
+            return FileResponse(
+                path=ruta,
+                filename=archivo.nombre_archivo,
+                media_type="application/pdf",
+                headers={"Content-Disposition": f"inline; filename=\"{archivo.nombre_archivo}\""}
+            )
+        else:
+            return FileResponse(
+                path=ruta,
+                filename=archivo.nombre_archivo,
+                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
+            )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/{concilio_id}/descargar")
 def descargar_archivo_concilio(
@@ -280,11 +389,10 @@ def descargar_archivo_concilio(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("ver_concilios"))
 ):
-    """Descargar el archivo asociado a un concilio"""
+    """Forzar descarga del archivo asociado a un concilio"""
     try:
-        # Obtener la ruta del archivo
         query = text("""
-            SELECT nombre_archivo, ruta_archivo 
+            SELECT nombre_archivo, ruta_archivo, tipo_archivo 
             FROM concilios_archivos 
             WHERE id_concilio = :id
         """)
@@ -293,13 +401,15 @@ def descargar_archivo_concilio(
         if not archivo:
             raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        if not Path(archivo.ruta_archivo).exists():
+        ruta = Path(archivo.ruta_archivo)
+        if not ruta.exists():
             raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
         
         return FileResponse(
-            path=archivo.ruta_archivo,
+            path=ruta,
             filename=archivo.nombre_archivo,
-            media_type="application/octet-stream"
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
         )
         
     except HTTPException:
@@ -325,63 +435,28 @@ def leer_archivo_concilio(
         if not archivo:
             raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        if not Path(archivo.ruta_archivo).exists():
+        ruta = Path(archivo.ruta_archivo)
+        if not ruta.exists():
             raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
         
-        # Si es PDF, lo mostramos inline, si es Excel, forzamos descarga
         if archivo.tipo_archivo == "pdf":
             return FileResponse(
-                path=archivo.ruta_archivo,
+                path=ruta,
                 filename=archivo.nombre_archivo,
                 media_type="application/pdf",
-                headers={"Content-Disposition": "inline"}
+                headers={"Content-Disposition": f"inline; filename=\"{archivo.nombre_archivo}\""}
             )
         else:
-            # Para Excel, forzamos descarga
             return FileResponse(
-                path=archivo.ruta_archivo,
+                path=ruta,
                 filename=archivo.nombre_archivo,
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
             )
         
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.put("/{concilio_id}")
-def actualizar_concilio(
-    concilio_id: int,
-    data: ConcilioUpdate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(require_permiso("editar_concilios"))
-):
-    """Actualizar información de un concilio"""
-    try:
-        query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
-        concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
-        if not concilio:
-            raise HTTPException(status_code=404, detail="Concilio no encontrado")
-        
-        if data.observaciones is not None:
-            query_update = text("""
-                UPDATE concilios 
-                SET observaciones = :observaciones
-                WHERE id_concilio = :id
-            """)
-            db.execute(query_update, {
-                "observaciones": data.observaciones,
-                "id": concilio_id
-            })
-            db.commit()
-        
-        return {"ok": True, "message": "Concilio actualizado exitosamente"}
-        
-    except HTTPException:
-        db.rollback()
-        raise
-    except Exception as e:
-        db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.delete("/{concilio_id}")
@@ -404,9 +479,12 @@ def eliminar_concilio(
         """)
         archivo = db.execute(query_archivo, {"id": concilio_id}).fetchone()
         
-        if archivo and archivo.ruta_archivo and Path(archivo.ruta_archivo).exists():
+        if archivo and archivo.ruta_archivo:
             try:
-                Path(archivo.ruta_archivo).unlink()
+                file_path = Path(archivo.ruta_archivo)
+                if file_path.exists():
+                    file_path.unlink()
+                    print(f"✅ Archivo eliminado: {file_path}")
             except Exception as e:
                 print(f"Error eliminando archivo: {str(e)}")
         
@@ -456,6 +534,10 @@ def obtener_concilio(
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
+        url_archivo = None
+        if concilio.tiene_archivo and concilio.nombre_archivo:
+            url_archivo = generar_url_archivo(concilio.nombre_archivo)
+        
         return {
             "id_concilio": concilio.id_concilio,
             "contrato_id": concilio.contrato_id,
@@ -466,45 +548,11 @@ def obtener_concilio(
             "tiene_archivo": bool(concilio.tiene_archivo),
             "nombre_archivo": concilio.nombre_archivo or "",
             "tipo_archivo": concilio.tipo_archivo or "",
-            "ruta_archivo": concilio.ruta_archivo or ""
+            "ruta_archivo": concilio.ruta_archivo or "",
+            "url_archivo": url_archivo
         }
         
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
-@router.get("/contratos/disponibles")
-def obtener_contratos_para_conciliar(
-    db: Session = Depends(get_db),
-    user: dict = Depends(require_permiso("ver_concilios"))
-):
-    """Obtener contratos activos para asociar a concilios"""
-    try:
-        query = text("""
-            SELECT 
-                c.contrato_id,
-                c.nombre,
-                c.activo,
-                COUNT(con.id_concilio) as concilios_asociados
-            FROM contratos c
-            LEFT JOIN concilios con ON c.contrato_id = con.contrato_id
-            WHERE c.activo = 1
-            GROUP BY c.contrato_id, c.nombre, c.activo
-            ORDER BY c.nombre
-        """)
-        contratos = db.execute(query).fetchall()
-        
-        return {
-            "contratos": [
-                {
-                    "contrato_id": c.contrato_id,
-                    "nombre": c.nombre,
-                    "activo": bool(c.activo),
-                    "concilios_asociados": c.concilios_asociados or 0
-                }
-                for c in contratos
-            ]
-        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
