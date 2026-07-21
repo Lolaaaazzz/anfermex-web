@@ -8,61 +8,67 @@ FTP_PASS = os.getenv("HOSTINGER_FTP_PASS", "Algopocousual12$")
 FTP_PORT = int(os.getenv("HOSTINGER_FTP_PORT", 65002))
 REMOTE_DIR = os.getenv("HOSTINGER_REMOTE_DIR", "/public_html/concilios")
 
-def conectar_ftp():
-    ftp = ftplib.FTP()
-    ftp.connect(FTP_HOST, FTP_PORT, timeout=30)
-    ftp.login(FTP_USER, FTP_PASS)
-    return ftp
+def conectar_sftp():
+    """Crea una conexión SFTP segura sobre SSH"""
+    if not SFTP_PASS:
+        raise Exception("La variable HOSTINGER_FTP_PASS no está configurada en Railway.")
 
-def asegurar_directorio_remoto(ftp, ruta_remota):
-    """Asegura que las carpetas remotas existan en Hostinger"""
+    transport = paramiko.Transport((SFTP_HOST, SFTP_PORT))
+    transport.connect(username=SFTP_USER, password=SFTP_PASS)
+    sftp = paramiko.SFTPClient.from_transport(transport)
+    return sftp, transport
+
+def asegurar_directorio_remoto(sftp, ruta_remota):
+    """Asegura que las carpetas remotas existan en Hostinger vía SFTP"""
     directorios = [d for d in ruta_remota.split('/') if d]
     path_actual = ""
     for d in directorios:
         path_actual += f"/{d}"
         try:
-            ftp.cwd(path_actual)
-        except ftplib.error_perm:
+            sftp.chdir(path_actual)
+        except IOError:
             try:
-                ftp.mkd(path_actual)
-                ftp.cwd(path_actual)
+                sftp.mkdir(path_actual)
+                sftp.chdir(path_actual)
             except Exception as e:
-                print(f"Error creando directorio FTP {path_actual}: {e}")
+                print(f"Error creando directorio SFTP {path_actual}: {e}")
 
 def subir_archivo_ftp(contenido_bytes: bytes, nombre_archivo: str) -> str:
-    """Sube un archivo en memoria a Hostinger vía FTP"""
-    ftp = conectar_ftp()
+    """Sube un archivo en memoria a Hostinger vía SFTP"""
+    sftp, transport = conectar_sftp()
     try:
-        asegurar_directorio_remoto(ftp, REMOTE_DIR)
+        asegurar_directorio_remoto(sftp, REMOTE_DIR)
         
-        # Guardar archivo remoto
         bio = io.BytesIO(contenido_bytes)
-        ftp.storbinary(f"STOR {nombre_archivo}", bio)
+        ruta_completa = f"{REMOTE_DIR}/{nombre_archivo}"
+        sftp.putfo(bio, ruta_completa)
         
-        ruta_remota_completa = f"{REMOTE_DIR}/{nombre_archivo}"
-        return ruta_remota_completa
+        return ruta_completa
     finally:
-        ftp.quit()
+        sftp.close()
+        transport.close()
 
 def descargar_archivo_ftp(nombre_archivo: str) -> bytes:
-    """Descarga un archivo desde Hostinger a memoria"""
-    ftp = conectar_ftp()
+    """Descarga un archivo desde Hostinger a memoria vía SFTP"""
+    sftp, transport = conectar_sftp()
     try:
-        ftp.cwd(REMOTE_DIR)
         bio = io.BytesIO()
-        ftp.retrbinary(f"RETR {nombre_archivo}", bio.write)
+        ruta_completa = f"{REMOTE_DIR}/{nombre_archivo}"
+        sftp.getfo(ruta_completa, bio)
         bio.seek(0)
         return bio.read()
     finally:
-        ftp.quit()
+        sftp.close()
+        transport.close()
 
 def eliminar_archivo_ftp(nombre_archivo: str):
-    """Elimina un archivo del servidor Hostinger"""
-    ftp = conectar_ftp()
+    """Elimina un archivo del servidor Hostinger vía SFTP"""
+    sftp, transport = conectar_sftp()
     try:
-        ftp.cwd(REMOTE_DIR)
-        ftp.delete(nombre_archivo)
+        ruta_completa = f"{REMOTE_DIR}/{nombre_archivo}"
+        sftp.remove(ruta_completa)
     except Exception as e:
-        print(f"No se pudo eliminar de Hostinger: {e}")
+        print(f"No se pudo eliminar de Hostinger vía SFTP: {e}")
     finally:
-        ftp.quit()
+        sftp.close()
+        transport.close()
