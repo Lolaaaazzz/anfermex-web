@@ -1,57 +1,68 @@
-# app/config.py
+import ftplib
 import os
-from pathlib import Path
-from typing import Optional
+import io
 
-class Config:
-    # ====== CONFIGURACIÓN DE RUTAS ======
-    
-    # Directorio base de la aplicación (Railway)
-    BASE_DIR = Path(__file__).parent.parent  # app/
-    
-    # ====== CONFIGURACIÓN PARA ALMACENAMIENTO EN HOSTINGER ======
-    # En Hostinger, usamos una carpeta dedicada para archivos
-    # No necesitamos public_html porque Railway sirve el frontend
-    
-    # Obtener configuración desde variables de entorno
-    HOSTINGER_HOST = os.getenv("HOSTINGER_HOST", "ftp://194.164.64.144") 
-    HOSTINGER_USER = os.getenv("HOSTINGER_USER", "u223710194")
-    HOSTINGER_PASS = os.getenv("HOSTINGER_PASS", "Algopocousual12@")
-    HOSTINGER_ROOT = os.getenv("HOSTINGER_ROOT", "/home/u123456789/concilios_archivos")
-    
-    # Ruta local donde se monta el almacenamiento remoto
-    # O podemos usar directamente la ruta si tenemos acceso
-    STORAGE_PATH = Path(os.getenv("STORAGE_PATH", "/mnt/hostinger/concilios_archivos"))
-    
-    # Si no tenemos montado, usamos una carpeta local como fallback
-    LOCAL_STORAGE = Path("app/static/uploads/concilios")
-    
-    # Configuración de archivos
-    MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB
-    ALLOWED_EXTENSIONS = ['pdf', 'xls', 'xlsx']
-    
-    @classmethod
-    def get_storage_path(cls) -> Path:
-        """Obtener la ruta de almacenamiento en Hostinger"""
-        # Intentar usar la ruta configurada
-        if cls.STORAGE_PATH and cls.STORAGE_PATH.exists():
-            return cls.STORAGE_PATH
+FTP_HOST = os.getenv("HOSTINGER_FTP_HOST", "")
+FTP_USER = os.getenv("HOSTINGER_FTP_USER", "u223710194")
+FTP_PASS = os.getenv("HOSTINGER_FTP_PASS", "")
+FTP_PORT = int(os.getenv("HOSTINGER_FTP_PORT", 21))
+REMOTE_DIR = os.getenv("HOSTINGER_REMOTE_DIR", "/public_html/concilios")
+
+def conectar_ftp():
+    ftp = ftplib.FTP()
+    ftp.connect(FTP_HOST, FTP_PORT, timeout=30)
+    ftp.login(FTP_USER, FTP_PASS)
+    return ftp
+
+def asegurar_directorio_remoto(ftp, ruta_remota):
+    """Asegura que las carpetas remotas existan en Hostinger"""
+    directorios = [d for d in ruta_remota.split('/') if d]
+    path_actual = ""
+    for d in directorios:
+        path_actual += f"/{d}"
+        try:
+            ftp.cwd(path_actual)
+        except ftplib.error_perm:
+            try:
+                ftp.mkd(path_actual)
+                ftp.cwd(path_actual)
+            except Exception as e:
+                print(f"Error creando directorio FTP {path_actual}: {e}")
+
+def subir_archivo_ftp(contenido_bytes: bytes, nombre_archivo: str) -> str:
+    """Sube un archivo en memoria a Hostinger vía FTP"""
+    ftp = conectar_ftp()
+    try:
+        asegurar_directorio_remoto(ftp, REMOTE_DIR)
         
-        # Fallback a local
-        return cls.LOCAL_STORAGE
-    
-    @classmethod
-    def get_concilio_path(cls) -> Path:
-        """Obtener la ruta para archivos de concilios en Hostinger"""
-        path = cls.get_storage_path()
-        path.mkdir(parents=True, exist_ok=True)
-        return path
-    
-    @classmethod
-    def get_url_for_file(cls, filename: str) -> str:
-        """Generar URL pública para el archivo (a través de la API)"""
-        # Los archivos se sirven a través de la API de FastAPI
-        return f"/api/concilios/archivos/{filename}"
+        # Guardar archivo remoto
+        bio = io.BytesIO(contenido_bytes)
+        ftp.storbinary(f"STOR {nombre_archivo}", bio)
+        
+        ruta_remota_completa = f"{REMOTE_DIR}/{nombre_archivo}"
+        return ruta_remota_completa
+    finally:
+        ftp.quit()
 
-# Instancia global
-config = Config()
+def descargar_archivo_ftp(nombre_archivo: str) -> bytes:
+    """Descarga un archivo desde Hostinger a memoria"""
+    ftp = conectar_ftp()
+    try:
+        ftp.cwd(REMOTE_DIR)
+        bio = io.BytesIO()
+        ftp.retrbinary(f"RETR {nombre_archivo}", bio.write)
+        bio.seek(0)
+        return bio.read()
+    finally:
+        ftp.quit()
+
+def eliminar_archivo_ftp(nombre_archivo: str):
+    """Elimina un archivo del servidor Hostinger"""
+    ftp = conectar_ftp()
+    try:
+        ftp.cwd(REMOTE_DIR)
+        ftp.delete(nombre_archivo)
+    except Exception as e:
+        print(f"No se pudo eliminar de Hostinger: {e}")
+    finally:
+        ftp.quit()
