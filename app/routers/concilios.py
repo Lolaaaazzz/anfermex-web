@@ -1,7 +1,7 @@
 # app/routers/concilios.py
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, Response
-from sqlalchemy.orm trick import Session
+from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 ALLOWED_EXTENSIONS = {"pdf", "xls", "xlsx"}
 
-print(f"📁 Almacenamiento de concilios en: {STORAGE_PATH}")
+print("📁 Sistema de concilios configurado para almacenamiento en Hostinger FTP")
 
 # ====== Modelos ======
 class ConcilioOut(BaseModel):
@@ -72,7 +72,8 @@ def listar_concilios(
                 c.observaciones,
                 ca.id_archivo as tiene_archivo,
                 ca.nombre_archivo,
-                ca.tipo_archivo
+                ca.tipo_archivo,
+                ca.ruta_archivo
             FROM concilios c
             LEFT JOIN contratos co ON c.contrato_id = co.contrato_id
             LEFT JOIN concilios_archivos ca ON c.id_concilio = ca.id_concilio
@@ -85,14 +86,14 @@ def listar_concilios(
             params["contrato_id"] = contrato_id
         
         query += " ORDER BY c.fecha_concilio DESC, c.numero_concilio DESC"
-        6 
+        
         concilios = db.execute(text(query), params).fetchall()
         
         items = []
         for concilio in concilios:
             url_archivo = None
-            if concilio.tiene_archivo and concilio.nombre_archivo:
-                url_archivo = generar_url_archivo(concilio.nombre_archivo)
+            if concilio.tiene_archivo and concilio.ruta_archivo:
+                url_archivo = generar_url_archivo(concilio.ruta_archivo)
             
             items.append({
                 "id_concilio": concilio.id_concilio,
@@ -149,13 +150,11 @@ def crear_concilio(
 ):
     """Crear un nuevo concilio"""
     try:
-        # Verificar que el contrato existe
         query_contrato = text("SELECT contrato_id FROM contratos WHERE contrato_id = :contrato_id")
         contrato = db.execute(query_contrato, {"contrato_id": data.contrato_id}).fetchone()
         if not contrato:
             raise HTTPException(status_code=404, detail="Contrato no encontrado")
         
-        # Verificar que el número de concilio no esté duplicado
         query_check = text("""
             SELECT id_concilio FROM concilios 
             WHERE contrato_id = :contrato_id AND numero_concilio = :numero_concilio
@@ -171,7 +170,6 @@ def crear_concilio(
                 detail=f"Ya existe un concilio con el número {data.numero_concilio} para este contrato"
             )
         
-        # Crear el concilio
         query_insert = text("""
             INSERT INTO concilios (
                 contrato_id, numero_concilio, fecha_concilio, observaciones
@@ -188,7 +186,6 @@ def crear_concilio(
         })
         db.commit()
         
-        # Obtener el ID del concilio creado
         query_last = text("SELECT LAST_INSERT_ID()")
         concilio_id = db.execute(query_last).fetchone()[0]
         
@@ -214,13 +211,11 @@ async def subir_archivo_concilio(
 ):
     """Subir un archivo a Hostinger vía FTP para un concilio existente"""
     try:
-        # 1. Verificar que el concilio existe
         query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
         concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        # 2. Validar tipo de archivo
         extension = archivo.filename.split('.')[-1].lower()
         if extension not in ALLOWED_EXTENSIONS:
             raise HTTPException(
@@ -228,22 +223,18 @@ async def subir_archivo_concilio(
                 detail=f"Solo se permiten archivos: {', '.join(ALLOWED_EXTENSIONS)}"
             )
         
-        # 3. Leer el contenido del archivo en memoria
         content = await archivo.read()
         
-        # 4. Verificar tamaño
         if len(content) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=400,
                 detail=f"El archivo excede el tamaño máximo de {MAX_FILE_SIZE // (1024*1024)}MB"
             )
         
-        # 5. Generar nombre único para el archivo
         nombre_original = archivo.filename
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         nombre_unico = f"concilio_{concilio_id}_{timestamp}_{uuid.uuid4().hex[:8]}.{extension}"
         
-        # 6. Subir archivo directamente a Hostinger vía FTP
         try:
             ruta_remota = subir_archivo_ftp(content, nombre_unico)
             print(f"✅ Archivo subido exitosamente a Hostinger FTP: {ruta_remota}")
@@ -254,10 +245,8 @@ async def subir_archivo_concilio(
                 detail=f"Error al guardar el archivo en Hostinger vía FTP: {str(e)}"
             )
         
-        # 7. Determinar tipo_archivo
         tipo_archivo = "pdf" if extension == "pdf" else "excel"
         
-        # 8. Guardar / Actualizar en la base de datos MySQL
         query_check_archivo = text("""
             SELECT id_archivo, ruta_archivo, nombre_archivo 
             FROM concilios_archivos 
@@ -266,10 +255,9 @@ async def subir_archivo_concilio(
         archivo_existente = db.execute(query_check_archivo, {"id": concilio_id}).fetchone()
         
         if archivo_existente:
-            # Si existía un archivo anterior, intentar eliminarlo de Hostinger vía FTP
-            if archivo_existente.nombre_archivo:
+            if archivo_existente.ruta_archivo:
                 try:
-                    eliminar_archivo_ftp(archivo_existente.nombre_archivo)
+                    eliminar_archivo_ftp(archivo_existente.ruta_archivo)
                 except Exception as e:
                     print(f"Error eliminando archivo anterior en Hostinger: {str(e)}")
             
@@ -283,7 +271,7 @@ async def subir_archivo_concilio(
             """)
             db.execute(query_update, {
                 "nombre_archivo": nombre_original,
-                "ruta_archivo": nombre_unico,  # Guardamos el nombre único en la BD para rastrear en FTP
+                "ruta_archivo": nombre_unico,
                 "tipo_archivo": tipo_archivo,
                 "id": concilio_id
             })
@@ -304,7 +292,6 @@ async def subir_archivo_concilio(
         
         db.commit()
         
-        # Generar URL pública
         url_archivo = generar_url_archivo(nombre_unico)
         
         return {
@@ -330,15 +317,13 @@ def servir_archivo(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("ver_concilios"))
 ):
+    """Servir archivo desde Hostinger FTP a través de la API"""
     try:
-        # 1. Obtener bytes desde Hostinger FTP
         contenido_bytes = descargar_archivo_ftp(nombre_archivo)
         
-        # 2. Determinar Content-Type
         extension = nombre_archivo.split('.')[-1].lower()
         media_type = "application/pdf" if extension == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         
-        # 3. Responder al usuario
         return Response(
             content=contenido_bytes,
             media_type=media_type,
@@ -353,7 +338,7 @@ def descargar_archivo_concilio(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("ver_concilios"))
 ):
-    """Forzar descarga del archivo asociado a un concilio"""
+    """Forzar descarga del archivo asociado a un concilio desde Hostinger FTP"""
     try:
         query = text("""
             SELECT nombre_archivo, ruta_archivo, tipo_archivo 
@@ -362,16 +347,13 @@ def descargar_archivo_concilio(
         """)
         archivo = db.execute(query, {"id": concilio_id}).fetchone()
         
-        if not archivo:
+        if not archivo or not archivo.ruta_archivo:
             raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        ruta = Path(archivo.ruta_archivo)
-        if not ruta.exists():
-            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
+        contenido_bytes = descargar_archivo_ftp(archivo.ruta_archivo)
         
-        return FileResponse(
-            path=ruta,
-            filename=archivo.nombre_archivo,
+        return Response(
+            content=contenido_bytes,
             media_type="application/octet-stream",
             headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
         )
@@ -387,7 +369,7 @@ def leer_archivo_concilio(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("ver_concilios"))
 ):
-    """Leer (previsualizar) el archivo asociado a un concilio"""
+    """Leer (previsualizar) el archivo asociado a un concilio desde Hostinger FTP"""
     try:
         query = text("""
             SELECT nombre_archivo, ruta_archivo, tipo_archivo 
@@ -396,24 +378,20 @@ def leer_archivo_concilio(
         """)
         archivo = db.execute(query, {"id": concilio_id}).fetchone()
         
-        if not archivo:
+        if not archivo or not archivo.ruta_archivo:
             raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
         
-        ruta = Path(archivo.ruta_archivo)
-        if not ruta.exists():
-            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
+        contenido_bytes = descargar_archivo_ftp(archivo.ruta_archivo)
         
         if archivo.tipo_archivo == "pdf":
-            return FileResponse(
-                path=ruta,
-                filename=archivo.nombre_archivo,
+            return Response(
+                content=contenido_bytes,
                 media_type="application/pdf",
                 headers={"Content-Disposition": f"inline; filename=\"{archivo.nombre_archivo}\""}
             )
         else:
-            return FileResponse(
-                path=ruta,
-                filename=archivo.nombre_archivo,
+            return Response(
+                content=contenido_bytes,
                 media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
             )
@@ -429,15 +407,13 @@ def eliminar_concilio(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("eliminar_concilios"))
 ):
-    """Eliminar un concilio y su archivo asociado"""
+    """Eliminar un concilio y su archivo asociado en Hostinger FTP"""
     try:
-        # Verificar que el concilio existe
         query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
         concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        # Obtener y eliminar el archivo si existe
         query_archivo = text("""
             SELECT ruta_archivo FROM concilios_archivos WHERE id_concilio = :id
         """)
@@ -445,17 +421,12 @@ def eliminar_concilio(
         
         if archivo and archivo.ruta_archivo:
             try:
-                file_path = Path(archivo.ruta_archivo)
-                if file_path.exists():
-                    file_path.unlink()
-                    print(f"✅ Archivo eliminado: {file_path}")
+                eliminar_archivo_ftp(archivo.ruta_archivo)
+                print(f"✅ Archivo eliminado de Hostinger FTP: {archivo.ruta_archivo}")
             except Exception as e:
-                print(f"Error eliminando archivo: {str(e)}")
+                print(f"Error eliminando archivo FTP: {str(e)}")
         
-        # Eliminar el registro de archivos
         db.execute(text("DELETE FROM concilios_archivos WHERE id_concilio = :id"), {"id": concilio_id})
-        
-        # Eliminar el concilio
         db.execute(text("DELETE FROM concilios WHERE id_concilio = :id"), {"id": concilio_id})
         db.commit()
         
@@ -499,8 +470,8 @@ def obtener_concilio(
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
         url_archivo = None
-        if concilio.tiene_archivo and concilio.nombre_archivo:
-            url_archivo = generar_url_archivo(concilio.nombre_archivo)
+        if concilio.tiene_archivo and concilio.ruta_archivo:
+            url_archivo = generar_url_archivo(concilio.ruta_archivo)
         
         return {
             "id_concilio": concilio.id_concilio,
