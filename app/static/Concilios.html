@@ -6,7 +6,7 @@
     <title>Gestión de Concilios - ANFERMEX</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
 
     <style>
@@ -70,15 +70,22 @@
             background-color: #198754 !important;
         }
 
-        /* ============================================================
-           MODIFICACIONES PARA ESTIRAR LA TABLA HASTA EL FONDO
-           ============================================================ */
-        
-        /* Asegurar que la tarjeta de la derecha sea un contenedor flex vertical */
+        /* Estilos de Pestañas para el Formulario */
+        .nav-pills .nav-link {
+            color: #063649;
+            font-weight: 700;
+            border: 1px solid #dee2e6;
+            margin-right: 5px;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #063649 !important;
+            color: #fff !important;
+        }
+
         .card-tabla-contenedor {
             display: flex;
             flex-direction: column;
-            height: calc(100vh - 160px); /* Ajusta según la altura de tu navbar y paddings */
+            height: calc(100vh - 160px);
             max-height: calc(100vh - 160px);
         }
 
@@ -86,12 +93,11 @@
             display: flex;
             flex-direction: column;
             flex-grow: 1;
-            overflow: hidden; /* Evita desbordamientos externos */
+            overflow: hidden;
         }
 
         .tabla-contenedor {
-            flex-grow: 1;           /* Ocupa todo el espacio restante disponible */
-            max-height: none;       /* Removemos el límite estático anterior de 450px */
+            flex-grow: 1;
             overflow-y: auto;
             overflow-x: hidden;
             border: 1px solid #dee2e6;
@@ -119,13 +125,12 @@
             border-bottom: 2px solid #dee2e6;
         }
 
-        /* Anchos de columna fijos */
         .tabla-contenedor th:nth-child(1) { width: 8%; }   /* ID */
         .tabla-contenedor th:nth-child(2) { width: 12%; }  /* Concilio */
         .tabla-contenedor th:nth-child(3) { width: 20%; }  /* Contrato */
         .tabla-contenedor th:nth-child(4) { width: 15%; }  /* Fecha */
-        .tabla-contenedor th:nth-child(5) { width: 25%; }  /* Archivo */
-        .tabla-contenedor th:nth-child(6) { width: 20%; }  /* Acciones */
+        .tabla-contenedor th:nth-child(5) { width: 23%; }  /* Archivo */
+        .tabla-contenedor th:nth-child(6) { width: 22%; }  /* Acciones */
 
         .tabla-contenedor td {
             vertical-align: middle;
@@ -134,38 +139,11 @@
             padding: 8px 10px;
         }
 
-        /* Personalizar scrollbar */
-        .tabla-contenedor::-webkit-scrollbar {
-            width: 8px;
-        }
+        .tabla-contenedor::-webkit-scrollbar { width: 8px; }
+        .tabla-contenedor::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .tabla-contenedor::-webkit-scrollbar-thumb { background: #c6902f; border-radius: 4px; }
+        .tabla-contenedor::-webkit-scrollbar-thumb:hover { background: #a47421; }
 
-        .tabla-contenedor::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
-        }
-
-        .tabla-contenedor::-webkit-scrollbar-thumb {
-            background: #c6902f;
-            border-radius: 4px;
-        }
-
-        .tabla-contenedor::-webkit-scrollbar-thumb:hover {
-            background: #a47421;
-        }
-
-        /* Para Firefox */
-        .tabla-contenedor {
-            scrollbar-width: thin;
-            scrollbar-color: #c6902f #f1f1f1;
-        }
-
-        /* Asegurar que el contenedor de la tabla no se desborde */
-        .card-body .table-responsive {
-            padding: 0;
-            overflow: visible;
-        }
-
-        /* Botones en la tabla */
         .btn-group-sm .btn {
             padding: 0.2rem 0.4rem;
             font-size: 0.75rem;
@@ -181,63 +159,97 @@
             <h3 class="fw-bold text-dark">
                 <i class="fas fa-folder-open text-primary"></i> Gestión de Concilios
             </h3>
-            <button class="btn btn-custom-anfermex fw-bold shadow-sm" onclick="abrirModalNuevoConcilio()" id="btn-nuevo-concilio">
+            <button class="btn btn-custom-anfermex fw-bold shadow-sm" onclick="abrirModoNuevoConcilio()" id="btn-nuevo-concilio">
                 <i class="fas fa-plus"></i> Nuevo Concilio
             </button>
         </div>
 
         <div class="row">
-            <!-- Panel izquierdo: Formulario -->
+            <!-- Panel izquierdo: Formulario con dos modalidades -->
             <div class="col-lg-4 mb-4">
                 <div class="card shadow-sm h-100" id="card-formulario">
-                    <div class="card-header">
-                        <h5 class="mb-0 fw-bold"><i class="fas fa-cloud-upload-alt text-primary"></i> Subir Documento</h5>
-                    </div>
-                    <div class="card-body">
-                        <form id="formSubida">
-                            <!-- Selector de concilio existente -->
-                            <div class="mb-3">
-                                <label for="concilioId" class="form-label fw-bold">Concilio Existente</label>
-                                <select class="form-select" id="concilioId">
-                                    <option value="">Seleccionar concilio existente...</option>
-                                </select>
-                                <small class="text-muted">Selecciona un concilio existente para subir su archivo</small>
-                            </div>
-                            
-                            <!-- Nuevo concilio -->
-                            <div class="mb-3">
-                                <label for="numConcilio" class="form-label fw-bold">Número de Concilio</label>
-                                <input type="number" class="form-control" id="numConcilio" placeholder="Ej. 1024">
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="contratoId" class="form-label fw-bold">Contrato</label>
-                                <select class="form-select" id="contratoId">
-                                    <option value="" selected disabled>Seleccione un contrato...</option>
-                                </select>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="fechaConcilio" class="form-label fw-bold">Fecha de Concilio</label>
-                                <input type="date" class="form-control" id="fechaConcilio">
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="observaciones" class="form-label fw-bold">Observaciones</label>
-                                <textarea class="form-control" id="observaciones" rows="3" placeholder="Añade detalles relevantes..."></textarea>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="archivoInput" class="form-label fw-bold">Archivo (PDF o Excel)</label>
-                                <input class="form-control" type="file" id="archivoInput" accept=".pdf, .xls, .xlsx">
-                            </div>
-
-                            <div class="d-grid">
-                                <button type="submit" class="btn btn-custom-anfermex fw-bold" id="btnGuardar">
-                                    <i class="fas fa-save"></i> Guardar y Subir
+                    <div class="card-header bg-white">
+                        <!-- Selector en la parte superior del espacio -->
+                        <ul class="nav nav-pills card-header-pills w-100" id="pills-tab" role="tablist">
+                            <li class="nav-item flex-fill" role="presentation">
+                                <button class="nav-link active w-100 text-center" id="tab-subir-archivo" data-bs-toggle="pill" data-bs-target="#pills-subir" type="button" role="tab">
+                                    <i class="fas fa-upload me-1"></i> Subir Archivo
                                 </button>
+                            </li>
+                            <li class="nav-item flex-fill" role="presentation">
+                                <button class="nav-link w-100 text-center" id="tab-nuevo-concilio" data-bs-toggle="pill" data-bs-target="#pills-nuevo" type="button" role="tab">
+                                    <i class="fas fa-plus-circle me-1"></i> Nuevo Concilio
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="tab-content" id="pills-tabContent">
+                            
+                            <!-- CONFIGURACIÓN 1: SUBIR ARCHIVO A CONCILIO EXISTENTE -->
+                            <div class="tab-pane fade show active" id="pills-subir" role="tabpanel">
+                                <form id="formSubirSoloArchivo">
+                                    <div class="mb-3">
+                                        <label for="concilioExistenteId" class="form-label fw-bold">Concilio Existente</label>
+                                        <select class="form-select" id="concilioExistenteId" required>
+                                            <option value="">Seleccionar concilio existente...</option>
+                                        </select>
+                                        <small class="text-muted">Selecciona un concilio registrado sin archivo.</small>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="archivoExistenteInput" class="form-label fw-bold">Archivo (PDF o Excel)</label>
+                                        <input class="form-control" type="file" id="archivoExistenteInput" accept=".pdf, .xls, .xlsx" required>
+                                    </div>
+
+                                    <div class="d-grid mt-4">
+                                        <button type="submit" class="btn btn-custom-anfermex fw-bold">
+                                            <i class="fas fa-cloud-upload-alt"></i> Subir Archivo
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
-                        </form>
+
+                            <!-- CONFIGURACIÓN 2: NUEVO CONCILIO COMPLETO -->
+                            <div class="tab-pane fade" id="pills-nuevo" role="tabpanel">
+                                <form id="formNuevoConcilioCompleto">
+                                    <div class="mb-3">
+                                        <label for="numConcilio" class="form-label fw-bold">Número de Concilio</label>
+                                        <input type="number" class="form-control" id="numConcilio" placeholder="Ej. 1024" required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="contratoId" class="form-label fw-bold">Contrato</label>
+                                        <select class="form-select" id="contratoId" required>
+                                            <option value="" selected disabled>Seleccione un contrato...</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="fechaConcilio" class="form-label fw-bold">Fecha de Concilio</label>
+                                        <input type="date" class="form-control" id="fechaConcilio">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="observaciones" class="form-label fw-bold">Observaciones</label>
+                                        <textarea class="form-control" id="observaciones" rows="3" placeholder="Añade detalles relevantes..."></textarea>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="archivoNuevoInput" class="form-label fw-bold">Archivo Adjunto (Opcional)</label>
+                                        <input class="form-control" type="file" id="archivoNuevoInput" accept=".pdf, .xls, .xlsx">
+                                    </div>
+
+                                    <div class="d-grid mt-4">
+                                        <button type="submit" class="btn btn-primary fw-bold">
+                                            <i class="fas fa-save"></i> Crear Concilio
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                        </div>
                     </div>
                 </div>
             </div>
@@ -269,9 +281,6 @@
                             </div>
                         </div>
 
-                        <!-- ============================================================
-                             CONTENEDOR DE TABLA CON SCROLL EXTENDIDO
-                             ============================================================ -->
                         <div class="tabla-contenedor">
                             <table class="table table-hover table-striped align-middle border-0">
                                 <thead>
@@ -341,14 +350,12 @@
         let concilioActualId = null;
         const modalVisor = new bootstrap.Modal(document.getElementById('modalVisor'));
 
-        const formSubida = document.getElementById('formSubida');
         const tablaCuerpo = document.getElementById('tablaCuerpo');
         const filtroContrato = document.getElementById('filtroContrato');
         const btnOrdenar = document.getElementById('btnOrdenar');
         const iconoOrden = document.getElementById('iconoOrden');
 
         document.addEventListener('DOMContentLoaded', function() {
-            console.log('🔍 DOM cargado, iniciando...');
             cargarNavbarYPermisos();
             cargarDatosIniciales();
         });
@@ -359,13 +366,6 @@
                 const data = await response.text();
                 document.getElementById('navbar-placeholder').innerHTML = data;
 
-                const path = window.location.pathname.split('/').pop();
-                document.querySelectorAll('#navbar-placeholder a').forEach(link => {
-                    if (link.href.includes(path)) {
-                        link.classList.add('active');
-                    }
-                });
-
                 const btnSalir = document.getElementById('btnSalir');
                 if (btnSalir) {
                     btnSalir.addEventListener('click', function() {
@@ -375,7 +375,7 @@
                     });
                 }
 
-                const cargado = await cargarPermisos();
+                await cargarPermisos();
                 setTimeout(() => {
                     ocultarItemsSinPermiso();
                     if (!tienePermiso('crear_concilios')) {
@@ -393,6 +393,7 @@
             await cargarConcilios();
             await cargarContratos();
             await cargarConciliosParaSelect();
+            document.getElementById('fechaConcilio').value = new Date().toISOString().split('T')[0];
         }
 
         async function cargarConcilios() {
@@ -407,8 +408,6 @@
                     concilios = data.items || [];
                     renderizarTabla();
                     document.getElementById('contadorConcilios').textContent = `${concilios.length} registros`;
-                } else {
-                    console.error('Error cargando concilios:', response.status);
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -442,7 +441,7 @@
                 
                 if (response.ok) {
                     const data = await response.json();
-                    const select = document.getElementById('concilioId');
+                    const select = document.getElementById('concilioExistenteId');
                     select.innerHTML = '<option value="">Seleccionar concilio existente...</option>';
                     
                     (data.items || []).forEach(concilio => {
@@ -539,12 +538,15 @@
                                 <button class="btn btn-outline-success" onclick="descargarConcilio(${concilio.id_concilio})" title="Descargar">
                                     <i class="fas fa-download"></i>
                                 </button>
+                                <button class="btn btn-outline-warning" onclick="eliminarSoloArchivo(${concilio.id_concilio})" title="Borrar solo el archivo">
+                                    <i class="fas fa-file-circle-xmark"></i>
+                                </button>
                             ` : `
-                                <button class="btn btn-outline-warning" onclick="subirArchivoConcilio(${concilio.id_concilio})" title="Subir archivo">
+                                <button class="btn btn-outline-secondary" onclick="subirArchivoConcilio(${concilio.id_concilio})" title="Subir archivo">
                                     <i class="fas fa-upload"></i>
                                 </button>
                             `}
-                            <button class="btn btn-outline-danger" onclick="eliminarConcilio(${concilio.id_concilio})" title="Eliminar">
+                            <button class="btn btn-outline-danger" onclick="eliminarConcilioCompleto(${concilio.id_concilio})" title="Borrar concilio completo">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
@@ -554,95 +556,157 @@
             });
         }
 
-        function abrirModalNuevoConcilio() {
-            document.getElementById('formSubida').reset();
-            document.getElementById('concilioId').value = '';
-            document.getElementById('numConcilio').value = '';
-            document.getElementById('contratoId').value = '';
-            document.getElementById('fechaConcilio').value = new Date().toISOString().split('T')[0];
-            document.getElementById('observaciones').value = '';
-            document.getElementById('archivoInput').value = '';
-            
-            document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        formSubida.addEventListener('submit', async function(e) {
+        // FORMULARIO 1: SUBIR SOLO ARCHIVO
+        document.getElementById('formSubirSoloArchivo').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
-            const concilioId = document.getElementById('concilioId').value;
+            const concilioId = document.getElementById('concilioExistenteId').value;
+            const archivo = document.getElementById('archivoExistenteInput').files[0];
+
+            if (!concilioId || !archivo) {
+                alert('Por favor, selecciona un concilio y adjunta un archivo.');
+                return;
+            }
+
+            await subirArchivoProceso(concilioId, archivo);
+            document.getElementById('formSubirSoloArchivo').reset();
+        });
+
+        // FORMULARIO 2: NUEVO CONCILIO COMPLETO
+        document.getElementById('formNuevoConcilioCompleto').addEventListener('submit', async function(e) {
+            e.preventDefault();
             const numConcilio = document.getElementById('numConcilio').value;
             const contratoId = document.getElementById('contratoId').value;
             const fechaConcilio = document.getElementById('fechaConcilio').value;
             const observaciones = document.getElementById('observaciones').value;
-            const archivoInput = document.getElementById('archivoInput');
-            const archivo = archivoInput.files[0];
+            const archivo = document.getElementById('archivoNuevoInput').files[0];
 
             try {
                 const token = localStorage.getItem('token');
-                let idConcilio = concilioId;
+                const response = await fetch('/api/concilios/', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        contrato_id: parseInt(contratoId),
+                        numero_concilio: parseInt(numConcilio),
+                        fecha_concilio: fechaConcilio || null,
+                        observaciones: observaciones || null
+                    })
+                });
 
-                if (!idConcilio) {
-                    if (!numConcilio || !contratoId) {
-                        alert('Por favor, complete el número de concilio y seleccione un contrato.');
-                        return;
-                    }
-
-                    const response = await fetch('/api/concilios/', {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer ' + token,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            contrato_id: parseInt(contratoId),
-                            numero_concilio: parseInt(numConcilio),
-                            fecha_concilio: fechaConcilio || null,
-                            observaciones: observaciones || null
-                        })
-                    });
-
-                    if (!response.ok) {
-                        const error = await response.json();
-                        alert('Error: ' + (error.detail || 'No se pudo crear el concilio'));
-                        return;
-                    }
-
-                    const data = await response.json();
-                    idConcilio = data.id_concilio;
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert('Error: ' + (error.detail || 'No se pudo crear el concilio'));
+                    return;
                 }
 
+                const data = await response.json();
+                
                 if (archivo) {
-                    const formData = new FormData();
-                    formData.append('archivo', archivo);
-
-                    const uploadResponse = await fetch(`/api/concilios/${idConcilio}/archivo`, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer ' + token
-                        },
-                        body: formData
-                    });
-
-                    if (!uploadResponse.ok) {
-                        const error = await uploadResponse.json();
-                        alert('Error al subir archivo: ' + (error.detail || 'Error desconocido'));
-                        return;
-                    }
-
-                    alert('✅ Concilio guardado exitosamente con su archivo.');
+                    await subirArchivoProceso(data.id_concilio, archivo);
                 } else {
                     alert('✅ Concilio creado exitosamente.');
                 }
 
-                formSubida.reset();
-                await cargarConcilios();
-                await cargarConciliosParaSelect();
+                document.getElementById('formNuevoConcilioCompleto').reset();
+                document.getElementById('fechaConcilio').value = new Date().toISOString().split('T')[0];
+                await recargarConcilios();
 
             } catch (error) {
                 console.error('Error:', error);
-                alert('Error al procesar la solicitud: ' + error.message);
+                alert('Error al crear concilio: ' + error.message);
             }
         });
+
+        async function subirArchivoProceso(concilioId, archivo) {
+            try {
+                const token = localStorage.getItem('token');
+                const formData = new FormData();
+                formData.append('archivo', archivo);
+
+                const uploadResponse = await fetch(`/api/concilios/${concilioId}/archivo`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+
+                if (!uploadResponse.ok) {
+                    const error = await uploadResponse.json();
+                    alert('Error al subir archivo: ' + (error.detail || 'Error desconocido'));
+                    return;
+                }
+
+                alert('✅ Archivo subido exitosamente a Hostinger.');
+                await recargarConcilios();
+            } catch (error) {
+                alert('Error en la transferencia de archivo: ' + error.message);
+            }
+        }
+
+        async function eliminarSoloArchivo(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar ÚNICAMENTE el archivo de este concilio?')) {
+                return;
+            }
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/concilios/${id}/archivo`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'No se pudo eliminar el archivo');
+                }
+
+                alert('✅ Archivo eliminado exitosamente.');
+                await recargarConcilios();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al eliminar archivo: ' + error.message);
+            }
+        }
+
+        async function eliminarConcilioCompleto(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este concilio COMPLETO (incluyendo su archivo si tiene)?')) {
+                return;
+            }
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/concilios/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) {
+                    throw new Error('No se pudo eliminar el concilio');
+                }
+
+                alert('✅ Concilio borrado completamente.');
+                await recargarConcilios();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error al eliminar concilio: ' + error.message);
+            }
+        }
+
+        function abrirModoNuevoConcilio() {
+            const tabEl = document.getElementById('tab-nuevo-concilio');
+            const tab = new bootstrap.Tab(tabEl);
+            tab.show();
+            document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function subirArchivoConcilio(id) {
+            const tabEl = document.getElementById('tab-subir-archivo');
+            const tab = new bootstrap.Tab(tabEl);
+            tab.show();
+            
+            document.getElementById('concilioExistenteId').value = id;
+            document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
+        }
 
         async function leerConcilio(id) {
             try {
@@ -651,9 +715,7 @@
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
-                if (!response.ok) {
-                    throw new Error('No se pudo obtener el concilio');
-                }
+                if (!response.ok) throw new Error('No se pudo obtener el concilio');
                 
                 const concilio = await response.json();
                 concilioActualId = id;
@@ -676,18 +738,10 @@
                     mensajeExcel.style.display = 'block';
                     nombreArchivoExcel.textContent = concilio.nombre_archivo || 'Archivo Excel';
                     btnDescargarModal.style.display = 'inline-block';
-                } else {
-                    visorIframe.style.display = 'none';
-                    mensajeExcel.style.display = 'block';
-                    nombreArchivoExcel.textContent = 'No hay archivo disponible';
-                    btnDescargarModal.style.display = 'none';
                 }
-                
                 modalVisor.show();
-                
             } catch (error) {
-                console.error('Error:', error);
-                alert('Error al cargar el concilio: ' + error.message);
+                alert('Error al cargar archivo: ' + error.message);
             }
         }
 
@@ -697,10 +751,7 @@
                 const response = await fetch(`/api/concilios/${id}/descargar`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
-                
-                if (!response.ok) {
-                    throw new Error('No se pudo descargar el archivo');
-                }
+                if (!response.ok) throw new Error('No se pudo descargar el archivo');
                 
                 const blob = await response.blob();
                 const contentDisposition = response.headers.get('content-disposition');
@@ -708,9 +759,7 @@
                 
                 if (contentDisposition) {
                     const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (match && match[1]) {
-                        filename = match[1].replace(/['"]/g, '');
-                    }
+                    if (match && match[1]) filename = match[1].replace(/['"]/g, '');
                 }
                 
                 const url = window.URL.createObjectURL(blob);
@@ -721,80 +770,34 @@
                 a.click();
                 document.body.removeChild(a);
                 window.URL.revokeObjectURL(url);
-                
             } catch (error) {
-                console.error('Error:', error);
                 alert('Error al descargar: ' + error.message);
             }
         }
 
         function descargarDesdeModal() {
-            if (concilioActualId) {
-                descargarConcilio(concilioActualId);
-            }
+            if (concilioActualId) descargarConcilio(concilioActualId);
         }
 
-        async function eliminarConcilio(id) {
-            if (!confirm('¿Estás seguro de que deseas eliminar este concilio?')) {
-                return;
-            }
-            
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(`/api/concilios/${id}`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                
-                if (!response.ok) {
-                    throw new Error('No se pudo eliminar el concilio');
-                }
-                
-                alert('✅ Concilio eliminado exitosamente');
-                await cargarConcilios();
-                await cargarConciliosParaSelect();
-                
-            } catch (error) {
-                console.error('Error:', error);
-                alert('Error al eliminar: ' + error.message);
-            }
-        }
-
-        function subirArchivoConcilio(id) {
-            document.getElementById('card-formulario').scrollIntoView({ behavior: 'smooth' });
-            
-            const select = document.getElementById('concilioId');
-            select.value = id;
-            
-            select.style.borderColor = '#c6902f';
-            select.style.boxShadow = '0 0 0 0.2rem rgba(198, 144, 47, 0.25)';
-            setTimeout(() => {
-                select.style.borderColor = '';
-                select.style.boxShadow = '';
-            }, 3000);
+        async function recargarConcilios() {
+            await cargarConcilios();
+            await cargarConciliosParaSelect();
         }
 
         filtroContrato.addEventListener('change', renderizarTabla);
-        
         btnOrdenar.addEventListener('click', function() {
             ordenAscendente = !ordenAscendente;
-            iconoOrden.className = ordenAscendente ? 
-                'fas fa-sort-numeric-down' : 
-                'fas fa-sort-numeric-up';
+            iconoOrden.className = ordenAscendente ? 'fas fa-sort-numeric-down' : 'fas fa-sort-numeric-up';
             renderizarTabla();
         });
-
-        function recargarConcilios() {
-            cargarConcilios();
-            cargarConciliosParaSelect();
-        }
 
         window.leerConcilio = leerConcilio;
         window.descargarConcilio = descargarConcilio;
         window.descargarDesdeModal = descargarDesdeModal;
-        window.eliminarConcilio = eliminarConcilio;
+        window.eliminarSoloArchivo = eliminarSoloArchivo;
+        window.eliminarConcilioCompleto = eliminarConcilioCompleto;
         window.subirArchivoConcilio = subirArchivoConcilio;
-        window.abrirModalNuevoConcilio = abrirModalNuevoConcilio;
+        window.abrirModoNuevoConcilio = abrirModoNuevoConcilio;
         window.recargarConcilios = recargarConcilios;
     </script>
 </body>
