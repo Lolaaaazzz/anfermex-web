@@ -1,7 +1,7 @@
 # app/routers/concilios.py
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
-from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy.orm import Session
+from fastapi.responses import FileResponse, JSONResponse, Response
+from sqlalchemy.orm trick import Session
 from typing import List, Optional
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -15,6 +15,7 @@ from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
+# ====== Configuración de archivos ======
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 ALLOWED_EXTENSIONS = {"pdf", "xls", "xlsx"}
 
