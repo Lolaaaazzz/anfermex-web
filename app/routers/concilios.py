@@ -11,14 +11,12 @@ from pathlib import Path
 
 from ..db import get_db
 from ..auth import require_permiso
-from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_ftp, config
+from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_ftp
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
-# ====== Directorio para almacenar archivos ======
-STORAGE_PATH = config.get_storage_path()
-MAX_FILE_SIZE = config.MAX_FILE_SIZE
-ALLOWED_EXTENSIONS = config.ALLOWED_EXTENSIONS
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+ALLOWED_EXTENSIONS = {"pdf", "xls", "xlsx"}
 
 print(f"📁 Almacenamiento de concilios en: {STORAGE_PATH}")
 
