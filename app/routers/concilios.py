@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..db import get_db
 from ..auth import require_permiso
-from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_ftp
+from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_ftp, config
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
