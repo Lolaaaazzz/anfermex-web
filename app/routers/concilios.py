@@ -521,39 +521,3 @@ def obtener_concilio(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
-@router.get("/debug/storage")
-def debug_storage(
-    db: Session = Depends(get_db),
-    user: dict = Depends(require_permiso("ver_concilios"))
-):
-    """Endpoint de depuración para ver dónde se guardan los archivos"""
-    import os
-    
-    # Obtener la ruta de almacenamiento
-    storage_path = config.get_storage_path()
-    
-    # Verificar si existe y qué contiene
-    existe = storage_path.exists()
-    es_directorio = storage_path.is_dir() if existe else False
-    
-    archivos = []
-    if existe and es_directorio:
-        try:
-            archivos = [f.name for f in storage_path.iterdir() if f.is_file()]
-        except Exception as e:
-            archivos = [f"Error al leer: {str(e)}"]
-    
-    # También mostrar el directorio actual y variables de entorno
-    return {
-        "storage_path": str(storage_path.absolute()),
-        "existe": existe,
-        "es_directorio": es_directorio,
-        "total_archivos": len(archivos),
-        "archivos": archivos[:20],
-        "configuracion": {
-            "STORAGE_PATH": os.getenv("STORAGE_PATH", "No configurado en Railway")
-        },
-        "directorio_actual": str(Path.cwd()),
-        "listado_raiz": [str(p) for p in Path("/").iterdir() if p.is_dir()][:10] if Path("/").exists() else []
-    }
