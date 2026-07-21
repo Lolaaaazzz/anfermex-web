@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..db import get_db
 from ..auth import require_permiso
-from ..config import config
+from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_ftp
 
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
@@ -213,15 +213,15 @@ async def subir_archivo_concilio(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("crear_concilios"))
 ):
-    """Subir un archivo a Hostinger para un concilio existente"""
+    """Subir un archivo a Hostinger vía FTP para un concilio existente"""
     try:
-        # Verificar que el concilio existe
+        # 1. Verificar que el concilio existe
         query_check = text("SELECT id_concilio FROM concilios WHERE id_concilio = :id")
         concilio = db.execute(query_check, {"id": concilio_id}).fetchone()
         if not concilio:
             raise HTTPException(status_code=404, detail="Concilio no encontrado")
         
-        # Validar tipo de archivo
+        # 2. Validar tipo de archivo
         extension = archivo.filename.split('.')[-1].lower()
         if extension not in ALLOWED_EXTENSIONS:
             raise HTTPException(
@@ -229,62 +229,50 @@ async def subir_archivo_concilio(
                 detail=f"Solo se permiten archivos: {', '.join(ALLOWED_EXTENSIONS)}"
             )
         
-        # Leer el contenido del archivo
+        # 3. Leer el contenido del archivo en memoria
         content = await archivo.read()
         
-        # Verificar tamaño
+        # 4. Verificar tamaño
         if len(content) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=400,
                 detail=f"El archivo excede el tamaño máximo de {MAX_FILE_SIZE // (1024*1024)}MB"
             )
         
-        # Generar nombre único para el archivo
+        # 5. Generar nombre único para el archivo
         nombre_original = archivo.filename
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         nombre_unico = f"concilio_{concilio_id}_{timestamp}_{uuid.uuid4().hex[:8]}.{extension}"
         
-        # Asegurar que el directorio existe en Hostinger
+        # 6. Subir archivo directamente a Hostinger vía FTP
         try:
-            STORAGE_PATH.mkdir(parents=True, exist_ok=True)
+            ruta_remota = subir_archivo_ftp(content, nombre_unico)
+            print(f"✅ Archivo subido exitosamente a Hostinger FTP: {ruta_remota}")
         except Exception as e:
-            print(f"❌ Error creando carpeta en Hostinger: {e}")
+            print(f"❌ Error al subir por FTP a Hostinger: {e}")
             raise HTTPException(
                 status_code=500,
-                detail="No se pudo crear la carpeta en Hostinger. Verifica los permisos."
+                detail=f"Error al guardar el archivo en Hostinger vía FTP: {str(e)}"
             )
         
-        # Guardar archivo en Hostinger
-        ruta_archivo = STORAGE_PATH / nombre_unico
-        
-        try:
-            with open(ruta_archivo, "wb") as f:
-                f.write(content)
-            print(f"✅ Archivo guardado en: {ruta_archivo}")
-        except Exception as e:
-            print(f"❌ Error guardando archivo: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail="Error al guardar el archivo en Hostinger. Verifica los permisos de escritura."
-            )
-        
-        # Determinar tipo_archivo
+        # 7. Determinar tipo_archivo
         tipo_archivo = "pdf" if extension == "pdf" else "excel"
         
-        # Guardar en la base de datos
+        # 8. Guardar / Actualizar en la base de datos MySQL
         query_check_archivo = text("""
-            SELECT id_archivo, ruta_archivo FROM concilios_archivos WHERE id_concilio = :id
+            SELECT id_archivo, ruta_archivo, nombre_archivo 
+            FROM concilios_archivos 
+            WHERE id_concilio = :id
         """)
         archivo_existente = db.execute(query_check_archivo, {"id": concilio_id}).fetchone()
         
         if archivo_existente:
-            # Si existe, eliminar el archivo anterior
-            try:
-                old_file = Path(archivo_existente.ruta_archivo)
-                if old_file.exists():
-                    old_file.unlink()
-            except Exception as e:
-                print(f"Error eliminando archivo anterior: {str(e)}")
+            # Si existía un archivo anterior, intentar eliminarlo de Hostinger vía FTP
+            if archivo_existente.nombre_archivo:
+                try:
+                    eliminar_archivo_ftp(archivo_existente.nombre_archivo)
+                except Exception as e:
+                    print(f"Error eliminando archivo anterior en Hostinger: {str(e)}")
             
             query_update = text("""
                 UPDATE concilios_archivos 
@@ -296,7 +284,7 @@ async def subir_archivo_concilio(
             """)
             db.execute(query_update, {
                 "nombre_archivo": nombre_original,
-                "ruta_archivo": str(ruta_archivo),
+                "ruta_archivo": nombre_unico,  # Guardamos el nombre único en la BD para rastrear en FTP
                 "tipo_archivo": tipo_archivo,
                 "id": concilio_id
             })
@@ -311,7 +299,7 @@ async def subir_archivo_concilio(
             db.execute(query_insert, {
                 "id_concilio": concilio_id,
                 "nombre_archivo": nombre_original,
-                "ruta_archivo": str(ruta_archivo),
+                "ruta_archivo": nombre_unico,
                 "tipo_archivo": tipo_archivo
             })
         
@@ -324,10 +312,10 @@ async def subir_archivo_concilio(
             "ok": True,
             "message": "Archivo subido exitosamente a Hostinger",
             "nombre_archivo": nombre_original,
-            "ruta_archivo": str(ruta_archivo),
+            "ruta_archivo": ruta_remota,
             "url_archivo": url_archivo,
             "tamaño": len(content),
-            "ubicacion": str(STORAGE_PATH)
+            "ubicacion": "Hostinger FTP /public_html/concilios"
         }
         
     except HTTPException:
@@ -343,45 +331,22 @@ def servir_archivo(
     db: Session = Depends(get_db),
     user: dict = Depends(require_permiso("ver_concilios"))
 ):
-    """Servir archivo desde Hostinger a través de la API"""
     try:
-        # Buscar el archivo en la base de datos
-        query = text("""
-            SELECT nombre_archivo, ruta_archivo, tipo_archivo 
-            FROM concilios_archivos 
-            WHERE ruta_archivo LIKE :nombre
-        """)
-        archivo = db.execute(query, {"nombre": f"%{nombre_archivo}"}).fetchone()
+        # 1. Obtener bytes desde Hostinger FTP
+        contenido_bytes = descargar_archivo_ftp(nombre_archivo)
         
-        if not archivo:
-            raise HTTPException(status_code=404, detail="Archivo no encontrado")
-        
-        ruta = Path(archivo.ruta_archivo)
-        if not ruta.exists():
-            raise HTTPException(status_code=404, detail="El archivo no existe en el servidor")
-        
-        # Determinar el tipo de contenido
+        # 2. Determinar Content-Type
         extension = nombre_archivo.split('.')[-1].lower()
+        media_type = "application/pdf" if extension == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         
-        if extension == "pdf":
-            return FileResponse(
-                path=ruta,
-                filename=archivo.nombre_archivo,
-                media_type="application/pdf",
-                headers={"Content-Disposition": f"inline; filename=\"{archivo.nombre_archivo}\""}
-            )
-        else:
-            return FileResponse(
-                path=ruta,
-                filename=archivo.nombre_archivo,
-                media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                headers={"Content-Disposition": f"attachment; filename=\"{archivo.nombre_archivo}\""}
-            )
-        
-    except HTTPException:
-        raise
+        # 3. Responder al usuario
+        return Response(
+            content=contenido_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f"inline; filename=\"{nombre_archivo}\""}
+        )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=404, detail=f"No se pudo obtener el archivo desde Hostinger: {str(e)}")
 
 @router.get("/{concilio_id}/descargar")
 def descargar_archivo_concilio(
