@@ -2,10 +2,10 @@ import paramiko
 import os
 import io
 
-FTP_HOST = os.getenv("HOSTINGER_FTP_HOST", "194.164.64.144")
-FTP_USER = os.getenv("HOSTINGER_FTP_USER", "u223710194")
+SFTP_HOST = os.getenv("HOSTINGER_FTP_HOST", "194.164.64.144")
+SFTP_USER = os.getenv("HOSTINGER_FTP_USER", "u223710194")
 SFTP_PASS = os.getenv("HOSTINGER_FTP_PASS", "Algopocousual12$")
-FTP_PORT = int(os.getenv("HOSTINGER_FTP_PORT", 65002))
+SFTP_PORT = int(os.getenv("HOSTINGER_FTP_PORT", 65002))
 REMOTE_DIR = os.getenv("HOSTINGER_REMOTE_DIR", "/public_html/concilios")
 
 def conectar_sftp():
