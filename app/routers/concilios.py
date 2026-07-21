@@ -491,3 +491,40 @@ def obtener_concilio(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.delete("/{concilio_id}/archivo")
+def eliminar_solo_archivo_concilio(
+    concilio_id: int,
+    db: Session = Depends(get_db),
+    user: dict = Depends(require_permiso("eliminar_concilios"))
+):
+    """Eliminar únicamente el archivo asociado a un concilio en Hostinger FTP y en la BD"""
+    try:
+        query_archivo = text("""
+            SELECT id_archivo, ruta_archivo FROM concilios_archivos WHERE id_concilio = :id
+        """)
+        archivo = db.execute(query_archivo, {"id": concilio_id}).fetchone()
+        
+        if not archivo:
+            raise HTTPException(status_code=404, detail="El concilio no tiene archivo asociado")
+        
+        # Eliminar archivo físico de Hostinger FTP
+        if archivo.ruta_archivo:
+            try:
+                eliminar_archivo_ftp(archivo.ruta_archivo)
+                print(f"✅ Archivo eliminado de Hostinger FTP: {archivo.ruta_archivo}")
+            except Exception as e:
+                print(f"Error eliminando archivo FTP: {str(e)}")
+        
+        # Eliminar registro de la tabla concilios_archivos
+        db.execute(text("DELETE FROM concilios_archivos WHERE id_concilio = :id"), {"id": concilio_id})
+        db.commit()
+        
+        return {"ok": True, "message": "Archivo eliminado exitosamente del concilio"}
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al eliminar archivo: {str(e)}")
