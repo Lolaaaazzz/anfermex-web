@@ -317,7 +317,23 @@
                     location.href = "/app/static/index.html"; // Redirigir al login
                 });
             });
+            document.addEventListener('DOMContentLoaded', function() {
+                verificarSesionYAplicarPermisos();
 
+                // 🛑 EVITAR QUE LOS BOTONES HIJOS CIERREN LA TARJETA PADRE
+                document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
+                    elemento.addEventListener('click', function(e) {
+                        e.stopPropagation(); // Detiene la propagación del clic hacia la tarjeta contenedora
+                    });
+                });
+
+                // Botón de salir
+                document.getElementById('btnSalirMenu').addEventListener('click', function() {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("role");
+                    location.href = "/app/static/index.html";
+                });
+            });
             async function verificarSesionYAplicarPermisos() {
                 const token = localStorage.getItem('token');
                 if (!token) {
