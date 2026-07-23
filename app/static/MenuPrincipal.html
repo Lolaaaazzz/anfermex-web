@@ -27,7 +27,14 @@
             background-color: #063649 !important;
         }
 
-        /* Estilos de los botones/tarjetas principales en vista normal */
+        /* Contenedor principal poco saturado */
+        .menu-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 15px;
+        }
+
+        /* Estilos de los botones/tarjetas principales */
         .menu-card {
             background: #ffffff;
             border-radius: 12px;
@@ -81,9 +88,9 @@
         .btn-child {
             width: 100%;
             text-align: left;
-            margin-bottom: 8px;
+            margin-bottom: 2px;
             border-radius: 8px;
-            padding: 10px 15px;
+            padding: 3px 4px;
             font-weight: 600;
             transition: 0.2s;
             border: 1px solid transparent;
@@ -114,13 +121,13 @@
             color: white;
         }
 
-        /* Navbar */
+        /* Navbar placeholder para mantener consistencia y poder salir */
         .navbar-brand { font-weight: 800 !important; font-size: 1.5rem !important; color: #ffffff !important; }
         .navbar { background-color: #063649; }
         .navbar-nav .nav-link { color: #fff !important; }
 
         /* =========================================
-           LAYOUT DINÁMICO Y BARRA LATERAL
+           NUEVOS ESTILOS: Layout dinámico y Sidebar
            ========================================= */
         .app-body {
             display: flex;
@@ -130,7 +137,7 @@
             background-color: #f4f6f9;
         }
 
-        /* Contenedor del menú normal */
+        /* Contenedor del menú con transiciones fluidas */
         .menu-container {
             width: 100%;
             max-width: 1000px;
@@ -141,30 +148,30 @@
             z-index: 10;
         }
 
-        /* =========================================
-           MODO BARRA LATERAL (MÁS CHICO Y PEGADO)
-           ========================================= */
+        /* MODO BARRA LATERAL (Activado por JS) */
         .menu-container.sidebar-mode {
-            width: 80px;         /* Barra más delgada */
-            min-width: 80px;
-            max-width: 80px;
+            width: 90px;
+            min-width: 90px;
+            max-width: 90px;
             margin: 0;
             padding: 15px 0;
             background-color: #063649;
             height: 100%;
-            overflow-y: auto;    /* Permite scroll si hay muchos módulos */
-            overflow-x: hidden; 
+            overflow-y: auto;
+            overflow-x: visible; 
             border-radius: 0;
         }
 
-        /* Ocultar barra de scroll para vista limpia */
+        /* Ocultar barra de scroll para que se vea limpio */
         .menu-container.sidebar-mode::-webkit-scrollbar { display: none; }
 
+        /* Ocultar textos introductorios y submenús colapsables en modo sidebar */
         .sidebar-mode .menu-header-text,
         .sidebar-mode .collapse {
             display: none !important;
         }
 
+        /* Transformar el Grid de Bootstrap en una columna recta */
         .sidebar-mode #gridMenu {
             display: flex;
             flex-direction: column;
@@ -178,12 +185,12 @@
             padding: 0;
         }
 
-        /* Ajuste de Botones: MUCHO MÁS PEGADOS Y CHICOS */
+        /* Transformar las tarjetas a botones de barra lateral */
         .sidebar-mode .menu-card {
             background: transparent;
             box-shadow: none;
             border-radius: 0;
-            padding: 6px 2px; /* Reducido al mínimo para pegarlos */
+            padding: 15px 5px;
             margin-bottom: 0;
         }
 
@@ -192,83 +199,67 @@
             background-color: rgba(255,255,255,0.1);
         }
 
+        /* Ajustar iconos y texto al diseño compacto */
         .sidebar-mode .menu-icon {
             color: #ffffff;
-            font-size: 1.1rem; /* Icono mucho más chico */
-            margin-bottom: 2px;
+            font-size: 1.6rem;
+            margin-bottom: 5px;
         }
 
         .sidebar-mode .menu-title {
             color: #ffffff;
-            font-size: 0.55rem; /* Texto miniatura */
+            font-size: 0.65rem;
             font-weight: 600;
         }
 
-        /* =========================================
-           BOTÓN PARA RESTAURAR MENÚ (HERMANO DEL MENU)
-           ========================================= */
+        /* BOTÓN PARA RESTAURAR MENÚ (>) */
         .sidebar-toggle-btn {
             position: absolute;
-            left: 80px; /* Coincide con el ancho de la barra lateral */
+            right: -25px;
             top: 50%;
             transform: translateY(-50%);
-            width: 20px; /* Botón pequeño */
-            height: 50px;
+            width: 25px;
+            height: 60px;
             background-color: #063649;
-            border: 1px solid #042431;
-            border-left: none;
-            border-radius: 0 25px 25px 0;
+            border: none;
+            border-radius: 0 30px 30px 0;
             color: white;
-            display: none; /* Oculto en el menú normal */
+            display: none;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 4px 0 8px rgba(0,0,0,0.1);
-            z-index: 50;
-            transition: width 0.2s;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
         }
 
-        /* Efecto al pasar el cursor para que sea fácil darle clic */
-        .sidebar-toggle-btn:hover {
-            background-color: #042431;
-            width: 28px; 
-        }
-
-        /* El botón se muestra SÓLO cuando el menú tiene la clase .sidebar-mode */
-        .menu-container.sidebar-mode + .sidebar-toggle-btn {
+        .sidebar-mode .sidebar-toggle-btn {
             display: flex;
         }
 
-        /* =========================================
-           ESPACIO EN BLANCO (CONTENIDO DINÁMICO)
-           ========================================= */
+        .sidebar-toggle-btn:hover {
+            background-color: #042431;
+        }
+
+        /* ESPACIO EN BLANCO (CONTENIDO DINÁMICO) */
         .content-area {
             flex-grow: 1;
             background-color: #ffffff;
+            transition: all 0.5s ease;
             opacity: 0;
             width: 0;
             display: none;
             padding: 30px;
-            margin-left: 10px; /* Para que no pegue al botón */
         }
         
-        /* Usamos ~ porque el botón está en medio del HTML ahora */
-        .menu-container.sidebar-mode ~ .content-area {
+        .menu-container.sidebar-mode + .content-area {
             display: block;
             opacity: 1;
             width: auto;
-            animation: fadeIn 0.5s ease forwards;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Navbar -->
+    <!-- Navbar Minimalista Superior -->
     <nav class="navbar navbar-expand-lg shadow-sm">
         <div class="container-fluid px-4"> 
             <a class="navbar-brand d-flex align-items-center" href="#">
@@ -284,11 +275,16 @@
         </div>
     </nav>
 
-    <!-- Wrapper del layout flex -->
+    <!-- Wrapper que controlará el layout flex -->
     <div class="app-body">
         
-        <!-- 1. Contenedor del Menú Principal -->
+        <!-- Menú que se transformará en barra lateral -->
         <div class="menu-container" id="mainMenuContainer">
+            <!-- Botón de retorno (oculto por defecto) -->
+            <button id="btnToggleSidebar" class="sidebar-toggle-btn">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+
             <div class="text-center mb-5 menu-header-text">
                 <h2 class="fw-bold text-anfermex">Menú Principal</h2>
                 <p class="text-muted">Selecciona un módulo para acceder a sus funciones</p>
@@ -309,16 +305,17 @@
                                 <a href="/app/static/dashboardCargas.html" class="btn btn-child btn-child-view">
                                     <i class="fas fa-eye me-2"></i> Ver Cargas
                                 </a>
-                                <a href="/app/static/dashboardCargas.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-cargas">
+                                <!-- data-trigger="sidebar" activa la animación a menú lateral -->
+                                <a href="#" class="btn btn-child btn-child-action" id="hijo-crear-cargas" data-trigger="sidebar">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
-                                <a href="/app/static/dashboardCargas.html?action=new" class="btn btn-child btn-child-action">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
                                     <i class="fas fa-minus me-2"></i> Bajas
                                 </a>
-                                <a href="/app/static/dashboardCargas.html?action=new" class="btn btn-child btn-child-action">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
                                     <i class="fas fa-exchange-alt me-2"></i> Cambios
                                 </a>
-                                <a href="/app/static/dashboardCargas.html?action=new" class="btn btn-child btn-child-action">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
                                     <i class="fas fa-file-alt me-2"></i> Reportes
                                 </a>
                             </div>
@@ -457,26 +454,26 @@
             </div>
         </div>
 
-        <!-- 2. Botón de Retorno (Ahora es hermano, así no se recorta) -->
-        <button id="btnToggleSidebar" class="sidebar-toggle-btn" title="Regresar al menú principal">
-            <i class="fas fa-chevron-right"></i>
-        </button>
-
-        <!-- 3. Espacio vacío dinámico -->
+        <!-- Espacio intencionalmente vacío que aparecerá al lado derecho -->
         <main class="content-area" id="mainContentArea">
-            <!-- Aquí irá el contenido central -->
+            <!-- Aquí se cargará dinámicamente el contenido de Altas, Bajas, etc. en el futuro -->
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Función para manejar el colapso manualmente
         function toggleCollapse(collapseId) {
             const element = document.getElementById(collapseId);
             if (element) {
+                // Obtener la instancia de Collapse o crearla
                 let collapseInstance = bootstrap.Collapse.getInstance(element);
                 if (!collapseInstance) {
-                    collapseInstance = new bootstrap.Collapse(element, { toggle: false });
+                    collapseInstance = new bootstrap.Collapse(element, {
+                        toggle: false
+                    });
                 }
+                // Alternar el colapso
                 collapseInstance.toggle();
             }
         }
@@ -487,17 +484,31 @@
             const menuContainer = document.getElementById('mainMenuContainer');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
 
-            // Convertir menú en barra lateral sin navegar
+            // Lógica para botones de los submenús
             document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
                 elemento.addEventListener('click', function(e) {
-                    e.preventDefault(); 
-                    e.stopPropagation(); 
+                    e.stopPropagation(); // Detiene la propagación hacia el padre
                     
-                    menuContainer.classList.add('sidebar-mode');
+                    // Verificar si este botón debe disparar la animación de la barra lateral
+                    if (this.hasAttribute('data-trigger') && this.getAttribute('data-trigger') === 'sidebar') {
+                        e.preventDefault(); // Evita navegar a otra página
+                        
+                        // Añadir clase para transformar el diseño a barra lateral
+                        menuContainer.classList.add('sidebar-mode');
+                        return;
+                    }
+
+                    // Navegación manual como respaldo para los enlaces normales
+                    if (this.tagName === 'A') {
+                        const href = this.getAttribute('href');
+                        if (href && href !== '#') {
+                            window.location.href = href;
+                        }
+                    }
                 });
             });
 
-            // Regresar al estado central al hacer click en el pequeño botón
+            // Botón en forma de media luna para regresar el menú a su estado original (Grid expandido)
             if (btnToggleSidebar) {
                 btnToggleSidebar.addEventListener('click', function(e) {
                     e.stopPropagation();
@@ -505,6 +516,7 @@
                 });
             }
 
+            // Botón de salir
             document.getElementById('btnSalirMenu').addEventListener('click', function() {
                 localStorage.removeItem("token");
                 localStorage.removeItem("role");
@@ -520,22 +532,35 @@
             }
 
             try {
+                // Hacer petición al backend para obtener datos y permisos frescos del token
                 const response = await fetch('/api/auth/me', {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
 
-                if (!response.ok) throw new Error('Sesión inválida');
+                if (!response.ok) {
+                    throw new Error('Sesión inválida');
+                }
 
                 const userData = await response.json();
+                
+                // Mostrar nombre de usuario
                 document.getElementById('userNameDisplay').textContent = userData.nombre_usuario;
+
                 const permisos = userData.permisos || {};
+                
+                // ==========================================
+                // LÓGICA DE VISIBILIDAD DE MÓDULOS PADRE
+                // ==========================================
                 
                 // Módulo Cargas
                 if (permisos.ver_cargas) {
                     document.getElementById('modulo-cargas').querySelector('.menu-card').style.display = 'block';
+                    // Submódulo crear
                     if (!permisos.crear_cargas) {
-                        const hijo = document.getElementById('hijo-crear-cargas');
-                        if (hijo) hijo.style.display = 'none';
+                        const hijoCrear = document.getElementById('hijo-crear-cargas');
+                        if (hijoCrear) {
+                            hijoCrear.style.display = 'none';
+                        }
                     }
                 }
 
@@ -543,8 +568,10 @@
                 if (permisos.ver_descargas) {
                     document.getElementById('modulo-descargas').querySelector('.menu-card').style.display = 'block';
                     if (!permisos.crear_descargas) {
-                        const hijo = document.getElementById('hijo-crear-descargas');
-                        if (hijo) hijo.style.display = 'none';
+                        const hijoCrear = document.getElementById('hijo-crear-descargas');
+                        if (hijoCrear) {
+                            hijoCrear.style.display = 'none';
+                        }
                     }
                 }
 
@@ -552,8 +579,10 @@
                 if (permisos.ver_contratos) {
                     document.getElementById('modulo-contratos').querySelector('.menu-card').style.display = 'block';
                     if (!permisos.crear_contratos) {
-                        const hijo = document.getElementById('hijo-crear-contratos');
-                        if (hijo) hijo.style.display = 'none';
+                        const hijoCrear = document.getElementById('hijo-crear-contratos');
+                        if (hijoCrear) {
+                            hijoCrear.style.display = 'none';
+                        }
                     }
                 }
 
@@ -561,8 +590,10 @@
                 if (permisos.ver_concilios) {
                     document.getElementById('modulo-concilios').querySelector('.menu-card').style.display = 'block';
                     if (!permisos.crear_concilios) {
-                        const hijo = document.getElementById('hijo-crear-concilios');
-                        if (hijo) hijo.style.display = 'none';
+                        const hijoCrear = document.getElementById('hijo-crear-concilios');
+                        if (hijoCrear) {
+                            hijoCrear.style.display = 'none';
+                        }
                     }
                 }
 
