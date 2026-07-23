@@ -11,12 +11,12 @@
 
     <style>
         /* =========================================
-           NUEVO: FORZAR PANTALLA COMPLETA EXACTA
+           FORZAR PANTALLA COMPLETA EXACTA
            ========================================= */
         html, body {
-            height: 100vh; /* 100% del alto de la ventana visible */
+            height: 100vh;
             margin: 0;
-            overflow: hidden; /* Elimina la barra de desplazamiento lateral general */
+            overflow: hidden; 
         }
 
         body {
@@ -24,7 +24,7 @@
             background-color: #f4f6f9;
             color: #333;
             display: flex;
-            flex-direction: column; /* Apila el Navbar arriba y el resto abajo */
+            flex-direction: column; 
         }
 
         /* Tipografía y colores base Anfermex */
@@ -74,7 +74,7 @@
             margin: 0;
         }
 
-        /* Panel colapsable de los hijos */
+        /* Panel colapsable de los hijos (VISTA NORMAL) */
         .menu-children {
             background-color: #f8f9fa;
             border-top: 1px solid #edf2f7;
@@ -100,7 +100,7 @@
 
         /* Navbar */
         .navbar-brand { font-weight: 800 !important; font-size: 1.5rem !important; color: #ffffff !important; }
-        .navbar { background-color: #063649; flex-shrink: 0; /* Evita que el navbar se encoja */ }
+        .navbar { background-color: #063649; flex-shrink: 0; }
         .navbar-nav .nav-link { color: #fff !important; }
 
         /* =========================================
@@ -108,10 +108,10 @@
            ========================================= */
         .app-body {
             display: flex;
-            flex: 1; /* Toma exactamente todo el espacio sobrante debajo del navbar */
+            flex: 1; 
             position: relative;
             background-color: #f4f6f9;
-            overflow: hidden; /* Mantiene todo el contenido hijo dentro del área visible */
+            overflow: hidden; 
         }
 
         /* Contenedor del menú normal */
@@ -124,10 +124,9 @@
             position: relative;
             z-index: 10;
             height: 100%;
-            overflow-y: auto; /* Scroll interno solo si el menú normal es muy grande */
+            overflow-y: auto; 
         }
 
-        /* Ocultar barra de scroll estéticamente pero permitir el scroll */
         .menu-container::-webkit-scrollbar { display: none; }
         .menu-container { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -142,13 +141,13 @@
             padding: 10px 0; 
             background-color: #063649;
             height: 100%;
-            overflow-y: hidden;  
+            overflow-y: auto;  /* Habilitado para poder ver los submenús si se despliegan muchos */
             overflow-x: hidden; 
             border-radius: 0;
         }
 
-        .sidebar-mode .menu-header-text,
-        .sidebar-mode .collapse {
+        /* Solo ocultamos el texto superior, ¡permitimos que el .collapse funcione! */
+        .sidebar-mode .menu-header-text {
             display: none !important;
         }
 
@@ -166,7 +165,7 @@
             margin-top: 0 !important; 
         }
 
-        /* Ajuste de Botones: Sin padding externo */
+        /* Ajuste de Botones Padre: Sin padding externo */
         .sidebar-mode .menu-card {
             background: transparent;
             box-shadow: none;
@@ -181,13 +180,13 @@
         }
 
         .sidebar-mode .menu-header {
-            padding: 8px 5px !important; 
+            padding: 10px 5px !important; 
         }
 
         .sidebar-mode .menu-icon {
             color: #ffffff;
-            font-size: 1.1rem;
-            margin-bottom: 2px !important; 
+            font-size: 1.2rem;
+            margin-bottom: 3px !important; 
         }
 
         .sidebar-mode .menu-title {
@@ -195,6 +194,38 @@
             font-size: 0.55rem;
             font-weight: 600;
             margin: 0 !important;
+        }
+
+        /* =========================================
+           NUEVO: DISEÑO DE BOTONES HIJOS EN BARRA LATERAL
+           ========================================= */
+        .sidebar-mode .menu-children {
+            padding: 6px 4px; /* Relleno miniatura */
+            background-color: rgba(0, 0, 0, 0.15); /* Fondo oscuro transparente para resaltarlos */
+            border-top: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .sidebar-mode .btn-child {
+            padding: 8px 2px;
+            margin-bottom: 4px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+            line-height: 1.1;
+            white-space: normal;
+            border: none;
+            width: 100%;
+        }
+
+        .sidebar-mode .btn-child i {
+            margin: 0 0 3px 0 !important; /* Cambiamos el margen del lado (me-2) hacia abajo */
+            font-size: 1rem;
         }
 
         /* =========================================
@@ -241,8 +272,8 @@
             display: none;
             padding: 30px;
             margin-left: 10px; 
-            height: 100%; /* Toma todo el alto */
-            overflow-y: auto; /* Scroll interno si el contenido a cargar es muy largo */
+            height: 100%; 
+            overflow-y: auto; 
         }
         
         .menu-container.sidebar-mode ~ .content-area {
