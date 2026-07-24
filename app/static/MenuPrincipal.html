@@ -343,13 +343,13 @@
                                     <i class="fas fa-eye me-2"></i> Ver Cargas
                                 </a>
                                 <!-- NUEVO: Se agregaron data-view="altas" y data-view="cambios" -->
-                                <a href="#" class="btn btn-child btn-child-action" id="hijo-crear-cargas" data-trigger="sidebar" data-view="altas">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="cargas/altas">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
                                     <i class="fas fa-minus me-2"></i> Bajas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="cambios">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="cargas/cambios">
                                     <i class="fas fa-exchange-alt me-2"></i> Cambios
                                 </a>
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
@@ -503,8 +503,18 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function toggleCollapse(collapseId) {
+<script type="module">
+        // 1. IMPORTAMOS EL ORQUESTADOR DESDE JS_MP
+        import { cargarVista, limpiarVista } from '/app/static/JS_MP/app.js';
+
+        // 2. EXPONEMOS AL ENTORNO GLOBAL
+        // Como estamos en un módulo (scope aislado), necesitamos exponer estas funciones
+        // al objeto window para que los onclick="" del HTML (como el de Bootstrap o tus botones) las encuentren.
+        window.cargarVista = cargarVista;
+        window.limpiarVista = limpiarVista;
+
+        // Función para manejar el colapso de Bootstrap (ahora global)
+        window.toggleCollapse = function(collapseId) {
             const element = document.getElementById(collapseId);
             if (element) {
                 let collapseInstance = bootstrap.Collapse.getInstance(element);
@@ -513,220 +523,7 @@
                 }
                 collapseInstance.toggle();
             }
-        }
-
-        // ==========================================
-        // FUNCIONES DE INYECCIÓN DE VISTAS (HTML de Modales adaptado a Tarjetas)
-        // ==========================================
-        function cargarVista(vista) {
-            const contentArea = document.getElementById('mainContentArea');
-            
-            if (vista === 'altas') {
-                contentArea.innerHTML = `
-                    <div class="card form-view-card">
-                        <div class="card-header bg-white border-bottom pt-4 pb-3">
-                            <h4 class="mb-0 text-anfermex"><i class="fas fa-plus me-2 text-anfermex-gold"></i> Nueva Carga</h4>
-                        </div>
-                        <div class="card-body p-4">
-                            <div id="alertaErrorCarga" class="alert alert-danger d-none"></div>
-                            <form id="formNuevaCarga">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Folio *</label>
-                                            <input type="text" class="form-control" id="nuevo-folio" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Folio Mina</label>
-                                            <input type="text" class="form-control" id="nuevo-folio-mina">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Fecha de Carga *</label>
-                                            <input type="date" class="form-control" id="nueva-fecha-carga" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Hora de Carga</label>
-                                            <input type="time" class="form-control" id="nueva-hora-carga">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Operador *</label>
-                                            <input type="text" class="form-control" id="nuevo-operador" list="lista-operadores" placeholder="Escriba para buscar operador..." required autocomplete="off">
-                                            <datalist id="lista-operadores"></datalist>
-                                            <div class="form-text">Escriba el nombre o número del operador</div>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Empresa *</label>
-                                            <input type="text" class="form-control" id="nueva-empresa" list="lista-empresas" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;">
-                                            <datalist id="lista-empresas"></datalist>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Observaciones</label>
-                                            <textarea class="form-control" id="nuevas-observaciones" rows="3" maxlength="500" placeholder="Observaciones opcionales..."></textarea>
-                                            <div class="form-text">Máximo 500 caracteres</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Origen *</label>
-                                            <select class="form-control" id="nuevo-origen" required>
-                                                <option value="">Seleccionar origen...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Destino *</label>
-                                            <select class="form-control" id="nuevo-destino" required>
-                                                <option value="">Seleccionar destino...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">m³ Cargados *</label>
-                                            <input type="number" class="form-control" id="nuevo-m3-cargados" step="0.01" min="0" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Tractocamión</label>
-                                            <input type="text" class="form-control" id="nuevas-placas-tracto">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Góndola 1</label>
-                                            <input type="text" class="form-control" id="nuevas-placas-gondola1">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Góndola 2</label>
-                                            <input type="text" class="form-control" id="nuevas-placas-gondola2">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Proveedor *</label>
-                                            <select class="form-control" id="nuevo-proveedor">
-                                                <option value="">Seleccionar proveedor...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Contrato *</label>
-                                            <select class="form-control" id="nuevo-contrato" required>
-                                                <option value="">Seleccionar contrato...</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="card-footer bg-white border-top text-end p-4">
-                            <button type="button" class="btn btn-secondary me-2" onclick="limpiarVista()">Cancelar</button>
-                            <button type="button" class="btn btn-success" onclick="crearCarga()">
-                                <i class="fas fa-save"></i> Crear Carga
-                            </button>
-                        </div>
-                    </div>
-                `;
-            } else if (vista === 'cambios') {
-                contentArea.innerHTML = `
-                    <div class="card form-view-card border-warning">
-                        <div class="card-header bg-white border-bottom pt-4 pb-3">
-                            <h4 class="mb-0 text-warning"><i class="fas fa-edit me-2"></i> Editar Carga</h4>
-                        </div>
-                        <div class="card-body p-4">
-                            <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
-                            <form id="formEditarCarga">
-                                <input type="hidden" id="editar-id-carga">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Folio *</label>
-                                            <input type="text" class="form-control" id="editar-folio" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Folio Mina</label>
-                                            <input type="text" class="form-control" id="editar-folio-mina">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Fecha de Carga *</label>
-                                            <input type="date" class="form-control" id="editar-fecha-carga" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Hora de Carga</label>
-                                            <input type="time" class="form-control" id="editar-hora-carga">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Operador *</label>
-                                            <div class="input-group">
-                                                <input type="text" class="form-control" id="editar-operador" list="lista-operadores-editar" placeholder="Escriba para buscar operador..." required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="filtrarOperadoresEditar()">
-                                                <datalist id="lista-operadores-editar"></datalist>
-                                                <button class="btn btn-outline-primary" type="button" id="btn-ver-versiones" title="Ver versiones del operador" disabled>
-                                                    <i class="fas fa-history"></i>
-                                                </button>
-                                            </div>
-                                            <div class="form-text">
-                                                Escriba el número o nombre del operador. Luego haga clic en el botón <i class="fas fa-history"></i> para ver todas las versiones.
-                                            </div>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Empresa *</label>
-                                            <input type="text" class="form-control" id="editar-empresa" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Contrato *</label>
-                                            <select class="form-control" id="editar-contrato" required>
-                                                <option value="">Seleccionar contrato...</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Origen *</label>
-                                            <select class="form-control" id="editar-origen" required>
-                                                <option value="">Seleccionar origen...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Destino *</label>
-                                            <select class="form-control" id="editar-destino" required>
-                                                <option value="">Seleccionar destino...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">m³ Cargados *</label>
-                                            <input type="number" class="form-control" id="editar-m3-cargados" step="0.01" min="0" required>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Tractocamión</label>
-                                            <input type="text" class="form-control" id="editar-placas-tracto">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Góndola 1</label>
-                                            <input type="text" class="form-control" id="editar-placas-gondola1">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Placas Góndola 2</label>
-                                            <input type="text" class="form-control" id="editar-placas-gondola2">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Proveedor *</label>
-                                            <select class="form-control" id="editar-proveedor">
-                                                <option value="">Seleccionar proveedor...</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-2">
-                                            <label class="form-label">Observaciones</label>
-                                            <textarea name="observaciones" id="observacionesEditar" class="form-control" maxlength="500" rows="3"></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="card-footer bg-white border-top text-end p-4">
-                            <button type="button" class="btn btn-secondary me-2" onclick="limpiarVista()">Cancelar</button>
-                            <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
-                                <i class="fas fa-save"></i> Actualizar Carga
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }
-        }
-
-        function limpiarVista() {
-            document.getElementById('mainContentArea').innerHTML = '';
-        }
+        };
 
         document.addEventListener('DOMContentLoaded', function() {
             verificarSesionYAplicarPermisos();
@@ -734,32 +531,33 @@
             const menuContainer = document.getElementById('mainMenuContainer');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
 
-            // Convertir menú en barra lateral e inyectar vistas
+            // 3. LA LÓGICA DE INYECCIÓN DE VISTAS
             document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
                 elemento.addEventListener('click', function(e) {
                     e.preventDefault(); 
                     e.stopPropagation(); 
                     
-                    // Convertir a barra lateral
+                    // Transformar diseño a barra lateral
                     menuContainer.classList.add('sidebar-mode');
 
-                    // Mostrar contenido dinámico si tiene data-view
+                    // Leer a qué vista quiere ir el usuario
                     const vista = this.getAttribute('data-view');
                     if (vista) {
+                        // Llama a la función importada de app.js
                         cargarVista(vista);
                     } else {
-                        // Si hace click en otro botón sin vista programada, limpia el panel
+                        // Si da clic en un botón que aún no tiene data-view, limpia el panel
                         limpiarVista();
                     }
                 });
             });
 
-            // Regresar al estado central
+            // Regresar al estado centralizado
             if (btnToggleSidebar) {
                 btnToggleSidebar.addEventListener('click', function(e) {
                     e.stopPropagation();
                     menuContainer.classList.remove('sidebar-mode');
-                    limpiarVista(); // Opcional: limpiar la vista al regresar al menú principal
+                    limpiarVista(); // Borra el formulario al volver al inicio
                 });
             }
 
@@ -770,6 +568,7 @@
             });
         });
 
+        // La verificación de sesión intacta
         async function verificarSesionYAplicarPermisos() {
             const token = localStorage.getItem('token');
             if (!token) {
