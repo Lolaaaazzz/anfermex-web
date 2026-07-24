@@ -1,0 +1,94 @@
+<div class="card form-view-card">
+    <div class="card-header bg-white border-bottom pt-4 pb-3">
+        <h4 class="mb-0 text-anfermex"><i class="fas fa-plus me-2 text-anfermex-gold"></i> Nueva Carga</h4>
+    </div>
+    <div class="card-body p-4">
+        <div id="alertaErrorCarga" class="alert alert-danger d-none"></div>
+        <form id="formNuevaCarga">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Folio *</label>
+                        <input type="text" class="form-control" id="nuevo-folio" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Folio Mina</label>
+                        <input type="text" class="form-control" id="nuevo-folio-mina">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Carga *</label>
+                        <input type="date" class="form-control" id="nueva-fecha-carga" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hora de Carga</label>
+                        <input type="time" class="form-control" id="nueva-hora-carga">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Operador *</label>
+                        <input type="text" class="form-control" id="nuevo-operador" list="lista-operadores" placeholder="Escriba para buscar operador..." required autocomplete="off">
+                        <datalist id="lista-operadores"></datalist>
+                        <div class="form-text">Escriba el nombre o número del operador</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Empresa *</label>
+                        <input type="text" class="form-control" id="nueva-empresa" list="lista-empresas" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;">
+                        <datalist id="lista-empresas"></datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea class="form-control" id="nuevas-observaciones" rows="3" maxlength="500" placeholder="Observaciones opcionales..."></textarea>
+                        <div class="form-text">Máximo 500 caracteres</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Origen *</label>
+                        <select class="form-control" id="nuevo-origen" required>
+                            <option value="">Seleccionar origen...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Destino *</label>
+                        <select class="form-control" id="nuevo-destino" required>
+                            <option value="">Seleccionar destino...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">m³ Cargados *</label>
+                        <input type="number" class="form-control" id="nuevo-m3-cargados" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Tractocamión</label>
+                        <input type="text" class="form-control" id="nuevas-placas-tracto">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Góndola 1</label>
+                        <input type="text" class="form-control" id="nuevas-placas-gondola1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Góndola 2</label>
+                        <input type="text" class="form-control" id="nuevas-placas-gondola2">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Proveedor *</label>
+                        <select class="form-control" id="nuevo-proveedor">
+                            <option value="">Seleccionar proveedor...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contrato *</label>
+                        <select class="form-control" id="nuevo-contrato" required>
+                            <option value="">Seleccionar contrato...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card-footer bg-white border-top text-end p-4">
+        <button type="button" class="btn btn-secondary me-2" onclick="window.limpiarVista()">Cancelar</button>
+        <button type="button" class="btn btn-success" onclick="crearCarga()">
+            <i class="fas fa-save"></i> Crear Carga
+        </button>
+    </div>
+</div>

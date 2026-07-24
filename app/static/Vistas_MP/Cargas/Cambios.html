@@ -1,0 +1,100 @@
+<div class="card form-view-card border-warning">
+    <div class="card-header bg-white border-bottom pt-4 pb-3">
+        <h4 class="mb-0 text-warning"><i class="fas fa-edit me-2"></i> Editar Carga</h4>
+    </div>
+    <div class="card-body p-4">
+        <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+        <form id="formEditarCarga">
+            <input type="hidden" id="editar-id-carga">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Folio *</label>
+                        <input type="text" class="form-control" id="editar-folio" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Folio Mina</label>
+                        <input type="text" class="form-control" id="editar-folio-mina">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Carga *</label>
+                        <input type="date" class="form-control" id="editar-fecha-carga" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hora de Carga</label>
+                        <input type="time" class="form-control" id="editar-hora-carga">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Operador *</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="editar-operador" list="lista-operadores-editar" placeholder="Escriba para buscar operador..." required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="filtrarOperadoresEditar()">
+                            <datalist id="lista-operadores-editar"></datalist>
+                            <button class="btn btn-outline-primary" type="button" id="btn-ver-versiones" title="Ver versiones del operador" disabled>
+                                <i class="fas fa-history"></i>
+                            </button>
+                        </div>
+                        <div class="form-text">
+                            Escriba el número o nombre del operador. Luego haga clic en el botón <i class="fas fa-history"></i> para ver todas las versiones.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Empresa *</label>
+                        <input type="text" class="form-control" id="editar-empresa" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contrato *</label>
+                        <select class="form-control" id="editar-contrato" required>
+                            <option value="">Seleccionar contrato...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Origen *</label>
+                        <select class="form-control" id="editar-origen" required>
+                            <option value="">Seleccionar origen...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Destino *</label>
+                        <select class="form-control" id="editar-destino" required>
+                            <option value="">Seleccionar destino...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">m³ Cargados *</label>
+                        <input type="number" class="form-control" id="editar-m3-cargados" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Tractocamión</label>
+                        <input type="text" class="form-control" id="editar-placas-tracto">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Góndola 1</label>
+                        <input type="text" class="form-control" id="editar-placas-gondola1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placas Góndola 2</label>
+                        <input type="text" class="form-control" id="editar-placas-gondola2">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Proveedor *</label>
+                        <select class="form-control" id="editar-proveedor">
+                            <option value="">Seleccionar proveedor...</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Observaciones</label>
+                        <textarea name="observaciones" id="observacionesEditar" class="form-control" maxlength="500" rows="3"></textarea>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="card-footer bg-white border-top text-end p-4">
+        <button type="button" class="btn btn-secondary me-2" onclick="window.limpiarVista()">Cancelar</button>
+        <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
+            <i class="fas fa-save"></i> Actualizar Carga
+        </button>
+    </div>
+</div>
