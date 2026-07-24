@@ -2,7 +2,7 @@ export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
     try {
-        const response = await fetch(`/app/static/Vistas_MP/${ruta}.html`);
+        const response = await fetch(`static/Vistas_MP/${ruta}.html`);
         
         if (!response.ok) {
             throw new Error(`No se pudo cargar la vista: ${ruta}`);
