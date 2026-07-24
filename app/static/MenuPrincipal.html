@@ -117,8 +117,7 @@
         /* Contenedor del menú normal */
         .menu-container {
             width: 100%;
-            max-width: 1000px;
-            margin: 0 auto;
+            margin: 0; /* Anclado siempre a la izquierda para la animación */
             padding: 40px 15px;
             transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
@@ -145,7 +144,11 @@
             overflow-x: hidden; 
             border-radius: 0;
         }
-
+        .menu-header-text, #gridMenu {
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+        }
         .sidebar-mode .menu-header-text {
             display: none !important;
         }
