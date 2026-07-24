@@ -1,0 +1,284 @@
+html, body {
+    height: 100vh;
+    margin: 0;
+    overflow: hidden; 
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+    display: flex;
+    flex-direction: column; 
+}
+
+/* Tipografía y colores base Anfermex */
+.text-anfermex { color: #063649 !important; }
+.text-anfermex-gold { color: #c6902f !important; }
+.bg-anfermex { background-color: #063649 !important; }
+
+/* Estilos de los botones/tarjetas principales en vista normal */
+.menu-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    overflow: hidden;
+    display: none; 
+}
+
+.menu-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+.menu-header {
+    padding: 25px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+}
+
+.menu-icon {
+    font-size: 2.5rem;
+    color: #063649;
+    margin-bottom: 15px;
+    transition: color 0.3s;
+}
+
+.menu-card:hover .menu-icon { color: #c6902f; }
+
+.menu-title {
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: #063649;
+    margin: 0;
+}
+
+/* Panel colapsable de los hijos (VISTA NORMAL) */
+.menu-children {
+    background-color: #f8f9fa;
+    border-top: 1px solid #edf2f7;
+    padding: 15px;
+}
+
+.btn-child {
+    width: 100%;
+    text-align: left;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-weight: 600;
+    transition: 0.2s;
+    border: 1px solid transparent;
+}
+
+.btn-child:last-child { margin-bottom: 0; }
+.btn-child-view { background-color: white; color: #063649; border-color: #dee2e6; }
+.btn-child-view:hover { background-color: #e9ecef; color: #063649; }
+.btn-child-action { background-color: #c6902f; color: white; }
+.btn-child-action:hover { background-color: #a47421; color: white; }
+
+/* Navbar */
+.navbar-brand { font-weight: 800 !important; font-size: 1.5rem !important; color: #ffffff !important; }
+.navbar { background-color: #063649; flex-shrink: 0; }
+.navbar-nav .nav-link { color: #fff !important; }
+
+/* =========================================
+    LAYOUT DINÁMICO Y BARRA LATERAL
+    ========================================= */
+.app-body {
+    display: flex;
+    flex: 1; 
+    position: relative;
+    background-color: #f4f6f9;
+    overflow: hidden; 
+}
+
+/* Contenedor del menú normal */
+.menu-container {
+    width: 100%;
+    margin: 0; /* Anclado siempre a la izquierda para la animación */
+    padding: 40px 15px;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 10;
+    height: 100%;
+    overflow-y: auto; 
+}
+
+.menu-container::-webkit-scrollbar { display: none; }
+.menu-container { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* =========================================
+    MODO BARRA LATERAL (AJUSTADO)
+    ========================================= */
+.menu-container.sidebar-mode {
+    width: 80px;         
+    min-width: 80px;
+    max-width: 80px;
+    margin: 0;
+    padding: 10px 0; 
+    background-color: #063649;
+    height: 100%;
+    overflow-y: auto;  
+    overflow-x: hidden; 
+    border-radius: 0;
+}
+.menu-header-text, #gridMenu {
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+}
+.sidebar-mode .menu-header-text {
+    display: none !important;
+}
+
+.sidebar-mode #gridMenu {
+    display: flex;
+    flex-direction: column;
+    margin: 0 !important;
+    padding: 0;
+    gap: 0 !important;
+}
+
+.sidebar-mode #gridMenu .col {
+    width: 100%;
+    padding: 0 !important;
+    margin-top: 0 !important; 
+}
+
+.sidebar-mode .menu-card {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0; 
+    margin-bottom: 0;
+}
+
+.sidebar-mode .menu-card:hover {
+    transform: none;
+    background-color: rgba(255,255,255,0.1);
+}
+
+.sidebar-mode .menu-header {
+    padding: 10px 5px !important; 
+}
+
+.sidebar-mode .menu-icon {
+    color: #ffffff;
+    font-size: 1.2rem;
+    margin-bottom: 3px !important; 
+}
+
+.sidebar-mode .menu-title {
+    color: #ffffff;
+    font-size: 0.55rem;
+    font-weight: 600;
+    margin: 0 !important;
+}
+
+/* =========================================
+    DISEÑO DE BOTONES HIJOS EN BARRA LATERAL
+    ========================================= */
+.sidebar-mode .menu-children {
+    padding: 6px 4px; 
+    background-color: rgba(0, 0, 0, 0.15); 
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.sidebar-mode .btn-child {
+    padding: 8px 2px;
+    margin-bottom: 4px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    line-height: 1.1;
+    white-space: normal;
+    border: none;
+    width: 100%;
+}
+
+.sidebar-mode .btn-child i {
+    margin: 0 0 3px 0 !important; 
+    font-size: 1rem;
+}
+
+/* =========================================
+    BOTÓN PARA RESTAURAR MENÚ 
+    ========================================= */
+.sidebar-toggle-btn {
+    position: absolute;
+    left: 80px; 
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 50px;
+    background-color: #063649;
+    border: 1px solid #042431;
+    border-left: none;
+    border-radius: 0 25px 25px 0;
+    color: white;
+    display: none; 
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 4px 0 8px rgba(0,0,0,0.1);
+    z-index: 50;
+    transition: width 0.2s;
+}
+
+.sidebar-toggle-btn:hover {
+    background-color: #042431;
+    width: 28px; 
+}
+
+.menu-container.sidebar-mode + .sidebar-toggle-btn {
+    display: flex;
+}
+
+/* =========================================
+    ESPACIO EN BLANCO (CONTENIDO DINÁMICO)
+    ========================================= */
+.content-area {
+    flex-grow: 1;
+    background-color: #ffffff;
+    opacity: 0;
+    width: 0;
+    display: none;
+    padding: 30px;
+    margin-left: 10px; 
+    height: 100%; 
+    overflow-y: auto; 
+}
+
+.menu-container.sidebar-mode ~ .content-area {
+    display: block;
+    opacity: 1;
+    width: auto;
+    animation: fadeIn 0.5s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Estilos personalizados para los formularios inyectados */
+.form-view-card {
+    max-width: 900px;
+    margin: 0 auto;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
