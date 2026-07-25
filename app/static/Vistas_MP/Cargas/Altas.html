@@ -2,93 +2,103 @@
     <div class="card-header bg-white border-bottom py-2 px-3 flex-shrink-0">
         <h5 class="mb-0 text-anfermex fw-bold fs-6"><i class="fas fa-plus me-2 text-anfermex-gold"></i> Nueva Carga</h5>
     </div>
-    <div class="card-body p-3 flex-grow-1 overflow-hidden d-flex flex-column justify-content-between">
-        <div id="alertaErrorCarga" class="alert alert-danger py-1 px-2 mb-2 d-none fs-7"></div>
+    
+    <div class="card-body p-2 flex-grow-1 overflow-hidden d-flex flex-column justify-content-between">
+        <div id="alertaErrorCarga" class="alert alert-danger py-1 px-2 mb-1 d-none fs-7"></div>
+        
         <form id="formNuevaCarga" class="h-100 d-flex flex-column justify-content-between">
+            <!-- Distribución a 3 Columnas para que todo quepa en el alto visible -->
             <div class="row g-2">
-                <!-- Columna Izquierda -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Folio *</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevo-folio" required>
+                
+                <!-- COLUMNA 1: Datos de Control y Fecha -->
+                <div class="col-md-4">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Folio *</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevo-folio" required>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Folio Mina</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevo-folio-mina">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Folio Mina</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevo-folio-mina">
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Fecha de Carga *</label>
-                        <input type="date" class="form-control form-control-sm" id="nueva-fecha-carga" required>
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Fecha de Carga *</label>
+                        <input type="date" class="form-control form-control-xs" id="nueva-fecha-carga" required>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Hora de Carga</label>
-                        <input type="time" class="form-control form-control-sm" id="nueva-hora-carga">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Operador *</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevo-operador" list="lista-operadores" placeholder="Escriba para buscar operador..." required autocomplete="off">
-                        <datalist id="lista-operadores"></datalist>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Empresa *</label>
-                        <input type="text" class="form-control form-control-sm" id="nueva-empresa" list="lista-empresas" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;">
-                        <datalist id="lista-empresas"></datalist>
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Hora de Carga</label>
+                        <input type="time" class="form-control form-control-xs" id="nueva-hora-carga">
                     </div>
                     <div class="mb-0">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Observaciones</label>
-                        <textarea class="form-control form-control-sm" id="nuevas-observaciones" rows="2" maxlength="500" placeholder="Observaciones opcionales..."></textarea>
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Observaciones</label>
+                        <textarea class="form-control form-control-xs" id="nuevas-observaciones" rows="3" maxlength="500" placeholder="Opcional..."></textarea>
                     </div>
                 </div>
 
-                <!-- Columna Derecha -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Origen *</label>
-                        <select class="form-control form-control-sm" id="nuevo-origen" required>
+                <!-- COLUMNA 2: Personal y Ruta -->
+                <div class="col-md-4">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Operador *</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevo-operador" list="lista-operadores" placeholder="Buscar operador..." required autocomplete="off">
+                        <datalist id="lista-operadores"></datalist>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Empresa *</label>
+                        <input type="text" class="form-control form-control-xs" id="nueva-empresa" list="lista-empresas" placeholder="Autocompletado" readonly style="background-color: #f8f9fa;">
+                        <datalist id="lista-empresas"></datalist>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Origen *</label>
+                        <select class="form-control form-control-xs" id="nuevo-origen" required>
                             <option value="">Seleccionar origen...</option>
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Destino *</label>
-                        <select class="form-control form-control-sm" id="nuevo-destino" required>
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Destino *</label>
+                        <select class="form-control form-control-xs" id="nuevo-destino" required>
                             <option value="">Seleccionar destino...</option>
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Cargados *</label>
-                        <input type="number" class="form-control form-control-sm" id="nuevo-m3-cargados" step="0.01" min="0" required>
+                    <div class="mb-0">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">m³ Cargados *</label>
+                        <input type="number" class="form-control form-control-xs" id="nuevo-m3-cargados" step="0.01" min="0" required>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Tractocamión</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevas-placas-tracto">
+                </div>
+
+                <!-- COLUMNA 3: Unidades y Contrato -->
+                <div class="col-md-4">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Placas Tractocamión</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevas-placas-tracto">
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 1</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevas-placas-gondola1">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Placas Góndola 1</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevas-placas-gondola1">
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 2</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevas-placas-gondola2">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Placas Góndola 2</label>
+                        <input type="text" class="form-control form-control-xs" id="nuevas-placas-gondola2">
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Proveedor *</label>
-                        <select class="form-control form-control-sm" id="nuevo-proveedor">
+                    <div class="mb-1">
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Proveedor *</label>
+                        <select class="form-control form-control-xs" id="nuevo-proveedor">
                             <option value="">Seleccionar proveedor...</option>
                         </select>
                     </div>
                     <div class="mb-0">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Contrato *</label>
-                        <select class="form-control form-control-sm" id="nuevo-contrato" required>
+                        <label class="form-label form-label-xs mb-0 fw-semibold">Contrato *</label>
+                        <select class="form-control form-control-xs" id="nuevo-contrato" required>
                             <option value="">Seleccionar contrato...</option>
                         </select>
                     </div>
                 </div>
+
             </div>
         </form>
     </div>
+
     <div class="card-footer bg-white border-top text-end py-2 px-3 flex-shrink-0">
-        <button type="button" class="btn btn-sm btn-secondary me-2" onclick="window.limpiarVista()">Cancelar</button>
-        <button type="button" class="btn btn-sm btn-success" onclick="crearCarga()">
+        <button type="button" class="btn btn-xs btn-secondary me-2" onclick="window.limpiarVista()">Cancelar</button>
+        <button type="button" class="btn btn-xs btn-success" onclick="crearCarga()">
             <i class="fas fa-save me-1"></i> Crear Carga
         </button>
     </div>
