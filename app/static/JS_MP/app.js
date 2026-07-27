@@ -2,10 +2,11 @@ export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
     try {
-
-        const response = await fetch(`/app/static/Vistas_MP/${ruta}.html`);        
+        const cacheBuster = `?v=${Date.now()}`;
+        const response = await fetch(`/static/Vistas_MP/${ruta}.html${cacheBuster}`);
+        
         if (!response.ok) {
-            throw new Error(`No se pudo cargar la vista: ${ruta}`);
+            throw new Error(`Estado ${response.status}: No se pudo cargar /static/Vistas_MP/${ruta}.html`);
         }
         
         const html = await response.text();
@@ -15,7 +16,7 @@ export async function cargarVista(ruta) {
         console.error(error);
         contentArea.innerHTML = `
             <div class="alert alert-danger m-4">
-                Error al cargar el módulo. Verifica la conexión o la ruta.
+                Error al cargar el módulo. Verifica que la ruta exista en el servidor.
             </div>`;
     }
 }
