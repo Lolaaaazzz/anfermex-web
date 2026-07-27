@@ -7,10 +7,10 @@ export async function cargarVista(ruta) {
         const rutaLimpia = ruta.toLowerCase();
         const cacheBuster = `?v=${Date.now()}`;
         
-        const response = await fetch(`app/static/Vistas_MP/${rutaLimpia}.html${cacheBuster}`);
+        const response = await fetch(`/app/static/Vistas_MP/${rutaLimpia}.html${cacheBuster}`);
         
         if (!response.ok) {
-            throw new Error(`Estado ${response.status}: No se pudo cargar /static/Vistas_MP/${rutaLimpia}.html`);
+            throw new Error(`Estado ${response.status}: No se pudo cargar /app/static/Vistas_MP/${rutaLimpia}.html`);
         }
         
         const html = await response.text();
