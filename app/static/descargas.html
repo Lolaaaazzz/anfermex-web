@@ -670,6 +670,7 @@
             let modoImpresionDescargas = 'general';
             let columnasImpresionSeleccionadasDescargas = [];
             let numerosConciliacionDisponibles = [];
+            let contratosSeleccionados = new Set();
             let conciliacionesSeleccionadasFiltro = [];
             let descargasFiltradasActuales = [];
             let fechaReportePersonalizada = null;
@@ -695,6 +696,13 @@
                 { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' },
                 { key: 'contratos', label: 'Contratos', default: true, type: 'texto-corto' }
 
+            ];
+
+            const CONTRATOS_DISPONIBLES = [
+                { id: 'contrato_001', nombre: 'Contrato 001' },
+                { id: 'contrato_002', nombre: 'Contrato 002' },
+                { id: 'contrato_003', nombre: 'Contrato 003' },
+                { id: 'contrato_004', nombre: 'Contrato 004' }
             ];
 
             function imprimirPorDestino() {
@@ -1375,7 +1383,9 @@
                 'proveedor': 5,           
                 
                 'ticket_g1': 9,           
-                'ticket_g2': 9            
+                'ticket_g2': 9,            
+
+                'contratos': 6
             };
 
             // Calcular anchos totales
@@ -1413,6 +1423,134 @@
                 </div>
                 `;
             });
+        }
+        function toggleContrato(descargaId) {
+            const checkbox = document.querySelector(`.seleccion-contrato[value="${descargaId}"]`);
+            const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
+            
+            if (descarga) {
+                if (!descarga.contratos_seleccionados) {
+                    descarga.contratos_seleccionados = [];
+                }
+                
+                // Si el checkbox está marcado, mostrar modal para seleccionar contratos
+                if (checkbox.checked) {
+                    mostrarModalSeleccionContratos(descargaId);
+                } else {
+                    descarga.contratos_seleccionados = [];
+                    actualizarBadgeContratos();
+                }
+            }
+        }
+        function mostrarModalSeleccionContratos(descargaId) {
+            const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
+            if (!descarga) return;
+            
+            const modalHTML = `
+                <div class="modal fade" id="modalContratos" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Seleccionar Contratos</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p><strong>Descarga ID:</strong> ${descargaId}</p>
+                                <div class="mb-3">
+                                    <label class="form-label">Seleccione uno o varios contratos:</label>
+                                    ${CONTRATOS_DISPONIBLES.map(contrato => `
+                                        <div class="form-check">
+                                            <input class="form-check-input contrato-checkbox" 
+                                                type="checkbox" 
+                                                value="${contrato.id}"
+                                                id="contrato_${contrato.id}"
+                                                ${descarga.contratos_seleccionados && descarga.contratos_seleccionados.includes(contrato.id) ? 'checked' : ''}>
+                                            <label class="form-check-label" for="contrato_${contrato.id}">
+                                                ${contrato.nombre}
+                                            </label>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="button" class="btn btn-primary" onclick="guardarContratos(${descargaId})">
+                                    <i class="fas fa-save"></i> Guardar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const modalContainer = document.createElement('div');
+            modalContainer.innerHTML = modalHTML;
+            document.body.appendChild(modalContainer.firstElementChild);
+            
+            const modal = new bootstrap.Modal(document.getElementById('modalContratos'));
+            modal.show();
+            
+            document.getElementById('modalContratos').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        }
+        function guardarContratos(descargaId) {
+            const checkboxes = document.querySelectorAll('.contrato-checkbox:checked');
+            const seleccionados = Array.from(checkboxes).map(cb => cb.value);
+            
+            const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
+            if (descarga) {
+                descarga.contratos_seleccionados = seleccionados;
+                const mainCheckbox = document.querySelector(`.seleccion-contrato[value="${descargaId}"]`);
+                if (mainCheckbox) {
+                    mainCheckbox.checked = seleccionados.length > 0;
+                }
+                actualizarBadgeContratos();
+            }
+            
+            // Cerrar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalContratos'));
+            if (modal) modal.hide();
+        }
+        function seleccionarTodosContratos(seleccionar) {
+            const checkboxes = document.querySelectorAll('.seleccion-contrato');
+            checkboxes.forEach(cb => {
+                cb.checked = seleccionar;
+                const descargaId = parseInt(cb.value);
+                const descarga = todasLasDescargas.find(d => d.id_descarga === descargaId);
+                if (descarga) {
+                    if (seleccionar) {
+                        // Seleccionar todos los contratos disponibles
+                        descarga.contratos_seleccionados = CONTRATOS_DISPONIBLES.map(c => c.id);
+                    } else {
+                        descarga.contratos_seleccionados = [];
+                    }
+                }
+            });
+            actualizarBadgeContratos();
+        }
+        function actualizarBadgeContratos() {
+            const container = document.getElementById('contratos-seleccionados');
+            if (!container) return;
+            
+            // Contar cuántas descargas tienen contratos seleccionados
+            const conContratos = todasLasDescargas.filter(d => 
+                d.contratos_seleccionados && d.contratos_seleccionados.length > 0
+            );
+            
+            if (conContratos.length === 0) {
+                container.innerHTML = '<small class="text-muted">Ningún contrato seleccionado</small>';
+                return;
+            }
+            
+            // Mostrar resumen
+            const totalContratos = conContratos.reduce((acc, d) => acc + d.contratos_seleccionados.length, 0);
+            container.innerHTML = `
+                <small class="text-muted d-block mb-1">Contratos seleccionados:</small>
+                <span class="badge bg-primary">
+                    ${conContratos.length} descargas con ${totalContratos} contratos
+                </span>
+            `;
         }
         function confirmarImpresion() {
 
@@ -2286,7 +2424,10 @@
                         valorA = parseFloat(valorA) || 0;
                         valorB = parseFloat(valorB) || 0;
                     }
-
+                    if (campo === 'contratos') {
+                        valorA = (a.contratos_seleccionados || []).length;
+                        valorB = (b.contratos_seleccionados || []).length;
+                    }
                     if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
                     if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
                     return 0;
