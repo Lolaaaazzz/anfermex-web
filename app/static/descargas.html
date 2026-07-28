@@ -233,6 +233,12 @@
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
+                                        <th style="min-width: 80px;">
+                                            Contratos
+                                            <button class="sort-btn text-light" onclick="ordenarPor('contratos')">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>
                                         <th class="no-print" style="min-width: 90px;">Acciones</th>
                                         <th class="no-print" style="min-width: 60px;">Seleccionar</th>
                                     </tr>
@@ -373,6 +379,19 @@
                                                     </div>
                                                 </div>
                                                 <div id="concilio-seleccionados" class="mt-1"></div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-grid gap-1">
+                                                <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosContratos(true)">
+                                                    <i class="fas fa-check-square"></i> Todos
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosContratos(false)">
+                                                    <i class="fas fa-times-circle"></i> Ninguno
+                                                </button>
+                                            </div>
+                                            <div id="contratos-seleccionados" class="mt-1">
+                                                <small class="text-muted">Seleccione contratos</small>
                                             </div>
                                         </td>
                                         <td class="no-print" style="min-width: 70px;">
@@ -673,7 +692,9 @@
                 { key: 'ticket_g1', label: 'Ticket G1', default: true, type: 'codigo-largo' },
                 { key: 'ticket_g2', label: 'Ticket G2', default: true, type: 'codigo-largo' },
                 { key: 'concilio_numero', label: 'Concilio', default: true, type: 'numero' },
-                { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' }
+                { key: 'proveedor', label: 'Proveedor', default: false, type: 'texto-medio' },
+                { key: 'contratos', label: 'Contratos', default: true, type: 'texto-corto' }
+
             ];
 
             function imprimirPorDestino() {
@@ -793,6 +814,15 @@
                                         <i class="fas fa-check"></i> Concilio ${descarga.concilio_numero}
                                     </span>` : 
                                     '<span class="badge bg-secondary"><i class="fas fa-times"></i> Pendiente</span>'}
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check">
+                                    <input class="form-check-input seleccion-contrato" 
+                                        type="checkbox" 
+                                        value="${descarga.id_descarga}" 
+                                        ${descarga.contrato_seleccionado ? 'checked' : ''}
+                                        onchange="toggleContrato(${descarga.id_descarga})">
+                                </div>
                             </td>
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
@@ -1248,6 +1278,14 @@
                             estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
                             html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 12))}${valor.length > 12 ? '...' : ''}</td>`;
                             break;
+                        case 'contratos':
+                        const contratosSeleccionados = descarga.contratos_seleccionados || [];
+                        valor = contratosSeleccionados.length > 0 
+                            ? contratosSeleccionados.join(', ') 
+                            : 'Ninguno';
+                        estiloCelda += 'text-align:center; padding:3px 2px; font-size:8px;';
+                        html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                        break;
                     }
                 });
 
