@@ -61,7 +61,20 @@
                 border-color: #c6902f !important;
                 color: #ffffff !important; /* Texto blanco para que contraste */
             }
+            .dropdown-item-filter {
+                padding: 6px 12px;
+                cursor: pointer;
+                border-radius: 4px;
+                transition: background-color 0.2s;
+            }
 
+            .dropdown-item-filter:hover {
+                background-color: #f0f0f0;
+            }
+
+            .dropdown-item-filter .badge {
+                font-size: 0.7rem;
+            }
             .btn-custom-anfermex:hover, 
             .btn-custom-anfermex:focus, 
             .btn-custom-anfermex:active {
