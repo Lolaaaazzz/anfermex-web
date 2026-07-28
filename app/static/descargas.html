@@ -235,7 +235,7 @@
                                         </th>
                                         <th style="min-width: 80px;">
                                             Contratos
-                                            <button class="sort-btn text-light" onclick="ordenarPor('contratos')">
+                                            <button class="sort-btn text-light" onclick="ordenarPor('contrato')">
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
@@ -382,16 +382,20 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <div class="d-grid gap-1">
-                                                <button class="btn btn-sm btn-outline-primary" onclick="seleccionarTodosContratos(true)">
-                                                    <i class="fas fa-check-square"></i> Todos
-                                                </button>
-                                                <button class="btn btn-sm btn-outline-secondary" onclick="seleccionarTodosContratos(false)">
-                                                    <i class="fas fa-times-circle"></i> Ninguno
-                                                </button>
-                                            </div>
-                                            <div id="contratos-seleccionados" class="mt-1">
-                                                <small class="text-muted">Seleccione contratos</small>
+                                            <div class="dropdown-filter">
+                                                <input type="text" 
+                                                    class="form-control form-control-sm filter-input" 
+                                                    placeholder="Filtrar contrato..." 
+                                                    id="filter-contrato"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false"
+                                                    onfocus="cargarContratosFiltro()"
+                                                    oninput="mostrarListaContratosFiltro(); aplicarFiltros()">
+                                                <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-contratos-filtro">
+                                                    <div class="text-center text-muted">
+                                                        <small>Escriba para buscar contratos...</small>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </td>
                                         <td class="no-print" style="min-width: 70px;">
@@ -671,6 +675,8 @@
             let columnasImpresionSeleccionadasDescargas = [];
             let numerosConciliacionDisponibles = [];
             let contratosSeleccionados = new Set();
+            let listaContratosFiltro = [];
+            let contratosSeleccionadosFiltro = [];
             let conciliacionesSeleccionadasFiltro = [];
             let descargasFiltradasActuales = [];
             let fechaReportePersonalizada = null;
@@ -823,15 +829,8 @@
                                     </span>` : 
                                     '<span class="badge bg-secondary"><i class="fas fa-times"></i> Pendiente</span>'}
                             </td>
-                            <td class="text-center">
-                                <div class="form-check">
-                                    <input class="form-check-input seleccion-contrato" 
-                                        type="checkbox" 
-                                        value="${descarga.id_descarga}" 
-                                        ${descarga.contrato_seleccionado ? 'checked' : ''}
-                                        onchange="toggleContrato(${descarga.id_descarga})">
-                                </div>
-                            </td>
+                            <td>${escapeHtml(descarga.contrato || 'Sin contrato')}</td>
+
                             <td class="no-print">
                                 <div class="btn-group btn-group-sm">
                                     <button class="btn btn-outline-primary" onclick="editarDescarga(${descarga.id_descarga})" 
@@ -925,6 +924,7 @@
             const filtroProveedor = document.getElementById('filter-proveedor').value.toLowerCase();
             const filtroObservaciones = document.getElementById('filter-observaciones').value.toLowerCase();
             const filtroConciliaciones = conciliacionesSeleccionadasFiltro;
+            const filtroContrato = document.getElementById('filter-contrato').value.toLowerCase();
 
             const descargasFiltradas = todasLasDescargas.filter(descarga => {
                 let cumpleRangoFolio = true;
@@ -999,7 +999,8 @@
                     (filtroObservaciones === '' || 
                     (filtroObservaciones === 'con' && descarga.observaciones && descarga.observaciones.trim() !== '') ||
                     (filtroObservaciones === 'sin' && (!descarga.observaciones || descarga.observaciones.trim() === ''))) &&
-                    (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2)))
+                    (filtroTicketG2 === '' || (descarga.ticket_g2 && descarga.ticket_g2.toLowerCase().includes(filtroTicketG2))) &&
+                    (filtroContrato === '' || (descarga.contrato && descarga.contrato.toLowerCase().includes(filtroContrato)))
                 );
             });
 
@@ -1030,6 +1031,7 @@
                 document.getElementById('filter-ticket-g2').value = '';
                 document.getElementById('filter-proveedor').value = '';
                 document.getElementById('filter-observaciones').value = '';
+                document.getElementById('filter-contrato').value = '';
                 limpiarFiltroConciliaciones();
                 mostrarDescargas(todasLasDescargas);
             }
@@ -1048,6 +1050,7 @@
             
             console.log('Datos extraídos para filtros - Operadores:', listaOperadoresFiltro);
         }
+        
         function seleccionarTodasDescargas(seleccionar) {
             const checkboxes = document.querySelectorAll('.seleccion-descarga:not(:disabled)');
             checkboxes.forEach(cb => cb.checked = seleccionar);
@@ -1280,6 +1283,11 @@
                             estiloCelda += 'text-align:center; padding:3px 2px;';
                             html += `<td style="${estiloCelda}">${valor}</td>`;
                             break;
+                        case 'contrato':
+                            valor = descarga.contrato || 'Sin contrato';
+                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 20))}${valor.length > 20 ? '...' : ''}</td>`;
+                            break;
 
                         case 'proveedor':
                             valor = descarga.proveedor || '';
@@ -1423,6 +1431,43 @@
                 </div>
                 `;
             });
+        }
+        
+        function mostrarListaContratosFiltro() {
+            const dropdown = document.getElementById('dropdown-contratos-filtro');
+            const filtro = document.getElementById('filter-contrato').value.toLowerCase();
+            
+            if (listaContratosFiltro.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No hay contratos disponibles</small></div>';
+                return;
+            }
+            
+            const contratosFiltrados = listaContratosFiltro.filter(contrato => 
+                contrato.nombre.toLowerCase().includes(filtro)
+            );
+            
+            if (contratosFiltrados.length === 0) {
+                dropdown.innerHTML = '<div class="text-center text-muted"><small>No se encontraron contratos</small></div>';
+                return;
+            }
+            
+            dropdown.innerHTML = contratosFiltrados.map(contrato => `
+                <div class="dropdown-item-filter d-flex justify-content-between align-items-center" 
+                    onclick="seleccionarContratoFiltro('${contrato.nombre.replace(/'/g, "\\'")}', ${contrato.contrato_id})">
+                    <span>${escapeHtml(contrato.nombre)}</span>
+                    <span class="badge bg-secondary">ID: ${contrato.contrato_id}</span>
+                </div>
+            `).join('');
+        }
+        function seleccionarContratoFiltro(nombre, contratoId) {
+            document.getElementById('filter-contrato').value = nombre;
+            // Cerrar el dropdown automáticamente
+            const dropdownElement = document.querySelector('#filter-contrato').closest('.dropdown-filter');
+            const dropdown = bootstrap.Dropdown.getInstance(dropdownElement.querySelector('.filter-input'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+            aplicarFiltros();
         }
         function toggleContrato(descargaId) {
             const checkbox = document.querySelector(`.seleccion-contrato[value="${descargaId}"]`);
@@ -2424,9 +2469,13 @@
                         valorA = parseFloat(valorA) || 0;
                         valorB = parseFloat(valorB) || 0;
                     }
-                    if (campo === 'contratos') {
-                        valorA = (a.contratos_seleccionados || []).length;
-                        valorB = (b.contratos_seleccionados || []).length;
+                    if (campo === 'contrato') {
+                        valorA = a.contrato || '';
+                        valorB = b.contrato || '';
+                        // Ordenar alfabéticamente
+                        return ordenActual.ascendente 
+                            ? valorA.localeCompare(valorB) 
+                            : valorB.localeCompare(valorA);
                     }
                     if (valorA < valorB) return ordenActual.ascendente ? -1 : 1;
                     if (valorA > valorB) return ordenActual.ascendente ? 1 : -1;
