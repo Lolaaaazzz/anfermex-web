@@ -449,7 +449,7 @@ def listar_descargas(
                 "conciliado": conciliado_val,
                 "concilio_numero": concilio_numero_val,
                 "proveedor": descarga.proveedor or "",
-                "observaciones": descarga.observaciones or ""
+                "observaciones": descarga.observaciones or "",
                 "contrato": descarga.contrato_nombre or "Sin contrato",
                 "contrato_id": descarga.contrato_id
             })
