@@ -34,7 +34,9 @@ class DescargaOut(BaseModel):
     concilio_numero: Optional[int] = None
     proveedor: Optional[str] = None
     observaciones: Optional[str] = None
-    
+    contrato: Optional[str] = None
+    contrato_id: Optional[int] = None
+
 class DescargaCreate(BaseModel):
     id_carga: int
     fecha_descarga: str
@@ -389,6 +391,8 @@ def listar_descargas(
             d.concilio_numero,
             p.proveedor_nombre as proveedor,
             c.observaciones
+            cont.nombre as contrato_nombre,
+            cont.contrato as contrato_id
         FROM descargas d
         INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
 
@@ -396,6 +400,7 @@ def listar_descargas(
         LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
         LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
         LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+        LEFT JOIN contratos cont ON c.contratos_id = cont.contrato_id
         ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
         """)
         
@@ -445,6 +450,8 @@ def listar_descargas(
                 "concilio_numero": concilio_numero_val,
                 "proveedor": descarga.proveedor or "",
                 "observaciones": descarga.observaciones or ""
+                "contrato": descarga.contrato_nombre or "Sin contrato",
+                "contrato_id": descarga.contrato_id
             })
             
             # Acumular totales
@@ -598,6 +605,37 @@ def conciliar_descargas_lote(
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al conciliar en lote: {str(e)}")
     
+@router.get("/contratos")
+def listar_contratos(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de contratos activos para filtros"""
+    try:
+        query = text("""
+            SELECT 
+                contrato_id,
+                nombre,
+                activo
+            FROM contratos
+            WHERE activo = 1
+            ORDER BY nombre
+        """)
+        
+        contratos = db.execute(query).fetchall()
+        
+        return {
+            "contratos": [
+                {
+                    "contrato_id": c.contrato_id,
+                    "nombre": c.nombre
+                }
+                for c in contratos
+            ]
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 @router.get("/cargas-disponibles")
 def listar_cargas_sin_descarga(
     db: Session = Depends(get_db),
