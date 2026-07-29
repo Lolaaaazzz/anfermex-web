@@ -1668,7 +1668,7 @@
                                 </div>
                             </td>
                             <td>${formatearFecha(pago.fecha_carga)}</td>
-                            <td>${formatearFecha(pago.fecha_descarga)}</td>
+                            <td>${formatearFecha(pago.fecha_creacion)}</td>
                             <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
                                 '<span class="text-muted">Pendiente</span>' : 
                                 formatearFecha(pago.fecha_pago)}</td>
@@ -2167,7 +2167,7 @@
                         destino: celdas[5].textContent.trim(),
                         m3_descargados: parseFloat(celdas[6].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
                         fecha_carga: celdas[7].textContent.trim(),
-                        fecha_descarga: celdas[8].textContent.trim(),
+                        fecha_creacion: celdas[8].textContent.trim(),
                         fecha_pago: celdas[9].textContent.trim(),
                         monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
                         proveedor: celdas[11].textContent.trim(),
@@ -2377,7 +2377,7 @@
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(pago.fecha_carga)}</td>
-                    <td style="text-align:center;">${escapeHtml(pago.fecha_descarga)}</td>
+                    <td style="text-align:center;">${escapeHtml(pago.fecha_creacion)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
                     <td style="text-align:center;">${escapeHtml(pago.proveedor)}</td>
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
