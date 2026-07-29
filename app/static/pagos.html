@@ -1308,7 +1308,6 @@
             const textoBusqueda = document.getElementById('filtro-texto-observaciones').value.toLowerCase();
             const proveedoresValidos = listaProveedores.filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '').map(p => p.nombre);
             const filtros = {
-                id: document.getElementById('filter-id').value,
                 folioDesde: folioDesde ? Number(folioDesde) : null,
                 folioHasta: folioHasta ? Number(folioHasta) : null,
                 empresas: empresasValidas,
