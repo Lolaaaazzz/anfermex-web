@@ -1294,14 +1294,23 @@
                             estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
                             html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 12))}${valor.length > 12 ? '...' : ''}</td>`;
                             break;
-                        case 'contratos':
-                        const contratosSeleccionados = descarga.contratos_seleccionados || [];
-                        valor = contratosSeleccionados.length > 0 
-                            ? contratosSeleccionados.join(', ') 
-                            : 'Ninguno';
-                        estiloCelda += 'text-align:center; padding:3px 2px; font-size:8px;';
-                        html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
-                        break;
+
+                        case 'concilio_numero':
+                            valor = descarga.concilio_numero || '';
+                            if (descarga.conciliado) {
+                                valor = `Concilio ${descarga.concilio_numero || ''}`;
+                            } else {
+                                valor = 'Pendiente';
+                            }
+                            estiloCelda += 'text-align:center; padding:3px 2px; font-size:8px;';
+                            html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
+                            break;
+
+                        case 'contrato':
+                            valor = descarga.contrato || 'Sin contrato';
+                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
+                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 25))}${valor.length > 25 ? '...' : ''}</td>`;
+                            break;
                     }
                 });
 
@@ -1384,15 +1393,15 @@
                 'm3_descargados_g2': 2,    
                 'total_m3_descargados': 3, 
                 'diferencia': 2,         
-                'conciliado': 1,      
                 
                 'nombre_operador': 8,     
                 'destino': 5,            
                 'proveedor': 5,           
                 
                 'ticket_g1': 9,           
-                'ticket_g2': 9,            
+                'ticket_g2': 9,      
 
+                'concilio_numero': 3,      
                 'contratos': 6
             };
 
