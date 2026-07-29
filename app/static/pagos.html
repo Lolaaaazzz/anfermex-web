@@ -2352,6 +2352,7 @@
                         <th>Destino</th>
                         <th>m³</th>
                         <th>Fecha Carga</th>
+                        <th>Fecha Descarga</th>
                         <th style="text-align:right;">Monto</th>
                         <th style="text-align:center;">Proveedor</th>
                         <th>Estado</th>
@@ -2376,13 +2377,13 @@
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(pago.fecha_carga)}</td>
+                    <td style="text-align:center;">${escapeHtml(pago.fecha_creacion)}</td>
                     <td style="text-align:right;font-weight:bold;">$${formatearNumero(pago.monto)}</td>
                     <td style="text-align:center;">${escapeHtml(pago.proveedor)}</td>
                     <td style="text-align:center; background:${colorEstado}; font-weight:bold;">${escapeHtml(pago.estado)}</td>
                 </tr>`;
             });
 
-            // 👇 AQUÍ VAN LOS TOTALES EN LA MISMA TABLA, COMO PARTE DEL TBODY
             html += `
                     <tr style="background-color:#d2b48c;">
                         <td colspan="5"></td>
