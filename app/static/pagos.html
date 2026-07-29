@@ -178,18 +178,19 @@
                                                 <i class="fas fa-sort"></i>
                                             </button>
                                         </th>
-                                        <th>
-                                            Fecha Registro
-                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
-                                                <i class="fas fa-sort"></i>
-                                            </button>
-                                        </th>
+
                                         <th>
                                             Fecha Carga
                                             <button class="sort-btn text-light" onclick="ordenarPor('fecha_carga')" title="Ordenar por Fecha Carga">
                                                 <i class="fas fa-sort"></i>
                                             </button>
-                                        </th>                                        
+                                        </th>           
+                                        <th>
+                                            Fecha Registro
+                                            <button class="sort-btn text-light" onclick="ordenarPor('fecha_creacion')" title="Ordenar por Fecha Registro">
+                                                <i class="fas fa-sort"></i>
+                                            </button>
+                                        </th>                             
                                         <th>
                                             Fecha Pago
                                             <button class="sort-btn text-light" onclick="ordenarPor('fecha_pago')" title="Ordenar por Fecha Pago">
@@ -1660,9 +1661,8 @@
                                     </button>
                                 </div>
                             </td>
-                            <td>${formatearFecha(pago.fecha_creacion)}</td>
-                            <!-- ✅ NUEVA COLUMNA: Fecha Carga -->
                             <td>${formatearFecha(pago.fecha_carga)}</td>
+                            <td>${formatearFecha(pago.fecha_creacion)}</td>
                             <td>${pago.fecha_pago === 'Pendiente' || !pago.fecha_pago ? 
                                 '<span class="text-muted">Pendiente</span>' : 
                                 formatearFecha(pago.fecha_pago)}</td>
