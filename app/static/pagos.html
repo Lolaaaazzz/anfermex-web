@@ -159,13 +159,7 @@
                                             <button class="sort-btn text-light" onclick="ordenarPor('empresa')" title="Ordenar por Empresa">
                                                 <i class="fas fa-sort"></i>
                                             </button>
-                                        </th>
-                                        <th>
-                                            Origen
-                                            <button class="sort-btn text-light" onclick="ordenarPor('origen')" title="Ordenar por Origen">
-                                                <i class="fas fa-sort"></i>
-                                            </button>
-                                        </th>                                        
+                                        </th>                              
                                         <th>
                                             Destino
                                             <button class="sort-btn text-light" onclick="ordenarPor('destino')" title="Ordenar por Destino">
@@ -306,13 +300,6 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                        </td>
-                                        <td>
-                                            <input type="text" 
-                                                class="form-control form-control-sm filter-input" 
-                                                placeholder="Filtrar origen..." 
-                                                id="filter-origen"
-                                                oninput="aplicarFiltros()">
                                         </td>
                                         </td>                                        
                                         <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino" oninput="aplicarFiltros()"></td>
@@ -1312,7 +1299,6 @@
                 folioHasta: folioHasta ? Number(folioHasta) : null,
                 empresas: empresasValidas,
                 operadores: operadoresValidos,
-                origen: document.getElementById('filter-origen').value,
                 destino: document.getElementById('filter-destino').value,
                 m3Min: document.getElementById('filter-m3-min').value,
                 proveedores: proveedoresValidos,
@@ -1681,6 +1667,22 @@
                             <td>${escapeHtml(pago.proveedor || 'N/A')}</td>
                             <td class="${obtenerClaseEstado(estado)}">
                                 ${obtenerBadgeEstado(estado)}
+                            </td>
+                            <td class="text-center">
+                                ${tieneObservaciones ? 
+                                    `<div class="observacion-container" style="position: relative; display: inline-block;">
+                                        <span class="badge bg-warning text-dark observacion-badge" 
+                                            data-bs-toggle="tooltip" 
+                                            data-bs-placement="left"
+                                            data-bs-title="${escapeHtml(pago.observaciones)}"
+                                            style="cursor: help; padding: 4px 8px;">
+                                            <i class="fas fa-sticky-note"></i>
+                                        </span>
+                                    </div>` : 
+                                    `<span class="badge bg-secondary" style="opacity: 0.5; padding: 4px 8px;">
+                                        <i class="fas fa-sticky-note"></i>
+                                    </span>`
+                                }
                             </td>
                             <td class="no-print text-center">
                                 <div class="form-check">
@@ -2164,14 +2166,13 @@
                         folio: celdas[1].textContent.trim(),
                         operador: celdas[2].textContent.trim(),
                         empresa: celdas[3].textContent.trim() || "SIN EMPRESA",
-                        origen: celdas[4].textContent.trim() || "N/A",
-                        destino: celdas[5].textContent.trim(),
-                        m3_descargados: parseFloat(celdas[6].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        fecha_carga: celdas[7].textContent.trim(),
-                        fecha_creacion: celdas[8].textContent.trim(),
-                        fecha_pago: celdas[9].textContent.trim(),
-                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
-                        proveedor: celdas[11].textContent.trim(),
+                        destino: celdas[4].textContent.trim(),
+                        m3_descargados: parseFloat(celdas[5].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        fecha_carga: celdas[6].textContent.trim(),
+                        fecha_creacion: celdas[7].textContent.trim(),
+                        fecha_pago: celdas[8].textContent.trim(),
+                        monto: parseFloat(celdas[9].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
+                        proveedor: celdas[10].textContent.trim(),
                         estado: estadoTexto,
                         esta_pagado: estadoTexto === 'Pagado' || estadoTexto.includes('Pagado')
 
