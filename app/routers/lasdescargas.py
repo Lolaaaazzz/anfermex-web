@@ -357,7 +357,6 @@ def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: floa
         db.rollback()
         print(f"Error actualizando pagos_historial: {str(e)}")
 
-# ====== Endpoints ======
 @router.get("/", response_model=DescargasList)
 def listar_descargas(
     db: Session = Depends(get_db),
@@ -374,10 +373,10 @@ def listar_descargas(
             d.hora_descarga,
             c.fecha_carga,
             
-                COALESCE(c.nombre_operador,on_nuevo.nombre_operador) as nombre_operador,
-                COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
-                COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
-                COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
+            COALESCE(c.nombre_operador, on_nuevo.nombre_operador) as nombre_operador,
+            COALESCE(c.placas_tractocamion, ov.placas_tractocamion) as placas_tractocamion,
+            COALESCE(c.placas_gondola1, ov.placas_gondola1) as placas_gondola1,
+            COALESCE(c.placas_gondola2, ov.placas_gondola2) as placas_gondola2,
             
             c.total_m3_cargados AS m3_cargados,
             d.m3_descargados_g1,
@@ -395,13 +394,11 @@ def listar_descargas(
             cont.contrato_id as contrato_id
         FROM descargas d
         INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
-
-        -- RUTA NUEVA: A través de id_operador_version
         LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
         LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
         LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-        LEFT JOIN contratos cont ON c.contratos_id = cont.contrato_id
-        ORDER BY d.fecha_descarga DESC, d.id_descarga DESC;
+        LEFT JOIN contratos cont ON c.contrato_id = cont.contrato_id
+        ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
         
         descargas = db.execute(query).fetchall()
@@ -412,27 +409,35 @@ def listar_descargas(
         total_diferencia = 0.0
         
         for descarga in descargas:
-            m3_cargados = float(descarga.m3_cargados)
-            m3_descargados_g1 = float(descarga.m3_descargados_g1)
-            m3_descargados_g2 = float(descarga.m3_descargados_g2)
-            total_m3 = float(descarga.total_m3_descargados)
-            diferencia = float(descarga.diferencia)
+            try:
+                m3_cargados = float(descarga.m3_cargados) if descarga.m3_cargados is not None else 0.0
+                m3_descargados_g1 = float(descarga.m3_descargados_g1) if descarga.m3_descargados_g1 is not None else 0.0
+                m3_descargados_g2 = float(descarga.m3_descargados_g2) if descarga.m3_descargados_g2 is not None else 0.0
+                total_m3 = float(descarga.total_m3_descargados) if descarga.total_m3_descargados is not None else 0.0
+                diferencia = float(descarga.diferencia) if descarga.diferencia is not None else 0.0
+            except (TypeError, ValueError) as e:
+                print(f"Error convirtiendo valores para descarga {descarga.id_descarga}: {e}")
+                continue
             
-            # LIMPIAR EL NOMBRE DEL OPERADOR - QUITAR EL TELÉFONO
+            # LIMPIAR EL NOMBRE DEL OPERADOR
             nombre_operador_limpio = descarga.nombre_operador or "N/A"
             if '|' in nombre_operador_limpio:
                 nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
             
-            # Manejar el campo conciliado (puede ser None en registros antiguos)
+            # Manejar el campo conciliado
             conciliado_val = bool(descarga.conciliado) if descarga.conciliado is not None else False
             concilio_numero_val = descarga.concilio_numero if descarga.concilio_numero is not None else None
+
+            # Obtener contrato
+            contrato_nombre = descarga.contrato_nombre if hasattr(descarga, 'contrato_nombre') and descarga.contrato_nombre is not None else None
+            contrato_id = descarga.contrato_id if hasattr(descarga, 'contrato_id') and descarga.contrato_id is not None else None
 
             items.append({
                 "id_descarga": descarga.id_descarga,
                 "id_carga": descarga.id_carga,
                 "folio": descarga.folio,
-                "fecha_descarga": str(descarga.fecha_descarga),
-                "fecha_carga": str(descarga.fecha_carga),
+                "fecha_descarga": str(descarga.fecha_descarga) if descarga.fecha_descarga else "",
+                "fecha_carga": str(descarga.fecha_carga) if descarga.fecha_carga else "",
                 "hora_descarga": str(descarga.hora_descarga) if descarga.hora_descarga else None,
                 "nombre_operador": nombre_operador_limpio,
                 "placas_tractocamion": descarga.placas_tractocamion,
@@ -450,8 +455,8 @@ def listar_descargas(
                 "concilio_numero": concilio_numero_val,
                 "proveedor": descarga.proveedor or "",
                 "observaciones": descarga.observaciones or "",
-                "contrato": descarga.contrato_nombre or "Sin contrato",
-                "contrato_id": descarga.contrato_id
+                "contrato": contrato_nombre or "Sin contrato",
+                "contrato_id": contrato_id
             })
             
             # Acumular totales
@@ -469,9 +474,10 @@ def listar_descargas(
         
     except Exception as e:
         import traceback
-        print(f"Error en listar_descargas: {str(e)}")
+        error_msg = f"Error en listar_descargas: {str(e)}"
+        print(error_msg)
         print(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=error_msg)
 
 
 # ====== Endpoints de conciliación ======
