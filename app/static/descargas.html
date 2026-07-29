@@ -635,7 +635,7 @@
                                 </div>
                             </div>
                         </div>
-                        <small class="text-muted">Selecciona la fecha que aparecerá en el encabezado del reporte</small>
+                        <small class="text-muted">Selecciona la fecha que aparecer  á en el encabezado del reporte</small>
                     </div>
                     <div class="modal-body">
                         <h6>Columnas a imprimir</h6>
@@ -703,14 +703,6 @@
                 { key: 'contratos', label: 'Contratos', default: true, type: 'texto-corto' }
 
             ];
-
-            const CONTRATOS_DISPONIBLES = [
-                { id: 'contrato_001', nombre: 'Contrato 001' },
-                { id: 'contrato_002', nombre: 'Contrato 002' },
-                { id: 'contrato_003', nombre: 'Contrato 003' },
-                { id: 'contrato_004', nombre: 'Contrato 004' }
-            ];
-
             function imprimirPorDestino() {
                 abrirModalImpresionDescargas('destino');
             }
@@ -1278,17 +1270,6 @@
                             html += `<td style="${estiloCelda}">${escapeHtml(valor)}</td>`;
                             break;
 
-                        case 'concilio_numero':
-                            valor = descarga.concilio_numero || '';
-                            estiloCelda += 'text-align:center; padding:3px 2px;';
-                            html += `<td style="${estiloCelda}">${valor}</td>`;
-                            break;
-                        case 'contrato':
-                            valor = descarga.contrato || 'Sin contrato';
-                            estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
-                            html += `<td style="${estiloCelda}" title="${escapeHtml(valor)}">${escapeHtml(valor.substring(0, 20))}${valor.length > 20 ? '...' : ''}</td>`;
-                            break;
-
                         case 'proveedor':
                             valor = descarga.proveedor || '';
                             estiloCelda += 'text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:3px 2px;';
@@ -1672,8 +1653,9 @@
                 ticket_g1: descarga.ticket_g1 || '',
                 ticket_g2: descarga.ticket_g2 || '',
                 proveedor: descarga.proveedor || '',
-                conciliado: descarga.concilio_numero || '',
-                contrato: descarga.contrato || ''
+                conciliado: descarga.conciliado || false,         
+                concilio_numero: descarga.concilio_numero || null, 
+                contrato: descarga.contrato || 'Sin contrato' 
             }));
             
             const fechaReporte = obtenerFechaReporteFormateada();            
@@ -1820,8 +1802,8 @@
                             td {
                                 padding: 2px 3px !important;
                                 line-height: 1.1 !important;
-                                overflow: visible !important;  /* CAMBIAR: de hidden a visible */
-                                text-overflow: clip !important; /* CAMBIAR: de ellipsis a clip */
+                                overflow: visible !important; 
+                                text-overflow: clip !important;
                                 word-wrap: break-word !important;
                                 white-space: normal !important; /* CAMBIAR: de nowrap a normal */
                             }
