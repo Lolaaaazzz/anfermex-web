@@ -390,9 +390,9 @@ def listar_descargas(
             d.conciliado,
             d.concilio_numero,
             p.proveedor_nombre as proveedor,
-            c.observaciones
+            c.observaciones,
             cont.nombre as contrato_nombre,
-            cont.contrato as contrato_id
+            cont.contrato_id as contrato_id
         FROM descargas d
         INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
 
