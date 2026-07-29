@@ -1663,7 +1663,8 @@
                 ticket_g1: descarga.ticket_g1 || '',
                 ticket_g2: descarga.ticket_g2 || '',
                 proveedor: descarga.proveedor || '',
-                conciliado: descarga.conciliado ? 'Sí' : 'No'
+                conciliado: descarga.concilio_numero || '',
+                contrato: descarga.contrato || ''
             }));
             
             const fechaReporte = obtenerFechaReporteFormateada();            
