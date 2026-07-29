@@ -1410,8 +1410,6 @@
                 }
 
                 if (pasaFiltro && filtros.filtrosObservaciones && filtros.filtrosObservaciones.length > 0) {
-                    const tieneObservaciones = pago.observaciones && pago.observaciones.trim() !== '';
-                    const textoObservaciones = (pago.observaciones || '').toLowerCase();
                     
                     const mostrarConObservaciones = filtros.filtrosObservaciones.includes('con-observaciones');
                     const mostrarSinObservaciones = filtros.filtrosObservaciones.includes('sin-observaciones');
@@ -1419,26 +1417,6 @@
                     
                     let pasaFiltroObservaciones = false;
                     
-                    if (tieneObservaciones && mostrarConObservaciones) {
-                        if (buscarPorTexto) {
-                            if (textoObservaciones.includes(filtros.textoBusquedaObservaciones)) {
-                                pasaFiltroObservaciones = true;
-                            }
-                        } else {
-                            pasaFiltroObservaciones = true;
-                        }
-                    }
-                    
-                    if (!tieneObservaciones && mostrarSinObservaciones) {
-                        pasaFiltroObservaciones = true;
-                    }
-                    
-                    if (buscarPorTexto && !pasaFiltroObservaciones) {
-
-                        if (tieneObservaciones && textoObservaciones.includes(filtros.textoBusquedaObservaciones)) {
-                            pasaFiltroObservaciones = true;
-                        }
-                    }
                     
                     if (!pasaFiltroObservaciones) {
                         pasaFiltro = false;
@@ -1609,22 +1587,6 @@
                             <td>${escapeHtml(pago.proveedor || 'N/A')}</td>
                             <td class="${obtenerClaseEstado(estado)}">
                                 ${obtenerBadgeEstado(estado)}
-                            </td>
-                            <td class="text-center">
-                                ${tieneObservaciones ? 
-                                    `<div class="observacion-container" style="position: relative; display: inline-block;">
-                                        <span class="badge bg-warning text-dark observacion-badge" 
-                                            data-bs-toggle="tooltip" 
-                                            data-bs-placement="left"
-                                            data-bs-title="${escapeHtml(pago.observaciones)}"
-                                            style="cursor: help; padding: 4px 8px;">
-                                            <i class="fas fa-sticky-note"></i>
-                                        </span>
-                                    </div>` : 
-                                    `<span class="badge bg-secondary" style="opacity: 0.5; padding: 4px 8px;">
-                                        <i class="fas fa-sticky-note"></i>
-                                    </span>`
-                                }
                             </td>
                             <td class="no-print text-center">
                                 <div class="form-check">
