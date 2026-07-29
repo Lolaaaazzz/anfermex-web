@@ -1288,6 +1288,8 @@
             });
         }
         function aplicarFiltros() {
+            console.log('🔍 Aplicando filtros...');
+            console.log('📊 Total pagos antes de filtrar:', todosLosPagos.length);
             const folioDesde = document.getElementById('filter-folio-desde').value;
             const folioHasta = document.getElementById('filter-folio-hasta').value;
             
