@@ -143,12 +143,6 @@
                                     <tr>
                                         <th>#</th>
                                         <th>
-                                            ID 
-                                            <button class="sort-btn text-light" onclick="ordenarPor('id')" title="Ordenar por ID">
-                                                <i class="fas fa-sort"></i>
-                                            </button>
-                                        </th>
-                                        <th>
                                             Folio Viaje
                                             <button class="sort-btn text-light" onclick="ordenarPor('folio')" title="Ordenar por Folio">
                                                 <i class="fas fa-sort"></i>
@@ -239,7 +233,6 @@
                                 <tbody class="filter-row no-print">
                                     <tr>
                                         <td><!-- Columna # --></td>
-                                        <td><input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar ID..." id="filter-id" oninput="aplicarFiltros()"></td>
                                         <td>
                                             <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
                                                 <input type="number" class="form-control form-control-sm" placeholder="Desde" id="filter-folio-desde" oninput="aplicarFiltros()">
@@ -1586,16 +1579,13 @@
         }
             // ====== MOSTRAR PAGOS ======
         function mostrarPagos(pagos) {
-            console.log('📋 Mostrando pagos:', pagos.length, 'registros');
-            console.log('📊 Primeros 3 registros:', pagos.slice(0, 3));
-            
+
             const tbody = document.getElementById('pagos-body');
             const contador = document.getElementById('contador-registros');
             const tablaTotal = document.getElementById('tabla-total');
             
             contador.innerHTML = `<i class="fas fa-database"></i> ${formatearNumero(pagos.length)} registros`;
             
-            // Calcular totales dinámicos basados en los pagos que se muestran
             const totales = pagos.reduce((acc, pago) => {
                 const monto = parseFloat(pago.monto) || 0;
                 acc.general += monto;
@@ -1649,12 +1639,10 @@
                     const m3Descargados = parseFloat(pago.m3_descargados) || 0;
                     const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
                     const estado = pago.estado || 'Pendiente';
-                    const tieneObservaciones = pago.observaciones && pago.observaciones.trim() !== '';
 
                     return `
                         <tr>
                             <td class="fw-bold text-center">${index + 1}</td>
-                            <td><strong>#${pago.id || 'N/A'}</strong></td>
                             <td>${escapeHtml(pago.folio || '')}</td>
                             <td>${escapeHtml(pago.operador || '')}</td>
                             <td>${escapeHtml(pago.empresa || '')}</td>
@@ -1686,22 +1674,6 @@
                             <td>${escapeHtml(pago.proveedor || 'N/A')}</td>
                             <td class="${obtenerClaseEstado(estado)}">
                                 ${obtenerBadgeEstado(estado)}
-                            </td>
-                            <td class="text-center">
-                                ${tieneObservaciones ? 
-                                    `<div class="observacion-container" style="position: relative; display: inline-block;">
-                                        <span class="badge bg-warning text-dark observacion-badge" 
-                                            data-bs-toggle="tooltip" 
-                                            data-bs-placement="left"
-                                            data-bs-title="${escapeHtml(pago.observaciones)}"
-                                            style="cursor: help; padding: 4px 8px;">
-                                            <i class="fas fa-sticky-note"></i>
-                                        </span>
-                                    </div>` : 
-                                    `<span class="badge bg-secondary" style="opacity: 0.5; padding: 4px 8px;">
-                                        <i class="fas fa-sticky-note"></i>
-                                    </span>`
-                                }
                             </td>
                             <td class="no-print text-center">
                                 <div class="form-check">
@@ -2182,17 +2154,17 @@
                     }
                     
                     pagosAImprimir.push({
-                        id: celdas[1].querySelector('strong')?.textContent.replace('#', '') || '',
-                        folio: celdas[2].textContent.trim(),
-                        operador: celdas[3].textContent.trim(),
-                        empresa: celdas[4].textContent.trim() || "SIN EMPRESA",
-                        origen: celdas[5].textContent.trim() || "N/A",
-                        destino: celdas[6].textContent.trim(),
-                        m3_descargados: parseFloat(celdas[7].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
-                        fecha_carga: celdas[9].textContent.trim(),
-                        fecha_pago: celdas[10].textContent.trim(),
-                        monto: parseFloat(celdas[11].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
-                        proveedor: celdas[12].textContent.trim(),
+                        folio: celdas[1].textContent.trim(),
+                        operador: celdas[2].textContent.trim(),
+                        empresa: celdas[3].textContent.trim() || "SIN EMPRESA",
+                        origen: celdas[4].textContent.trim() || "N/A",
+                        destino: celdas[5].textContent.trim(),
+                        m3_descargados: parseFloat(celdas[6].querySelector('span')?.textContent.replace(' m³', '').replace(/,/g, '')) || 0,
+                        fecha_carga: celdas[7].textContent.trim(),
+                        fecha_descarga: celdas[8].textContent.trim(),
+                        fecha_pago: celdas[9].textContent.trim(),
+                        monto: parseFloat(celdas[10].querySelector('span')?.textContent.replace('$', '').replace(/,/g, '')) || 0,
+                        proveedor: celdas[11].textContent.trim(),
                         estado: estadoTexto,
                         esta_pagado: estadoTexto === 'Pagado' || estadoTexto.includes('Pagado')
 
