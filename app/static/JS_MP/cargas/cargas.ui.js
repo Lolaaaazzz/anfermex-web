@@ -273,42 +273,37 @@ function procesarSeleccionOperador(input, tipo) {
 
     if (operadorEncontrado) {
         console.log('✅ Operador encontrado:', operadorEncontrado);
-        console.log('   - ID:', operadorEncontrado.numero_operador);
-        console.log('   - Empresa ID:', operadorEncontrado.id_empresa);
-        console.log('   - Empresa Nombre:', operadorEncontrado.nombre_empresa);
 
         const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
         input.value = textoBase;
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
-        // 🔥 CORRECCIÓN: Unificar el prefijo
-        // Para empresa: 'nueva' o 'editar'
+        // Prefijos
         const prefijoEmpresa = tipo === 'nuevo' ? 'nueva' : 'editar';
-        
-        // Para placas: 'nuevas' o 'editar' (con 's' para nuevo)
         const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
 
         // Actualizar empresa
         const empresaInput = document.querySelector(`#${prefijoEmpresa}-empresa`);
-        console.log(`🔍 Buscando empresa input: #${prefijoEmpresa}-empresa`, empresaInput);
-        
         if (empresaInput) {
             empresaInput.value = operadorEncontrado.nombre_empresa || '';
             empresaInput.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-            console.log('✅ Empresa actualizada:', empresaInput.value);
-        } else {
-            console.error('❌ Input de empresa no encontrado');
         }
 
-        // Actualizar placas (usando prefijoPlacas)
-        const campos = ['tracto', 'gondola1', 'gondola2'];
-        campos.forEach(campo => {
-            const inputCampo = document.querySelector(`#${prefijoPlacas}-placas-${campo}`);
-            console.log(`🔍 Buscando placa: #${prefijoPlacas}-placas-${campo}`, inputCampo);
+        // 🔥 CORRECCIÓN: Usar los nombres correctos de los campos
+        // Mapeo: campo en HTML -> campo en el objeto del operador
+        const mapeoCampos = {
+            'tracto': 'placas_tractocamion',
+            'gondola1': 'placas_gondola1',
+            'gondola2': 'placas_gondola2'
+        };
+
+        Object.entries(mapeoCampos).forEach(([campoHtml, campoObjeto]) => {
+            const inputCampo = document.querySelector(`#${prefijoPlacas}-placas-${campoHtml}`);
             if (inputCampo) {
-                inputCampo.value = operadorEncontrado[`placas_${campo}`] || '';
-                console.log(`✅ Placa ${campo} actualizada:`, inputCampo.value);
+                const valorCampo = operadorEncontrado[campoObjeto] || '';
+                inputCampo.value = valorCampo;
+                console.log(`✅ Placa ${campoHtml} actualizada:`, valorCampo);
             }
         });
     } else {
