@@ -128,6 +128,71 @@ async function cargarDatosEdicion(container, cargaId) {
 // ============================================
 // MANEJO DE CREACIÓN Y ACTUALIZACIÓN
 // ============================================
+    window.crearCargaDesdeVista = async function() {
+        console.log('🔄 Creando carga desde vista...');
+        
+        const container = document.getElementById('mainContentArea');
+        if (!container) {
+            console.error('❌ mainContentArea no encontrado');
+            alert('Error: No se encontró el contenedor');
+            return;
+        }
+        
+        const form = container.querySelector('#formNuevaCarga');
+        if (!form) {
+            console.error('❌ Formulario no encontrado');
+            alert('Error: No se encontró el formulario');
+            return;
+        }
+        
+        // Validar el formulario
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        
+        // Ocultar alerta de error si existe
+        const alerta = container.querySelector('#alertaErrorCarga');
+        if (alerta) alerta.classList.add('d-none');
+
+        try {
+            // Obtener los datos del formulario
+            const formData = obtenerDatosFormulario(container, 'nuevo');
+            console.log('📦 Datos a enviar:', formData);
+            
+            // Llamar al servicio para crear la carga
+            const resultado = await crearCarga(formData);
+            console.log('✅ Carga creada:', resultado);
+            
+            // Mostrar mensaje de éxito
+            mostrarExito(container, '✅ Carga creada exitosamente');
+            
+            // Resetear el formulario
+            form.reset();
+            
+            // Volver a establecer fecha y hora
+            const hoy = new Date();
+            const fechaInput = container.querySelector('#nueva-fecha-carga');
+            const horaInput = container.querySelector('#nueva-hora-carga');
+            if (fechaInput) fechaInput.value = hoy.toISOString().split('T')[0];
+            if (horaInput) horaInput.value = hoy.toTimeString().slice(0, 5);
+            
+            // Opcional: Recargar la lista de cargas si es necesario
+            // await cargarCargas();
+            
+        } catch (error) {
+            console.error('❌ Error al crear carga:', error);
+            mostrarError(container, error.message || 'Error al crear la carga');
+        }
+    };
+
+    // También exponer limpiarVista si no está
+    window.limpiarVista = window.limpiarVista || function() {
+        const contentArea = document.getElementById('mainContentArea');
+        if (contentArea) {
+            contentArea.innerHTML = '';
+        }
+    };
 
 async function manejarCreacionCarga(container) {
     const alerta = container.querySelector('#alertaErrorCarga');
@@ -307,7 +372,7 @@ function procesarSeleccionOperador(input, tipo) {
             }
         });
     } else {
-        console.warn('⚠️ Operador no encontrado:', valor);
+        console.warn('Operador no encontrado:', valor);
     }
 }
 
@@ -321,7 +386,7 @@ function mostrarError(container, mensaje) {
         alerta.textContent = mensaje;
         alerta.classList.remove('d-none');
     } else {
-        alert('❌ ' + mensaje);
+        alert(mensaje);
     }
 }
 
