@@ -9,8 +9,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/app/static/Estilos/MenuPrincipal.css">
+    
     <style>
-
+        /* Mantén tus estilos existentes aquí */
     </style>
 </head>
 <body>
@@ -56,17 +57,17 @@
                                 <a href="/app/static/dashboardCargas.html" class="btn btn-child btn-child-view">
                                     <i class="fas fa-eye me-2"></i> Ver Cargas
                                 </a>
-                                <!-- NUEVO: Se agregaron data-view="altas" y data-view="cambios" -->
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas">
+                                <!-- 🔥 data-view="Altas" (con mayúscula) -->
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Altas" id="hijo-crear-cargas">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Bajas">
                                     <i class="fas fa-minus me-2"></i> Bajas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Cambios">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cambios">
                                     <i class="fas fa-exchange-alt me-2"></i> Cambios
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Reportes">
                                     <i class="fas fa-file-alt me-2"></i> Reportes
                                 </a>
                             </div>
@@ -210,24 +211,26 @@
             <i class="fas fa-chevron-right"></i>
         </button>
 
-        <!-- 3. Espacio vacío dinámico -->
+        <!-- 3. Espacio para contenido dinámico -->
         <main class="content-area" id="mainContentArea">
             <!-- Aquí se inyectarán las vistas dinámicas -->
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script type="module">
+    
+    <!-- ==========================================
+         SCRIPTS PRINCIPALES (CON MÓDULOS)
+         ========================================== -->
+    <script type="module">
         // 1. IMPORTAMOS EL ORQUESTADOR DESDE JS_MP
         import { cargarVista, limpiarVista } from '/app/static/JS_MP/app.js';
 
         // 2. EXPONEMOS AL ENTORNO GLOBAL
-        // Como estamos en un módulo (scope aislado), necesitamos exponer estas funciones
-        // al objeto window para que los onclick="" del HTML (como el de Bootstrap o tus botones) las encuentren.
         window.cargarVista = cargarVista;
         window.limpiarVista = limpiarVista;
 
-        // Función para manejar el colapso de Bootstrap (ahora global)
+        // Función para manejar el colapso de Bootstrap
         window.toggleCollapse = function(collapseId) {
             const element = document.getElementById(collapseId);
             if (element) {
@@ -257,7 +260,8 @@
                     // Leer a qué vista quiere ir el usuario
                     const vista = this.getAttribute('data-view');
                     if (vista) {
-                        // Llama a la función importada de app.js
+                        console.log(`📂 Cargando vista: ${vista}`);
+                        // 🔥 Llama a la función importada de app.js
                         cargarVista(vista);
                     } else {
                         // Si da clic en un botón que aún no tiene data-view, limpia el panel
@@ -271,7 +275,7 @@
                 btnToggleSidebar.addEventListener('click', function(e) {
                     e.stopPropagation();
                     menuContainer.classList.remove('sidebar-mode');
-                    limpiarVista(); // Borra el formulario al volver al inicio
+                    limpiarVista();
                 });
             }
 
@@ -303,7 +307,8 @@
                 
                 // Módulo Cargas
                 if (permisos.ver_cargas) {
-                    document.getElementById('modulo-cargas').querySelector('.menu-card').style.display = 'block';
+                    const card = document.getElementById('modulo-cargas').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
                     if (!permisos.crear_cargas) {
                         const hijo = document.getElementById('hijo-crear-cargas');
                         if (hijo) hijo.style.display = 'none';
@@ -312,7 +317,8 @@
 
                 // Módulo Descargas
                 if (permisos.ver_descargas) {
-                    document.getElementById('modulo-descargas').querySelector('.menu-card').style.display = 'block';
+                    const card = document.getElementById('modulo-descargas').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
                     if (!permisos.crear_descargas) {
                         const hijo = document.getElementById('hijo-crear-descargas');
                         if (hijo) hijo.style.display = 'none';
@@ -321,7 +327,8 @@
 
                 // Módulo Contratos
                 if (permisos.ver_contratos) {
-                    document.getElementById('modulo-contratos').querySelector('.menu-card').style.display = 'block';
+                    const card = document.getElementById('modulo-contratos').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
                     if (!permisos.crear_contratos) {
                         const hijo = document.getElementById('hijo-crear-contratos');
                         if (hijo) hijo.style.display = 'none';
@@ -330,18 +337,21 @@
 
                 // Módulo Concilios
                 if (permisos.ver_concilios) {
-                    document.getElementById('modulo-concilios').querySelector('.menu-card').style.display = 'block';
+                    const card = document.getElementById('modulo-concilios').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
                     if (!permisos.crear_concilios) {
                         const hijo = document.getElementById('hijo-crear-concilios');
                         if (hijo) hijo.style.display = 'none';
                     }
                 }
 
+                // Módulos de administración
                 if (permisos.ver_dashboard) {
-                    document.getElementById('modulo-pagos').querySelector('.menu-card').style.display = 'block';
-                    document.getElementById('modulo-operadores').querySelector('.menu-card').style.display = 'block';
-                    document.getElementById('modulo-empresas').querySelector('.menu-card').style.display = 'block';
-                    document.getElementById('modulo-tarifas').querySelector('.menu-card').style.display = 'block';
+                    const modulos = ['modulo-pagos', 'modulo-operadores', 'modulo-empresas', 'modulo-tarifas'];
+                    modulos.forEach(id => {
+                        const card = document.getElementById(id)?.querySelector('.menu-card');
+                        if (card) card.style.display = 'block';
+                    });
                 }
 
             } catch (error) {
