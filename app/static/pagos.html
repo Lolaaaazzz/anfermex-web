@@ -556,7 +556,7 @@
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-cube"></i> Editar m³ y Observaciones</h5>
+                        <h5 class="modal-title"><i class="fas fa-cube"></i> Editar m³</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
@@ -596,16 +596,6 @@
                                         <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
                                     </div>
                                     
-                                    <!-- NUEVO: Campo de observaciones -->
-                                    <div class="mb-3">
-                                        <label class="form-label">Observaciones</label>
-                                        <textarea class="form-control" id="observacionesEditarM3" 
-                                                rows="3" maxlength="500"
-                                                placeholder="Agregar o modificar observaciones..."></textarea>
-                                        <div class="form-text text-end">
-                                            <span id="contadorObservacionesM3">0/500</span> caracteres
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                             
@@ -630,7 +620,7 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="button" class="btn btn-primary" onclick="confirmarActualizacionM3()">
-                            <i class="fas fa-save"></i> Actualizar m³, Monto y Observaciones
+                            <i class="fas fa-save"></i> Actualizar m³ y Monto 
                         </button>
                     </div>
                 </div>
@@ -1231,10 +1221,6 @@
                 .filter(o => o.seleccionado && o.nombre && o.nombre.trim() !== '')
                 .map(o => o.nombre);
 
-            // ✅ OBTENER FILTROS DE OBSERVACIONES (esto falta)
-            const filtrosObservaciones = document.getElementById('filter-observaciones-seleccionadas').value.split(',');
-            const buscarTextoObservaciones = document.getElementById('filtro-buscar-texto').checked;
-            const textoBusqueda = document.getElementById('filtro-texto-observaciones').value.toLowerCase();
             const proveedoresValidos = listaProveedores.filter(p => p.seleccionado && p.nombre && p.nombre.trim() !== '').map(p => p.nombre);
             const filtros = {
                 folioDesde: folioDesde ? Number(folioDesde) : null,
@@ -1251,9 +1237,6 @@
                 fechaPago: document.getElementById('filter-fecha-pago').value,
                 montoMin: document.getElementById('filter-monto-min').value,
                 estados: document.getElementById('filter-estados-seleccionados').value.split(','),
-                filtrosObservaciones: filtrosObservaciones,
-                buscarTextoObservaciones: buscarTextoObservaciones, 
-                textoBusquedaObservaciones: textoBusqueda 
             };
 
 
@@ -1332,15 +1315,6 @@
                         }
                     }
                 }
-
-                // 5. FILTRO POR ORIGEN
-                if (filtros.origen && pasaFiltro) {
-                    const origenPago = (pago.origen || '').toLowerCase();
-                    const origenFiltro = (filtros.origen || '').toLowerCase();
-                    if (!origenPago.includes(origenFiltro)) {
-                        pasaFiltro = false;
-                    }
-                }
                 
                 // 6. FILTRO POR DESTINO
                 if (filtros.destino && pasaFiltro) {
@@ -1405,20 +1379,6 @@
                 if (filtros.estados.length > 0 && pasaFiltro) {
                     const estadoPago = pago.estado || '';
                     if (!filtros.estados.includes(estadoPago)) {
-                        pasaFiltro = false;
-                    }
-                }
-
-                if (pasaFiltro && filtros.filtrosObservaciones && filtros.filtrosObservaciones.length > 0) {
-                    
-                    const mostrarConObservaciones = filtros.filtrosObservaciones.includes('con-observaciones');
-                    const mostrarSinObservaciones = filtros.filtrosObservaciones.includes('sin-observaciones');
-                    const buscarPorTexto = filtros.buscarTextoObservaciones && filtros.textoBusquedaObservaciones;
-                    
-                    let pasaFiltroObservaciones = false;
-                    
-                    
-                    if (!pasaFiltroObservaciones) {
                         pasaFiltro = false;
                     }
                 }
@@ -2203,10 +2163,6 @@
             document.getElementById('nuevoM3G1').value = m3G1Actual;
             document.getElementById('nuevoM3G2').value = m3G2Actual;
             
-            // NUEVO: Cargar observaciones existentes para edición
-            document.getElementById('observacionesEditarM3').value = pago.observaciones || '';
-            actualizarContadorObservacionesM3();
-            
             calcularNuevoMontoEstimado(pago);
             
             window.pagoEditandoM3 = pagoId;
@@ -2253,7 +2209,6 @@
                         <th>Folio</th>
                         <th>Operador</th>
                         <th>Empresa</th>
-                        <th>Origen</th>
                         <th>Destino</th>
                         <th>m³</th>
                         <th>Fecha Carga</th>
@@ -2278,7 +2233,6 @@
                     <td>${escapeHtml(pago.folio)}</td>
                     <td>${escapeHtml(pago.operador)}</td>
                     <td>${escapeHtml(pago.empresa)}</td>
-                    <td>${escapeHtml(pago.origen || 'N/A')}</td>
                     <td>${escapeHtml(pago.destino)}</td>
                     <td style="text-align:center;">${formatearNumero(pago.m3_descargados)} m³</td>
                     <td style="text-align:center;">${escapeHtml(pago.fecha_carga)}</td>
@@ -2357,29 +2311,10 @@
             }
         }
 
-        function actualizarContadorObservacionesM3() {
-            const textarea = document.getElementById('observacionesEditarM3');
-            const contador = document.getElementById('contadorObservacionesM3');
-            const maxLength = 500;
-            
-            const currentLength = textarea.value.length;
-            contador.textContent = `${currentLength}/${maxLength}`;
-            
-            if (currentLength > maxLength * 0.9) {
-                contador.style.color = '#dc3545';
-                contador.style.fontWeight = 'bold';
-            } else if (currentLength > maxLength * 0.7) {
-                contador.style.color = '#ffc107';
-            } else {
-                contador.style.color = '#6c757d';
-            }
-        }
-
         async function confirmarActualizacionM3() {
             try {
-                const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;
+                const nuevoM3G1 = parseFloat(document.getElementById('nuevoM3G1').value) || 0;  
                 const nuevoM3G2 = parseFloat(document.getElementById('nuevoM3G2').value) || 0;
-                const observaciones = document.getElementById('observacionesEditarM3').value.trim();
                 const pagoId = window.pagoEditandoM3;
                 
                 if (!pagoId) {
@@ -2403,10 +2338,6 @@
                     return;
                 }
                 
-                if (observaciones.length > 500) {
-                    mostrarErrorM3('Las observaciones no pueden exceder los 500 caracteres');
-                    return;
-                }
                 
                 const pago = todosLosPagos.find(p => p.id === pagoId);
                 if (!pago) {
@@ -2416,11 +2347,9 @@
                 
                 // Verificar si hay cambios reales
                 const m3Actuales = parseFloat(pago.m3_descargados) || 0;
-                const observacionesActuales = pago.observaciones || '';
                 const hayCambiosM3 = (nuevoM3G1 + nuevoM3G2) !== m3Actuales;
-                const hayCambiosObservaciones = observaciones !== observacionesActuales;
                 
-                if (!hayCambiosM3 && !hayCambiosObservaciones) {
+                if (!hayCambiosM3) {
                     mostrarMensaje('No hay cambios para guardar', 'info');
                     const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarM3'));
                     modal.hide();
@@ -2445,7 +2374,6 @@
                         m3_descargados: nuevoM3G1 + nuevoM3G2,
                         m3_descargados_g1: nuevoM3G1,
                         m3_descargados_g2: nuevoM3G2,
-                        observaciones: observaciones || null  // Enviar null si está vacío
                     })
                 });
                 
@@ -2478,9 +2406,6 @@
                     mensaje += '<br>';
                 }
                 
-                if (hayCambiosObservaciones && result.actualizo_observaciones) {
-                    mensaje += `<strong>Observaciones actualizadas correctamente</strong>`;
-                }
                 
                 mostrarMensaje(mensaje, 'success');
                 
@@ -2489,7 +2414,7 @@
                 aplicarFiltros();
                 
             } catch (error) {
-                console.error('Error actualizando m³ y observaciones:', error);
+                console.error('Error actualizando m³:', error);
                 
                 // Restaurar botón
                 const boton = document.querySelector('#modalEditarM3 .btn-primary');
@@ -2708,26 +2633,9 @@
                         if (strA > strB) return ascendente ? 1 : -1;
                         return 0;
                     }
-                } else if (campo === 'observaciones') {
-                    const tieneObsA = valorA && valorA.trim() !== '';
-                    const tieneObsB = valorB && valorB.trim() !== '';
-
-                    if (tieneObsA !== tieneObsB) {
-                        return ascendente ? 
-                            (tieneObsA ? 1 : -1) : 
-                            (tieneObsA ? -1 : 1);
-                    }
-                    
-                    // Si ambos tienen o no tienen, ordenar alfabéticamente
-                    const strA = String(valorA || '').toLowerCase();
-                    const strB = String(valorB || '').toLowerCase();
-                    
-                    if (strA < strB) return ascendente ? -1 : 1;
-                    if (strA > strB) return ascendente ? 1 : -1;
-                    return 0;
-                    
-                } else {
-                    // Para texto (operador, empresa, origen, destino, estado)
+                }
+                else {
+                    // Para texto (operador, empresa, destino, estado)
                     const strA = String(valorA || '').toLowerCase();
                     const strB = String(valorB || '').toLowerCase();
                     
@@ -2735,37 +2643,6 @@
                     if (strA > strB) return ascendente ? 1 : -1;
                     return 0;
                 }
-            }
-            function actualizarFiltroObservaciones() {
-                const checkboxes = document.querySelectorAll('.observacion-checkbox:checked');
-                const valoresSeleccionados = Array.from(checkboxes).map(cb => cb.value);
-                
-                // Actualizar campo oculto
-                document.getElementById('filter-observaciones-seleccionadas').value = 
-                    valoresSeleccionados.join(',');
-                                
-                const buscarTexto = document.getElementById('filtro-buscar-texto').checked;
-                const busquedaContainer = document.getElementById('busqueda-texto-container');
-                if (busquedaContainer) {
-                    busquedaContainer.style.display = buscarTexto ? 'block' : 'none';
-                }
-                
-                aplicarFiltros();
-            }
-
-            function seleccionarTodasObservaciones(seleccionar) {
-                const checkboxes = document.querySelectorAll('.observacion-checkbox');
-                checkboxes.forEach(cb => cb.checked = seleccionar);
-                
-                if (seleccionar) {
-                    document.getElementById('filtro-buscar-texto').checked = true;
-                    const busquedaContainer = document.getElementById('busqueda-texto-container');
-                    if (busquedaContainer) {
-                        busquedaContainer.style.display = 'block';
-                    }
-                }
-                
-                actualizarFiltroObservaciones();
             }
             function actualizarIconosOrdenamientoMultiple() {
                 console.log('🎨 Actualizando iconos de ordenamiento');
@@ -3128,27 +3005,23 @@
 
             function limpiarFiltros() {
                 // Limpiar inputs
-                document.getElementById('filter-id').value = '';
                 document.getElementById('filter-folio-desde').value = '';
                 document.getElementById('filter-folio-hasta').value = '';
                 document.getElementById('filter-fecha-carga-desde').value = '';
                 document.getElementById('filter-fecha-carga-hasta').value = '';
                 document.getElementById('filter-operador').value = '';
                 document.getElementById('filter-empresa').value = '';
-                document.getElementById('filter-origen').value = '';
                 document.getElementById('filter-destino').value = '';
                 document.getElementById('filter-m3-min').value = '';
                 document.getElementById('filter-fecha-creacion-desde').value = '';
                 document.getElementById('filter-fecha-creacion-hasta').value = ''; 
                 document.getElementById('filter-fecha-pago').value = '';
                 document.getElementById('filter-monto-min').value = '';
-                document.getElementById('filtro-texto-observaciones').value = '';
 
                 // Limpiar selecciones múltiples
                 seleccionarTodasEmpresas(false);
                 seleccionarTodosOperadores(false);                
                 seleccionarTodosEstados(true);
-                seleccionarTodasObservaciones(true);
                 // Resetear pagos filtrados y ordenamiento
                 pagosFiltradosActuales = [];
                 ordenActual = [];
@@ -3361,10 +3234,6 @@
             });
             
             document.addEventListener('DOMContentLoaded', function() {
-                const textareaObservaciones = document.getElementById('observacionesEditarM3');
-                if (textareaObservaciones) {
-                    textareaObservaciones.addEventListener('input', actualizarContadorObservacionesM3);
-                }
                 setTimeout(() => {
                     if (listaProveedores.length === 0) {
                         cargarProveedores();
@@ -3378,30 +3247,8 @@
                 localStorage.removeItem("role");
                 location.href = "/";
             });
+
             
-            const observacionCheckboxes = document.querySelectorAll('.observacion-checkbox');
-            observacionCheckboxes.forEach(checkbox => {
-                checkbox.addEventListener('change', actualizarFiltroObservaciones);
-            });
-            
-            // Event listener para la búsqueda por texto en observaciones
-            const filtroTextoObservaciones = document.getElementById('filtro-texto-observaciones');
-            if (filtroTextoObservaciones) {
-                filtroTextoObservaciones.addEventListener('input', function() {
-                    clearTimeout(window.busquedaTimeout);
-                    window.busquedaTimeout = setTimeout(() => {
-                        aplicarFiltros();
-                    }, 300);
-                });
-            }
-            
-            // Event listener para el checkbox de "buscar por texto"
-            const filtroBuscarTexto = document.getElementById('filtro-buscar-texto');
-            if (filtroBuscarTexto) {
-                filtroBuscarTexto.addEventListener('change', function() {
-                    actualizarFiltroObservaciones();
-                });
-            }
             
             // Pre-cargar listas después de un breve delay
             setTimeout(() => {
