@@ -133,14 +133,14 @@ async function cargarDatosEdicion(container, cargaId) {
         
         const container = document.getElementById('mainContentArea');
         if (!container) {
-            console.error('❌ mainContentArea no encontrado');
+            console.error('mainContentArea no encontrado');
             alert('Error: No se encontró el contenedor');
             return;
         }
         
         const form = container.querySelector('#formNuevaCarga');
         if (!form) {
-            console.error('❌ Formulario no encontrado');
+            console.error('Formulario no encontrado');
             alert('Error: No se encontró el formulario');
             return;
         }
@@ -162,10 +162,10 @@ async function cargarDatosEdicion(container, cargaId) {
             
             // Llamar al servicio para crear la carga
             const resultado = await crearCarga(formData);
-            console.log('✅ Carga creada:', resultado);
+            console.log('Carga creada:', resultado);
             
             // Mostrar mensaje de éxito
-            mostrarExito(container, '✅ Carga creada exitosamente');
+            mostrarExito(container, 'Carga creada exitosamente');
             
             // Resetear el formulario
             form.reset();
@@ -181,7 +181,7 @@ async function cargarDatosEdicion(container, cargaId) {
             // await cargarCargas();
             
         } catch (error) {
-            console.error('❌ Error al crear carga:', error);
+            console.error('Error al crear carga:', error);
             mostrarError(container, error.message || 'Error al crear la carga');
         }
     };
@@ -247,11 +247,17 @@ function obtenerDatosFormulario(container, prefijo) {
         const input = container.querySelector(`#${prefijo}-empresa`);
         return input ? parseInt(input.getAttribute('data-empresa-id')) || null : null;
     };
-
+        
+    let fechaCarga = getValor(`${prefijo}-fecha-carga`);
+    if (!fechaCarga) {
+            const hoy = new Date();
+            fechaCarga = hoy.toISOString().split('T')[0];
+            console.log('⚠️ Fecha vacía, usando:', fechaCarga);
+    }
     const formData = {
         folio: getValor(`${prefijo}-folio`),
         folio_mina: getValor(`${prefijo}-folio-mina`),
-        fecha_carga: getValor(`${prefijo}-fecha-carga`),
+        fecha_carga: fechaCarga,
         hora_carga: getValor(`${prefijo}-hora-carga`) || null,
         id_operador: getOperadorId(),
         id_empresa: getEmpresaId(),
@@ -327,8 +333,8 @@ function procesarSeleccionOperador(input, tipo) {
     if (!valor) return;
 
     const operadores = getOperadores();
-    console.log('🔍 Buscando operador:', valor);
-    console.log('📋 Operadores disponibles:', operadores.length);
+    console.log('Buscando operador:', valor);
+    console.log('Operadores disponibles:', operadores.length);
 
     const operadorEncontrado = operadores.find(op => {
         const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
@@ -368,7 +374,7 @@ function procesarSeleccionOperador(input, tipo) {
             if (inputCampo) {
                 const valorCampo = operadorEncontrado[campoObjeto] || '';
                 inputCampo.value = valorCampo;
-                console.log(`✅ Placa ${campoHtml} actualizada:`, valorCampo);
+                console.log(`Placa ${campoHtml} actualizada:`, valorCampo);
             }
         });
     } else {
