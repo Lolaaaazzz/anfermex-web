@@ -1,5 +1,3 @@
-console.log('✅ cargas.ui.js cargado correctamente');
-
 import { 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
     crearCarga, actualizarCarga, eliminarCarga, obtenerCarga, 
@@ -191,7 +189,7 @@ function obtenerDatosFormulario(container, prefijo) {
         fecha_carga: getValor(`${prefijo}-fecha-carga`),
         hora_carga: getValor(`${prefijo}-hora-carga`) || null,
         id_operador: getOperadorId(),
-        id_empresa: getEmpresaId(),  // ← Esto toma el ID de empresa del input
+        id_empresa: getEmpresaId(),
         placas_tractocamion: getValor(`${prefijo}-placas-tracto`),
         placas_gondola1: getValor(`${prefijo}-placas-gondola1`),
         placas_gondola2: getValor(`${prefijo}-placas-gondola2`),
@@ -204,7 +202,14 @@ function obtenerDatosFormulario(container, prefijo) {
         observaciones: getValor(`${prefijo}-observaciones`) || null
     };
 
-    console.log('📦 Datos del formulario:', formData);
+    // Si es edición, incluir el id_operador_version si está disponible
+    if (prefijo === 'editar') {
+        const inputOperador = container.querySelector('#editar-operador');
+        const versionId = inputOperador?.getAttribute('data-operador-version-id');
+        if (versionId) {
+            formData.id_operador_version = parseInt(versionId);
+        }
+    }
 
     return formData;
 }
@@ -277,10 +282,16 @@ function procesarSeleccionOperador(input, tipo) {
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
+        // 🔥 CORRECCIÓN: Unificar el prefijo
+        // Para empresa: 'nueva' o 'editar'
+        const prefijoEmpresa = tipo === 'nuevo' ? 'nueva' : 'editar';
+        
+        // Para placas: 'nuevas' o 'editar' (con 's' para nuevo)
+        const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
+
         // Actualizar empresa
-        const prefijo = tipo === 'nuevo' ? 'nueva' : 'editar';
-        const empresaInput = document.querySelector(`#${prefijo}-empresa`);
-        console.log(`🔍 Buscando empresa input: #${prefijo}-empresa`, empresaInput);
+        const empresaInput = document.querySelector(`#${prefijoEmpresa}-empresa`);
+        console.log(`🔍 Buscando empresa input: #${prefijoEmpresa}-empresa`, empresaInput);
         
         if (empresaInput) {
             empresaInput.value = operadorEncontrado.nombre_empresa || '';
@@ -290,12 +301,14 @@ function procesarSeleccionOperador(input, tipo) {
             console.error('❌ Input de empresa no encontrado');
         }
 
-        // Actualizar placas
+        // Actualizar placas (usando prefijoPlacas)
         const campos = ['tracto', 'gondola1', 'gondola2'];
         campos.forEach(campo => {
-            const inputCampo = document.querySelector(`#${prefijo}-placas-${campo}`);
+            const inputCampo = document.querySelector(`#${prefijoPlacas}-placas-${campo}`);
+            console.log(`🔍 Buscando placa: #${prefijoPlacas}-placas-${campo}`, inputCampo);
             if (inputCampo) {
                 inputCampo.value = operadorEncontrado[`placas_${campo}`] || '';
+                console.log(`✅ Placa ${campo} actualizada:`, inputCampo.value);
             }
         });
     } else {
