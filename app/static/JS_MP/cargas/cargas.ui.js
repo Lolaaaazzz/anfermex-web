@@ -1,4 +1,4 @@
-// app/static/JS_MP/cargas/cargas.ui.js
+console.log('✅ cargas.ui.js cargado correctamente');
 
 import { 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
@@ -191,7 +191,7 @@ function obtenerDatosFormulario(container, prefijo) {
         fecha_carga: getValor(`${prefijo}-fecha-carga`),
         hora_carga: getValor(`${prefijo}-hora-carga`) || null,
         id_operador: getOperadorId(),
-        id_empresa: getEmpresaId(),
+        id_empresa: getEmpresaId(),  // ← Esto toma el ID de empresa del input
         placas_tractocamion: getValor(`${prefijo}-placas-tracto`),
         placas_gondola1: getValor(`${prefijo}-placas-gondola1`),
         placas_gondola2: getValor(`${prefijo}-placas-gondola2`),
@@ -204,14 +204,7 @@ function obtenerDatosFormulario(container, prefijo) {
         observaciones: getValor(`${prefijo}-observaciones`) || null
     };
 
-    // Si es edición, incluir el id_operador_version si está disponible
-    if (prefijo === 'editar') {
-        const inputOperador = container.querySelector('#editar-operador');
-        const versionId = inputOperador?.getAttribute('data-operador-version-id');
-        if (versionId) {
-            formData.id_operador_version = parseInt(versionId);
-        }
-    }
+    console.log('📦 Datos del formulario:', formData);
 
     return formData;
 }
@@ -264,6 +257,9 @@ function procesarSeleccionOperador(input, tipo) {
     if (!valor) return;
 
     const operadores = getOperadores();
+    console.log('🔍 Buscando operador:', valor);
+    console.log('📋 Operadores disponibles:', operadores.length);
+
     const operadorEncontrado = operadores.find(op => {
         const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
         const textoCompleto = op.estado === 'INACTIVO' ? `${textoBase} [INACTIVO]` : textoBase;
@@ -271,26 +267,39 @@ function procesarSeleccionOperador(input, tipo) {
     });
 
     if (operadorEncontrado) {
+        console.log('✅ Operador encontrado:', operadorEncontrado);
+        console.log('   - ID:', operadorEncontrado.numero_operador);
+        console.log('   - Empresa ID:', operadorEncontrado.id_empresa);
+        console.log('   - Empresa Nombre:', operadorEncontrado.nombre_empresa);
+
         const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
         input.value = textoBase;
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
         // Actualizar empresa
-        const empresaInput = document.querySelector(`#${tipo}-empresa`);
+        const prefijo = tipo === 'nuevo' ? 'nueva' : 'editar';
+        const empresaInput = document.querySelector(`#${prefijo}-empresa`);
+        console.log(`🔍 Buscando empresa input: #${prefijo}-empresa`, empresaInput);
+        
         if (empresaInput) {
             empresaInput.value = operadorEncontrado.nombre_empresa || '';
+            empresaInput.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+            console.log('✅ Empresa actualizada:', empresaInput.value);
+        } else {
+            console.error('❌ Input de empresa no encontrado');
         }
 
         // Actualizar placas
         const campos = ['tracto', 'gondola1', 'gondola2'];
-        const prefijo = tipo === 'nuevo' ? 'nuevas' : 'editar';
         campos.forEach(campo => {
             const inputCampo = document.querySelector(`#${prefijo}-placas-${campo}`);
             if (inputCampo) {
                 inputCampo.value = operadorEncontrado[`placas_${campo}`] || '';
             }
         });
+    } else {
+        console.warn('⚠️ Operador no encontrado:', valor);
     }
 }
 
