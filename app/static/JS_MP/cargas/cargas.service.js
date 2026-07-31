@@ -241,3 +241,31 @@ export async function obtenerVersionVigenteOperador(operadorId) {
         return null;
     }
 }
+ */
+export async function obtenerTodasLasCargas() {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            console.warn('No hay token para obtener cargas');
+            return [];
+        }
+
+        const response = await fetch(`${API_BASE}/api/lascargas/`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        // La API devuelve { items: [...] }
+        return data.items || [];
+    } catch (error) {
+        console.error('Error obteniendo cargas:', error);
+        return [];
+    }
+}
