@@ -2,7 +2,7 @@
 
 import { 
     cargarDatosIniciales, 
-    getOperadores, getEmpresas, getLugares, getProveedores, getContratos
+    getOperadores, getEmpresas, getLugares, getProveedores, getContratos, llenarSelects
 } from './cargas.service.js';
 
 import { 
