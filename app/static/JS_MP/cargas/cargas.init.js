@@ -3,12 +3,13 @@
 import { 
     cargarDatosIniciales, 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
-    llenarSelects 
+    llenarSelects, obtenerTodasLasCargas
 } from './cargas.service.js';
 
 import { 
     inicializarFormularioNuevo, 
-    inicializarFormularioEdicion 
+    inicializarFormularioEdicion,
+    configurarBuscadorFolios 
 } from './cargas.ui.js';
 
 // ============================================
@@ -59,13 +60,36 @@ function initVistaAltas(container) {
 
 function initVistaCambios(container) {
     console.log('Inicializando vista de Cambios');
-    const cargaId = obtenerIdDesdeURL();
-    if (cargaId) {
-        inicializarFormularioEdicion(container, cargaId);
-    } else {
-        // Si no hay ID, mostrar selector de carga para editar
-        mostrarSelectorCargas(container);
-    }
+    
+    // 1. Obtener todas las cargas (desde el servicio o API)
+    obtenerTodasLasCargas().then(cargas => {
+        if (cargas && cargas.length > 0) {
+            // 2. Configurar el buscador de folios
+            configurarBuscadorFolios(container, cargas);
+            
+            // 3. Configurar el formulario de edición (selects, operadores, etc.)
+            inicializarFormularioEdicion(container, null);
+            
+            // 4. Habilitar el botón de actualizar desde la vista
+            window.actualizarCargaDesdeVista = async function() {
+                await manejarActualizacionCarga(container);
+            };
+            
+        } else {
+            container.querySelector('#mensajeSeleccion').innerHTML = 
+                `<div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    No hay cargas disponibles para editar.
+                </div>`;
+        }
+    }).catch(error => {
+        console.error('Error cargando cargas para edición:', error);
+        container.querySelector('#mensajeSeleccion').innerHTML = 
+            `<div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> 
+                Error al cargar las cargas: ${error.message}
+            </div>`;
+    });
 }
 
 function obtenerIdDesdeURL() {
