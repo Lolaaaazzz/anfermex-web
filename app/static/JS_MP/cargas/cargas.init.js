@@ -1,4 +1,5 @@
-console.log('🚀 cargas.init.js: INICIO del archivo');
+// app/static/JS_MP/cargas/cargas.init.js
+
 import { 
     cargarDatosIniciales, 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
@@ -15,13 +16,9 @@ import {
 // ============================================
 
 export async function initCargas(contexto, data) {
-    console.log(`🚀 initCargas llamado con contexto: ${contexto}`);
-    
     // 1. Cargar datos si no están disponibles
     if (getOperadores().length === 0) {
-        console.log('📡 Cargando datos iniciales...');
         await cargarDatosIniciales();
-        console.log('✅ Datos iniciales cargados');
     }
 
     // 2. Inicializar según el contexto
@@ -30,23 +27,13 @@ export async function initCargas(contexto, data) {
             initDashboardCargas();
             break;
         case 'vista-altas':
-            console.log('📝 Inicializando vista de Altas');
-            await initVistaAltas(data);
+            initVistaAltas(data);
             break;
         case 'vista-cambios':
-            console.log('📝 Inicializando vista de Cambios');
-            await initVistaCambios(data);
-            break;
-        case 'vista-bajas':
-            console.log('📝 Inicializando vista de Bajas');
-            await initVistaBajas(data);
-            break;
-        case 'vista-reportes':
-            console.log('📝 Inicializando vista de Reportes');
-            await initVistaReportes(data);
+            initVistaCambios(data);
             break;
         default:
-            console.warn('⚠️ Contexto no reconocido:', contexto);
+            console.warn('Contexto no reconocido:', contexto);
     }
 }
 
@@ -55,7 +42,9 @@ export async function initCargas(contexto, data) {
 // ============================================
 
 function initDashboardCargas() {
-    console.log('📊 Dashboard de cargas inicializado');
+    // Aquí iría la lógica del dashboard completo
+    // (carga de tabla, filtros, paginación, etc.)
+    console.log('Dashboard de cargas inicializado');
     // ... (código existente de dashboardCargas)
 }
 
@@ -63,42 +52,41 @@ function initDashboardCargas() {
 // INICIALIZACIÓN DE VISTAS DINÁMICAS
 // ============================================
 
-async function initVistaAltas(container) {
-    console.log('📝 Inicializando Altas con container:', container);
-    if (!container) {
-        console.error('❌ Container no proporcionado para Altas');
-        return;
-    }
-    await inicializarFormularioNuevo(container);
-    console.log('✅ Formulario de Altas inicializado');
+function initVistaAltas(container) {
+    console.log('Inicializando vista de Altas');
+    inicializarFormularioNuevo(container);
 }
 
-async function initVistaCambios(container) {
-    console.log('📝 Inicializando Cambios con container:', container);
-    if (!container) {
-        console.error('❌ Container no proporcionado para Cambios');
-        return;
-    }
-    
-    // Obtener ID de la URL si existe
+function initVistaCambios(container) {
+    console.log('Inicializando vista de Cambios');
     const cargaId = obtenerIdDesdeURL();
-    console.log(`🔍 ID de carga desde URL: ${cargaId || 'ninguno'}`);
-    
-    await inicializarFormularioEdicion(container, cargaId);
-    console.log('✅ Formulario de Cambios inicializado');
-}
-
-async function initVistaBajas(container) {
-    console.log('📝 Inicializando Bajas');
-    // TODO: Implementar
-}
-
-async function initVistaReportes(container) {
-    console.log('📝 Inicializando Reportes');
-    // TODO: Implementar
+    if (cargaId) {
+        inicializarFormularioEdicion(container, cargaId);
+    } else {
+        // Si no hay ID, mostrar selector de carga para editar
+        mostrarSelectorCargas(container);
+    }
 }
 
 function obtenerIdDesdeURL() {
     const params = new URLSearchParams(window.location.search);
     return params.get('id') || null;
+}
+
+function mostrarSelectorCargas(container) {
+    // Mostrar un selector de cargas para elegir cuál editar
+    container.innerHTML = `
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 
+            Selecciona una carga para editar
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Buscar carga</label>
+            <input type="text" class="form-control" id="buscar-carga" placeholder="Folio, operador...">
+        </div>
+        <div id="lista-cargas" style="max-height: 300px; overflow-y: auto;">
+            <!-- Lista de cargas cargadas dinámicamente -->
+        </div>
+    `;
+    // ... lógica para cargar y mostrar lista de cargas
 }
