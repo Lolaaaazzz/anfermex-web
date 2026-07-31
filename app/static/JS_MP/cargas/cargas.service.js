@@ -241,7 +241,6 @@ export async function obtenerVersionVigenteOperador(operadorId) {
         return null;
     }
 }
- */
 export async function obtenerTodasLasCargas() {
     try {
         const token = localStorage.getItem('token');
