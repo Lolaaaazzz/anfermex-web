@@ -6,13 +6,35 @@
     </div>
     <div class="card-body p-4">
         <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+        
+        <!-- 🔥 NUEVO: Campo de búsqueda de carga -->
+        <div class="row mb-3 p-3 bg-light rounded">
+            <div class="col-md-8">
+                <label class="form-label fw-bold">Buscar Carga por Folio</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="buscar-carga-folio" placeholder="Ingrese el folio de la carga...">
+                    <button class="btn btn-primary" type="button" id="btn-buscar-carga">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                </div>
+                <div id="resultado-busqueda" class="mt-2"></div>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-outline-secondary w-100" id="btn-limpiar-busqueda">
+                    <i class="fas fa-undo"></i> Limpiar
+                </button>
+            </div>
+        </div>
+        <hr>
+
         <form id="formEditarCarga">
             <input type="hidden" id="editar-id-carga">
             <div class="row">
                 <div class="col-md-6">
+                    <!-- Folio - Ahora readonly para que coincida con la búsqueda -->
                     <div class="mb-3">
                         <label class="form-label fw-bold">Folio *</label>
-                        <input type="text" class="form-control" id="editar-folio" required>
+                        <input type="text" class="form-control" id="editar-folio" readonly style="background-color: #e9ecef;" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Folio Mina</label>
