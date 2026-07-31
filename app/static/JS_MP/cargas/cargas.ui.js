@@ -211,6 +211,66 @@ async function manejarCreacionCarga(container) {
     }
 }
 
+// ============================================
+// INICIALIZAR VISTA DE CAMBIOS
+// ============================================
+
+export function inicializarVistaCambios(container) {
+    console.log('📝 Inicializando Vista de Cambios');
+    
+    if (!container) {
+        console.error('❌ Container no encontrado');
+        return;
+    }
+
+    // 1. Llenar selects
+    llenarSelects(container);
+    
+    // 2. Configurar búsqueda de operadores
+    configurarBusquedaOperadores(container);
+
+    // 3. Configurar evento del botón Actualizar
+    const btnActualizar = container.querySelector('#btnActualizarCargaVista');
+    if (btnActualizar) {
+        btnActualizar.addEventListener('click', async function() {
+            await manejarActualizacionVista(container);
+        });
+    }
+
+    // 4. Configurar submit del formulario
+    const form = container.querySelector('#formEditarCarga');
+    if (form) {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await manejarActualizacionVista(container);
+        });
+    }
+
+    // 5. Cargar datos de la carga desde URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const cargaId = urlParams.get('id');
+    
+    if (cargaId) {
+        console.log('📝 Cargando carga ID:', cargaId);
+        await cargarDatosEdicionVista(container, parseInt(cargaId));
+    } else {
+        // Si no hay ID, mostrar selector de carga
+        mostrarSelectorCargas(container);
+    }
+
+    // 6. Configurar botón de versiones
+    const btnVersiones = container.querySelector('#btn-ver-versiones');
+    if (btnVersiones) {
+        btnVersiones.addEventListener('click', function() {
+            const inputOperador = container.querySelector('#editar-operador');
+            const operadorId = inputOperador?.getAttribute('data-operador-id');
+            if (operadorId && typeof window.abrirModalVersiones === 'function') {
+                window.abrirModalVersiones(operadorId);
+            }
+        });
+    }
+}
+
 async function manejarActualizacionCarga(container) {
     const alerta = container.querySelector('#alertaErrorEdicion');
     if (alerta) alerta.classList.add('d-none');
