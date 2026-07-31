@@ -1,4 +1,3 @@
-
 const API_BASE = '';
 let listaOperadores = [];
 let listaEmpresas = [];
@@ -240,5 +239,68 @@ export async function obtenerVersionVigenteOperador(operadorId) {
     } catch (error) {
         console.error('Error obteniendo versión vigente:', error);
         return null;
+    }
+}
+export async function obtenerCargasPorFolio(folio) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/buscar?folio=${encodeURIComponent(folio)}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al buscar cargas por folio');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error buscando cargas:', error);
+        throw error;
+    }
+}
+
+export async function obtenerTodosLosFolios() {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/folios`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al obtener lista de folios');
+        }
+
+        const data = await response.json();
+        return data.folios || [];
+    } catch (error) {
+        console.error('Error obteniendo folios:', error);
+        return [];
+    }
+}
+
+export async function obtenerCargaPorFolio(folio) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/folio/${encodeURIComponent(folio)}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al obtener carga por folio');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error obteniendo carga por folio:', error);
+        throw error;
     }
 }
