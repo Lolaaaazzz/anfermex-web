@@ -1,6 +1,8 @@
+<!-- app/static/Vistas_MP/Cargas/Cambios.html -->
 <div class="card form-view-card border-warning">
-    <div class="card-header bg-white border-bottom pt-4 pb-3">
+    <div class="card-header bg-white border-bottom pt-4 pb-3 d-flex justify-content-between align-items-center">
         <h4 class="mb-0 text-warning"><i class="fas fa-edit me-2"></i> Editar Carga</h4>
+        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
     </div>
     <div class="card-body p-4">
         <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
@@ -9,25 +11,34 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-3">
-                        <label class="form-label">Folio *</label>
+                        <label class="form-label fw-bold">Folio *</label>
                         <input type="text" class="form-control" id="editar-folio" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Folio Mina</label>
+                        <label class="form-label fw-bold">Folio Mina</label>
                         <input type="text" class="form-control" id="editar-folio-mina">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Fecha de Carga *</label>
+                        <label class="form-label fw-bold">Fecha de Carga *</label>
                         <input type="date" class="form-control" id="editar-fecha-carga" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Hora de Carga</label>
+                        <label class="form-label fw-bold">Hora de Carga</label>
                         <input type="time" class="form-control" id="editar-hora-carga">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Operador *</label>
+                        <label class="form-label fw-bold">Operador *</label>
                         <div class="input-group">
-                            <input type="text" class="form-control" id="editar-operador" list="lista-operadores-editar" placeholder="Escriba para buscar operador..." required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="filtrarOperadoresEditar()">
+                            <input type="text" 
+                                class="form-control" 
+                                id="editar-operador" 
+                                list="lista-operadores-editar"
+                                placeholder="Escriba para buscar operador..."
+                                required
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false">
                             <datalist id="lista-operadores-editar"></datalist>
                             <button class="btn btn-outline-primary" type="button" id="btn-ver-versiones" title="Ver versiones del operador" disabled>
                                 <i class="fas fa-history"></i>
@@ -38,11 +49,17 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Empresa *</label>
-                        <input type="text" class="form-control" id="editar-empresa" placeholder="Empresa se auto-completará" readonly style="background-color: #f8f9fa;" required>
+                        <label class="form-label fw-bold">Empresa *</label>
+                        <input type="text" 
+                            class="form-control" 
+                            id="editar-empresa" 
+                            placeholder="Empresa se auto-completará"
+                            readonly
+                            style="background-color: #f8f9fa;"
+                            required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Contrato *</label>
+                        <label class="form-label fw-bold">Contrato *</label>
                         <select class="form-control" id="editar-contrato" required>
                             <option value="">Seleccionar contrato...</option>
                         </select>
@@ -50,50 +67,53 @@
                 </div>
                 <div class="col-md-6">
                     <div class="mb-3">
-                        <label class="form-label">Origen *</label>
+                        <label class="form-label fw-bold">Origen *</label>
                         <select class="form-control" id="editar-origen" required>
                             <option value="">Seleccionar origen...</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Destino *</label>
+                        <label class="form-label fw-bold">Destino *</label>
                         <select class="form-control" id="editar-destino" required>
                             <option value="">Seleccionar destino...</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">m³ Cargados *</label>
+                        <label class="form-label fw-bold">m³ Cargados *</label>
                         <input type="number" class="form-control" id="editar-m3-cargados" step="0.01" min="0" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Placas Tractocamión</label>
+                        <label class="form-label fw-bold">Placas Tractocamión</label>
                         <input type="text" class="form-control" id="editar-placas-tracto">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Placas Góndola 1</label>
+                        <label class="form-label fw-bold">Placas Góndola 1</label>
                         <input type="text" class="form-control" id="editar-placas-gondola1">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Placas Góndola 2</label>
+                        <label class="form-label fw-bold">Placas Góndola 2</label>
                         <input type="text" class="form-control" id="editar-placas-gondola2">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Proveedor *</label>
+                        <label class="form-label fw-bold">Proveedor *</label>
                         <select class="form-control" id="editar-proveedor">
                             <option value="">Seleccionar proveedor...</option>
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label">Observaciones</label>
-                        <textarea name="observaciones" id="observacionesEditar" class="form-control" maxlength="500" rows="3"></textarea>
+                        <label class="form-label fw-bold">Observaciones</label>
+                        <textarea name="observaciones" id="observacionesEditar" class="form-control" maxlength="500" rows="3" placeholder="Observaciones opcionales..."></textarea>
+                        <div class="form-text">Máximo 500 caracteres</div>
                     </div>
                 </div>
             </div>
         </form>
     </div>
     <div class="card-footer bg-white border-top text-end p-4">
-        <button type="button" class="btn btn-secondary me-2" onclick="window.limpiarVista()">Cancelar</button>
-        <button type="button" class="btn btn-warning" onclick="actualizarCarga()">
+        <button type="button" class="btn btn-secondary me-2" onclick="window.limpiarVista()">
+            <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="button" class="btn btn-warning" id="btnActualizarCargaVista">
             <i class="fas fa-save"></i> Actualizar Carga
         </button>
     </div>
