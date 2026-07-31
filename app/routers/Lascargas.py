@@ -1426,35 +1426,35 @@ def eliminar_carga(
 ):
     """Eliminar una carga junto con viajes, descargas y pagos_historial relacionados."""
     try:
-        # 1️⃣ Verificar si la carga existe
+        #Verificar si la carga existe
         query_check = text("SELECT id_carga FROM cargasdescargas WHERE id_carga = :carga_id")
         existing = db.execute(query_check, {"carga_id": carga_id}).fetchone()
         if not existing:
             raise HTTPException(status_code=404, detail="Carga no encontrada")
 
-        # 2️⃣ Obtener los viajes relacionados
+        #Obtener los viajes relacionados
         viajes = db.execute(
             text("SELECT viajes_id FROM viajes WHERE carga_id = :carga_id"),
             {"carga_id": carga_id}
         ).fetchall()
 
-        # 3️⃣ Eliminar pagos_historial asociados a esos viajes
+        #Eliminar pagos_historial asociados a esos viajes
         for v in viajes:
             db.execute(
                 text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
                 {"viaje_id": v.viajes_id}
             )
 
-        # 4️⃣ Eliminar viajes relacionados
+        #Eliminar viajes relacionados
         db.execute(text("DELETE FROM viajes WHERE carga_id = :carga_id"), {"carga_id": carga_id})
 
-        # 5️⃣ Eliminar descargas relacionadas
+        # 5Eliminar descargas relacionadas
         db.execute(text("DELETE FROM descargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
 
-        # 6️⃣ Finalmente eliminar la carga
+        # Finalmente eliminar la carga
         db.execute(text("DELETE FROM cargasdescargas WHERE id_carga = :carga_id"), {"carga_id": carga_id})
 
-        # 7️⃣ Confirmar todos los cambios
+        #Confirmar todos los cambios
         db.commit()
 
         return {"ok": True, "message": "Carga y registros relacionados eliminados correctamente"}
@@ -1465,3 +1465,152 @@ def eliminar_carga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al eliminar la carga: {str(e)}")
+
+@router.get("/folios/todos")
+def obtener_todos_los_folios(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener lista de todos los folios existentes (para autocompletado)"""
+    try:
+        query = text("""
+            SELECT folio 
+            FROM cargasdescargas 
+            WHERE folio IS NOT NULL AND folio != ''
+            ORDER BY CAST(folio AS UNSIGNED) ASC
+        """)
+        resultados = db.execute(query).fetchall()
+        
+        folios = [row.folio for row in resultados]
+        
+        return {"folios": folios}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener folios: {str(e)}")
+
+@router.get("/folio/{folio}")
+def obtener_carga_por_folio(
+    folio: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Obtener una carga completa por su folio (para edición)"""
+    try:
+        query = text("""
+            SELECT 
+                c.id_carga,
+                c.folio,
+                COALESCE(c.folio_mina, '') as folio_mina,
+                DATE(c.fecha_carga) as fecha_carga,
+                c.hora_carga,
+                c.id_operador,
+                c.id_operador_version,
+                
+                -- Datos del operador
+                COALESCE(c.nombre_operador, o.nombre_operador, '') as nombre_operador,
+                COALESCE(c.placas_tractocamion, o.placas_tractocamion, '') as placas_tractocamion,
+                COALESCE(c.placas_gondola1, o.placas_gondola1, '') as placas_gondola1,
+                COALESCE(c.placas_gondola2, o.placas_gondola2, '') as placas_gondola2,
+                
+                -- Empresa
+                c.id_empresa,
+                COALESCE(e.nombre_empresa, '') as nombre_empresa,
+                
+                -- Origen y Destino
+                c.origen_id,
+                c.destino_id,
+                COALESCE(lo.lugares_nombre, '') as origen_nombre,
+                COALESCE(ld.lugares_nombre, '') as destino_nombre,
+                c.destino,
+                
+                -- Métricas
+                c.total_m3_cargados,
+                
+                -- Contrato
+                c.contrato_id,
+                co.nombre as contrato_nombre,
+                
+                -- Proveedor
+                c.proveedor_id,
+                COALESCE(p.proveedor_nombre, c.proveedor_carga, '') as proveedor_nombre,
+                
+                -- Estado y observaciones
+                c.estado_carga,
+                c.estado_pago,
+                COALESCE(c.observaciones, '') as observaciones
+                
+            FROM cargasdescargas c
+            LEFT JOIN operadores o ON c.id_operador = o.numero_operador
+            LEFT JOIN empresas e ON c.id_empresa = e.id_empresa
+            LEFT JOIN lugares lo ON c.origen_id = lo.lugares_id
+            LEFT JOIN lugares ld ON c.destino_id = ld.lugares_id
+            LEFT JOIN contratos co ON c.contrato_id = co.contrato_id
+            LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            WHERE c.folio = :folio
+        """)
+        
+        result = db.execute(query, {"folio": folio}).fetchone()
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="Carga no encontrada")
+        
+        return {
+            "id_carga": result.id_carga,
+            "folio": result.folio,
+            "folio_mina": result.folio_mina or "",
+            "fecha_carga": str(result.fecha_carga),
+            "hora_carga": str(result.hora_carga) if result.hora_carga else None,
+            "id_operador": result.id_operador,
+            "id_operador_version": result.id_operador_version,
+            "nombre_operador": result.nombre_operador or "",
+            "placas_tractocamion": result.placas_tractocamion or "",
+            "placas_gondola1": result.placas_gondola1 or "",
+            "placas_gondola2": result.placas_gondola2 or "",
+            "id_empresa": result.id_empresa,
+            "nombre_empresa": result.nombre_empresa or "",
+            "origen_id": result.origen_id,
+            "destino_id": result.destino_id,
+            "origen_nombre": result.origen_nombre or "",
+            "destino_nombre": result.destino_nombre or "",
+            "destino": result.destino or "",
+            "total_m3_cargados": float(result.total_m3_cargados) if result.total_m3_cargados else 0,
+            "contrato_id": result.contrato_id,
+            "contrato_nombre": result.contrato_nombre or "",
+            "proveedor_id": result.proveedor_id,
+            "proveedor_nombre": result.proveedor_nombre or "",
+            "estado_carga": result.estado_carga or "Pendiente",
+            "estado_pago": result.estado_pago or "Pendiente",
+            "observaciones": result.observaciones or ""
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener carga por folio: {str(e)}")
+
+@router.get("/buscar/folios")
+def buscar_folios(
+    q: str = Query(..., min_length=1, description="Texto a buscar en los folios"),
+    limit: int = Query(20, description="Límite de resultados"),
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Buscar folios que coincidan con el texto (autocompletado)"""
+    try:
+        query = text("""
+            SELECT folio 
+            FROM cargasdescargas 
+            WHERE folio LIKE :pattern
+            ORDER BY CAST(folio AS UNSIGNED) ASC
+            LIMIT :limit
+        """)
+        
+        resultados = db.execute(query, {
+            "pattern": f"{q}%",
+            "limit": limit
+        }).fetchall()
+        
+        folios = [row.folio for row in resultados]
+        
+        return {"folios": folios}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al buscar folios: {str(e)}")
