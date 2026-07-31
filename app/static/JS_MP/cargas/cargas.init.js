@@ -1,3 +1,4 @@
+console.log('🚀 cargas.init.js: INICIO del archivo');
 import { 
     cargarDatosIniciales, 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
