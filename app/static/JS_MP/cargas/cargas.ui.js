@@ -411,3 +411,226 @@ function mostrarExito(container, mensaje) {
         toast.classList.add('d-none');
     }, 3000);
 }
+export function configurarBuscadorFolios(container, cargas) {
+    const inputBusqueda = container.querySelector('#buscador-folios');
+    const datalist = container.querySelector('#lista-folios');
+    const btnLimpiar = container.querySelector('#btn-limpiar-busqueda');
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccion');
+    const formEditar = container.querySelector('#formEditarCarga');
+    const btnActualizar = container.querySelector('#btn-actualizar-carga');
+
+    if (!inputBusqueda || !datalist) return;
+
+    // Función para llenar el datalist con opciones filtradas
+    function llenarDatalistFolios(filtro = '') {
+        const filtroLower = filtro.toLowerCase().trim();
+        
+        // Filtrar cargas
+        let cargasFiltradas = cargas;
+        if (filtroLower) {
+            cargasFiltradas = cargas.filter(c => {
+                const folio = (c.folio || '').toLowerCase();
+                const folioMina = (c.folio_mina || '').toLowerCase();
+                const operador = (c.nombre_operador || '').toLowerCase();
+                const id = String(c.id_carga || '');
+                
+                return folio.includes(filtroLower) || 
+                       folioMina.includes(filtroLower) || 
+                       operador.includes(filtroLower) ||
+                       id.includes(filtroLower);
+            });
+        }
+
+        // Limitar a 50 resultados para no saturar
+        const resultados = cargasFiltradas.slice(0, 50);
+
+        datalist.innerHTML = '';
+        resultados.forEach(carga => {
+            const option = document.createElement('option');
+            const texto = `${carga.folio || 'Sin folio'} - ${carga.nombre_operador || 'Sin operador'} (ID: ${carga.id_carga})`;
+            option.value = texto;
+            // Guardar el ID de la carga para recuperarla después
+            option.setAttribute('data-carga-id', carga.id_carga);
+            option.setAttribute('data-folio', carga.folio || '');
+            option.setAttribute('data-folio-mina', carga.folio_mina || '');
+            option.setAttribute('data-fecha-carga', carga.fecha_carga || '');
+            option.setAttribute('data-hora-carga', carga.hora_carga || '');
+            option.setAttribute('data-operador-id', carga.id_operador || '');
+            option.setAttribute('data-operador-nombre', carga.nombre_operador || '');
+            option.setAttribute('data-empresa-id', carga.id_empresa || '');
+            option.setAttribute('data-empresa-nombre', carga.nombre_empresa || '');
+            option.setAttribute('data-placas-tracto', carga.placas_tractocamion || '');
+            option.setAttribute('data-placas-g1', carga.placas_gondola1 || '');
+            option.setAttribute('data-placas-g2', carga.placas_gondola2 || '');
+            option.setAttribute('data-m3', carga.total_m3_cargados || 0);
+            option.setAttribute('data-origen-id', carga.origen_id || '');
+            option.setAttribute('data-origen-nombre', carga.origen_nombre || '');
+            option.setAttribute('data-destino-id', carga.destino_id || '');
+            option.setAttribute('data-destino-nombre', carga.destino_nombre || '');
+            option.setAttribute('data-proveedor-id', carga.proveedor_id || '');
+            option.setAttribute('data-proveedor-nombre', carga.proveedor_carga || '');
+            option.setAttribute('data-contrato-id', carga.contrato_id || '');
+            option.setAttribute('data-contrato-nombre', carga.contrato_nombre || '');
+            option.setAttribute('data-observaciones', carga.observaciones || '');
+            option.setAttribute('data-estado', carga.estado_carga || 'Pendiente');
+            datalist.appendChild(option);
+        });
+
+        // Mostrar cantidad de resultados
+        const contador = container.querySelector('#contador-folios') || 
+            (() => {
+                const span = document.createElement('small');
+                span.id = 'contador-folios';
+                span.className = 'text-muted ms-2';
+                inputBusqueda.parentNode.appendChild(span);
+                return span;
+            })();
+        
+        contador.textContent = cargasFiltradas.length > 50 ? 
+            `${resultados.length} de ${cargasFiltradas.length} resultados` : 
+            `${cargasFiltradas.length} cargas disponibles`;
+    }
+
+    // Evento: cuando el usuario escribe
+    inputBusqueda.addEventListener('input', function() {
+        const valor = this.value;
+        llenarDatalistFolios(valor);
+        
+        // Si el input está vacío, ocultar el formulario
+        if (!valor.trim()) {
+            formEditar.style.display = 'none';
+            mensajeSeleccion.style.display = 'block';
+            btnActualizar.disabled = true;
+        }
+    });
+
+    // Evento: cuando el usuario selecciona una opción del datalist
+    inputBusqueda.addEventListener('change', function() {
+        const valor = this.value;
+        const optionSeleccionada = Array.from(datalist.options).find(opt => opt.value === valor);
+        
+        if (optionSeleccionada) {
+            // Obtener el ID de la carga desde el atributo
+            const cargaId = optionSeleccionada.getAttribute('data-carga-id');
+            if (cargaId) {
+                // Buscar la carga completa en la lista original
+                const cargaCompleta = cargas.find(c => c.id_carga == cargaId);
+                if (cargaCompleta) {
+                    llenarFormularioEdicion(container, cargaCompleta);
+                    formEditar.style.display = 'block';
+                    mensajeSeleccion.style.display = 'none';
+                    btnActualizar.disabled = false;
+                }
+            }
+        } else {
+            // Si no seleccionó una opción válida, limpiar
+            formEditar.style.display = 'none';
+            mensajeSeleccion.style.display = 'block';
+            btnActualizar.disabled = true;
+        }
+    });
+
+    // Evento: tecla Enter en el buscador
+    inputBusqueda.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            // Forzar la selección
+            this.dispatchEvent(new Event('change'));
+        }
+    });
+
+    // Evento: botón limpiar
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', function() {
+            inputBusqueda.value = '';
+            formEditar.style.display = 'none';
+            mensajeSeleccion.style.display = 'block';
+            btnActualizar.disabled = true;
+            llenarDatalistFolios('');
+        });
+    }
+
+    // Cargar todos los folios inicialmente
+    llenarDatalistFolios('');
+}
+
+/**
+ * Llena el formulario de edición con los datos de una carga
+ */
+function llenarFormularioEdicion(container, carga) {
+    // Llenar campos básicos
+    const campos = {
+        'editar-id-carga': carga.id_carga,
+        'editar-folio': carga.folio || '',
+        'editar-folio-mina': carga.folio_mina || '',
+        'editar-fecha-carga': carga.fecha_carga || '',
+        'editar-hora-carga': carga.hora_carga ? carga.hora_carga.substring(0, 5) : '',
+        'editar-m3-cargados': carga.total_m3_cargados || 0,
+        'editar-placas-tracto': carga.placas_tractocamion || '',
+        'editar-placas-gondola1': carga.placas_gondola1 || '',
+        'editar-placas-gondola2': carga.placas_gondola2 || '',
+        'observacionesEditar': carga.observaciones || ''
+    };
+
+    Object.entries(campos).forEach(([id, value]) => {
+        const input = container.querySelector(`#${id}`);
+        if (input) input.value = value;
+    });
+
+    // Configurar operador
+    const inputOperador = container.querySelector('#editar-operador');
+    if (carga.id_operador && carga.nombre_operador) {
+        // Buscar el operador completo en la lista global
+        const operador = window.getOperadores ? window.getOperadores().find(op => op.numero_operador == carga.id_operador) : null;
+        if (operador) {
+            const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+            inputOperador.value = textoCompleto;
+            inputOperador.setAttribute('data-operador-id', operador.numero_operador);
+            inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
+            
+            // Establecer empresa
+            const inputEmpresa = container.querySelector('#editar-empresa');
+            if (inputEmpresa) {
+                inputEmpresa.value = operador.nombre_empresa || '';
+                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
+            }
+        } else {
+            // Fallback: usar los datos de la carga
+            inputOperador.value = `${carga.id_operador}.- ${carga.nombre_operador}`;
+            inputOperador.setAttribute('data-operador-id', carga.id_operador);
+            const inputEmpresa = container.querySelector('#editar-empresa');
+            if (inputEmpresa) {
+                inputEmpresa.value = carga.nombre_empresa || '';
+                inputEmpresa.setAttribute('data-empresa-id', carga.id_empresa || '');
+            }
+        }
+    }
+
+    // Establecer selects (con setTimeout para esperar que se llenen)
+    setTimeout(() => {
+        const selectOrigen = container.querySelector('#editar-origen');
+        const selectDestino = container.querySelector('#editar-destino');
+        const selectProveedor = container.querySelector('#editar-proveedor');
+        const selectContrato = container.querySelector('#editar-contrato');
+
+        if (selectOrigen && carga.origen_id) {
+            selectOrigen.value = carga.origen_id;
+        }
+        if (selectDestino && carga.destino_id) {
+            selectDestino.value = carga.destino_id;
+        }
+        if (selectProveedor && carga.proveedor_id) {
+            selectProveedor.value = carga.proveedor_id;
+        }
+        if (selectContrato && carga.contrato_id) {
+            selectContrato.value = carga.contrato_id;
+        }
+    }, 200);
+
+    // Activar el botón de versiones si hay operador
+    const btnVersiones = container.querySelector('#btn-ver-versiones');
+    if (btnVersiones && carga.id_operador) {
+        btnVersiones.disabled = false;
+        btnVersiones.setAttribute('data-operador-id', carga.id_operador);
+    }
+}
