@@ -1,28 +1,134 @@
+// app/static/JS_MP/app.js
+
+// ============================================
+// IMPORTAR EL ORQUESTADOR Y LAS FUNCIONES DE CARGA
+// ============================================
+
+import { initCargas } from './cargas/cargas.init.js';
+import { cargarDatosIniciales } from './cargas/cargas.service.js';
+import { llenarSelects } from './cargas/cargas.service.js';
+
+console.log('✅ app.js cargado correctamente');
+
+// ============================================
+// FUNCIÓN PRINCIPAL PARA CARGAR VISTAS
+// ============================================
+
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
-    try {
+    if (!contentArea) {
+        console.error('❌ mainContentArea no encontrado');
+        return;
+    }
 
+    try {
+        // 1. Normalizar la ruta
+        // Si la ruta es "Cargas/Altas" → usar "Cargas/Altas"
+        // Si la ruta es "Altas" → buscar en carpetas
+        let rutaNormalizada = ruta;
+        let modulo = null;
+        let carpeta = null;
+        
+        // Detectar si la ruta ya tiene carpeta
+        if (ruta.includes('/')) {
+            // Ya tiene carpeta, extraer nombre del archivo para el módulo
+            const partes = ruta.split('/');
+            const nombreArchivo = partes[partes.length - 1];
+            carpeta = partes[0];
+            rutaNormalizada = ruta;
+            
+            // Asignar módulo según el nombre del archivo
+            if (nombreArchivo === 'Altas') modulo = 'vista-altas';
+            else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
+            else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
+            else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes';
+        } else {
+            // Sin carpeta, buscar en las carpetas conocidas
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
+            let encontrado = false;
+            for (const carp of carpetas) {
+                const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
+                const response = await fetch(url, { method: 'HEAD' });
+                if (response.ok) {
+                    rutaNormalizada = `${carp}/${ruta}`;
+                    carpeta = carp;
+                    encontrado = true;
+                    break;
+                }
+            }
+            
+            if (!encontrado) {
+                rutaNormalizada = ruta;
+            }
+            
+            // Asignar módulo
+            if (ruta === 'Altas') modulo = 'vista-altas';
+            else if (ruta === 'Cambios') modulo = 'vista-cambios';
+            else if (ruta === 'Bajas') modulo = 'vista-bajas';
+            else if (ruta === 'Reportes') modulo = 'vista-reportes';
+        }
+        
+        console.log(`📂 Cargando vista: ${rutaNormalizada}`);
+        console.log(`📝 Módulo detectado: ${modulo || 'ninguno'}`);
+
+        // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
-        const response = await fetch(`/app/static/Vistas_MP/${ruta}.html${cacheBuster}`);
+        const url = `/app/static/Vistas_MP/${rutaNormalizada}.html${cacheBuster}`;
+        console.log(`🔗 URL: ${url}`);
+        
+        const response = await fetch(url);
         if (!response.ok) {
-            throw new Error(`No se pudo cargar la vista: ${ruta}`);
+            throw new Error(`No se pudo cargar la vista: ${rutaNormalizada} (${response.status})`);
         }
         
         const html = await response.text();
         contentArea.innerHTML = html;
+        console.log('✅ HTML cargado correctamente');
+
+        // 3. 🔥 INICIALIZAR LA VISTA (esto es lo que faltaba)
+        // Esperar un momento para que el DOM se renderice
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        if (modulo) {
+            console.log(`📝 Inicializando módulo: ${modulo}`);
+            await initCargas(modulo, contentArea);
+        } else {
+            console.log('ℹ️ Vista sin inicialización específica');
+        }
 
     } catch (error) {
-        console.error(error);
+        console.error('❌ Error en cargarVista:', error);
         contentArea.innerHTML = `
             <div class="alert alert-danger m-4">
-                Error al cargar el módulo. Verifica la conexión o la ruta.
+                <h5><i class="fas fa-exclamation-triangle"></i> Error al cargar el módulo</h5>
+                <p>${error.message}</p>
+                <p class="text-muted small">Ruta intentada: ${ruta}</p>
             </div>`;
     }
 }
 
+// ============================================
+// FUNCIÓN PARA LIMPIAR LA VISTA
+// ============================================
+
 export function limpiarVista() {
-    document.getElementById('mainContentArea').innerHTML = '';
+    const contentArea = document.getElementById('mainContentArea');
+    if (contentArea) {
+        contentArea.innerHTML = '';
+        console.log('🧹 Vista limpiada');
+    }
 }
 
+// ============================================
+// EXPONER FUNCIONES GLOBALMENTE
+// ============================================
+
+window.cargarVista = cargarVista;
 window.limpiarVista = limpiarVista;
+window.initCargas = initCargas;
+
+console.log('✅ Funciones expuestas globalmente');
+console.log('   - window.cargarVista');
+console.log('   - window.limpiarVista');
+console.log('   - window.initCargas');
