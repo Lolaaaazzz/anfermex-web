@@ -634,3 +634,37 @@ function llenarFormularioEdicion(container, carga) {
         btnVersiones.setAttribute('data-operador-id', carga.id_operador);
     }
 }
+export async function manejarActualizacionCarga(container) {
+    const alerta = container.querySelector('#alertaErrorEdicion');
+    if (alerta) alerta.classList.add('d-none');
+
+    try {
+        const id = container.querySelector('#editar-id-carga')?.value;
+        if (!id) throw new Error('ID de carga no encontrado');
+
+        // Obtener datos del formulario
+        const formData = obtenerDatosFormulario(container, 'editar');
+        
+        // Verificar que el operador tenga versión
+        const inputOperador = container.querySelector('#editar-operador');
+        const versionId = inputOperador?.getAttribute('data-operador-version-id');
+        if (versionId) {
+            formData.id_operador_version = parseInt(versionId);
+        }
+
+        // Llamar al servicio para actualizar
+        const { actualizarCarga } = await import('./cargas.service.js');
+        const resultado = await actualizarCarga(id, formData);
+        
+        mostrarExito(container, 'Carga actualizada exitosamente');
+        
+        // Actualizar el buscador con los nuevos datos
+        const { obtenerTodasLasCargas } = await import('./cargas.service.js');
+        const cargasActualizadas = await obtenerTodasLasCargas();
+        configurarBuscadorFolios(container, cargasActualizadas);
+        
+    } catch (error) {
+        console.error('Error al actualizar carga:', error);
+        mostrarError(container, error.message || 'Error al actualizar la carga');
+    }
+}
