@@ -211,24 +211,6 @@ async function manejarCreacionCarga(container) {
     }
 }
 
-async function manejarActualizacionCarga(container) {
-    const alerta = container.querySelector('#alertaErrorEdicion');
-    if (alerta) alerta.classList.add('d-none');
-
-    try {
-        const id = container.querySelector('#editar-id-carga')?.value;
-        if (!id) throw new Error('ID de carga no encontrado');
-
-        const formData = obtenerDatosFormulario(container, 'editar');
-        await actualizarCarga(id, formData);
-        
-        mostrarExito(container, 'Carga actualizada exitosamente');
-        
-    } catch (error) {
-        mostrarError(container, error.message);
-    }
-}
-
 function obtenerDatosFormulario(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
     const getSelectValor = (id) => {
