@@ -338,16 +338,6 @@ function procesarSeleccionOperador(input, tipo) {
     }
 }
 
-function mostrarError(container, mensaje) {
-    const alerta = container.querySelector('.alert-danger');
-    if (alerta) {
-        alerta.textContent = mensaje;
-        alerta.classList.remove('d-none');
-    } else {
-        alert(mensaje);
-    }
-}
-
 function mostrarExito(container, mensaje) {
     // Buscar o crear toast de éxito
     let toast = container.querySelector('.alert-success');
