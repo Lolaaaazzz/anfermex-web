@@ -717,56 +717,55 @@ export function configurarBuscadorFolios(container, cargas) {
     // ============================================
     inputBusqueda.addEventListener('change', function() {
         const valor = this.value;
-        console.log('🔍 Selección detectada:', valor);
+        console.log('═══════════════════════════════════════════');
+        console.log('🔍 EVENTO change DISPARADO');
+        console.log('📝 Valor del input:', valor);
+        console.log('📝 Tipo del valor:', typeof valor);
+        console.log('📝 Longitud del valor:', valor ? valor.length : 0);
         
-        // ✅ Buscar la opción seleccionada en el datalist por el valor exacto
-        const optionSeleccionada = Array.from(datalist.options).find(opt => opt.value === valor);
+        // 1. Ver qué opciones hay en el datalist
+        const opciones = Array.from(datalist.options);
+        console.log('📋 Opciones en datalist:', opciones.length);
         
-        if (optionSeleccionada) {
-            console.log('✅ Opción encontrada en datalist');
+        if (opciones.length > 0) {
+            console.log('📋 Primera opción:', opciones[0].value);
+            console.log('📋 Última opción:', opciones[opciones.length - 1].value);
             
-            // ✅ RECUPERAR TODOS LOS DATOS DE LOS ATRIBUTOS
-            const datos = {};
-            
-            // Obtener todos los atributos que comienzan con 'data-'
-            Array.from(optionSeleccionada.attributes).forEach(attr => {
-                if (attr.name.startsWith('data-')) {
-                    const key = attr.name.replace('data-', '');
-                    const value = attr.value;
-                    // Solo guardar valores que no sean 'undefined' o 'null' como string
-                    if (value !== 'undefined' && value !== 'null') {
-                        datos[key] = value;
-                    } else {
-                        datos[key] = '';
-                    }
-                }
-            });
-            
-            console.log('📦 Datos recuperados:', datos);
-            
-            // ✅ Verificar que tengamos el ID
-            if (datos.id_carga) {
-                // ✅ Buscar la carga completa en la lista original (para tener todos los datos)
-                const cargaCompleta = cargas.find(c => String(c.id_carga) === String(datos.id_carga));
-                if (cargaCompleta) {
-                    console.log('✅ Carga completa encontrada:', cargaCompleta);
-                    llenarFormularioConDatos(cargaCompleta);
-                } else {
-                    // Si no está en la lista, usar los datos del datalist
-                    console.warn('⚠️ Carga no encontrada en lista, usando datos del datalist');
-                    llenarFormularioConDatos(datos);
-                }
-            } else {
-                console.warn('⚠️ La opción seleccionada no tiene ID');
-                mostrarError(container, 'La carga seleccionada no tiene ID válido');
+            // 2. Buscar coincidencia exacta
+            const coincidenciaExacta = opciones.find(opt => opt.value === valor);
+            console.log('✅ ¿Coincidencia exacta?', coincidenciaExacta ? 'SÍ' : 'NO');
+            if (coincidenciaExacta) {
+                console.log('   Opción encontrada:', coincidenciaExacta.value);
+                console.log('   Atributos de la opción:', {
+                    'data-id_carga': coincidenciaExacta.getAttribute('data-id_carga'),
+                    'data-folio': coincidenciaExacta.getAttribute('data-folio'),
+                    'data-nombre_operador': coincidenciaExacta.getAttribute('data-nombre_operador')
+                });
             }
+            
+            // 3. Buscar coincidencia parcial (por ID en el texto)
+            const matchId = valor.match(/\(ID:\s*(\d+)\)/);
+            if (matchId) {
+                console.log('🔍 ID extraído del texto:', matchId[1]);
+                const opcionPorId = opciones.find(opt => 
+                    opt.getAttribute('data-id_carga') === matchId[1]
+                );
+                console.log('✅ ¿Opción por ID?', opcionPorId ? 'SÍ' : 'NO');
+                if (opcionPorId) {
+                    console.log('   Opción encontrada por ID:', opcionPorId.value);
+                }
+            }
+            
+            // 4. Mostrar todas las opciones con sus IDs
+            console.log('📋 Detalle de opciones (primeras 5):');
+            opciones.slice(0, 5).forEach((opt, i) => {
+                console.log(`   ${i+1}. ID: ${opt.getAttribute('data-id_carga')} | Texto: "${opt.value}"`);
+            });
         } else {
-            // Si no seleccionó una opción válida, limpiar
-            console.log('❌ Selección no válida');
-            formEditar.style.display = 'none';
-            mensajeSeleccion.style.display = 'block';
-            btnActualizar.disabled = true;
+            console.warn('⚠️ EL DATALIST ESTÁ VACÍO');
         }
+        
+        console.log('═══════════════════════════════════════════');
     });
 
     // ============================================
