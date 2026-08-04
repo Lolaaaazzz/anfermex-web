@@ -22,8 +22,7 @@ export {
     configurarPasswordEnter,
     llenarFormularioEdicion,
     llenarFormularioVisualizacionConDatos,
-    mostrarErrorBajas,
-    mostrarExitoBajas
+    mostrarErrorBajas
 };
 
 // ============================================
