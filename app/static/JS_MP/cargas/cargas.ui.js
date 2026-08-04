@@ -394,20 +394,30 @@ function mostrarExito(container, mensaje) {
     }, 3000);
 }
 export function configurarBuscadorFolios(container, cargas) {
+    console.log('🔍 Configurando buscador de folios con', cargas.length, 'cargas');
+    
     const inputBusqueda = container.querySelector('#buscador-folios');
     const datalist = container.querySelector('#lista-folios');
     const btnLimpiar = container.querySelector('#btn-limpiar-busqueda');
     const mensajeSeleccion = container.querySelector('#mensajeSeleccion');
     const formEditar = container.querySelector('#formEditarCarga');
     const btnActualizar = container.querySelector('#btn-actualizar-carga');
+    const contador = container.querySelector('#contador-folios');
 
-    if (!inputBusqueda || !datalist) return;
+    if (!inputBusqueda || !datalist) {
+        console.error('❌ No se encontraron elementos del buscador');
+        return;
+    }
 
-    // Función para llenar el datalist con opciones filtradas
+    // ✅ Variable para controlar si estamos seleccionando
+    let seleccionando = false;
+
+    // ============================================
+    // 1.1 Función para llenar el datalist
+    // ============================================
     function llenarDatalistFolios(filtro = '') {
         const filtroLower = filtro.toLowerCase().trim();
         
-        // Filtrar cargas
         let cargasFiltradas = cargas;
         if (filtroLower) {
             cargasFiltradas = cargas.filter(c => {
@@ -423,59 +433,188 @@ export function configurarBuscadorFolios(container, cargas) {
             });
         }
 
-        // Limitar a 50 resultados para no saturar
         const resultados = cargasFiltradas.slice(0, 50);
 
+        // ✅ LIMPIAR datalist
         datalist.innerHTML = '';
+        
+        // ✅ CREAR opciones
         resultados.forEach(carga => {
             const option = document.createElement('option');
-            const texto = `${carga.folio || 'Sin folio'} - ${carga.nombre_operador || 'Sin operador'} (ID: ${carga.id_carga})`;
-            option.value = texto;
-            // Guardar el ID de la carga para recuperarla después
-            option.setAttribute('data-carga-id', carga.id_carga);
-            option.setAttribute('data-folio', carga.folio || '');
-            option.setAttribute('data-folio-mina', carga.folio_mina || '');
-            option.setAttribute('data-fecha-carga', carga.fecha_carga || '');
-            option.setAttribute('data-hora-carga', carga.hora_carga || '');
-            option.setAttribute('data-operador-id', carga.id_operador || '');
-            option.setAttribute('data-operador-nombre', carga.nombre_operador || '');
-            option.setAttribute('data-empresa-id', carga.id_empresa || '');
-            option.setAttribute('data-empresa-nombre', carga.nombre_empresa || '');
-            option.setAttribute('data-placas-tracto', carga.placas_tractocamion || '');
-            option.setAttribute('data-placas-g1', carga.placas_gondola1 || '');
-            option.setAttribute('data-placas-g2', carga.placas_gondola2 || '');
-            option.setAttribute('data-m3', carga.total_m3_cargados || 0);
-            option.setAttribute('data-origen-id', carga.origen_id || '');
-            option.setAttribute('data-origen-nombre', carga.origen_nombre || '');
-            option.setAttribute('data-destino-id', carga.destino_id || '');
-            option.setAttribute('data-destino-nombre', carga.destino_nombre || '');
-            option.setAttribute('data-proveedor-id', carga.proveedor_id || '');
-            option.setAttribute('data-proveedor-nombre', carga.proveedor_carga || '');
-            option.setAttribute('data-contrato-id', carga.contrato_id || '');
-            option.setAttribute('data-contrato-nombre', carga.contrato_nombre || '');
-            option.setAttribute('data-observaciones', carga.observaciones || '');
-            option.setAttribute('data-estado', carga.estado_carga || 'Pendiente');
+            
+            const textoMostrar = `${carga.folio || 'Sin folio'} - ${carga.nombre_operador || 'Sin operador'} (ID: ${carga.id_carga})`;
+            option.value = textoMostrar;
+            
+            // Guardar TODOS los datos como atributos
+            const datosCarga = {
+                'id_carga': carga.id_carga,
+                'folio': carga.folio || '',
+                'folio_mina': carga.folio_mina || '',
+                'fecha_carga': carga.fecha_carga || '',
+                'hora_carga': carga.hora_carga || '',
+                'id_operador': carga.id_operador || '',
+                'nombre_operador': carga.nombre_operador || '',
+                'id_empresa': carga.id_empresa || '',
+                'nombre_empresa': carga.nombre_empresa || '',
+                'placas_tractocamion': carga.placas_tractocamion || '',
+                'placas_gondola1': carga.placas_gondola1 || '',
+                'placas_gondola2': carga.placas_gondola2 || '',
+                'total_m3_cargados': carga.total_m3_cargados || 0,
+                'origen_id': carga.origen_id || '',
+                'origen_nombre': carga.origen_nombre || '',
+                'destino_id': carga.destino_id || '',
+                'destino_nombre': carga.destino_nombre || '',
+                'proveedor_id': carga.proveedor_id || '',
+                'proveedor_carga': carga.proveedor_carga || '',
+                'contrato_id': carga.contrato_id || '',
+                'contrato_nombre': carga.contrato_nombre || '',
+                'observaciones': carga.observaciones || '',
+                'estado_carga': carga.estado_carga || 'Pendiente'
+            };
+            
+            Object.entries(datosCarga).forEach(([key, value]) => {
+                const strValue = value !== undefined && value !== null ? String(value) : '';
+                option.setAttribute(`data-${key}`, strValue);
+            });
+            
             datalist.appendChild(option);
         });
 
-        // Mostrar cantidad de resultados
-        const contador = container.querySelector('#contador-folios') || 
-            (() => {
-                const span = document.createElement('small');
-                span.id = 'contador-folios';
-                span.className = 'text-muted ms-2';
-                inputBusqueda.parentNode.appendChild(span);
-                return span;
-            })();
-        
-        contador.textContent = cargasFiltradas.length > 50 ? 
-            `${resultados.length} de ${cargasFiltradas.length} resultados` : 
-            `${cargasFiltradas.length} cargas disponibles`;
+        if (contador) {
+            contador.textContent = cargasFiltradas.length > 50 ? 
+                `${resultados.length} de ${cargasFiltradas.length}` : 
+                `${cargasFiltradas.length} cargas`;
+        }
+
+        console.log(`📋 Datalist actualizado: ${resultados.length} opciones mostradas`);
     }
 
-    // Evento: cuando el usuario escribe
+    // ============================================
+    // 1.2 Función para llenar el formulario
+    // ============================================
+    function llenarFormularioConDatos(datos) {
+        console.log('📝 Llenando formulario con datos:', datos);
+        
+        if (!datos.id_carga || datos.id_carga === 'undefined' || datos.id_carga === 'null') {
+            console.error('❌ ID de carga inválido:', datos.id_carga);
+            mostrarError(container, 'La carga seleccionada no tiene ID válido');
+            return;
+        }
+        
+        const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+        if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
+        
+        const formEditarEl = container.querySelector('#formEditarCarga');
+        if (formEditarEl) formEditarEl.style.display = 'block';
+        
+        const btnActualizarEl = container.querySelector('#btn-actualizar-carga');
+        if (btnActualizarEl) btnActualizarEl.disabled = false;
+        
+        // Campos básicos
+        const campos = {
+            'editar-id-carga': datos.id_carga,
+            'editar-folio': datos.folio || '',
+            'editar-folio-mina': datos.folio_mina || '',
+            'editar-fecha-carga': datos.fecha_carga || '',
+            'editar-hora-carga': datos.hora_carga ? datos.hora_carga.substring(0, 5) : '',
+            'editar-m3-cargados': datos.total_m3_cargados || 0,
+            'editar-placas-tracto': datos.placas_tractocamion || '',
+            'editar-placas-gondola1': datos.placas_gondola1 || '',
+            'editar-placas-gondola2': datos.placas_gondola2 || '',
+            'observacionesEditar': datos.observaciones || ''
+        };
+
+        Object.entries(campos).forEach(([id, value]) => {
+            const input = container.querySelector(`#${id}`);
+            if (input) {
+                input.value = value;
+                console.log(`   ${id}: ${value}`);
+            }
+        });
+
+        // Configurar operador
+        const inputOperador = container.querySelector('#editar-operador');
+        const inputEmpresa = container.querySelector('#editar-empresa');
+        
+        if (datos.id_operador && datos.id_operador !== 'undefined' && datos.id_operador !== 'null') {
+            const operadores = getOperadores();
+            const operador = operadores.find(op => op.numero_operador == datos.id_operador);
+            
+            if (operador) {
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                inputOperador.value = textoCompleto;
+                inputOperador.setAttribute('data-operador-id', operador.numero_operador);
+                inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
+                
+                if (inputEmpresa) {
+                    inputEmpresa.value = operador.nombre_empresa || '';
+                    inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
+                }
+                
+                obtenerVersionVigenteOperador(operador.numero_operador).then(version => {
+                    if (version) {
+                        inputOperador.setAttribute('data-operador-version-id', version.id_operador_version);
+                        console.log('✅ Versión vigente:', version.id_operador_version);
+                    }
+                });
+                
+                console.log('✅ Operador configurado:', operador.numero_operador, operador.nombre_operador);
+            } else {
+                console.warn('⚠️ Operador no encontrado en lista:', datos.id_operador);
+                inputOperador.value = `${datos.id_operador}.- ${datos.nombre_operador || 'Desconocido'}`;
+                if (inputEmpresa) {
+                    inputEmpresa.value = datos.nombre_empresa || '';
+                }
+            }
+        }
+
+        // Configurar selects
+        setTimeout(() => {
+            const selectOrigen = container.querySelector('#editar-origen');
+            const selectDestino = container.querySelector('#editar-destino');
+            const selectProveedor = container.querySelector('#editar-proveedor');
+            const selectContrato = container.querySelector('#editar-contrato');
+
+            if (selectOrigen && datos.origen_id && datos.origen_id !== 'undefined' && datos.origen_id !== 'null') {
+                selectOrigen.value = datos.origen_id;
+                console.log('✅ Origen seleccionado:', datos.origen_id);
+            }
+            if (selectDestino && datos.destino_id && datos.destino_id !== 'undefined' && datos.destino_id !== 'null') {
+                selectDestino.value = datos.destino_id;
+                console.log('✅ Destino seleccionado:', datos.destino_id);
+            }
+            if (selectProveedor && datos.proveedor_id && datos.proveedor_id !== 'undefined' && datos.proveedor_id !== 'null') {
+                selectProveedor.value = datos.proveedor_id;
+                console.log('✅ Proveedor seleccionado:', datos.proveedor_id);
+            }
+            if (selectContrato && datos.contrato_id && datos.contrato_id !== 'undefined' && datos.contrato_id !== 'null') {
+                selectContrato.value = datos.contrato_id;
+                console.log('✅ Contrato seleccionado:', datos.contrato_id);
+            }
+        }, 200);
+
+        const btnVersiones = container.querySelector('#btn-ver-versiones');
+        if (btnVersiones && datos.id_operador && datos.id_operador !== 'undefined' && datos.id_operador !== 'null') {
+            btnVersiones.disabled = false;
+            btnVersiones.setAttribute('data-operador-id', datos.id_operador);
+        }
+        
+        console.log('✅ Formulario llenado completamente');
+    }
+
+    // ============================================
+    // 1.3 Evento: input (CORREGIDO)
+    // ============================================
     inputBusqueda.addEventListener('input', function() {
         const valor = this.value;
+        
+        // ✅ Si estamos seleccionando, NO actualizar el datalist
+        if (seleccionando) {
+            console.log('⏳ Seleccionando, omitiendo actualización del datalist');
+            return;
+        }
+        
+        console.log('⌨️ INPUT:', valor);
         llenarDatalistFolios(valor);
         
         // Si el input está vacío, ocultar el formulario
@@ -486,59 +625,147 @@ export function configurarBuscadorFolios(container, cargas) {
         }
     });
 
-    // Evento: cuando el usuario selecciona una opción del datalist
-    inputBusqueda.addEventListener('change', function() {
+    // ============================================
+    // 1.4 Evento: focus (para mostrar opciones al hacer clic)
+    // ============================================
+    inputBusqueda.addEventListener('focus', function() {
         const valor = this.value;
-        const optionSeleccionada = Array.from(datalist.options).find(opt => opt.value === valor);
-        
-        if (optionSeleccionada) {
-            // Obtener el ID de la carga desde el atributo
-            const cargaId = optionSeleccionada.getAttribute('data-carga-id');
-            if (cargaId) {
-                // Buscar la carga completa en la lista original
-                const cargaCompleta = cargas.find(c => c.id_carga == cargaId);
-                if (cargaCompleta) {
-                    llenarFormularioEdicion(container, cargaCompleta);
-                    formEditar.style.display = 'block';
-                    mensajeSeleccion.style.display = 'none';
-                    btnActualizar.disabled = false;
-                }
-            }
-        } else {
-            // Si no seleccionó una opción válida, limpiar
-            formEditar.style.display = 'none';
-            mensajeSeleccion.style.display = 'block';
-            btnActualizar.disabled = true;
+        if (!valor.trim()) {
+            llenarDatalistFolios('');
         }
     });
 
-    // Evento: tecla Enter en el buscador
+    // ============================================
+    // 1.5 Evento: change (CORREGIDO)
+    // ============================================
+    inputBusqueda.addEventListener('change', function() {
+        const valor = this.value;
+        console.log('🔍 EVENTO change DISPARADO');
+        console.log('📝 Valor del input:', valor);
+        
+        // ✅ Marcar que estamos seleccionando
+        seleccionando = true;
+        
+        // ✅ Buscar la opción en el datalist ANTES de que se limpie
+        let optionSeleccionada = Array.from(datalist.options).find(opt => opt.value === valor);
+        
+        // Si no se encuentra, buscar por ID extraído del texto
+        if (!optionSeleccionada && valor) {
+            const matchId = valor.match(/\(ID:\s*(\d+)\)/);
+            if (matchId) {
+                const idExtraido = matchId[1];
+                console.log('🔍 ID extraído del texto:', idExtraido);
+                optionSeleccionada = Array.from(datalist.options).find(opt => 
+                    opt.getAttribute('data-id_carga') === idExtraido
+                );
+            }
+        }
+        
+        if (optionSeleccionada) {
+            console.log('✅ Opción encontrada en datalist');
+            
+            // Recuperar datos
+            const datos = {};
+            Array.from(optionSeleccionada.attributes).forEach(attr => {
+                if (attr.name.startsWith('data-')) {
+                    const key = attr.name.replace('data-', '');
+                    const value = attr.value;
+                    if (value !== 'undefined' && value !== 'null') {
+                        datos[key] = value;
+                    } else {
+                        datos[key] = '';
+                    }
+                }
+            });
+            
+            console.log('📦 Datos recuperados:', datos);
+            
+            if (datos.id_carga) {
+                const cargaCompleta = cargas.find(c => String(c.id_carga) === String(datos.id_carga));
+                if (cargaCompleta) {
+                    console.log('✅ Carga completa encontrada:', cargaCompleta);
+                    llenarFormularioConDatos(cargaCompleta);
+                } else {
+                    console.warn('⚠️ Carga no encontrada en lista, usando datos del datalist');
+                    llenarFormularioConDatos(datos);
+                }
+            } else {
+                console.warn('⚠️ La opción seleccionada no tiene ID');
+                mostrarError(container, 'La carga seleccionada no tiene ID válido');
+            }
+        } else {
+            // Si no se encuentra en el datalist, buscar por texto
+            console.log('❌ Opción no encontrada en datalist, buscando por texto...');
+            const cargaEncontrada = cargas.find(c => {
+                const textoComparar = `${c.folio || 'Sin folio'} - ${c.nombre_operador || 'Sin operador'} (ID: ${c.id_carga})`;
+                return textoComparar === valor;
+            });
+            
+            if (cargaEncontrada) {
+                console.log('✅ Carga encontrada por texto:', cargaEncontrada);
+                llenarFormularioConDatos(cargaEncontrada);
+            } else {
+                console.log('❌ No se encontró ninguna carga');
+                formEditar.style.display = 'none';
+                mensajeSeleccion.style.display = 'block';
+                btnActualizar.disabled = true;
+            }
+        }
+        
+        // ✅ Desmarcar seleccionando después de un momento
+        setTimeout(() => {
+            seleccionando = false;
+        }, 300);
+    });
+
+    // ============================================
+    // 1.6 Evento: Enter
+    // ============================================
     inputBusqueda.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
-            // Forzar la selección
             this.dispatchEvent(new Event('change'));
         }
     });
 
-    // Evento: botón limpiar
+    // ============================================
+    // 1.7 Evento: blur (pérdida de foco)
+    // ============================================
+    inputBusqueda.addEventListener('blur', function() {
+        // Si el input tiene valor pero no se seleccionó nada, limpiar
+        const valor = this.value;
+        if (valor && !valor.match(/\(ID:\s*\d+\)/)) {
+            console.log('🧹 Limpiando input por blur - sin selección válida');
+            this.value = '';
+            formEditar.style.display = 'none';
+            mensajeSeleccion.style.display = 'block';
+            btnActualizar.disabled = true;
+            llenarDatalistFolios('');
+        }
+    });
+
+    // ============================================
+    // 1.8 Botón limpiar
+    // ============================================
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', function() {
             inputBusqueda.value = '';
             formEditar.style.display = 'none';
             mensajeSeleccion.style.display = 'block';
             btnActualizar.disabled = true;
+            seleccionando = false;
             llenarDatalistFolios('');
+            console.log('🧹 Búsqueda limpiada');
         });
     }
 
-    // Cargar todos los folios inicialmente
+    // ============================================
+    // 1.9 Inicializar
+    // ============================================
     llenarDatalistFolios('');
+    console.log('✅ Buscador de folios configurado correctamente');
 }
 
-/**
- * Llena el formulario de edición con los datos de una carga
- */
 function llenarFormularioEdicion(container, carga) {
     // Llenar campos básicos
     const campos = {
