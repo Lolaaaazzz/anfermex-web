@@ -766,6 +766,338 @@ export function configurarBuscadorFolios(container, cargas) {
     console.log('✅ Buscador de folios configurado correctamente');
 }
 
+export function configurarBuscadorFoliosBajas(container, cargas) {
+    
+    // IDs específicos para Bajas (usando los que ya tienes en el HTML)
+    const inputBusqueda = container.querySelector('#buscador-folios-ver');
+    const datalist = container.querySelector('#lista-folios-ver');
+    const btnLimpiar = container.querySelector('#btn-limpiar-busqueda-ver');
+    const contador = container.querySelector('#contador-folios-ver');
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
+    const formVer = container.querySelector('#formVerCarga');
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+
+    // Si no existen, crearlos
+    if (!inputBusqueda) {
+        console.warn('⚠️ No se encontró #buscador-folios-ver, creándolo...');
+        const wrapper = container.querySelector('.buscador-wrapper');
+        if (wrapper) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'form-control form-control-sm';
+            input.id = 'buscador-folios-ver';
+            input.placeholder = 'Buscar carga por folio, operador o ID...';
+            input.autocomplete = 'off';
+            input.style.flex = '1';
+            wrapper.prepend(input);
+        }
+    }
+
+    if (!datalist) {
+        const dl = document.createElement('datalist');
+        dl.id = 'lista-folios-ver';
+        container.appendChild(dl);
+    }
+
+    if (!btnLimpiar) {
+        const wrapper = container.querySelector('.buscador-wrapper');
+        if (wrapper) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-sm btn-outline-secondary';
+            btn.id = 'btn-limpiar-busqueda-ver';
+            btn.type = 'button';
+            btn.title = 'Limpiar búsqueda';
+            btn.innerHTML = '<i class="fas fa-times"></i>';
+            wrapper.appendChild(btn);
+        }
+    }
+
+    // Obtener referencias actualizadas
+    const inputBusquedaFinal = container.querySelector('#buscador-folios-ver');
+    const datalistFinal = container.querySelector('#lista-folios-ver');
+    const btnLimpiarFinal = container.querySelector('#btn-limpiar-busqueda-ver');
+    const contadorFinal = container.querySelector('#contador-folios-ver');
+
+    if (!inputBusquedaFinal || !datalistFinal) {
+        console.error('❌ No se pudieron crear los elementos del buscador para BAJAS');
+        return;
+    }
+
+    let seleccionando = false;
+
+    // ============================================
+    // Función para llenar el datalist
+    // ============================================
+    function llenarDatalistFolios(filtro = '') {
+        const filtroLower = filtro.toLowerCase().trim();
+        
+        let cargasFiltradas = cargas;
+        if (filtroLower) {
+            cargasFiltradas = cargas.filter(c => {
+                const folio = (c.folio || '').toLowerCase();
+                const folioMina = (c.folio_mina || '').toLowerCase();
+                const operador = (c.nombre_operador || '').toLowerCase();
+                const id = String(c.id_carga || '');
+                
+                return folio.includes(filtroLower) || 
+                       folioMina.includes(filtroLower) || 
+                       operador.includes(filtroLower) ||
+                       id.includes(filtroLower);
+            });
+        }
+
+        const resultados = cargasFiltradas.slice(0, 50);
+
+        datalistFinal.innerHTML = '';
+        resultados.forEach(carga => {
+            const option = document.createElement('option');
+            const textoMostrar = `${carga.folio || 'Sin folio'} - ${carga.nombre_operador || 'Sin operador'} (ID: ${carga.id_carga})`;
+            option.value = textoMostrar;
+            
+            const datosCarga = {
+                'id_carga': carga.id_carga,
+                'folio': carga.folio || '',
+                'folio_mina': carga.folio_mina || '',
+                'fecha_carga': carga.fecha_carga || '',
+                'hora_carga': carga.hora_carga || '',
+                'id_operador': carga.id_operador || '',
+                'nombre_operador': carga.nombre_operador || '',
+                'id_empresa': carga.id_empresa || '',
+                'nombre_empresa': carga.nombre_empresa || '',
+                'placas_tractocamion': carga.placas_tractocamion || '',
+                'placas_gondola1': carga.placas_gondola1 || '',
+                'placas_gondola2': carga.placas_gondola2 || '',
+                'total_m3_cargados': carga.total_m3_cargados || 0,
+                'origen_id': carga.origen_id || '',
+                'origen_nombre': carga.origen_nombre || '',
+                'destino_id': carga.destino_id || '',
+                'destino_nombre': carga.destino_nombre || '',
+                'proveedor_id': carga.proveedor_id || '',
+                'proveedor_carga': carga.proveedor_carga || '',
+                'contrato_id': carga.contrato_id || '',
+                'contrato_nombre': carga.contrato_nombre || '',
+                'observaciones': carga.observaciones || '',
+                'estado_carga': carga.estado_carga || 'Pendiente'
+            };
+            
+            Object.entries(datosCarga).forEach(([key, value]) => {
+                const strValue = value !== undefined && value !== null ? String(value) : '';
+                option.setAttribute(`data-${key}`, strValue);
+            });
+            
+            datalistFinal.appendChild(option);
+        });
+
+        if (contadorFinal) {
+            contadorFinal.textContent = cargasFiltradas.length > 50 ? 
+                `${resultados.length} de ${cargasFiltradas.length}` : 
+                `${cargasFiltradas.length} cargas`;
+        }
+
+        console.log(`📋 Datalist BAJAS actualizado: ${resultados.length} opciones mostradas`);
+    }
+
+    // ============================================
+    // Función para llenar el formulario de visualización
+    // ============================================
+    function llenarFormularioVisualizacion(datos) {
+        console.log('📝 Llenando formulario de visualización BAJAS con datos:', datos);
+        
+        if (!datos.id_carga || datos.id_carga === 'undefined' || datos.id_carga === 'null') {
+            console.error('❌ ID de carga inválido:', datos.id_carga);
+            return;
+        }
+        
+        // Ocultar mensaje de selección
+        if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
+        
+        // Mostrar formulario
+        if (formVer) formVer.style.display = 'block';
+        
+        // Habilitar botón de eliminar
+        if (btnEliminar) btnEliminar.disabled = false;
+        
+        // LLENAR CAMPOS (todos disabled)
+        const campos = {
+            'ver-id-carga': datos.id_carga,
+            'ver-folio': datos.folio || '',
+            'ver-folio-mina': datos.folio_mina || '',
+            'ver-fecha-carga': datos.fecha_carga || '',
+            'ver-hora-carga': datos.hora_carga ? datos.hora_carga.substring(0, 5) : '',
+            'ver-m3-cargados': datos.total_m3_cargados || 0,
+            'ver-placas-tracto': datos.placas_tractocamion || '',
+            'ver-placas-gondola1': datos.placas_gondola1 || '',
+            'ver-placas-gondola2': datos.placas_gondola2 || '',
+            'ver-observaciones': datos.observaciones || '',
+            'ver-operador': datos.nombre_operador || '',
+            'ver-empresa': datos.nombre_empresa || '',
+            'ver-contrato': datos.contrato_nombre || '',
+            'ver-origen': datos.origen_nombre || '',
+            'ver-destino': datos.destino_nombre || '',
+            'ver-proveedor': datos.proveedor_carga || '',
+            'ver-estado': datos.estado_carga || 'Pendiente'
+        };
+
+        Object.entries(campos).forEach(([id, value]) => {
+            const input = container.querySelector(`#${id}`);
+            if (input) {
+                input.value = value;
+                console.log(`   ${id}: ${value}`);
+            }
+        });
+        
+        // Guardar el ID en el botón eliminar
+        if (btnEliminar) {
+            btnEliminar.setAttribute('data-carga-id', datos.id_carga);
+        }
+        
+        console.log('✅ Formulario de visualización BAJAS llenado completamente');
+    }
+
+    // ============================================
+    // Eventos
+    // ============================================
+    
+    // Evento input
+    inputBusquedaFinal.addEventListener('input', function() {
+        const valor = this.value;
+        
+        if (seleccionando) {
+            console.log('⏳ Seleccionando, omitiendo actualización del datalist');
+            return;
+        }
+        
+        console.log('⌨️ INPUT BAJAS:', valor);
+        llenarDatalistFolios(valor);
+        
+        if (!valor.trim()) {
+            if (formVer) formVer.style.display = 'none';
+            if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+            if (btnEliminar) btnEliminar.disabled = true;
+        }
+    });
+
+    // Evento focus
+    inputBusquedaFinal.addEventListener('focus', function() {
+        const valor = this.value;
+        if (!valor.trim()) {
+            llenarDatalistFolios('');
+        }
+    });
+
+    // Evento change
+    inputBusquedaFinal.addEventListener('change', function() {
+        const valor = this.value;
+        console.log('🔍 EVENTO change BAJAS DISPARADO');
+        console.log('📝 Valor del input BAJAS:', valor);
+        
+        seleccionando = true;
+        
+        let optionSeleccionada = Array.from(datalistFinal.options).find(opt => opt.value === valor);
+        
+        if (!optionSeleccionada && valor) {
+            const matchId = valor.match(/\(ID:\s*(\d+)\)/);
+            if (matchId) {
+                const idExtraido = matchId[1];
+                console.log('🔍 ID extraído del texto:', idExtraido);
+                optionSeleccionada = Array.from(datalistFinal.options).find(opt => 
+                    opt.getAttribute('data-id_carga') === idExtraido
+                );
+            }
+        }
+        
+        if (optionSeleccionada) {
+            console.log('✅ Opción encontrada en datalist');
+            
+            const datos = {};
+            Array.from(optionSeleccionada.attributes).forEach(attr => {
+                if (attr.name.startsWith('data-')) {
+                    const key = attr.name.replace('data-', '');
+                    const value = attr.value;
+                    if (value !== 'undefined' && value !== 'null') {
+                        datos[key] = value;
+                    } else {
+                        datos[key] = '';
+                    }
+                }
+            });
+            
+            console.log('📦 Datos recuperados:', datos);
+            
+            if (datos.id_carga) {
+                const cargaCompleta = cargas.find(c => String(c.id_carga) === String(datos.id_carga));
+                if (cargaCompleta) {
+                    console.log('✅ Carga completa encontrada:', cargaCompleta);
+                    llenarFormularioVisualizacion(cargaCompleta);
+                } else {
+                    console.warn('⚠️ Carga no encontrada en lista, usando datos del datalist');
+                    llenarFormularioVisualizacion(datos);
+                }
+            } else {
+                console.warn('⚠️ La opción seleccionada no tiene ID');
+            }
+        } else {
+            console.log('❌ Opción no encontrada en datalist, buscando por texto...');
+            const cargaEncontrada = cargas.find(c => {
+                const textoComparar = `${c.folio || 'Sin folio'} - ${c.nombre_operador || 'Sin operador'} (ID: ${c.id_carga})`;
+                return textoComparar === valor;
+            });
+            
+            if (cargaEncontrada) {
+                console.log('✅ Carga encontrada por texto:', cargaEncontrada);
+                llenarFormularioVisualizacion(cargaEncontrada);
+            } else {
+                console.log('❌ No se encontró ninguna carga');
+                if (formVer) formVer.style.display = 'none';
+                if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+                if (btnEliminar) btnEliminar.disabled = true;
+            }
+        }
+        
+        setTimeout(() => {
+            seleccionando = false;
+        }, 300);
+    });
+
+    // Evento Enter
+    inputBusquedaFinal.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            this.dispatchEvent(new Event('change'));
+        }
+    });
+
+    // Evento blur
+    inputBusquedaFinal.addEventListener('blur', function() {
+        const valor = this.value;
+        if (valor && !valor.match(/\(ID:\s*\d+\)/)) {
+            console.log('🧹 Limpiando input por blur - sin selección válida');
+            this.value = '';
+            if (formVer) formVer.style.display = 'none';
+            if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+            if (btnEliminar) btnEliminar.disabled = true;
+            llenarDatalistFolios('');
+        }
+    });
+
+    // Botón limpiar
+    if (btnLimpiarFinal) {
+        btnLimpiarFinal.addEventListener('click', function() {
+            inputBusquedaFinal.value = '';
+            if (formVer) formVer.style.display = 'none';
+            if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+            if (btnEliminar) btnEliminar.disabled = true;
+            seleccionando = false;
+            llenarDatalistFolios('');
+            console.log('🧹 Búsqueda BAJAS limpiada');
+        });
+    }
+
+    // Inicializar
+    llenarDatalistFolios('');
+    console.log('✅ Buscador de folios para BAJAS configurado correctamente');
+}
+
 function llenarFormularioEdicion(container, carga) {
     // Llenar campos básicos
     const campos = {
