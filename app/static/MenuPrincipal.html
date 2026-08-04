@@ -61,7 +61,7 @@
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas" id="hijo-crear-cargas">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Bajas">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Bajas">
                                     <i class="fas fa-minus me-2"></i> Bajas
                                 </a>
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Cambios">
@@ -261,7 +261,7 @@
                     const vista = this.getAttribute('data-view');
                     if (vista) {
                         console.log(`📂 Cargando vista: ${vista}`);
-                        // 🔥 Llama a la función importada de app.js
+                        // Llama a la función importada de app.js
                         cargarVista(vista);
                     } else {
                         // Si da clic en un botón que aún no tiene data-view, limpia el panel
