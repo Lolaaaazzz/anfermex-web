@@ -339,7 +339,51 @@ function procesarSeleccionOperador(input, tipo) {
         console.warn('Operador no encontrado:', valor);
     }
 }
-
+export function abrirModalConfirmacionEliminar(container) {
+    console.log('🔐 Abriendo modal de confirmación para eliminar');
+    
+    const idInput = container.querySelector('#ver-id-carga');
+    const folioInput = container.querySelector('#ver-folio');
+    const operadorInput = container.querySelector('#ver-operador');
+    
+    if (!idInput || !idInput.value) {
+        mostrarErrorBajas(container, 'No hay carga seleccionada para eliminar');
+        return;
+    }
+    
+    // Actualizar preview en el modal
+    const previewFolio = document.getElementById('preview-folio');
+    const previewOperador = document.getElementById('preview-operador');
+    
+    if (previewFolio) previewFolio.textContent = folioInput?.value || '-';
+    if (previewOperador) previewOperador.textContent = operadorInput?.value || '-';
+    
+    // Limpiar campos del modal
+    const passwordInput = document.getElementById('inputPassword');
+    if (passwordInput) {
+        passwordInput.value = '';
+        passwordInput.focus();
+    }
+    
+    const alertaError = document.getElementById('alertaPasswordError');
+    if (alertaError) alertaError.classList.add('d-none');
+    
+    // Guardar el ID de la carga en el botón de confirmar
+    const btnConfirmar = document.getElementById('btnConfirmarEliminar');
+    if (btnConfirmar) {
+        btnConfirmar.setAttribute('data-carga-id', idInput.value);
+    }
+    
+    // Mostrar modal
+    const modalElement = document.getElementById('modalConfirmarPassword');
+    if (modalElement) {
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+    } else {
+        console.error('❌ No se encontró el modal #modalConfirmarPassword');
+        mostrarErrorBajas(container, 'Error: No se encontró el modal de confirmación');
+    }
+}
 function mostrarExito(container, mensaje) {
     // Buscar o crear toast de éxito
     let toast = container.querySelector('.alert-success');
