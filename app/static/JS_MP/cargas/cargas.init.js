@@ -260,9 +260,59 @@ function procesarSeleccionOperador(input, container) {
 
 function initVistaBajas(container) {
     console.log('📝 Inicializando vista de Bajas');
-    // Aquí iría la lógica de bajas
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('📦 Cargas obtenidas para BAJAS:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            // ✅ Reutilizar el mismo buscador de folios que en Cambios
+            // Pero con un prefix diferente para no mezclar IDs
+            configurarBuscadorFolios(container, cargas, {
+                prefix: 'ver',
+                onSelect: (carga, container) => {
+                    // Cuando se selecciona una carga, mostrar el formulario
+                    llenarFormularioVisualizacion(container, carga);
+                },
+                onClear: () => {
+                    // Cuando se limpia la búsqueda, ocultar el formulario
+                    const formVer = container.querySelector('#formVerCarga');
+                    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
+                    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+                    
+                    if (formVer) formVer.style.display = 'none';
+                    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+                    if (btnEliminar) btnEliminar.disabled = true;
+                }
+            });
+            
+            console.log('✅ Vista de Bajas inicializada correctamente');
+        } else {
+            console.warn('⚠️ No hay cargas disponibles');
+            const mensaje = container.querySelector('#mensajeSeleccionBajas');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        No hay cargas disponibles para eliminar.
+                    </div>
+                `;
+                mensaje.className = '';
+            }
+        }
+    }).catch(error => {
+        console.error('❌ Error cargando cargas para BAJAS:', error);
+        const mensaje = container.querySelector('#mensajeSeleccionBajas');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    Error al cargar las cargas: ${error.message}
+                </div>
+            `;
+            mensaje.className = '';
+        }
+    });
 }
-
 
 function initVistaReportes(container) {
     console.log('📝 Inicializando vista de Reportes');
