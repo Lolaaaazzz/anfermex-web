@@ -6,24 +6,7 @@ import {
     getOperadorPorId, obtenerVersionVigenteOperador, llenarSelects
 } from './cargas.service.js';
 
-// ============================================
-// EXPORTACIONES
-// ============================================
 
-export { 
-    inicializarFormularioNuevo,
-    inicializarFormularioEdicion,
-    configurarBuscadorFolios,
-    configurarBuscadorFoliosCambios,
-    configurarBuscadorFoliosBajas,
-    manejarActualizacionCarga,
-    abrirModalConfirmacionEliminar,
-    confirmarEliminacionCarga,
-    configurarPasswordEnter,
-    llenarFormularioEdicion,
-    llenarFormularioVisualizacionConDatos,
-    mostrarErrorBajas
-};
 
 // ============================================
 // FUNCIONES DE UI PARA FORMULARIOS
