@@ -4,13 +4,18 @@ import {
     cargarDatosIniciales, 
     getOperadores,
     obtenerTodasLasCargas,
-    llenarSelects  // ✅ Importar directamente
+    llenarSelects
 } from './cargas.service.js';
 
 import { 
-    inicializarFormularioNuevo, 
-    configurarBuscadorFolios,
-    manejarActualizacionCarga
+    inicializarFormularioNuevo,
+    configurarBuscadorFoliosCambios,
+    configurarBuscadorFoliosBajas,
+    manejarActualizacionCarga,
+    abrirModalConfirmacionEliminar,
+    confirmarEliminacionCarga,
+    configurarPasswordEnter,
+    llenarFormularioEdicion
 } from './cargas.ui.js';
 
 export async function initCargas(contexto, container) {
@@ -260,10 +265,66 @@ function procesarSeleccionOperador(input, container) {
 
 function initVistaBajas(container) {
     console.log('📝 Inicializando vista de Bajas');
-    // Aquí iría la lógica de bajas
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('📦 Cargas obtenidas para BAJAS:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            configurarBuscadorFoliosBajas(container, cargas);
+            
+            const btnEliminar = container.querySelector('#btn-eliminar-carga');
+            if (btnEliminar) {
+                btnEliminar.addEventListener('click', function() {
+                    abrirModalConfirmacionEliminar(container);
+                });
+            }
+            
+            const btnConfirmar = document.getElementById('btnConfirmarEliminar');
+            if (btnConfirmar) {
+                btnConfirmar.addEventListener('click', function() {
+                    confirmarEliminacionCarga(container);
+                });
+            }
+            
+            configurarPasswordEnter();
+            
+            window.eliminarCargaDesdeVista = function() {
+                abrirModalConfirmacionEliminar(container);
+            };
+            
+            console.log('✅ Vista de Bajas inicializada correctamente');
+        } else {
+            mostrarMensajeSinCargas(container, '#mensajeSeleccionBajas');
+        }
+    }).catch(error => {
+        console.error('❌ Error cargando cargas para BAJAS:', error);
+        mostrarErrorCargas(container, '#mensajeSeleccionBajas', error);
+    });
 }
-
-
+function mostrarMensajeSinCargas(container, selector) {
+    const mensaje = container.querySelector(selector);
+    if (mensaje) {
+        mensaje.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> 
+                No hay cargas disponibles.
+            </div>
+        `;
+        mensaje.className = '';
+    }
+}
+function mostrarErrorCargas(container, selector, error) {
+    const mensaje = container.querySelector(selector);
+    if (mensaje) {
+        mensaje.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> 
+                Error al cargar las cargas: ${error.message}
+            </div>
+        `;
+        mensaje.className = '';
+    }
+}
 function initVistaReportes(container) {
     console.log('📝 Inicializando vista de Reportes');
     // Aquí iría la lógica de reportes
