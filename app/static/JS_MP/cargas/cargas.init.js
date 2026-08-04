@@ -10,7 +10,8 @@ import {
 import { 
     inicializarFormularioNuevo, 
     configurarBuscadorFolios,
-    manejarActualizacionCarga
+    manejarActualizacionCarga,
+    configurarBuscadorFoliosBajas
 } from './cargas.ui.js';
 
 export async function initCargas(contexto, container) {
