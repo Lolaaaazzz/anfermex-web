@@ -1,5 +1,3 @@
-// app/static/JS_MP/cargas/cargas.service.js
-
 const API_BASE = '';
 let listaOperadores = [];
 let listaEmpresas = [];
@@ -7,7 +5,6 @@ let listaLugares = [];
 let listaProveedores = [];
 let contratosLista = [];
 let todasLasCargas = [];
-let cargasCargadas = false;
 
 // ============================================
 // FUNCIONES DE CARGA DE DATOS
@@ -78,7 +75,8 @@ export function getContratos() { return contratosLista; }
 // FUNCIONES DE LLENADO DE SELECTS
 // ============================================
 
-export function llenarSelects(container) {
+export function llenarSelects(container, tipo) {
+    // Buscar selects dentro del container
     const selects = container.querySelectorAll('select');
     
     selects.forEach(select => {
@@ -154,9 +152,6 @@ export async function crearCarga(formData) {
             throw new Error(errorData.detail || 'Error al crear carga');
         }
 
-        cargasCargadas = false;
-        todasLasCargas = [];
-
         return await response.json();
     } catch (error) {
         throw error;
@@ -180,9 +175,6 @@ export async function actualizarCarga(id, formData) {
             throw new Error(errorData.detail || 'Error al actualizar carga');
         }
 
-        cargasCargadas = false;
-        todasLasCargas = [];
-
         return await response.json();
     } catch (error) {
         throw error;
@@ -204,9 +196,6 @@ export async function eliminarCarga(id) {
             const errorData = await response.json();
             throw new Error(errorData.detail || 'Error al eliminar carga');
         }
-
-        cargasCargadas = false;
-        todasLasCargas = [];
 
         return await response.json();
     } catch (error) {
@@ -252,14 +241,7 @@ export async function obtenerVersionVigenteOperador(operadorId) {
         return null;
     }
 }
-
-export async function obtenerTodasLasCargas(forceRefresh = false) {
-    // Usar caché si está disponible
-    if (cargasCargadas && !forceRefresh && todasLasCargas.length > 0) {
-        console.log('📦 Usando caché de cargas:', todasLasCargas.length);
-        return todasLasCargas;
-    }
-    
+export async function obtenerTodasLasCargas() {
     try {
         const token = localStorage.getItem('token');
         if (!token) {
@@ -279,10 +261,8 @@ export async function obtenerTodasLasCargas(forceRefresh = false) {
         }
 
         const data = await response.json();
-        todasLasCargas = data.items || [];
-        cargasCargadas = true;
-        console.log('✅ Cargas cargadas desde API:', todasLasCargas.length);
-        return todasLasCargas;
+        // La API devuelve { items: [...] }
+        return data.items || [];
     } catch (error) {
         console.error('Error obteniendo cargas:', error);
         return [];
