@@ -15,7 +15,7 @@ import {
 } from './cargas.ui.js';
 
 export async function initCargas(contexto, container) {
-    console.log('🚀 initCargas llamado con contexto:', contexto);
+    console.log('initCargas llamado con contexto:', contexto);
     
     // 1. Cargar datos si no están disponibles
     if (getOperadores().length === 0) {
@@ -266,25 +266,8 @@ function initVistaBajas(container) {
         console.log('📦 Cargas obtenidas para BAJAS:', cargas.length);
         
         if (cargas && cargas.length > 0) {
-            // ✅ Reutilizar el mismo buscador de folios que en Cambios
-            // Pero con un prefix diferente para no mezclar IDs
-            configurarBuscadorFolios(container, cargas, {
-                prefix: 'ver',
-                onSelect: (carga, container) => {
-                    // Cuando se selecciona una carga, mostrar el formulario
-                    llenarFormularioVisualizacion(container, carga);
-                },
-                onClear: () => {
-                    // Cuando se limpia la búsqueda, ocultar el formulario
-                    const formVer = container.querySelector('#formVerCarga');
-                    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
-                    const btnEliminar = container.querySelector('#btn-eliminar-carga');
-                    
-                    if (formVer) formVer.style.display = 'none';
-                    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
-                    if (btnEliminar) btnEliminar.disabled = true;
-                }
-            });
+            // ✅ USAR LA FUNCIÓN ESPECÍFICA PARA BAJAS
+            configurarBuscadorFoliosBajas(container, cargas);
             
             console.log('✅ Vista de Bajas inicializada correctamente');
         } else {
@@ -314,6 +297,7 @@ function initVistaBajas(container) {
         }
     });
 }
+
 
 function initVistaReportes(container) {
     console.log('📝 Inicializando vista de Reportes');
