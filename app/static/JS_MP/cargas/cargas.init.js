@@ -20,9 +20,9 @@ export async function initCargas(contexto, container) {
     
     // 1. Cargar datos si no están disponibles
     if (getOperadores().length === 0) {
-        console.log('📥 Cargando datos iniciales...');
+        console.log('Cargando datos iniciales...');
         await cargarDatosIniciales();
-        console.log('✅ Datos iniciales cargados');
+        console.log('Datos iniciales cargados');
     }
     window.getOperadores = getOperadores;
 
@@ -41,21 +41,21 @@ export async function initCargas(contexto, container) {
             initVistaReportes(container);
             break;
         default:
-            console.warn('⚠️ Contexto no reconocido:', contexto);
+            console.warn('Contexto no reconocido:', contexto);
     }
 }
 
 function initVistaAltas(container) {
-    console.log('📝 Inicializando vista de Altas');
+    console.log('Inicializando vista de Altas');
     inicializarFormularioNuevo(container);
 }
 
 function initVistaCambios(container) {
-    console.log('📝 Inicializando vista de Cambios');
+    console.log('Inicializando vista de Cambios');
     
     // 1. Obtener todas las cargas
     obtenerTodasLasCargas().then(cargas => {
-        console.log('📦 Cargas obtenidas:', cargas.length);
+        console.log('Cargas obtenidas:', cargas.length);
         
         if (cargas && cargas.length > 0) {
             // 2. Configurar el buscador de folios
@@ -70,7 +70,7 @@ function initVistaCambios(container) {
                 await manejarActualizacionCarga(container);
             };
             
-            console.log('✅ Vista de Cambios inicializada correctamente');
+            console.log('Vista de Cambios inicializada correctamente');
         } else {
             console.warn('⚠️ No hay cargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccion');
@@ -160,12 +160,12 @@ function configurarBusquedaOperadoresEdicion(container) {
         console.log(`📋 Datalist actualizado: ${datalist.options.length} opciones`);
     }
     
-    // ✅ Eventos mejorados para el input
+    // Eventos mejorados para el input
     inputEditar.addEventListener('input', function() {
         llenarDatalistOperadores(this.value);
     });
     
-    // ✅ Usar la función IMPORTADA de cargas.ui.js
+    // Usar la función IMPORTADA de cargas.ui.js
     inputEditar.addEventListener('change', function() {
         // Pequeño delay para asegurar que el valor está completo
         setTimeout(() => {
@@ -182,7 +182,7 @@ function configurarBusquedaOperadoresEdicion(container) {
         }
     });
     
-    // ✅ Evento blur para cuando se selecciona con mouse
+    // Evento blur para cuando se selecciona con mouse
     inputEditar.addEventListener('blur', function() {
         setTimeout(() => {
             if (this.value.trim()) {
@@ -197,31 +197,33 @@ function configurarBusquedaOperadoresEdicion(container) {
 
 
 function initVistaBajas(container) {
-    console.log('📝 Inicializando vista de Bajas');
+    console.log('Inicializando vista de Bajas');
     
     obtenerTodasLasCargas().then(cargas => {
-        console.log('📦 Cargas obtenidas para BAJAS:', cargas.length);
+        console.log('Cargas obtenidas para BAJAS:', cargas.length);
         
         if (cargas && cargas.length > 0) {
-            // ✅ USAR LA FUNCIÓN ESPECÍFICA PARA BAJAS
             configurarBuscadorFoliosBajas(container, cargas);
+            
+            configurarBotonCancelar(container);
             configurarBotonEliminar(container);
-            console.log('✅ Vista de Bajas inicializada correctamente');
+            
+            console.log('Vista de Bajas inicializada correctamente');
         } else {
-            console.warn('⚠️ No hay cargas disponibles');
+            console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccionBajas');
             if (mensaje) {
                 mensaje.innerHTML = `
                     <div class="alert alert-warning">
                         <i class="fas fa-exclamation-triangle"></i> 
-                        No hay cargas disponibles para eliminar.
+                        No hay cargas disponibles para gestionar.
                     </div>
                 `;
                 mensaje.className = '';
             }
         }
     }).catch(error => {
-        console.error('❌ Error cargando cargas para BAJAS:', error);
+        console.error('Error cargando cargas para BAJAS:', error);
         const mensaje = container.querySelector('#mensajeSeleccionBajas');
         if (mensaje) {
             mensaje.innerHTML = `
@@ -235,21 +237,21 @@ function initVistaBajas(container) {
     });
 }
 function configurarBotonActualizar(container) {
-    console.log('🔧 Configurando botón de actualizar...');
+    console.log('Configurando botón de actualizar...');
     
-    // ✅ Buscar el botón dentro del container
+    // Buscar el botón dentro del container
     const btnActualizar = container.querySelector('#btn-actualizar-carga');
     
     if (!btnActualizar) {
-        console.error('❌ No se encontró el botón #btn-actualizar-carga');
+        console.error('No se encontró el botón #btn-actualizar-carga');
         return;
     }
     
-    // ✅ Eliminar event listeners previos clonando el botón
+    // Eliminar event listeners previos clonando el botón
     const nuevoBtn = btnActualizar.cloneNode(true);
     btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
     
-    // ✅ Agregar el event listener
+    // Agregar el event listener
     nuevoBtn.addEventListener('click', async function(event) {
         console.log('🖱️ Botón "Actualizar Carga" clickeado');
         
@@ -260,7 +262,7 @@ function configurarBotonActualizar(container) {
         try {
             await manejarActualizacionCarga(container);
         } catch (error) {
-            console.error('❌ Error al actualizar:', error);
+            console.error('Error al actualizar:', error);
         } finally {
             // Habilitar el botón nuevamente
             this.disabled = false;
@@ -280,7 +282,7 @@ function configurarBotonEliminar(container) {
     const btnEliminar = container.querySelector('#btn-eliminar-carga');
     
     if (!btnEliminar) {
-        console.error('❌ No se encontró el botón #btn-eliminar-carga');
+        console.error('No se encontró el botón #btn-eliminar-carga');
         return;
     }
     
@@ -337,8 +339,8 @@ async function manejarEliminacionCarga(container) {
         configurarBuscadorFoliosBajas(container, cargasActualizadas);
         
     } catch (error) {
-        console.error('❌ Error al eliminar carga:', error);
-        mostrarAlertaBajas(container, `❌ Error al eliminar: ${error.message}`, 'danger');
+        console.error('Error al eliminar carga:', error);
+        mostrarAlertaBajas(container, `Error al eliminar: ${error.message}`, 'danger');
     }
 }
 function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
