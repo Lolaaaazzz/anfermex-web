@@ -900,60 +900,73 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
     // ============================================
     // Función para llenar el formulario de visualización
     // ============================================
-    function llenarFormularioVisualizacion(datos) {
-        console.log('📝 Llenando formulario de visualización BAJAS con datos:', datos);
-        
-        if (!datos.id_carga || datos.id_carga === 'undefined' || datos.id_carga === 'null') {
-            console.error('❌ ID de carga inválido:', datos.id_carga);
-            return;
-        }
-        
-        // Ocultar mensaje de selección
-        if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
-        
-        // Mostrar formulario
-        if (formVer) formVer.style.display = 'block';
-        
-        // Habilitar botón de eliminar
-        if (btnEliminar) btnEliminar.disabled = false;
-        
-        // LLENAR CAMPOS (todos disabled)
-        const campos = {
-            'ver-id-carga': datos.id_carga,
-            'ver-folio': datos.folio || '',
-            'ver-folio-mina': datos.folio_mina || '',
-            'ver-fecha-carga': datos.fecha_carga || '',
-            'ver-hora-carga': datos.hora_carga ? datos.hora_carga.substring(0, 5) : '',
-            'ver-m3-cargados': datos.total_m3_cargados || 0,
-            'ver-placas-tracto': datos.placas_tractocamion || '',
-            'ver-placas-gondola1': datos.placas_gondola1 || '',
-            'ver-placas-gondola2': datos.placas_gondola2 || '',
-            'ver-observaciones': datos.observaciones || '',
-            'ver-operador': datos.nombre_operador || '',
-            'ver-empresa': datos.nombre_empresa || '',
-            'ver-contrato': datos.contrato_nombre || '',
-            'ver-origen': datos.origen_nombre || '',
-            'ver-destino': datos.destino_nombre || '',
-            'ver-proveedor': datos.proveedor_carga || '',
-            'ver-estado': datos.estado_carga || 'Pendiente'
-        };
-
-        Object.entries(campos).forEach(([id, value]) => {
-            const input = container.querySelector(`#${id}`);
-            if (input) {
-                input.value = value;
-                console.log(`   ${id}: ${value}`);
-            }
-        });
-        
-        // Guardar el ID en el botón eliminar
-        if (btnEliminar) {
-            btnEliminar.setAttribute('data-carga-id', datos.id_carga);
-        }
-        
-        console.log('✅ Formulario de visualización BAJAS llenado completamente');
+function llenarFormularioVisualizacion(datos) {
+    console.log('📝 Llenando formulario de visualización BAJAS con datos:', datos);
+    
+    if (!datos.id_carga || datos.id_carga === 'undefined' || datos.id_carga === 'null') {
+        console.error('❌ ID de carga inválido:', datos.id_carga);
+        return;
     }
+    
+    // Ocultar mensaje de selección
+    if (mensajeSeleccion) {
+        mensajeSeleccion.style.display = 'none';
+        console.log('✅ Mensaje de selección ocultado');
+    }
+    
+    // Mostrar formulario
+    if (formVer) {
+        formVer.style.display = 'block';
+        console.log('✅ Formulario mostrado');
+    }
+    
+    // ✅ HABILITAR EL BOTÓN - CON LOG PARA DEPURAR
+    if (btnEliminar) {
+        btnEliminar.disabled = false;
+        console.log('✅ Botón de eliminar HABILITADO');
+        console.log('   - disabled:', btnEliminar.disabled);
+        console.log('   - data-carga-id:', btnEliminar.getAttribute('data-carga-id'));
+    } else {
+        console.error('❌ btnEliminar no encontrado');
+    }
+    
+    // LLENAR CAMPOS (todos disabled)
+    const campos = {
+        'ver-id-carga': datos.id_carga,
+        'ver-folio': datos.folio || '',
+        'ver-folio-mina': datos.folio_mina || '',
+        'ver-fecha-carga': datos.fecha_carga || '',
+        'ver-hora-carga': datos.hora_carga ? datos.hora_carga.substring(0, 5) : '',
+        'ver-m3-cargados': datos.total_m3_cargados || 0,
+        'ver-placas-tracto': datos.placas_tractocamion || '',
+        'ver-placas-gondola1': datos.placas_gondola1 || '',
+        'ver-placas-gondola2': datos.placas_gondola2 || '',
+        'ver-observaciones': datos.observaciones || '',
+        'ver-operador': datos.nombre_operador || '',
+        'ver-empresa': datos.nombre_empresa || '',
+        'ver-contrato': datos.contrato_nombre || '',
+        'ver-origen': datos.origen_nombre || '',
+        'ver-destino': datos.destino_nombre || '',
+        'ver-proveedor': datos.proveedor_carga || '',
+        'ver-estado': datos.estado_carga || 'Pendiente'
+    };
 
+    Object.entries(campos).forEach(([id, value]) => {
+        const input = container.querySelector(`#${id}`);
+        if (input) {
+            input.value = value;
+            console.log(`   ${id}: ${value}`);
+        }
+    });
+    
+    // ✅ Guardar el ID en el botón eliminar
+    if (btnEliminar) {
+        btnEliminar.setAttribute('data-carga-id', datos.id_carga);
+        console.log('✅ data-carga-id asignado:', datos.id_carga);
+    }
+    
+    console.log('✅ Formulario de visualización BAJAS llenado completamente');
+}
     // ============================================
     // Eventos
     // ============================================
