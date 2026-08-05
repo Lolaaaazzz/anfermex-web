@@ -1113,3 +1113,4 @@ export async function manejarActualizacionCarga(container) {
         mostrarError(container, error.message || 'Error al actualizar la carga');
         throw error; // Para que el botón pueda capturarlo
     }
+}
