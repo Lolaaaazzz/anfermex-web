@@ -24,10 +24,7 @@ export async function initCargas(contexto, container) {
         console.log('✅ Datos iniciales cargados');
     }
     window.getOperadores = getOperadores;
-    window.getEmpresas = getEmpresas;
-    window.getLugares = getLugares;
-    window.getProveedores = getProveedores;
-    window.getContratos = getContratos;
+
     // 2. Inicializar según el contexto
     switch (contexto) {
         case 'vista-altas':
