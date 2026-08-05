@@ -911,21 +911,18 @@ function llenarFormularioVisualizacion(datos) {
     // Ocultar mensaje de selección
     if (mensajeSeleccion) {
         mensajeSeleccion.style.display = 'none';
-        console.log('✅ Mensaje de selección ocultado');
     }
     
     // Mostrar formulario
     if (formVer) {
         formVer.style.display = 'block';
-        console.log('✅ Formulario mostrado');
     }
     
-    // ✅ HABILITAR EL BOTÓN - CON LOG PARA DEPURAR
     if (btnEliminar) {
+        btnEliminar.removeAttribute('disabled');
         btnEliminar.disabled = false;
-        console.log('✅ Botón de eliminar HABILITADO');
-        console.log('   - disabled:', btnEliminar.disabled);
-        console.log('   - data-carga-id:', btnEliminar.getAttribute('data-carga-id'));
+}
+
     } else {
         console.error('❌ btnEliminar no encontrado');
     }
@@ -959,7 +956,6 @@ function llenarFormularioVisualizacion(datos) {
         }
     });
     
-    // ✅ Guardar el ID en el botón eliminar
     if (btnEliminar) {
         btnEliminar.setAttribute('data-carga-id', datos.id_carga);
         console.log('✅ data-carga-id asignado:', datos.id_carga);
@@ -967,9 +963,7 @@ function llenarFormularioVisualizacion(datos) {
     
     console.log('✅ Formulario de visualización BAJAS llenado completamente');
 }
-    // ============================================
-    // Eventos
-    // ============================================
+
     
     // Evento input
     inputBusquedaFinal.addEventListener('input', function() {
