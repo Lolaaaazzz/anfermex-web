@@ -85,7 +85,7 @@ function initVistaCambios(container) {
             }
         }
     }).catch(error => {
-        console.error('❌ Error cargando cargas:', error);
+        console.error('Error cargando cargas:', error);
         const mensaje = container.querySelector('#mensajeSeleccion');
         if (mensaje) {
             mensaje.innerHTML = `
@@ -233,6 +233,44 @@ function initVistaBajas(container) {
             mensaje.className = '';
         }
     });
+}
+function configurarBotonActualizar(container) {
+    const btnActualizar = container.querySelector('#btn-actualizar-carga');
+    
+    if (!btnActualizar) {
+        console.error('❌ No se encontró el botón #btn-actualizar-carga');
+        return;
+    }
+    
+    console.log('🔧 Configurando botón de actualizar...');
+    
+    const nuevoBtn = btnActualizar.cloneNode(true);
+    btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
+    
+    nuevoBtn.addEventListener('click', async function(event) {
+        console.log('🖱️ Botón "Actualizar Carga" clickeado');
+        
+        // Deshabilitar el botón para evitar doble clic
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Actualizando...';
+        
+        try {
+            await manejarActualizacionCarga(container);
+        } catch (error) {
+            console.error('❌ Error al actualizar:', error);
+        } finally {
+            // Habilitar el botón nuevamente
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-save me-1"></i> Actualizar Carga';
+            
+            const idCarga = container.querySelector('#editar-id-carga')?.value;
+            if (!idCarga) {
+                this.disabled = true;
+            }
+        }
+    });
+    
+    console.log('✅ Botón de actualizar configurado correctamente');
 }
 function configurarBotonEliminar(container) {
     const btnEliminar = container.querySelector('#btn-eliminar-carga');
