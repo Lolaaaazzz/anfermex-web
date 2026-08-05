@@ -1152,7 +1152,7 @@ function llenarFormularioVisualizacion(datos) {
     // Inicializar
     llenarDatalistFolios('');
     console.log('✅ Buscador de folios para BAJAS configurado correctamente');
-}
+
 
 function llenarFormularioEdicion(container, carga) {
     // Llenar campos básicos
