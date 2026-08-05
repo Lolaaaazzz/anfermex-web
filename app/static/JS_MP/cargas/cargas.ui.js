@@ -294,22 +294,36 @@ function configurarBusquedaOperadores(container) {
             });
         }
 
+        // ✅ Usar la misma función mejorada con timeout
         input.addEventListener('blur', function() {
             setTimeout(() => {
-                procesarSeleccionOperador(this, tipo);
+                if (this.value.trim()) {
+                    procesarSeleccionOperador(this, tipo);
+                }
             }, 200);
         });
 
         input.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                procesarSeleccionOperador(this, tipo);
+                setTimeout(() => {
+                    procesarSeleccionOperador(this, tipo);
+                }, 100);
             }
+        });
+        
+        // ✅ Agregar change event
+        input.addEventListener('change', function() {
+            setTimeout(() => {
+                if (this.value.trim()) {
+                    procesarSeleccionOperador(this, tipo);
+                }
+            }, 100);
         });
     });
 }
 
-function procesarSeleccionOperador(input, tipo) {
+export function procesarSeleccionOperador(input, tipo) {
     const valor = input.value.trim();
     if (!valor) return;
 
@@ -317,11 +331,34 @@ function procesarSeleccionOperador(input, tipo) {
     console.log('Buscando operador:', valor);
     console.log('Operadores disponibles:', operadores.length);
 
-    const operadorEncontrado = operadores.find(op => {
+    // ✅ Buscar de varias formas
+    let operadorEncontrado = null;
+    
+    // 1. Buscar por texto exacto
+    operadorEncontrado = operadores.find(op => {
         const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
         const textoCompleto = op.estado === 'INACTIVO' ? `${textoBase} [INACTIVO]` : textoBase;
         return textoCompleto === valor || textoBase === valor;
     });
+
+    // 2. Si no se encuentra, buscar por ID extraído del texto
+    if (!operadorEncontrado) {
+        const match = valor.match(/^(\d+)\.-/);
+        if (match) {
+            const idExtraido = parseInt(match[1]);
+            operadorEncontrado = operadores.find(op => op.numero_operador === idExtraido);
+            console.log('🔍 Buscando por ID extraído:', idExtraido);
+        }
+    }
+
+    // 3. Si no se encuentra, buscar por coincidencia parcial (fallback)
+    if (!operadorEncontrado) {
+        const numeroMatch = valor.match(/\d+/);
+        if (numeroMatch) {
+            const idNum = parseInt(numeroMatch[0]);
+            operadorEncontrado = operadores.find(op => op.numero_operador === idNum);
+        }
+    }
 
     if (operadorEncontrado) {
         console.log('✅ Operador encontrado:', operadorEncontrado);
@@ -357,8 +394,27 @@ function procesarSeleccionOperador(input, tipo) {
                 console.log(`Placa ${campoHtml} actualizada:`, valorCampo);
             }
         });
+
+        // Obtener versión vigente (solo para edición)
+        if (tipo === 'editar') {
+            import('./cargas.service.js').then(module => {
+                module.obtenerVersionVigenteOperador(operadorEncontrado.numero_operador).then(version => {
+                    if (version) {
+                        input.setAttribute('data-operador-version-id', version.id_operador_version);
+                        console.log('✅ Versión vigente:', version.id_operador_version);
+                    }
+                });
+            });
+
+            // Activar botón de versiones
+            const btnVersiones = document.querySelector('#btn-ver-versiones');
+            if (btnVersiones) {
+                btnVersiones.disabled = false;
+                btnVersiones.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
+            }
+        }
     } else {
-        console.warn('Operador no encontrado:', valor);
+        console.warn('⚠️ Operador no encontrado:', valor);
     }
 }
 
