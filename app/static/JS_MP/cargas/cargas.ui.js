@@ -505,7 +505,7 @@ export function configurarBuscadorFolios(container, cargas) {
         console.log('📝 Llenando formulario con datos de la carga:', carga);
         
         if (!carga || !carga.id_carga) {
-            console.error('❌ Carga inválida');
+            console.error('Carga inválida');
             return;
         }
 
@@ -546,38 +546,48 @@ export function configurarBuscadorFolios(container, cargas) {
             }
         });
 
-        // Configurar operador
-        const inputOperador = container.querySelector('#editar-operador');
-        const inputEmpresa = container.querySelector('#editar-empresa');
+    const inputOperador = container.querySelector('#editar-operador');
+    const inputEmpresa = container.querySelector('#editar-empresa');
+    
+    if (carga.id_operador) {
+        const operadores = window.getOperadores ? window.getOperadores() : [];
+        const operador = operadores.find(op => op.numero_operador == carga.id_operador);
         
-        if (carga.id_operador) {
-            const operadores = window.getOperadores ? window.getOperadores() : [];
-            const operador = operadores.find(op => op.numero_operador == carga.id_operador);
+        if (operador) {
+            const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+            if (inputOperador) {
+                inputOperador.value = textoCompleto;
+                inputOperador.setAttribute('data-operador-id', operador.numero_operador);
+                inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
+            }
             
-            if (operador) {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-                if (inputOperador) {
-                    inputOperador.value = textoCompleto;
-                    inputOperador.setAttribute('data-operador-id', operador.numero_operador);
-                    inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
-                }
-                
-                if (inputEmpresa) {
-                    inputEmpresa.value = operador.nombre_empresa || '';
-                    inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
-                }
-                
-                // Obtener versión vigente
-                import('./cargas.service.js').then(module => {
-                    module.obtenerVersionVigenteOperador(operador.numero_operador).then(version => {
-                        if (version && inputOperador) {
-                            inputOperador.setAttribute('data-operador-version-id', version.id_operador_version);
-                            console.log('✅ Versión vigente:', version.id_operador_version);
-                        }
-                    });
+            if (inputEmpresa) {
+                // ✅ Usar el nombre_empresa del operador
+                inputEmpresa.value = operador.nombre_empresa || '';
+                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
+            }
+            
+            // Obtener versión vigente
+            import('./cargas.service.js').then(module => {
+                module.obtenerVersionVigenteOperador(operador.numero_operador).then(version => {
+                    if (version && inputOperador) {
+                        inputOperador.setAttribute('data-operador-version-id', version.id_operador_version);
+                        console.log('✅ Versión vigente:', version.id_operador_version);
+                    }
                 });
+            });
+        } else {
+            // Fallback: mostrar solo el ID y nombre del operador
+            if (inputOperador) {
+                inputOperador.value = `${carga.id_operador}.- ${carga.nombre_operador || 'Desconocido'}`;
+                inputOperador.setAttribute('data-operador-id', carga.id_operador);
+            }
+            if (inputEmpresa) {
+                inputEmpresa.value = carga.nombre_empresa || '';
+                inputEmpresa.setAttribute('data-empresa-id', carga.id_empresa || '');
             }
         }
+    }
 
         // Configurar selects
         setTimeout(() => {
