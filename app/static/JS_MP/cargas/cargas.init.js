@@ -23,6 +23,7 @@ export async function initCargas(contexto, container) {
         await cargarDatosIniciales();
         console.log('✅ Datos iniciales cargados');
     }
+    window.getOperadores = getOperadores;
 
     // 2. Inicializar según el contexto
     switch (contexto) {
