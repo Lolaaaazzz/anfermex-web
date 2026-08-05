@@ -11,7 +11,7 @@
     
     <div class="card-body p-3" style="overflow-y: auto;">
         <!-- ============================================ -->
-        <!-- BUSCADOR DE FOLIOS (reutiliza la misma lógica) -->
+        <!-- BUSCADOR DE FOLIOS                           -->
         <!-- ============================================ -->
         <div class="row mb-3">
             <div class="col-md-10 mx-auto">
@@ -19,10 +19,23 @@
                     <div class="card-body py-2">
                         <div class="d-flex align-items-center gap-2 buscador-wrapper">
                             <i class="fas fa-search text-muted"></i>
-                            <!-- El input se crea automáticamente con prefix 'ver' -->
+                            <!-- ✅ INPUT AGREGADO MANUALMENTE -->
+                            <input type="text" 
+                                   class="form-control form-control-sm" 
+                                   id="buscador-folios-ver" 
+                                   list="lista-folios-ver"
+                                   placeholder="Buscar carga por folio, operador o ID..."
+                                   autocomplete="off"
+                                   style="flex:1;">
+                            <!-- ✅ DATALIST AGREGADO MANUALMENTE -->
+                            <datalist id="lista-folios-ver"></datalist>
+                            <!-- ✅ BOTÓN LIMPIAR AGREGADO MANUALMENTE -->
+                            <button class="btn btn-sm btn-outline-secondary" type="button" id="btn-limpiar-busqueda-ver" title="Limpiar búsqueda">
+                                <i class="fas fa-times"></i>
+                            </button>
                             <small id="contador-folios-ver" class="text-muted"></small>
                         </div>
-                        <small class="text-muted" id="help-text-ver">
+                        <small class="text-muted">
                             <i class="fas fa-info-circle"></i> 
                             Escriba el folio, nombre del operador o ID de la carga para buscar
                         </small>
