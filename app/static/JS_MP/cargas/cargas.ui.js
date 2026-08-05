@@ -579,9 +579,6 @@ export function configurarBuscadorFolios(container, cargas) {
         if (formEditar) {
             formEditar.style.display = 'none';
         }
-        if (btnActualizar) {
-            btnActualizar.disabled = true;
-        }
     }
 
     // ============================================
@@ -730,10 +727,6 @@ export function configurarBuscadorFolios(container, cargas) {
                 if (formEditar) {
                     formEditar.style.display = 'none';
                 }
-                if (btnActualizar) {
-                    btnActualizar.disabled = true;
-                }
-                
                 // Ocultar mensaje de selección
                 const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
                 if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
@@ -774,7 +767,6 @@ export function configurarBuscadorFolios(container, cargas) {
         btnLimpiar.addEventListener('click', function() {
             inputBusqueda.value = '';
             if (formEditar) formEditar.style.display = 'none';
-            if (btnActualizar) btnActualizar.disabled = true;
             
             const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
             if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
@@ -803,7 +795,6 @@ export function configurarBuscadorFolios(container, cargas) {
     }
     
     if (formEditar) formEditar.style.display = 'none';
-    if (btnActualizar) btnActualizar.disabled = true;
 
     console.log('✅ Buscador de folios por número configurado correctamente');
 }
@@ -904,7 +895,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         }
         
         if (formVer) formVer.style.display = 'none';
-        if (btnEliminar) btnEliminar.disabled = true;
     }
 
     // ============================================
@@ -986,7 +976,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
                 }
                 
                 if (formVer) formVer.style.display = 'none';
-                if (btnEliminar) btnEliminar.disabled = true;
                 if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
             }
         });
@@ -1022,7 +1011,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         btnLimpiar.addEventListener('click', function() {
             inputBusqueda.value = '';
             if (formVer) formVer.style.display = 'none';
-            if (btnEliminar) btnEliminar.disabled = true;
             
             const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoBajas');
             if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
@@ -1048,7 +1036,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
     }
     
     if (formVer) formVer.style.display = 'none';
-    if (btnEliminar) btnEliminar.disabled = true;
 
     console.log('✅ Buscador de folios por número para BAJAS configurado correctamente');
 }
