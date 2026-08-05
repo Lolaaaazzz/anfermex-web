@@ -418,39 +418,69 @@ export function procesarSeleccionOperador(input, tipo) {
     }
 }
 
-// ============================================
-// UTILIDADES DE UI
-// ============================================
-
 function mostrarError(container, mensaje) {
-    const alerta = container.querySelector('.alert-danger');
+    console.log('❌ Mostrando mensaje de error:', mensaje);
+    
+    // Buscar alerta de error en el lugar correcto
+    let alerta = container.querySelector('#alertaErrorEdicion');
+    if (!alerta) {
+        alerta = container.querySelector('.alert-danger');
+    }
+    
     if (alerta) {
-        alerta.textContent = mensaje;
+        alerta.textContent = '❌ ' + mensaje;
         alerta.classList.remove('d-none');
+        alerta.style.display = 'block';
+        
+        // Auto-ocultar después de 5 segundos
+        clearTimeout(alerta._timeout);
+        alerta._timeout = setTimeout(() => {
+            alerta.classList.add('d-none');
+            alerta.style.display = 'none';
+        }, 5000);
     } else {
-        alert(mensaje);
+        // Fallback: mostrar alerta simple
+        alert('❌ ' + mensaje);
     }
 }
-
 function mostrarExito(container, mensaje) {
-    // Buscar o crear toast de éxito
+    console.log('✅ Mostrando mensaje de éxito:', mensaje);
+    
+    // Buscar alerta de éxito existente
     let toast = container.querySelector('.alert-success');
     if (!toast) {
         toast = document.createElement('div');
         toast.className = 'alert alert-success mt-2';
+        toast.style.position = 'sticky';
+        toast.style.top = '0';
+        toast.style.zIndex = '1000';
         container.prepend(toast);
     }
-    toast.textContent = '✅ ' + mensaje;
-    toast.classList.remove('d-none');
     
-    setTimeout(() => {
+    toast.textContent = mensaje;
+    toast.classList.remove('d-none');
+    toast.style.display = 'block';
+    
+    // Agregar un botón para cerrar
+    if (!toast.querySelector('.btn-close')) {
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close float-end';
+        closeBtn.setAttribute('aria-label', 'Cerrar');
+        closeBtn.onclick = () => {
+            toast.classList.add('d-none');
+            toast.style.display = 'none';
+        };
+        toast.prepend(closeBtn);
+    }
+    
+    // Auto-ocultar después de 5 segundos
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => {
         toast.classList.add('d-none');
-    }, 3000);
+        toast.style.display = 'none';
+    }, 5000);
 }
-
-// ============================================
-// CONFIGURACIÓN DE BUSCADOR DE FOLIOS POR NÚMERO
-// ============================================
 
 export function configurarBuscadorFolios(container, cargas) {
     console.log('🔍 Configurando buscador de folios por número con', cargas.length, 'cargas');
@@ -1028,36 +1058,58 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
 // ============================================
 
 export async function manejarActualizacionCarga(container) {
+    console.log('🔄 Iniciando actualización de carga...');
+    
     const alerta = container.querySelector('#alertaErrorEdicion');
     if (alerta) alerta.classList.add('d-none');
 
     try {
-        const id = container.querySelector('#editar-id-carga')?.value;
-        if (!id) throw new Error('ID de carga no encontrado');
-
-        // Obtener datos del formulario
-        const formData = obtenerDatosFormulario(container, 'editar');
+        const idInput = container.querySelector('#editar-id-carga');
+        const id = idInput?.value;
         
-        // Verificar que el operador tenga versión
+        console.log('📝 ID de carga:', id);
+        
+        if (!id) {
+            throw new Error('No hay carga seleccionada para actualizar');
+        }
+
+        const form = container.querySelector('#formEditarCarga');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            throw new Error('Por favor, completa todos los campos requeridos');
+        }
+
+        const formData = obtenerDatosFormulario(container, 'editar');
+        console.log('📦 Datos a enviar:', formData);
+        
         const inputOperador = container.querySelector('#editar-operador');
         const versionId = inputOperador?.getAttribute('data-operador-version-id');
         if (versionId) {
             formData.id_operador_version = parseInt(versionId);
+            console.log('✅ Versión del operador:', versionId);
         }
 
-        // Llamar al servicio para actualizar
+        if (!formData.id_operador || formData.id_operador === 0) {
+            throw new Error('Por favor, selecciona un operador válido');
+        }
+
+        console.log('🚀 Enviando actualización...');
         const { actualizarCarga } = await import('./cargas.service.js');
         const resultado = await actualizarCarga(id, formData);
         
-        mostrarExito(container, 'Carga actualizada exitosamente');
+        console.log('✅ Carga actualizada:', resultado);
         
-        // Actualizar el buscador con los nuevos datos
+        mostrarExito(container, '✅ Carga actualizada exitosamente');
+        
         const { obtenerTodasLasCargas } = await import('./cargas.service.js');
         const cargasActualizadas = await obtenerTodasLasCargas();
         configurarBuscadorFolios(container, cargasActualizadas);
         
+        
+        console.log('✅ Actualización completada');
+        
     } catch (error) {
-        console.error('Error al actualizar carga:', error);
+        console.error('❌ Error al actualizar carga:', error);
         mostrarError(container, error.message || 'Error al actualizar la carga');
+        throw error; // Para que el botón pueda capturarlo
     }
-}
