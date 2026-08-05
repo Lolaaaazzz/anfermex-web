@@ -923,11 +923,7 @@ function llenarFormularioVisualizacion(datos) {
         btnEliminar.disabled = false;
 }
 
-    } else {
-        console.error('❌ btnEliminar no encontrado');
     }
-    
-    // LLENAR CAMPOS (todos disabled)
     const campos = {
         'ver-id-carga': datos.id_carga,
         'ver-folio': datos.folio || '',
