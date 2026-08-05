@@ -921,7 +921,7 @@ function llenarFormularioVisualizacion(datos) {
     if (btnEliminar) {
         btnEliminar.removeAttribute('disabled');
         btnEliminar.disabled = false;
-}
+
 
     }
     const campos = {
