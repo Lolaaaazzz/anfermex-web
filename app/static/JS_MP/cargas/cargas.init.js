@@ -64,7 +64,7 @@ function initVistaCambios(container) {
             // 3. Configurar los selects y la búsqueda de operadores
             configurarSelectsEdicion(container);
             configurarBusquedaOperadoresEdicion(container);
-            
+            configurarBotonActualizar(container);
             // 4. Exponer función global para actualizar
             window.actualizarCargaDesdeVista = async function() {
                 await manejarActualizacionCarga(container);
@@ -235,6 +235,9 @@ function initVistaBajas(container) {
     });
 }
 function configurarBotonActualizar(container) {
+    console.log('🔧 Configurando botón de actualizar...');
+    
+    // ✅ Buscar el botón dentro del container
     const btnActualizar = container.querySelector('#btn-actualizar-carga');
     
     if (!btnActualizar) {
@@ -242,11 +245,11 @@ function configurarBotonActualizar(container) {
         return;
     }
     
-    console.log('🔧 Configurando botón de actualizar...');
-    
+    // ✅ Eliminar event listeners previos clonando el botón
     const nuevoBtn = btnActualizar.cloneNode(true);
     btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
     
+    // ✅ Agregar el event listener
     nuevoBtn.addEventListener('click', async function(event) {
         console.log('🖱️ Botón "Actualizar Carga" clickeado');
         
@@ -263,6 +266,7 @@ function configurarBotonActualizar(container) {
             this.disabled = false;
             this.innerHTML = '<i class="fas fa-save me-1"></i> Actualizar Carga';
             
+            // Verificar si hay carga seleccionada
             const idCarga = container.querySelector('#editar-id-carga')?.value;
             if (!idCarga) {
                 this.disabled = true;
