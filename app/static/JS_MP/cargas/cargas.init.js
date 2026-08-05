@@ -297,7 +297,103 @@ function initVistaBajas(container) {
         }
     });
 }
+async function manejarEliminacionCarga(container) {
+    console.log('🗑️ Intentando eliminar carga...');
+    
+    // Obtener el ID de la carga desde el botón
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    const cargaId = btnEliminar?.getAttribute('data-carga-id');
+    
+    if (!cargaId) {
+        console.warn('⚠️ No hay carga seleccionada para eliminar');
+        mostrarAlertaBajas(container, 'No hay carga seleccionada para eliminar', 'warning');
+        return;
+    }
+    
+    // Confirmar con el usuario
+    const confirmar = confirm(`¿Estás seguro de que deseas eliminar la carga #${cargaId}? Esta acción no se puede deshacer.`);
+    if (!confirmar) {
+        console.log('❌ Eliminación cancelada por el usuario');
+        return;
+    }
+    
+    try {
+        console.log(`🗑️ Eliminando carga ID: ${cargaId}`);
+        
+        // Llamar al servicio para eliminar
+        const { eliminarCarga } = await import('./cargas.service.js');
+        const resultado = await eliminarCarga(cargaId);
+        
+        console.log('✅ Carga eliminada exitosamente:', resultado);
+        mostrarAlertaBajas(container, `✅ Carga #${cargaId} eliminada exitosamente`, 'success');
+        
+        // Limpiar el formulario
+        limpiarFormularioBajas(container);
+        
+        // Recargar el buscador con los datos actualizados
+        const { obtenerTodasLasCargas } = await import('./cargas.service.js');
+        const cargasActualizadas = await obtenerTodasLasCargas(true);
+        configurarBuscadorFoliosBajas(container, cargasActualizadas);
+        
+    } catch (error) {
+        console.error('❌ Error al eliminar carga:', error);
+        mostrarAlertaBajas(container, `❌ Error al eliminar: ${error.message}`, 'danger');
+    }
+}
+function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
+    const alertaId = tipo === 'success' ? 'alertaExitoBajas' : 'alertaErrorBajas';
+    const alerta = container.querySelector(`#${alertaId}`);
+    
+    if (alerta) {
+        alerta.textContent = mensaje;
+        alerta.className = `alert alert-${tipo}`;
+        alerta.classList.remove('d-none');
+        
+        // Ocultar después de 5 segundos
+        setTimeout(() => {
+            alerta.classList.add('d-none');
+        }, 5000);
+    } else {
+        // Fallback: mostrar alerta simple
+        alert(mensaje);
+    }
+}
 
+function limpiarFormularioBajas(container) {
+    // Limpiar el input del buscador
+    const inputBusqueda = container.querySelector('#buscador-folios-ver');
+    if (inputBusqueda) inputBusqueda.value = '';
+    
+    // Ocultar el formulario
+    const formVer = container.querySelector('#formVerCarga');
+    if (formVer) formVer.style.display = 'none';
+    
+    // Mostrar mensaje de selección
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
+    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+    
+    // Deshabilitar botón de eliminar
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    if (btnEliminar) {
+        btnEliminar.disabled = true;
+        btnEliminar.removeAttribute('data-carga-id');
+    }
+    
+    // Limpiar los campos del formulario
+    const campos = [
+        'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
+        'ver-fecha-carga', 'ver-hora-carga', 'ver-operador',
+        'ver-empresa', 'ver-contrato', 'ver-origen',
+        'ver-destino', 'ver-m3-cargados', 'ver-placas-tracto',
+        'ver-placas-gondola1', 'ver-placas-gondola2',
+        'ver-proveedor', 'ver-estado', 'ver-observaciones'
+    ];
+    
+    campos.forEach(id => {
+        const input = container.querySelector(`#${id}`);
+        if (input) input.value = '';
+    });
+}
 
 function initVistaReportes(container) {
     console.log('📝 Inicializando vista de Reportes');
