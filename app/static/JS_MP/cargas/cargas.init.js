@@ -11,7 +11,8 @@ import {
     inicializarFormularioNuevo, 
     configurarBuscadorFolios,
     manejarActualizacionCarga,
-    configurarBuscadorFoliosBajas
+    configurarBuscadorFoliosBajas,
+    procesarSeleccionOperador  
 } from './cargas.ui.js';
 
 export async function initCargas(contexto, container) {
@@ -97,14 +98,8 @@ function initVistaCambios(container) {
         }
     });
 }
-
 function configurarSelectsEdicion(container) {
-    console.log('🔄 Configurando selects para edición...');
-    
-    // ✅ Usar la función importada directamente
     llenarSelects(container);
-    
-    console.log('✅ Selects configurados');
 }
 
 function configurarBusquedaOperadoresEdicion(container) {
@@ -159,122 +154,47 @@ function configurarBusquedaOperadoresEdicion(container) {
             option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
             option.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
             option.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
-            // ✅ AÑADIR: Guardar también el nombre de la empresa
             option.setAttribute('data-nombre-empresa', operador.nombre_empresa || '');
             
             datalist.appendChild(option);
         });
+        
+        console.log(`📋 Datalist actualizado: ${datalist.options.length} opciones`);
     }
     
-    // Eventos
+    // ✅ Eventos mejorados para el input
     inputEditar.addEventListener('input', function() {
         llenarDatalistOperadores(this.value);
     });
     
+    // ✅ Usar la función IMPORTADA de cargas.ui.js
     inputEditar.addEventListener('change', function() {
-        procesarSeleccionOperador(this, container);
+        // Pequeño delay para asegurar que el valor está completo
+        setTimeout(() => {
+            procesarSeleccionOperador(this, 'editar');
+        }, 100);
     });
     
     inputEditar.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
-            procesarSeleccionOperador(this, container);
+            setTimeout(() => {
+                procesarSeleccionOperador(this, 'editar');
+            }, 100);
         }
+    });
+    
+    // ✅ Evento blur para cuando se selecciona con mouse
+    inputEditar.addEventListener('blur', function() {
+        setTimeout(() => {
+            if (this.value.trim()) {
+                procesarSeleccionOperador(this, 'editar');
+            }
+        }, 200);
     });
     
     // Inicializar datalist
     llenarDatalistOperadores('');
-}
-
-function procesarSeleccionOperador(input, container) {
-    const valor = input.value.trim();
-    if (!valor) return;
-    
-    console.log('🔍 Procesando operador:', valor);
-    
-    const datalist = container.querySelector('#lista-operadores-editar');
-    const opcionSeleccionada = Array.from(datalist.options).find(opt => opt.value === valor);
-    
-    if (opcionSeleccionada) {
-        const operadorId = opcionSeleccionada.getAttribute('data-operador-id');
-        const empresaId = opcionSeleccionada.getAttribute('data-empresa-id');
-        const estado = opcionSeleccionada.getAttribute('data-estado');
-        const placasTracto = opcionSeleccionada.getAttribute('data-placas-tracto');
-        const placasG1 = opcionSeleccionada.getAttribute('data-placas-g1');
-        const placasG2 = opcionSeleccionada.getAttribute('data-placas-g2');
-        
-        console.log('✅ Operador encontrado:', operadorId);
-        
-        // Guardar datos en el input
-        input.setAttribute('data-operador-id', operadorId);
-        input.setAttribute('data-empresa-id', empresaId);
-        input.setAttribute('data-operador-estado', estado);
-        
-        // ✅ CORREGIDO: Buscar el operador completo en getOperadores()
-        const operadores = window.getOperadores ? window.getOperadores() : [];
-        const operadorCompleto = operadores.find(op => op.numero_operador == operadorId);
-        
-        // Actualizar empresa
-        const inputEmpresa = container.querySelector('#editar-empresa');
-        if (inputEmpresa && operadorCompleto) {
-            // ✅ Usar el nombre_empresa del operador completo
-            const nombreEmpresa = operadorCompleto.nombre_empresa || '';
-            inputEmpresa.value = nombreEmpresa;
-            inputEmpresa.setAttribute('data-empresa-id', operadorCompleto.id_empresa || empresaId);
-            console.log('🏢 Empresa actualizada:', nombreEmpresa);
-        } else if (inputEmpresa) {
-            // Fallback: usar el ID de empresa del datalist
-            inputEmpresa.value = '';
-            inputEmpresa.setAttribute('data-empresa-id', empresaId);
-        }
-        
-        // ✅ CORREGIDO: Actualizar placas usando el operador completo
-        const tractoInput = container.querySelector('#editar-placas-tracto');
-        const g1Input = container.querySelector('#editar-placas-gondola1');
-        const g2Input = container.querySelector('#editar-placas-gondola2');
-        
-        if (operadorCompleto) {
-            // Usar los datos del operador completo
-            if (tractoInput) tractoInput.value = operadorCompleto.placas_tractocamion || '';
-            if (g1Input) g1Input.value = operadorCompleto.placas_gondola1 || '';
-            if (g2Input) g2Input.value = operadorCompleto.placas_gondola2 || '';
-            console.log('Placas actualizadas desde operador completo');
-        } else {
-            // Fallback: usar los datos del datalist
-            if (tractoInput) tractoInput.value = placasTracto || '';
-            if (g1Input) g1Input.value = placasG1 || '';
-            if (g2Input) g2Input.value = placasG2 || '';
-            console.log('Placas actualizadas desde datalist (fallback)');
-        }
-        
-        // Obtener versión vigente
-        import('./cargas.service.js').then(module => {
-            module.obtenerVersionVigenteOperador(operadorId).then(version => {
-                if (version) {
-                    input.setAttribute('data-operador-version-id', version.id_operador_version);
-                    console.log('✅ Versión vigente:', version.id_operador_version);
-                }
-            });
-        });
-        
-        // Activar botón de versiones
-        const btnVersiones = container.querySelector('#btn-ver-versiones');
-        if (btnVersiones) {
-            btnVersiones.disabled = false;
-            btnVersiones.setAttribute('data-operador-id', operadorId);
-        }
-        
-        // Estilo según estado
-        if (estado === 'INACTIVO') {
-            input.style.color = '#dc3545';
-            input.style.backgroundColor = '#fff5f5';
-        } else {
-            input.style.color = '#198754';
-            input.style.backgroundColor = '#f0fff4';
-        }
-    } else {
-        console.warn('⚠️ Operador no encontrado:', valor);
-    }
 }
 
 function initVistaBajas(container) {
