@@ -268,7 +268,7 @@ function initVistaBajas(container) {
         if (cargas && cargas.length > 0) {
             // ✅ USAR LA FUNCIÓN ESPECÍFICA PARA BAJAS
             configurarBuscadorFoliosBajas(container, cargas);
-            
+            configurarBotonEliminar(container);
             console.log('✅ Vista de Bajas inicializada correctamente');
         } else {
             console.warn('⚠️ No hay cargas disponibles');
@@ -297,12 +297,40 @@ function initVistaBajas(container) {
         }
     });
 }
+function configurarBotonEliminar(container) {
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    
+    if (!btnEliminar) {
+        console.error('❌ No se encontró el botón #btn-eliminar-carga');
+        return;
+    }
+    
+    console.log('🔧 Configurando botón de eliminar...');
+    
+    // Clonar y reemplazar para eliminar event listeners previos
+    const nuevoBtn = btnEliminar.cloneNode(true);
+    btnEliminar.parentNode.replaceChild(nuevoBtn, btnEliminar);
+    
+    // Agregar el event listener
+    nuevoBtn.addEventListener('click', function(event) {
+        console.log('🖱️ Botón "Eliminar Carga" clickeado');
+        manejarEliminacionCarga(container);
+    });
+    
+    console.log('✅ Botón de eliminar configurado correctamente');
+}
 async function manejarEliminacionCarga(container) {
     console.log('🗑️ Intentando eliminar carga...');
     
-    // Obtener el ID de la carga desde el botón
     const btnEliminar = container.querySelector('#btn-eliminar-carga');
-    const cargaId = btnEliminar?.getAttribute('data-carga-id');
+    
+    if (btnEliminar.disabled) {
+        console.warn('⚠️ Botón de eliminar está deshabilitado');
+        mostrarAlertaBajas(container, 'Primero selecciona una carga para eliminar', 'warning');
+        return;
+    }
+    
+    const cargaId = btnEliminar.getAttribute('data-carga-id');
     
     if (!cargaId) {
         console.warn('⚠️ No hay carga seleccionada para eliminar');
@@ -310,27 +338,21 @@ async function manejarEliminacionCarga(container) {
         return;
     }
     
-    // Confirmar con el usuario
-    const confirmar = confirm(`¿Estás seguro de que deseas eliminar la carga #${cargaId}? Esta acción no se puede deshacer.`);
+    const confirmar = confirm(`¿Estás seguro de que deseas eliminar la carga #${cargaId}?`);
     if (!confirmar) {
         console.log('❌ Eliminación cancelada por el usuario');
         return;
     }
     
     try {
-        console.log(`🗑️ Eliminando carga ID: ${cargaId}`);
-        
-        // Llamar al servicio para eliminar
         const { eliminarCarga } = await import('./cargas.service.js');
         const resultado = await eliminarCarga(cargaId);
         
         console.log('✅ Carga eliminada exitosamente:', resultado);
         mostrarAlertaBajas(container, `✅ Carga #${cargaId} eliminada exitosamente`, 'success');
         
-        // Limpiar el formulario
         limpiarFormularioBajas(container);
         
-        // Recargar el buscador con los datos actualizados
         const { obtenerTodasLasCargas } = await import('./cargas.service.js');
         const cargasActualizadas = await obtenerTodasLasCargas(true);
         configurarBuscadorFoliosBajas(container, cargasActualizadas);
