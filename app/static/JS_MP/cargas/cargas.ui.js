@@ -309,59 +309,134 @@ function configurarBusquedaOperadores(container) {
     });
 }
 
-function procesarSeleccionOperador(input, tipo) {
+function procesarSeleccionOperador(input, container) {
     const valor = input.value.trim();
     if (!valor) return;
-
-    const operadores = getOperadores();
-    console.log('Buscando operador:', valor);
-    console.log('Operadores disponibles:', operadores.length);
-
-    const operadorEncontrado = operadores.find(op => {
-        const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
-        const textoCompleto = op.estado === 'INACTIVO' ? `${textoBase} [INACTIVO]` : textoBase;
-        return textoCompleto === valor || textoBase === valor;
-    });
-
-    if (operadorEncontrado) {
-        console.log('✅ Operador encontrado:', operadorEncontrado);
-
-        const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
-        input.value = textoBase;
-        input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
-        input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
-
-        // Prefijos
-        const prefijoEmpresa = tipo === 'nuevo' ? 'nueva' : 'editar';
-        const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
-
-        // Actualizar empresa
-        const empresaInput = document.querySelector(`#${prefijoEmpresa}-empresa`);
-        if (empresaInput) {
-            empresaInput.value = operadorEncontrado.nombre_empresa || '';
-            empresaInput.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
+    
+    console.log('🔍 Procesando operador:', valor);
+    
+    const datalist = container.querySelector('#lista-operadores-editar');
+    
+    // ✅ Buscar por coincidencia exacta o por ID extraído
+    let opcionSeleccionada = Array.from(datalist.options).find(opt => opt.value.trim() === valor);
+    
+    // Si no se encuentra, intentar extraer el ID del número de operador
+    if (!opcionSeleccionada) {
+        console.log('🔍 Intentando extraer ID del texto...');
+        // Buscar patrón: "298.- Armando Alegria - 59-BD-5F"
+        const match = valor.match(/^(\d+)\.-/);
+        if (match) {
+            const operadorId = match[1];
+            console.log('🔍 ID extraído:', operadorId);
+            opcionSeleccionada = Array.from(datalist.options).find(opt => 
+                opt.getAttribute('data-operador-id') === operadorId
+            );
         }
-
-        // Actualizar placas
-        const mapeoCampos = {
-            'tracto': 'placas_tractocamion',
-            'gondola1': 'placas_gondola1',
-            'gondola2': 'placas_gondola2'
-        };
-
-        Object.entries(mapeoCampos).forEach(([campoHtml, campoObjeto]) => {
-            const inputCampo = document.querySelector(`#${prefijoPlacas}-placas-${campoHtml}`);
-            if (inputCampo) {
-                const valorCampo = operadorEncontrado[campoObjeto] || '';
-                inputCampo.value = valorCampo;
-                console.log(`Placa ${campoHtml} actualizada:`, valorCampo);
+    }
+    
+    // Si aún no se encuentra, buscar en la lista de operadores directamente
+    if (!opcionSeleccionada) {
+        console.log('🔍 Buscando en operadores por ID...');
+        const operadores = window.getOperadores ? window.getOperadores() : [];
+        const match = valor.match(/^(\d+)\.-/);
+        if (match) {
+            const operadorId = parseInt(match[1]);
+            const operador = operadores.find(op => op.numero_operador === operadorId);
+            if (operador) {
+                console.log('✅ Operador encontrado en lista global:', operador);
+                // Crear una opción temporal con los datos del operador
+                const tempOption = document.createElement('option');
+                tempOption.value = valor;
+                tempOption.setAttribute('data-operador-id', operador.numero_operador);
+                tempOption.setAttribute('data-empresa-id', operador.id_empresa || '');
+                tempOption.setAttribute('data-estado', operador.estado || 'ACTIVO');
+                tempOption.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
+                tempOption.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
+                tempOption.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
+                tempOption.setAttribute('data-nombre-empresa', operador.nombre_empresa || '');
+                opcionSeleccionada = tempOption;
             }
+        }
+    }
+    
+    if (opcionSeleccionada) {
+        const operadorId = opcionSeleccionada.getAttribute('data-operador-id');
+        const empresaId = opcionSeleccionada.getAttribute('data-empresa-id');
+        const estado = opcionSeleccionada.getAttribute('data-estado');
+        const placasTracto = opcionSeleccionada.getAttribute('data-placas-tracto');
+        const placasG1 = opcionSeleccionada.getAttribute('data-placas-g1');
+        const placasG2 = opcionSeleccionada.getAttribute('data-placas-g2');
+        const nombreEmpresa = opcionSeleccionada.getAttribute('data-nombre-empresa');
+        
+        console.log('✅ Operador encontrado:', operadorId);
+        
+        // Guardar datos en el input
+        input.setAttribute('data-operador-id', operadorId);
+        input.setAttribute('data-empresa-id', empresaId);
+        input.setAttribute('data-operador-estado', estado);
+        
+        // Actualizar empresa
+        const inputEmpresa = container.querySelector('#editar-empresa');
+        if (inputEmpresa) {
+            // ✅ Usar el nombre de empresa de la opción seleccionada
+            if (nombreEmpresa) {
+                inputEmpresa.value = nombreEmpresa;
+                inputEmpresa.setAttribute('data-empresa-id', empresaId);
+                console.log('🏢 Empresa actualizada desde datalist:', nombreEmpresa);
+            } else {
+                // Fallback: buscar el operador completo
+                const operadores = window.getOperadores ? window.getOperadores() : [];
+                const operadorCompleto = operadores.find(op => op.numero_operador == operadorId);
+                if (operadorCompleto) {
+                    inputEmpresa.value = operadorCompleto.nombre_empresa || '';
+                    inputEmpresa.setAttribute('data-empresa-id', operadorCompleto.id_empresa || empresaId);
+                    console.log('🏢 Empresa actualizada desde operador completo:', operadorCompleto.nombre_empresa);
+                } else {
+                    inputEmpresa.value = '';
+                    inputEmpresa.setAttribute('data-empresa-id', empresaId);
+                }
+            }
+        }
+        
+        // Actualizar placas
+        const tractoInput = container.querySelector('#editar-placas-tracto');
+        const g1Input = container.querySelector('#editar-placas-gondola1');
+        const g2Input = container.querySelector('#editar-placas-gondola2');
+        
+        if (tractoInput) tractoInput.value = placasTracto || '';
+        if (g1Input) g1Input.value = placasG1 || '';
+        if (g2Input) g2Input.value = placasG2 || '';
+        console.log('🚛 Placas actualizadas:', { placasTracto, placasG1, placasG2 });
+        
+        // Obtener versión vigente
+        import('./cargas.service.js').then(module => {
+            module.obtenerVersionVigenteOperador(operadorId).then(version => {
+                if (version) {
+                    input.setAttribute('data-operador-version-id', version.id_operador_version);
+                    console.log('✅ Versión vigente:', version.id_operador_version);
+                }
+            });
         });
+        
+        // Activar botón de versiones
+        const btnVersiones = container.querySelector('#btn-ver-versiones');
+        if (btnVersiones) {
+            btnVersiones.disabled = false;
+            btnVersiones.setAttribute('data-operador-id', operadorId);
+        }
+        
+        // Estilo según estado
+        if (estado === 'INACTIVO') {
+            input.style.color = '#dc3545';
+            input.style.backgroundColor = '#fff5f5';
+        } else {
+            input.style.color = '#198754';
+            input.style.backgroundColor = '#f0fff4';
+        }
     } else {
-        console.warn('Operador no encontrado:', valor);
+        console.warn('⚠️ Operador no encontrado:', valor);
     }
 }
-
 // ============================================
 // UTILIDADES DE UI
 // ============================================
