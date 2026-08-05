@@ -101,19 +101,17 @@ function initVistaCambios(container) {
 function configurarSelectsEdicion(container) {
     llenarSelects(container);
 }
-
 function configurarBusquedaOperadoresEdicion(container) {
-    console.log('👷 Configurando búsqueda de operadores para edición...');
     
     const inputEditar = container.querySelector('#editar-operador');
     if (!inputEditar) {
-        console.warn('⚠️ No se encontró el input de operador');
+        console.warn('No se encontró el input de operador');
         return;
     }
     
     const datalist = container.querySelector('#lista-operadores-editar');
     if (!datalist) {
-        console.warn('⚠️ No se encontró el datalist de operadores');
+        console.warn('No se encontró el datalist de operadores');
         return;
     }
     
@@ -196,6 +194,7 @@ function configurarBusquedaOperadoresEdicion(container) {
     // Inicializar datalist
     llenarDatalistOperadores('');
 }
+
 
 function initVistaBajas(container) {
     console.log('📝 Inicializando vista de Bajas');
