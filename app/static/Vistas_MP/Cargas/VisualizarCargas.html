@@ -1,0 +1,177 @@
+<!-- app/static/Vistas_MP/Cargas/Cambios.html -->
+
+<div class="card form-view-card border-warning shadow-sm" style="height: 100%;">
+    <!-- HEADER -->
+    <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-edit me-2"></i> Editar Carga
+        </h5>
+        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
+    </div>
+    
+    <div class="card-body p-3" style="overflow-y: auto;">
+        <!-- ============================================ -->
+        <!-- BUSCADOR POR NÚMERO DE FOLIO                  -->
+        <!-- ============================================ -->
+        <div class="row mb-3">
+            <div class="col-md-8 mx-auto">
+                <div class="card bg-light border-0">
+                    <div class="card-body py-2">
+                        <div class="d-flex align-items-center gap-2 buscador-wrapper">
+                            <i class="fas fa-search text-muted"></i>
+                            <input type="text" 
+                                   class="form-control form-control-sm" 
+                                   id="buscador-folios" 
+                                   placeholder="Ingresa el número de folio..."
+                                   autocomplete="off"
+                                   style="flex: 1;">
+                            <button type="button" class="btn btn-sm btn-primary" id="btn-buscar-folio">
+                                <i class="fas fa-search"></i> Buscar
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-limpiar-busqueda" title="Limpiar búsqueda">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> 
+                            Ingresa el número de folio de la carga que deseas editar.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- MENSAJES                                      -->
+        <!-- ============================================ -->
+        <div id="mensajeSeleccion" class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 
+            Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".
+        </div>
+        
+        <div id="mensajeNoEncontrado" class="alert alert-warning d-none">
+            <i class="fas fa-exclamation-triangle"></i> 
+            No se encontró ninguna carga con ese folio.
+        </div>
+        
+        <div id="alertaErrorEdicion" class="alert alert-danger d-none"></div>
+        <div id="alertaExitoEdicion" class="alert alert-success d-none"></div>
+        
+        <!-- ============================================ -->
+        <!-- FORMULARIO DE EDICIÓN                         -->
+        <!-- ============================================ -->
+        <form id="formEditarCarga" style="display: none;">
+            <input type="hidden" id="editar-id-carga">
+            
+            <div class="row">
+                <!-- Columna Izquierda -->
+                <div class="col-md-6">
+                    <!-- Folio -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Folio</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-folio" required>
+                    </div>
+                    <!-- Folio Mina -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Folio Mina</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-folio-mina">
+                    </div>
+                    <!-- Fecha -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Fecha de Carga</label>
+                        <input type="date" class="form-control form-control-sm" id="editar-fecha-carga" required>
+                    </div>
+                    <!-- Hora -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Hora de Carga</label>
+                        <input type="time" class="form-control form-control-sm" id="editar-hora-carga">
+                    </div>
+                    <!-- Operador -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Operador</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-operador" 
+                               list="lista-operadores-editar" autocomplete="off" placeholder="Buscar operador...">
+                        <datalist id="lista-operadores-editar"></datalist>
+                        <button type="button" class="btn btn-sm btn-outline-info mt-1" id="btn-ver-versiones" disabled>
+                            <i class="fas fa-history"></i> Ver versiones
+                        </button>
+                    </div>
+                    <!-- Empresa -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Empresa</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-empresa" readonly>
+                    </div>
+                    <!-- Contrato -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Contrato</label>
+                        <select class="form-select form-select-sm" id="editar-contrato">
+                            <option value="">Seleccionar contrato...</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Columna Derecha -->
+                <div class="col-md-6">
+                    <!-- Origen -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Origen</label>
+                        <select class="form-select form-select-sm" id="editar-origen">
+                            <option value="">Seleccionar origen...</option>
+                        </select>
+                    </div>
+                    <!-- Destino -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Destino</label>
+                        <select class="form-select form-select-sm" id="editar-destino">
+                            <option value="">Seleccionar destino...</option>
+                        </select>
+                    </div>
+                    <!-- m³ -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">m³ Cargados</label>
+                        <input type="number" step="0.01" class="form-control form-control-sm" id="editar-m3-cargados" required>
+                    </div>
+                    <!-- Placas Tracto -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Placas Tractocamión</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-placas-tracto">
+                    </div>
+                    <!-- Placas Góndola 1 -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 1</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-placas-gondola1">
+                    </div>
+                    <!-- Placas Góndola 2 -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 2</label>
+                        <input type="text" class="form-control form-control-sm" id="editar-placas-gondola2">
+                    </div>
+                    <!-- Proveedor -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Proveedor</label>
+                        <select class="form-select form-select-sm" id="editar-proveedor">
+                            <option value="">Seleccionar proveedor...</option>
+                        </select>
+                    </div>
+                    <!-- Observaciones -->
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm fw-semibold">Observaciones</label>
+                        <textarea class="form-control form-control-sm" id="observacionesEditar" rows="2"></textarea>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- ============================================ -->
+    <!-- FOOTER: Botones de acción                    -->
+    <!-- ============================================ -->
+    <div class="card-footer bg-white border-top text-end py-2 px-3">
+        <button type="button" class="btn btn-sm btn-secondary me-2 px-3" onclick="window.limpiarVista()">
+            Cancelar
+        </button>
+        <button type="button" class="btn btn-sm btn-warning px-3" id="btn-actualizar-carga">
+            <i class="fas fa-save me-1"></i> Actualizar Carga
+        </button>
+    </div>
+</div>
