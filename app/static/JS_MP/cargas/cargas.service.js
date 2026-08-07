@@ -1,3 +1,4 @@
+// app/static/JS_MP/cargas/cargas.service.js
 const API_BASE = '';
 let listaOperadores = [];
 let listaEmpresas = [];
@@ -12,7 +13,7 @@ let todasLasCargas = [];
 
 export async function cargarDatosIniciales() {
     const token = localStorage.getItem('token');
-    if (!token) return;
+    if (!token) return null;
 
     try {
         const headers = { 'Authorization': 'Bearer ' + token };
@@ -72,11 +73,166 @@ export function getProveedores() { return listaProveedores; }
 export function getContratos() { return contratosLista; }
 
 // ============================================
-// FUNCIONES DE LLENADO DE SELECTS
+// FUNCIONES DE OBTENCIÓN DE CARGAS
+// ============================================
+
+export async function obtenerTodasLasCargas(forceRefresh = false) {
+    if (!forceRefresh && todasLasCargas.length > 0) {
+        return todasLasCargas;
+    }
+
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            console.warn('No hay token para obtener cargas');
+            return [];
+        }
+
+        const response = await fetch(`${API_BASE}/api/lascargas/`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        todasLasCargas = data.items || [];
+        return todasLasCargas;
+    } catch (error) {
+        console.error('Error obteniendo cargas:', error);
+        return [];
+    }
+}
+
+export async function obtenerCarga(id) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al obtener carga');
+        }
+
+        return await response.json();
+    } catch (error) {
+        throw error;
+    }
+}
+
+export function getOperadorPorId(id) {
+    return listaOperadores.find(op => op.numero_operador == id);
+}
+
+export async function obtenerVersionVigenteOperador(operadorId) {
+    if (!operadorId) return null;
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/operadores/${operadorId}/version-vigente`, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!response.ok) return null;
+        return await response.json();
+    } catch (error) {
+        console.error('Error obteniendo versión vigente:', error);
+        return null;
+    }
+}
+
+// ============================================
+// FUNCIONES DE CRUD
+// ============================================
+
+export async function crearCarga(formData) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/`, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Error al crear carga');
+        }
+
+        const result = await response.json();
+        // Refrescar cache
+        await obtenerTodasLasCargas(true);
+        return result;
+    } catch (error) {
+        throw error;
+    }
+}
+
+export async function actualizarCarga(id, formData) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Error al actualizar carga');
+        }
+
+        const result = await response.json();
+        // Refrescar cache
+        await obtenerTodasLasCargas(true);
+        return result;
+    } catch (error) {
+        throw error;
+    }
+}
+
+export async function eliminarCarga(id) {
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Error al eliminar carga');
+        }
+
+        const result = await response.json();
+        // Refrescar cache
+        await obtenerTodasCargas(true);
+        return result;
+    } catch (error) {
+        throw error;
+    }
+}
+
+// ============================================
+// FUNCIONES DE UTILERÍA PARA SELECTS
 // ============================================
 
 export function llenarSelects(container, tipo) {
-    // Buscar selects dentro del container
     const selects = container.querySelectorAll('select');
     
     selects.forEach(select => {
@@ -129,142 +285,4 @@ function llenarSelectContratos(select) {
         option.textContent = contrato.nombre;
         select.appendChild(option);
     });
-}
-
-// ============================================
-// FUNCIONES DE CREACIÓN Y ACTUALIZACIÓN
-// ============================================
-
-export async function crearCarga(formData) {
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/api/lascargas/`, {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al crear carga');
-        }
-
-        return await response.json();
-    } catch (error) {
-        throw error;
-    }
-}
-
-export async function actualizarCarga(id, formData) {
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al actualizar carga');
-        }
-
-        return await response.json();
-    } catch (error) {
-        throw error;
-    }
-}
-
-export async function eliminarCarga(id) {
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al eliminar carga');
-        }
-
-        return await response.json();
-    } catch (error) {
-        throw error;
-    }
-}
-
-export async function obtenerCarga(id) {
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/api/lascargas/${id}`, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error('Error al obtener carga');
-        }
-
-        return await response.json();
-    } catch (error) {
-        throw error;
-    }
-}
-
-export function getOperadorPorId(id) {
-    return listaOperadores.find(op => op.numero_operador == id);
-}
-
-export async function obtenerVersionVigenteOperador(operadorId) {
-    if (!operadorId) return null;
-    try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE}/api/lascargas/operadores/${operadorId}/version-vigente`, {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!response.ok) return null;
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo versión vigente:', error);
-        return null;
-    }
-}
-export async function obtenerTodasLasCargas() {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            console.warn('No hay token para obtener cargas');
-            return [];
-        }
-
-        const response = await fetch(`${API_BASE}/api/lascargas/`, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        // La API devuelve { items: [...] }
-        return data.items || [];
-    } catch (error) {
-        console.error('Error obteniendo cargas:', error);
-        return [];
-    }
 }
