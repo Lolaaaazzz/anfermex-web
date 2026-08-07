@@ -21,8 +21,6 @@ import {
     actualizarContador
 } from './cargas.visualizar.ui.js';
 
-import { renderizarTablaCargas } from './cargas.visualizar.ui.js';
-
 export async function initCargas(contexto, container) {
     console.log('initCargas llamado con contexto:', contexto);
     
