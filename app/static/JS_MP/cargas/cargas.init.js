@@ -223,7 +223,7 @@ function initVistaAltas(container) {
 function initVistaCambios(container) {
     console.log('Inicializando vista de Cambios');
     
-    obtenerTodasCargas().then(cargas => {
+    obtenerTodasLasCargas().then(cargas => {
         console.log('Cargas obtenidas:', cargas.length);
         
         if (cargas && cargas.length > 0) {
@@ -393,7 +393,7 @@ function configurarBotonActualizar(container) {
 function initVistaBajas(container) {
     console.log('Inicializando vista de Bajas');
     
-    obtenerTodasCargas().then(cargas => {
+    obtenerTodasLasCargas().then(cargas => {
         console.log('Cargas obtenidas para BAJAS:', cargas.length);
         
         if (cargas && cargas.length > 0) {
