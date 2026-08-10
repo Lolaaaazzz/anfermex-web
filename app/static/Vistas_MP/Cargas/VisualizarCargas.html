@@ -1,127 +1,127 @@
 <!-- app/static/Vistas_MP/Cargas/VisualizarCargas.html -->
 <div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden;">
 
-    <!-- ENCABEZADO COMPACTO -->
+    <!-- ENCABEZADO -->
     <div class="d-flex justify-content-between align-items-center px-3 py-2" style="background: #063649; color: white; flex-shrink: 0;">
         <div class="d-flex align-items-center gap-3">
             <i class="fas fa-truck-loading fa-lg"></i>
             <h5 class="mb-0 fw-bold">Visualizar Cargas</h5>
-            <span class="badge bg-light text-dark" id="contador-registros-visualizar">
-                <i class="fas fa-database me-1"></i> <span id="numRegistrosVisualizar">0</span> registros
+            <span class="badge bg-light text-dark" id="contadorRegistros">
+                <i class="fas fa-database me-1"></i> <span id="numRegistros">0</span> registros
             </span>
         </div>
-        <!-- Botón para limpiar filtros -->
-        <button class="btn btn-sm btn-outline-light" onclick="limpiarFiltrosVisualizar()">
+        <button class="btn btn-sm btn-outline-light" id="btnLimpiarFiltros">
             <i class="fas fa-undo-alt me-1"></i> Limpiar filtros
         </button>
     </div>
-        <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
-            <div class="row g-2 align-items-end">
-                
-                <!-- Folio -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Folio</label>
-                    <div class="input-group input-group-sm">
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-desde-v" placeholder="Desde" min="0">
-                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-hasta-v" placeholder="Hasta" min="0">
+
+    <!-- FILTROS -->
+    <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
+        <div class="row g-2 align-items-end">
+            
+            <!-- Folio -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Folio</label>
+                <div class="input-group input-group-sm">
+                    <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-desde" placeholder="Desde" min="0">
+                    <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                    <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-hasta" placeholder="Hasta" min="0">
+                </div>
+            </div>
+
+            <!-- Folio Mina -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Folio Mina</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-desde" placeholder="Desde">
+                    <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                    <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-hasta" placeholder="Hasta">
+                </div>
+            </div>
+
+            <!-- Fecha -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Fecha</label>
+                <div class="input-group input-group-sm">
+                    <input type="date" class="form-control form-control-xs filter-input" id="filter-fecha-desde">
+                    <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                    <input type="date" class="form-control form-control-xs filter-input" id="filter-fecha-hasta">
+                </div>
+            </div>
+
+            <!-- Operador -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Operador</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white text-muted px-2"><i class="fas fa-search fa-xs"></i></span>
+                    <input type="text" class="form-control form-control-xs filter-input border-start-0" id="filter-operador" placeholder="Nombre o ID">
+                </div>
+            </div>
+
+            <!-- Origen -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Origen</label>
+                <input type="text" class="form-control form-control-xs filter-input" id="filter-origen" placeholder="Origen">
+            </div>
+
+            <!-- Destino -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Destino</label>
+                <input type="text" class="form-control form-control-xs filter-input" id="filter-destino" placeholder="Destino">
+            </div>
+
+            <!-- Estado -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
+                <div class="d-flex gap-1 align-items-center" style="height: 26px;">
+                    <div class="status-chip-check">
+                        <input class="btn-check filter-check" type="checkbox" id="chk-pendiente" checked autocomplete="off">
+                        <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente">Pend.</label>
+                    </div>
+                    <div class="status-chip-check">
+                        <input class="btn-check filter-check" type="checkbox" id="chk-descargada" checked autocomplete="off">
+                        <label class="btn btn-xs badge-chip chip-success" for="chk-descargada">Desc.</label>
+                    </div>
+                    <div class="status-chip-check">
+                        <input class="btn-check filter-check" type="checkbox" id="chk-cancelada" checked autocomplete="off">
+                        <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada">Canc.</label>
                     </div>
                 </div>
+            </div>
 
-                <!-- Folio Mina -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Folio Mina</label>
-                    <div class="input-group input-group-sm">
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-desde-v" placeholder="Desde" min="0">
-                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-hasta-v" placeholder="Hasta" min="0">
-                    </div>
-                </div>
+            <!-- m³ min -->
+            <div class="col-md-1 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
+                <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
+            </div>
 
-                <!-- Fecha -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Fecha</label>
-                    <div class="input-group input-group-sm">
-                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-desde-v">
-                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-hasta-v">
-                    </div>
-                </div>
+            <!-- Proveedor -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
+                <input type="text" class="form-control form-control-xs filter-input" id="filter-proveedor" placeholder="Proveedor">
+            </div>
 
-                <!-- Operador -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Operador</label>
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white text-muted px-2"><i class="fas fa-search fa-xs"></i></span>
-                        <input type="text" class="form-control form-control-xs filter-input-visualizar border-start-0" id="filter-operador-v" placeholder="Nombre o ID">
-                    </div>
-                </div>
+            <!-- Contrato -->
+            <div class="col-md-2 col-6">
+                <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
+                <input type="text" class="form-control form-control-xs filter-input" id="filter-contrato" placeholder="Contrato">
+            </div>
 
-                <!-- Origen -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Origen</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-origen-v" placeholder="Origen">
-                </div>
-
-                <!-- Destino -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Destino</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-destino-v" placeholder="Destino">
-                </div>
-
-                <!-- Estado (Checkboxes en forma de Badges) -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
-                    <div class="d-flex gap-1 align-items-center h-26">
-                        <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-pendiente-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente-v">Pend.</label>
-                        </div>
-                        <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-descargada-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-success" for="chk-descargada-v">Desc.</label>
-                        </div>
-                        <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-cancelada-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada-v">Canc.</label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- m³ min -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
-                    <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-m3-min-v" placeholder="m³" step="0.01" min="0">
-                </div>
-
-                <!-- Proveedor -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-proveedor-v" placeholder="Proveedor">
-                </div>
-
-                <!-- Contrato -->
-                <div class="col-md-2 col-6">
-                    <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-contrato-v" placeholder="Contrato">
-                </div>
-
-                <!-- Botones de Acción -->
-                <div class="col-md-4 col-12 d-flex gap-2">
-                    <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltrosV">
-                        <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
-                    </button>
-                    <button class="btn btn-outline-secondary btn-xs px-3 d-flex align-items-center justify-content-center" onclick="limpiarFiltrosVisualizar()" title="Restablecer filtros">
-                        <i class="fas fa-sync-alt fa-xs"></i>
-                    </button>
-                </div>
-
+            <!-- Botones -->
+            <div class="col-md-2 col-6 d-flex gap-2">
+                <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltros">
+                    <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
+                </button>
             </div>
         </div>
+        <small class="text-muted" style="font-size: 0.6rem;">
+            <i class="fas fa-info-circle"></i> Los filtros se aplican automáticamente al escribir
+        </small>
+    </div>
 
-    <!-- TABLA CON SCROLL -->
+    <!-- TABLA -->
     <div class="table-responsive" style="flex: 1; overflow-x: auto; overflow-y: auto; min-height: 0;">
-        <table class="table table-hover table-striped table-sm mb-0 table-visualizar-cargas" id="tablaVisualizarCargas" style="font-size: 0.75rem; white-space: nowrap;">
+        <table class="table table-hover table-striped table-sm mb-0" id="tablaCargasVisualizar" style="font-size: 0.75rem; white-space: nowrap;">
             <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
                 <tr>
                     <th class="text-center" style="width: 35px;">#</th>
@@ -152,19 +152,19 @@
         </table>
     </div>
 
-    <!-- PIE DE PÁGINA CON PAGINACIÓN -->
+    <!-- PAGINACIÓN -->
     <div class="d-flex justify-content-between align-items-center px-3 py-1" style="background: white; border-top: 1px solid #dee2e6; flex-shrink: 0; font-size: 0.7rem;">
-        <div id="info-paginacion-visualizar" class="text-muted small"></div>
+        <div id="infoPaginacion" class="text-muted small"></div>
         <div class="d-flex align-items-center gap-2">
             <label class="mb-0 text-muted" style="font-size: 0.7rem;">Mostrar:</label>
-            <select id="select-limit-visualizar" class="form-select form-select-sm" style="width: 70px; font-size: 0.7rem; padding: 1px 4px;">
+            <select id="select-limit" class="form-select form-select-sm" style="width: 70px; font-size: 0.7rem; padding: 1px 4px;">
                 <option value="25">25</option>
                 <option value="50" selected>50</option>
                 <option value="100">100</option>
                 <option value="250">250</option>
                 <option value="1000">1000</option>
             </select>
-            <div class="btn-group btn-group-sm" id="controles-paginacion-visualizar"></div>
+            <div class="btn-group btn-group-sm" id="controlesPaginacion"></div>
         </div>
     </div>
 </div>
