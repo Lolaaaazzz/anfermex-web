@@ -25,7 +25,6 @@ export function renderizarTablaCargas(container, cargas, totalGeneral, totalFilt
         return `
             <tr>
                 <td class="text-center fw-bold">${index + 1}</td>
-                <td class="fw-bold text-center">${carga.id_carga || ''}</td>
                 <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
                 <td>${escapeHtml(carga.folio_mina || '')}</td>
                 <td>${escapeHtml(fechaHora)}</td>
@@ -157,7 +156,6 @@ export function crearEstructuraTabla(container) {
                 <thead class="table-dark">
                     <tr>
                         <th class="col-id">#</th>
-                        <th class="col-id">ID <button class="sort-btn" data-campo="id_carga"><i class="fas fa-sort"></i></button></th>
                         <th class="col-folio">Folio <button class="sort-btn" data-campo="folio"><i class="fas fa-sort"></i></button></th>
                         <th class="col-folio-mina">Folio Mina <button class="sort-btn" data-campo="folio_mina"><i class="fas fa-sort"></i></button></th>
                         <th class="col-fecha">Fecha <button class="sort-btn" data-campo="fecha_carga"><i class="fas fa-sort"></i></button></th>
