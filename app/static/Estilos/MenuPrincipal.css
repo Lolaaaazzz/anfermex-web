@@ -337,12 +337,11 @@ body {
 .content-area {
     padding: 10px !important;
     height: 100% !important;
-    max-height: calc(100vh - 56px) !important;
+    max-height: calc(100vh - 72px) !important; /* Ajustado a la altura del navbar (72px) */
     display: flex !important;
     flex-direction: column !important;
-    overflow: auto !important;
+    overflow: hidden !important;
 }
-
 .form-view-card {
     height: 100% !important;
     max-height: 100% !important;
