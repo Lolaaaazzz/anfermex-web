@@ -37,13 +37,13 @@
         
         <!-- 1. Contenedor del Menú Principal -->
         <div class="menu-container" id="mainMenuContainer">
-            <div class="text-center mb-4 menu-header-text">
-                <h2 class="fw-bold text-anfermex" style="color:#063649;">Menú Principal</h2>
-                <p class="text-muted small">Selecciona un módulo para acceder a sus funciones</p>
+            <div class="text-center mb-5 menu-header-text">
+                <h2 class="fw-bold text-anfermex">Menú Principal</h2>
+                <p class="text-muted">Selecciona un módulo para acceder a sus funciones</p>
             </div>
 
             <!-- Grid de Tarjetas/Botones -->
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3" id="gridMenu">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4" id="gridMenu">
 
                 <!-- 1. Cargas -->
                 <div class="col" id="modulo-cargas">
@@ -57,6 +57,7 @@
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/VisualizarCargas">
                                     <i class="fas fa-eye me-2"></i> Ver Cargas
                                 </a>
+                                <!-- 🔥 data-view="Altas" (con mayúscula) -->
                                 <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas" id="hijo-crear-cargas">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
@@ -213,26 +214,23 @@
         <!-- 3. Espacio para contenido dinámico -->
         <main class="content-area" id="mainContentArea">
             <!-- Aquí se inyectarán las vistas dinámicas -->
-            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
-                <div class="text-center">
-                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
-                    <p>Selecciona una opción del menú para comenzar</p>
-                </div>
-            </div>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
     <!-- ==========================================
-         SCRIPTS PRINCIPALES
+         SCRIPTS PRINCIPALES (CON MÓDULOS)
          ========================================== -->
     <script type="module">
+        // 1. IMPORTAMOS EL ORQUESTADOR DESDE JS_MP
         import { cargarVista, limpiarVista } from '/app/static/JS_MP/app.js';
 
+        // 2. EXPONEMOS AL ENTORNO GLOBAL
         window.cargarVista = cargarVista;
         window.limpiarVista = limpiarVista;
 
+        // Función para manejar el colapso de Bootstrap
         window.toggleCollapse = function(collapseId) {
             const element = document.getElementById(collapseId);
             if (element) {
@@ -244,39 +242,29 @@
             }
         };
 
-        // ============================================
-        // FUNCIÓN PARA AJUSTAR EL SCROLL DEL CONTENIDO
-        // ============================================
-        function ajustarScrollContenido() {
-            const contentArea = document.getElementById('mainContentArea');
-            if (contentArea) {
-                // Scroll al inicio cuando se carga nueva vista
-                contentArea.scrollTop = 0;
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', function() {
             verificarSesionYAplicarPermisos();
 
             const menuContainer = document.getElementById('mainMenuContainer');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
 
-            // Lógica de inyección de vistas
+            // 3. LA LÓGICA DE INYECCIÓN DE VISTAS
             document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
                 elemento.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
+                    e.preventDefault(); 
+                    e.stopPropagation(); 
                     
-                    // Transformar a modo sidebar
+                    // Transformar diseño a barra lateral
                     menuContainer.classList.add('sidebar-mode');
 
+                    // Leer a qué vista quiere ir el usuario
                     const vista = this.getAttribute('data-view');
                     if (vista) {
                         console.log(`📂 Cargando vista: ${vista}`);
+                        // Llama a la función importada de app.js
                         cargarVista(vista);
-                        // Ajustar scroll después de cargar
-                        setTimeout(ajustarScrollContenido, 300);
                     } else {
+                        // Si da clic en un botón que aún no tiene data-view, limpia el panel
                         limpiarVista();
                     }
                 });
@@ -288,18 +276,6 @@
                     e.stopPropagation();
                     menuContainer.classList.remove('sidebar-mode');
                     limpiarVista();
-                    // Mostrar mensaje de bienvenida
-                    const contentArea = document.getElementById('mainContentArea');
-                    if (contentArea) {
-                        contentArea.innerHTML = `
-                            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
-                                <div class="text-center">
-                                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
-                                    <p>Selecciona una opción del menú para comenzar</p>
-                                </div>
-                            </div>
-                        `;
-                    }
                 });
             }
 
@@ -310,9 +286,7 @@
             });
         });
 
-        // ============================================
-        // VERIFICACIÓN DE SESIÓN
-        // ============================================
+        // La verificación de sesión intacta
         async function verificarSesionYAplicarPermisos() {
             const token = localStorage.getItem('token');
             if (!token) {
