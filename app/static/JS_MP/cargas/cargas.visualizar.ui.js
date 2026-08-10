@@ -61,27 +61,12 @@ export function renderizarTablaCargas(container, cargas, totalGeneral, totalFilt
 }
 
 export function crearEstructuraTabla(container) {
-    // Si el contenedor ya tiene la tabla, no hacer nada
     if (container.querySelector('#tablaCargasVisualizar')) return;
 
     const html = `
         <div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden;">
 
-            <!-- ENCABEZADO COMPACTO -->
-            <div class="d-flex justify-content-between align-items-center px-3 py-2" style="background: #063649; color: white; flex-shrink: 0;">
-                <div class="d-flex align-items-center gap-3">
-                    <i class="fas fa-truck-loading fa-lg"></i>
-                    <h5 class="mb-0 fw-bold">Visualizar Cargas</h5>
-                    <span class="badge bg-light text-dark" id="contadorRegistros">
-                        <i class="fas fa-database me-1"></i> <span id="numRegistros">0</span> registros
-                    </span>
-                </div>
-                <button class="btn btn-sm btn-outline-light" id="btnLimpiarFiltros">
-                    <i class="fas fa-undo-alt me-1"></i> Limpiar filtros
-                </button>
-            </div>
-
-            <!-- FILTROS -->
+            <!-- FILTROS - Sin encabezado, solo los filtros -->
             <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
                 <div class="row g-2 align-items-end">
                     
@@ -99,9 +84,9 @@ export function crearEstructuraTabla(container) {
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">Folio Mina</label>
                         <div class="input-group input-group-sm">
-                            <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-mina-desde" placeholder="Desde" min="0">
+                            <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-desde" placeholder="Desde">
                             <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                            <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-mina-hasta" placeholder="Hasta" min="0">
+                            <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-hasta" placeholder="Hasta">
                         </div>
                     </div>
 
@@ -156,7 +141,7 @@ export function crearEstructuraTabla(container) {
                     </div>
 
                     <!-- m³ min -->
-                    <div class="col-md-2 col-6">
+                    <div class="col-md-1 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
                         <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
                     </div>
@@ -173,21 +158,22 @@ export function crearEstructuraTabla(container) {
                         <input type="text" class="form-control form-control-xs filter-input" id="filter-contrato" placeholder="Contrato">
                     </div>
 
-                    <!-- Botones -->
-                    <div class="col-md-4 col-12 d-flex gap-2">
-                        <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltros">
-                            <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
-                        </button>
-                        <button class="btn btn-outline-secondary btn-xs px-3 d-flex align-items-center justify-content-center" id="btnLimpiarFiltros" title="Restablecer filtros">
-                            <i class="fas fa-sync-alt fa-xs"></i>
+                    <!-- Botón Limpiar Filtros (Movido aquí) -->
+                    <div class="col-md-1 col-6">
+                        <label class="form-label-xs fw-semibold text-secondary">&nbsp;</label>
+                        <button class="btn btn-outline-secondary btn-xs w-100 d-flex align-items-center justify-content-center gap-1" id="btnLimpiarFiltros" title="Restablecer filtros">
+                            <i class="fas fa-sync-alt fa-xs"></i> <span style="font-size: 0.65rem;">Limpiar</span>
                         </button>
                     </div>
                 </div>
+                <small class="text-muted" style="font-size: 0.6rem;">
+                    <i class="fas fa-info-circle"></i> Los filtros se aplican automáticamente al escribir
+                </small>
             </div>
 
             <!-- TABLA -->
             <div class="table-responsive" style="flex: 1; overflow-x: auto; overflow-y: auto; min-height: 0;">
-                <table class="table table-hover table-striped table-sm mb-0 table-visualizar-cargas" id="tablaCargasVisualizar" style="font-size: 0.75rem; white-space: nowrap;">
+                <table class="table table-hover table-striped table-sm mb-0" id="tablaCargasVisualizar" style="font-size: 0.75rem; white-space: nowrap;">
                     <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
                         <tr>
                             <th class="text-center" style="width: 35px;">#</th>
@@ -239,14 +225,27 @@ export function crearEstructuraTabla(container) {
     container.innerHTML = html;
 }
 
+export function actualizarContadorNavbar(total) {
+    const contador = document.getElementById('navbarContadorRegistros');
+    const numRegistros = document.getElementById('navbarNumRegistros');
+    
+    if (contador && numRegistros) {
+        numRegistros.textContent = total || 0;
+        if (total !== undefined && total >= 0) {
+            contador.classList.remove('d-none');
+        }
+    }
+}
+
 export function actualizarContador(container, total) {
     const numRegistros = container.querySelector('#numRegistros');
     if (numRegistros) {
         numRegistros.textContent = total || 0;
     }
+    actualizarContadorNavbar(total);
 }
 export function configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros) {
-    console.log('🔧 Configurando eventos de visualización en tiempo real');
+    console.log('Configurando eventos de visualización en tiempo real');
     const inputsTexto = container.querySelectorAll('.filter-input[type="text"], .filter-input[type="number"]');
     inputsTexto.forEach(inp => {
         // Remover listeners anteriores
