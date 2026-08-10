@@ -77,8 +77,8 @@
 
     <!-- TABLA CON SCROLL -->
     <div class="table-responsive" style="flex: 1; overflow-y: auto; overflow-x: auto; min-height: 0;">
-        <table class="table table-hover table-striped table-sm mb-0" id="tablaVisualizarCargas" style="font-size: 0.75rem;">
-            <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
+            <table class="table table-hover table-striped table-sm mb-0 table-visualizar-cargas" id="tablaVisualizarCargas" style="font-size: 0.75rem;">
+                <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
                 <tr>
                     <th class="text-center" style="width: 35px;">#</th>
                     <th class="text-center" style="width: 45px;">ID</th>
@@ -581,5 +581,27 @@
         background: rgba(255,255,255,0.15);
         border-radius: 20px;
         color: white;
+    }
+    .table-visualizar-cargas {
+        font-size: 0.7rem;
+    }
+
+    /* Forzar que el texto no baje de línea en CELDAS y ENCABEZADOS */
+    .table-visualizar-cargas th,
+    .table-visualizar-cargas td {
+        white-space: nowrap; 
+    }
+
+    .table-visualizar-cargas th {
+        padding: 4px 6px;
+        font-size: 0.65rem;
+        text-align: center;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table-visualizar-cargas td {
+        padding: 3px 6px;
+        vertical-align: middle;
+        border-bottom: 1px solid #f0f0f0;
     }
 </style>
