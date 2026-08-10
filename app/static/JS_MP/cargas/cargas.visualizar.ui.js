@@ -239,31 +239,72 @@ export function crearEstructuraTabla(container) {
     container.innerHTML = html;
 }
 
-// ============================================
-// FUNCIÓN PARA CONFIGURAR EVENTOS
-// ============================================
+export function actualizarContador(container, total) {
+    const numRegistros = container.querySelector('#numRegistros');
+    if (numRegistros) {
+        numRegistros.textContent = total || 0;
+    }
+}
 export function configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros) {
-    console.log('🔧 Configurando eventos de visualización');
-    
-    // 1. Botón Buscar
+    console.log('🔧 Configurando eventos de visualización en tiempo real');
+    const inputsTexto = container.querySelectorAll('.filter-input[type="text"], .filter-input[type="number"]');
+    inputsTexto.forEach(inp => {
+        // Remover listeners anteriores
+        const nuevoInp = inp.cloneNode(true);
+        inp.parentNode.replaceChild(nuevoInp, inp);
+        
+        // Evento 'input' - se dispara con cada tecla
+        nuevoInp.addEventListener('input', function() {
+            console.log(`⌨️ Input en tiempo real: ${this.id} = ${this.value}`);
+            // Pequeño delay para no saturar
+            clearTimeout(this._timeout);
+            this._timeout = setTimeout(() => {
+                aplicarFiltros();
+            }, 300); // 300ms de delay para mejor rendimiento
+        });
+        
+        // Evento 'change' - cuando pierde foco
+        nuevoInp.addEventListener('change', function() {
+            console.log(`🔄 Change en: ${this.id} = ${this.value}`);
+            aplicarFiltros();
+        });
+    });
+
+    const inputsFecha = container.querySelectorAll('.filter-input[type="date"]');
+    inputsFecha.forEach(inp => {
+        const nuevoInp = inp.cloneNode(true);
+        inp.parentNode.replaceChild(nuevoInp, inp);
+        
+        nuevoInp.addEventListener('change', function() {
+            console.log(`📅 Fecha cambiada: ${this.id} = ${this.value}`);
+            aplicarFiltros();
+        });
+    });
+
+    const checkboxes = container.querySelectorAll('.filter-check');
+    checkboxes.forEach(cb => {
+        const nuevoCb = cb.cloneNode(true);
+        cb.parentNode.replaceChild(nuevoCb, cb);
+        
+        nuevoCb.addEventListener('change', function() {
+            console.log(`✅ Checkbox ${this.id} = ${this.checked}`);
+            aplicarFiltros();
+        });
+    });
     const btnBuscar = container.querySelector('#btnAplicarFiltros');
     if (btnBuscar) {
-        // Remover listeners anteriores (clonar y reemplazar)
         const nuevoBtn = btnBuscar.cloneNode(true);
         btnBuscar.parentNode.replaceChild(nuevoBtn, btnBuscar);
         
         nuevoBtn.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            console.log('🖱️ Botón Buscar clickeado');
+            console.log('🖱️ Botón Buscar clickeado (manual)');
             aplicarFiltros();
         });
-        console.log('✅ Evento de búsqueda configurado');
-    } else {
-        console.error('❌ Botón #btnAplicarFiltros no encontrado');
+        console.log('✅ Evento de búsqueda por click configurado');
     }
 
-    // 2. Botón Limpiar
     const btnLimpiar = container.querySelector('#btnLimpiarFiltros');
     if (btnLimpiar) {
         const nuevoBtn = btnLimpiar.cloneNode(true);
@@ -278,44 +319,29 @@ export function configurarEventosVisualizar(container, appState, renderizar, apl
         console.log('✅ Evento de limpieza configurado');
     }
 
-    // 3. Enter en inputs de filtro
     container.querySelectorAll('.filter-input').forEach(inp => {
-        inp.addEventListener('keypress', function(e) {
+        inp.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                console.log('⌨️ Enter presionado en filtro');
+                console.log(`⌨️ Enter presionado en: ${this.id}`);
                 aplicarFiltros();
             }
         });
     });
 
-    // 4. Checkboxes de estado
-    container.querySelectorAll('.filter-check').forEach(cb => {
-        cb.addEventListener('change', function() {
-            console.log('🔄 Checkbox cambiado');
-            aplicarFiltros();
-        });
-    });
-
-    // 5. Select de límite
     const selectLimit = container.querySelector('#select-limit');
     if (selectLimit) {
-        selectLimit.addEventListener('change', function() {
-            console.log('📊 Límite cambiado a:', this.value);
-            // Esto se maneja en initVistaVer
+        const nuevoSelect = selectLimit.cloneNode(true);
+        selectLimit.parentNode.replaceChild(nuevoSelect, selectLimit);
+        
+        nuevoSelect.addEventListener('change', function() {
+            console.log(`📊 Límite cambiado a: ${this.value}`);
+            appState.elementosPorPagina = parseInt(this.value) || 50;
+            appState.paginaActual = 1;
+            renderizar();
         });
     }
-
-    console.log('✅ Todos los eventos configurados');
 }
-
-export function actualizarContador(container, total) {
-    const numRegistros = container.querySelector('#numRegistros');
-    if (numRegistros) {
-        numRegistros.textContent = total || 0;
-    }
-}
-
 export function actualizarPaginacion(container, paginaActual, totalPaginas, totalRegistros) {
     const info = container.querySelector('#infoPaginacion');
     const controles = container.querySelector('#controlesPaginacion');
