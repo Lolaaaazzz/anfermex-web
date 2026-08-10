@@ -334,11 +334,12 @@ body {
     height: 26px !important;
 }
 
-/* Forzar que el contenedor principal encaje exacto */
 .content-area {
     padding: 10px !important;
     height: 100% !important;
-    max-height: 100vh !important;
+    max-height: calc(100vh - 56px) !important;
+    display: flex !important;
+    flex-direction: column !important;
     overflow: hidden !important;
 }
 
