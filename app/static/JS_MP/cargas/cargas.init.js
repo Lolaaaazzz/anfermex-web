@@ -19,7 +19,7 @@ import {
     renderizarTablaCargas,
     actualizarPaginacion,
     actualizarContador,
-    configurarEventosVisualizar  
+    configurarEventosVisualizar,
 } from './cargas.visualizar.ui.js';
 
 export async function initCargas(contexto, container) {
