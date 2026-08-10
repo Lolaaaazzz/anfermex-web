@@ -9,22 +9,33 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/app/static/Estilos/MenuPrincipal.css">
-    
-    <style>
-        /* Mantén tus estilos existentes aquí */
-    </style>
 </head>
 <body>
 
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg shadow-sm">
+    <!-- NAVBAR PRINCIPAL -->
+    <nav class="navbar navbar-expand-lg shadow-sm" id="navbarPrincipal">
         <div class="container-fluid px-4"> 
             <a class="navbar-brand d-flex align-items-center" href="#">
                 <img src="/app/static/assets/logotipo anfermex solo blanco.png" alt="ANFERMEX" height="40" class="me-2" onerror="this.src=''">
-                ANFERMEX
+                <span class="fw-bold">ANFERMEX</span>
             </a>
-            <div class="d-flex align-items-center">
-                <span class="text-white me-3 d-none d-md-inline">Hola, <strong id="userNameDisplay">Usuario</strong></span>
+            
+            <!-- Título dinámico de la vista -->
+            <div class="navbar-vista-titulo d-none d-md-block" id="navbarVistaTitulo">
+                <i class="fas fa-chevron-right text-white-50 mx-2" style="font-size: 0.8rem;"></i>
+                <span id="vistaNombreActual" class="text-white-50">Menú Principal</span>
+            </div>
+
+            <div class="d-flex align-items-center ms-auto">
+                <!-- Contador de registros (se muestra cuando hay vista) -->
+                <span class="badge bg-light text-dark me-3 d-none" id="navbarContadorRegistros">
+                    <i class="fas fa-database me-1"></i> <span id="navbarNumRegistros">0</span> registros
+                </span>
+                
+                <span class="text-white me-3 d-none d-md-inline">
+                    <i class="fas fa-user-circle me-1"></i>
+                    <strong id="userNameDisplay">Usuario</strong>
+                </span>
                 <button id="btnSalirMenu" class="btn btn-outline-light btn-sm">
                     <i class="fas fa-sign-out-alt"></i> Salir
                 </button>
@@ -32,18 +43,18 @@
         </div>
     </nav>
 
-    <!-- Wrapper del layout flex -->
+    <!-- WRAPPER -->
     <div class="app-body">
         
-        <!-- 1. Contenedor del Menú Principal -->
+        <!-- MENÚ CONTAINER -->
         <div class="menu-container" id="mainMenuContainer">
-            <div class="text-center mb-5 menu-header-text">
-                <h2 class="fw-bold text-anfermex">Menú Principal</h2>
-                <p class="text-muted">Selecciona un módulo para acceder a sus funciones</p>
+            <div class="text-center mb-4 menu-header-text">
+                <h2 class="fw-bold text-anfermex" style="color:#063649;">Menú Principal</h2>
+                <p class="text-muted small">Selecciona un módulo para acceder a sus funciones</p>
             </div>
 
-            <!-- Grid de Tarjetas/Botones -->
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4" id="gridMenu">
+            <!-- GRID DE MÓDULOS -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3" id="gridMenu">
 
                 <!-- 1. Cargas -->
                 <div class="col" id="modulo-cargas">
@@ -54,20 +65,19 @@
                         </div>
                         <div class="collapse" id="collapseCargas" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/VisualizarCargas">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/VisualizarCargas" data-nombre-vista="Visualizar Cargas">
                                     <i class="fas fa-eye me-2"></i> Ver Cargas
                                 </a>
-                                <!-- 🔥 data-view="Altas" (con mayúscula) -->
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas" id="hijo-crear-cargas">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas" id="hijo-crear-cargas" data-nombre-vista="Alta de Carga">
                                     <i class="fas fa-plus me-2"></i> Altas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Bajas">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Bajas" data-nombre-vista="Baja de Carga">
                                     <i class="fas fa-minus me-2"></i> Bajas
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Cambios">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Cambios" data-nombre-vista="Cambios de Carga">
                                     <i class="fas fa-exchange-alt me-2"></i> Cambios
                                 </a>
-                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Reportes">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Reportes" data-nombre-vista="Reportes">
                                     <i class="fas fa-file-alt me-2"></i> Reportes
                                 </a>
                             </div>
@@ -84,10 +94,10 @@
                         </div>
                         <div class="collapse" id="collapseDescargas" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/descargas.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/descargas.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Descargas">
                                     <i class="fas fa-eye me-2"></i> Ver Descargas
                                 </a>
-                                <a href="/app/static/descargas.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-descargas">
+                                <a href="/app/static/descargas.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-descargas" data-nombre-vista="Nueva Descarga">
                                     <i class="fas fa-plus me-2"></i> Nueva Descarga
                                 </a>
                             </div>
@@ -104,10 +114,10 @@
                         </div>
                         <div class="collapse" id="collapseContratos" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/Contratos.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/Contratos.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Contratos">
                                     <i class="fas fa-eye me-2"></i> Ver Contratos
                                 </a>
-                                <a href="/app/static/Contratos.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-contratos">
+                                <a href="/app/static/Contratos.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-contratos" data-nombre-vista="Nuevo Contrato">
                                     <i class="fas fa-plus me-2"></i> Nuevo Contrato
                                 </a>
                             </div>
@@ -124,10 +134,10 @@
                         </div>
                         <div class="collapse" id="collapseConcilios" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/Concilios.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/Concilios.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Concilios">
                                     <i class="fas fa-eye me-2"></i> Ver Concilios
                                 </a>
-                                <a href="/app/static/Concilios.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-concilios">
+                                <a href="/app/static/Concilios.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-concilios" data-nombre-vista="Nuevo Concilio">
                                     <i class="fas fa-plus me-2"></i> Nuevo Concilio
                                 </a>
                             </div>
@@ -144,7 +154,7 @@
                         </div>
                         <div class="collapse" id="collapsePagos" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/pagos.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/pagos.html" class="btn btn-child btn-child-view" data-nombre-vista="Gestionar Pagos">
                                     <i class="fas fa-exchange-alt me-2"></i> Gestionar Pagos
                                 </a>
                             </div>
@@ -161,7 +171,7 @@
                         </div>
                         <div class="collapse" id="collapseOperadores" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/operadores.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/operadores.html" class="btn btn-child btn-child-view" data-nombre-vista="Directorio Operadores">
                                     <i class="fas fa-users me-2"></i> Directorio Operadores
                                 </a>
                             </div>
@@ -178,7 +188,7 @@
                         </div>
                         <div class="collapse" id="collapseEmpresas" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/empresas.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/empresas.html" class="btn btn-child btn-child-view" data-nombre-vista="Lista de Empresas">
                                     <i class="fas fa-address-book me-2"></i> Lista de Empresas
                                 </a>
                             </div>
@@ -195,7 +205,7 @@
                         </div>
                         <div class="collapse" id="collapseTarifas" data-bs-parent="#gridMenu">
                             <div class="menu-children">
-                                <a href="/app/static/Tarifas.html" class="btn btn-child btn-child-view">
+                                <a href="/app/static/Tarifas.html" class="btn btn-child btn-child-view" data-nombre-vista="Tabulador de Tarifas">
                                     <i class="fas fa-tags me-2"></i> Tabulador de Tarifas
                                 </a>
                             </div>
@@ -206,31 +216,61 @@
             </div>
         </div>
 
-        <!-- 2. Botón de Retorno -->
+        <!-- BOTÓN SIDEBAR -->
         <button id="btnToggleSidebar" class="sidebar-toggle-btn" title="Regresar al menú principal">
             <i class="fas fa-chevron-right"></i>
         </button>
 
-        <!-- 3. Espacio para contenido dinámico -->
+        <!-- CONTENIDO -->
         <main class="content-area" id="mainContentArea">
-            <!-- Aquí se inyectarán las vistas dinámicas -->
+            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                <div class="text-center">
+                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
+                    <p>Selecciona una opción del menú para comenzar</p>
+                </div>
+            </div>
         </main>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- ==========================================
-         SCRIPTS PRINCIPALES (CON MÓDULOS)
-         ========================================== -->
     <script type="module">
-        // 1. IMPORTAMOS EL ORQUESTADOR DESDE JS_MP
         import { cargarVista, limpiarVista } from '/app/static/JS_MP/app.js';
 
-        // 2. EXPONEMOS AL ENTORNO GLOBAL
         window.cargarVista = cargarVista;
         window.limpiarVista = limpiarVista;
 
-        // Función para manejar el colapso de Bootstrap
+        // ============================================
+        // FUNCIÓN PARA ACTUALIZAR EL NAVBAR
+        // ============================================
+        function actualizarNavbar(nombreVista, numRegistros = null) {
+            const vistaNombre = document.getElementById('vistaNombreActual');
+            const contadorRegistros = document.getElementById('navbarContadorRegistros');
+            const numRegistrosSpan = document.getElementById('navbarNumRegistros');
+            
+            if (vistaNombre) {
+                vistaNombre.textContent = nombreVista || 'Menú Principal';
+            }
+            
+            // Mostrar/ocultar contador
+            if (contadorRegistros) {
+                if (nombreVista && nombreVista !== 'Menú Principal') {
+                    contadorRegistros.classList.remove('d-none');
+                    if (numRegistros !== null) {
+                        numRegistrosSpan.textContent = numRegistros;
+                    }
+                } else {
+                    contadorRegistros.classList.add('d-none');
+                }
+            }
+        }
+
+        // Exponer la función globalmente
+        window.actualizarNavbar = actualizarNavbar;
+
+        // ============================================
+        // TOGGLE COLLAPSE
+        // ============================================
         window.toggleCollapse = function(collapseId) {
             const element = document.getElementById(collapseId);
             if (element) {
@@ -242,40 +282,57 @@
             }
         };
 
+        // ============================================
+        // DOM CONTENT LOADED
+        // ============================================
         document.addEventListener('DOMContentLoaded', function() {
             verificarSesionYAplicarPermisos();
 
             const menuContainer = document.getElementById('mainMenuContainer');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
 
-            // 3. LA LÓGICA DE INYECCIÓN DE VISTAS
+            // Lógica de inyección de vistas
             document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
                 elemento.addEventListener('click', function(e) {
-                    e.preventDefault(); 
-                    e.stopPropagation(); 
+                    e.preventDefault();
+                    e.stopPropagation();
                     
-                    // Transformar diseño a barra lateral
                     menuContainer.classList.add('sidebar-mode');
 
-                    // Leer a qué vista quiere ir el usuario
                     const vista = this.getAttribute('data-view');
+                    const nombreVista = this.getAttribute('data-nombre-vista') || 'Vista';
+                    
                     if (vista) {
                         console.log(`📂 Cargando vista: ${vista}`);
-                        // Llama a la función importada de app.js
+                        // Actualizar navbar con el nombre de la vista
+                        actualizarNavbar(nombreVista);
                         cargarVista(vista);
                     } else {
-                        // Si da clic en un botón que aún no tiene data-view, limpia el panel
                         limpiarVista();
+                        actualizarNavbar('Menú Principal');
                     }
                 });
             });
 
-            // Regresar al estado centralizado
+            // Regresar al menú principal
             if (btnToggleSidebar) {
                 btnToggleSidebar.addEventListener('click', function(e) {
                     e.stopPropagation();
                     menuContainer.classList.remove('sidebar-mode');
                     limpiarVista();
+                    actualizarNavbar('Menú Principal');
+                    
+                    const contentArea = document.getElementById('mainContentArea');
+                    if (contentArea) {
+                        contentArea.innerHTML = `
+                            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                                <div class="text-center">
+                                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
+                                    <p>Selecciona una opción del menú para comenzar</p>
+                                </div>
+                            </div>
+                        `;
+                    }
                 });
             }
 
@@ -286,7 +343,9 @@
             });
         });
 
-        // La verificación de sesión intacta
+        // ============================================
+        // VERIFICACIÓN DE SESIÓN
+        // ============================================
         async function verificarSesionYAplicarPermisos() {
             const token = localStorage.getItem('token');
             if (!token) {
@@ -305,7 +364,7 @@
                 document.getElementById('userNameDisplay').textContent = userData.nombre_usuario;
                 const permisos = userData.permisos || {};
                 
-                // Módulo Cargas
+                // Aplicar permisos (código existente)
                 if (permisos.ver_cargas) {
                     const card = document.getElementById('modulo-cargas').querySelector('.menu-card');
                     if (card) card.style.display = 'block';
@@ -315,7 +374,6 @@
                     }
                 }
 
-                // Módulo Descargas
                 if (permisos.ver_descargas) {
                     const card = document.getElementById('modulo-descargas').querySelector('.menu-card');
                     if (card) card.style.display = 'block';
@@ -325,7 +383,6 @@
                     }
                 }
 
-                // Módulo Contratos
                 if (permisos.ver_contratos) {
                     const card = document.getElementById('modulo-contratos').querySelector('.menu-card');
                     if (card) card.style.display = 'block';
@@ -335,7 +392,6 @@
                     }
                 }
 
-                // Módulo Concilios
                 if (permisos.ver_concilios) {
                     const card = document.getElementById('modulo-concilios').querySelector('.menu-card');
                     if (card) card.style.display = 'block';
