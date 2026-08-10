@@ -180,6 +180,7 @@ export function crearEstructuraTabla(container) {
             </div>
         </div>
 
+
         <!-- TABLA -->
         <div class="table-responsive">
             <table class="table table-hover table-striped table-cargas mb-0" id="tablaCargasVisualizar">
