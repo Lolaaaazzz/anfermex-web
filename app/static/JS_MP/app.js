@@ -35,7 +35,7 @@ export async function cargarVista(ruta) {
             // Ya tiene carpeta, extraer nombre del archivo para el módulo
             const partes = ruta.split('/');
             const nombreArchivo = partes[partes.length - 1];
-                 = partes[0];
+            carpeta = partes[0];
             rutaNormalizada = ruta;
             
             // Asignar módulo según el nombre del archivo
