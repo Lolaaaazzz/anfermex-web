@@ -115,47 +115,75 @@ export function crearEstructuraTabla(container) {
                         <input type="text" class="form-control form-control-xs filter-input" id="filter-origen" placeholder="Origen">
                     </div>
 
-                    <!-- Destino -->
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">Destino</label>
-                        <input type="text" class="form-control form-control-xs filter-input" id="filter-destino" placeholder="Destino">
+                        <select class="form-select form-select-xs filter-select" id="filter-destino" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                            <option value="">Todos</option>
+                            <!-- Se llenará dinámicamente -->
+                        </select>
                     </div>
 
-                    <!-- Estado -->
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
-                        <div class="d-flex gap-1 align-items-center" style="height: 26px;">
-                            <div class="status-chip-check">
-                                <input class="btn-check filter-check" type="checkbox" id="chk-pendiente" checked autocomplete="off">
-                                <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente">Pend.</label>
-                            </div>
-                            <div class="status-chip-check">
-                                <input class="btn-check filter-check" type="checkbox" id="chk-descargada" checked autocomplete="off">
-                                <label class="btn btn-xs badge-chip chip-success" for="chk-descargada">Desc.</label>
-                            </div>
-                            <div class="status-chip-check">
-                                <input class="btn-check filter-check" type="checkbox" id="chk-cancelada" checked autocomplete="off">
-                                <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada">Canc.</label>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-xs w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                                    type="button" 
+                                    id="dropdownEstadoFilter" 
+                                    data-bs-toggle="dropdown" 
+                                    aria-expanded="false"
+                                    style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
+                                <span id="estadoFilterLabel">Todos</span>
+                                <span class="badge bg-primary rounded-pill" id="estadoFilterCount" style="font-size: 0.6rem;">0</span>
+                            </button>
+                            <div class="dropdown-menu p-2" style="min-width: 150px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input filter-check" type="checkbox" id="chk-pendiente" checked>
+                                    <label class="form-check-label" for="chk-pendiente">
+                                        <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem;">Pendiente</span>
+                                    </label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input filter-check" type="checkbox" id="chk-descargada" checked>
+                                    <label class="form-check-label" for="chk-descargada">
+                                        <span class="badge rounded-pill bg-success" style="font-size: 0.65rem;">Descargada</span>
+                                    </label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input filter-check" type="checkbox" id="chk-cancelada" checked>
+                                    <label class="form-check-label" for="chk-cancelada">
+                                        <span class="badge rounded-pill bg-danger" style="font-size: 0.65rem;">Cancelada</span>
+                                    </label>
+                                </div>
+                                <hr class="my-1">
+                                <button class="btn btn-xs btn-outline-secondary w-100" onclick="seleccionarTodosEstados(true)" style="font-size: 0.65rem; padding: 1px 4px;">
+                                    <i class="fas fa-check-all"></i> Todos
+                                </button>
+                                <button class="btn btn-xs btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)" style="font-size: 0.65rem; padding: 1px 4px;">
+                                    <i class="fas fa-times"></i> Ninguno
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- m³ min -->
                     <div class="col-md-1 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
                         <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
                     </div>
 
-                    <!-- Proveedor -->
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
-                        <input type="text" class="form-control form-control-xs filter-input" id="filter-proveedor" placeholder="Proveedor">
+                        <select class="form-select form-select-xs filter-select" id="filter-proveedor" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                            <option value="">Todos</option>
+                            <!-- Se llenará dinámicamente -->
+                        </select>
                     </div>
 
-                    <!-- Contrato -->
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
-                        <input type="text" class="form-control form-control-xs filter-input" id="filter-contrato" placeholder="Contrato">
+                        <select class="form-select form-select-xs filter-select" id="filter-contrato" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                            <option value="">Todos</option>
+                            <!-- Se llenará dinámicamente -->
+                        </select>
                     </div>
 
                     <!-- Botón Limpiar Filtros (Movido aquí) -->
@@ -287,6 +315,7 @@ export function configurarEventosVisualizar(container, appState, renderizar, apl
         
         nuevoCb.addEventListener('change', function() {
             console.log(`✅ Checkbox ${this.id} = ${this.checked}`);
+            actualizarLabelEstado(container);
             aplicarFiltros();
         });
     });
@@ -303,7 +332,16 @@ export function configurarEventosVisualizar(container, appState, renderizar, apl
         });
         console.log('✅ Evento de búsqueda por click configurado');
     }
-
+    const selects = container.querySelectorAll('.filter-select');
+    selects.forEach(sel => {
+        const nuevoSel = sel.cloneNode(true);
+        sel.parentNode.replaceChild(nuevoSel, sel);
+        
+        nuevoSel.addEventListener('change', function() {
+            console.log(`📋 Select ${this.id} = ${this.value}`);
+            aplicarFiltros();
+        });
+    });
     const btnLimpiar = container.querySelector('#btnLimpiarFiltros');
     if (btnLimpiar) {
         const nuevoBtn = btnLimpiar.cloneNode(true);
@@ -390,6 +428,114 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+function actualizarLabelEstado(container) {
+    const checkboxes = container.querySelectorAll('.filter-check');
+    const checked = Array.from(checkboxes).filter(cb => cb.checked);
+    const label = container.querySelector('#estadoFilterLabel');
+    const count = container.querySelector('#estadoFilterCount');
+    
+    if (label) {
+        if (checked.length === 0) {
+            label.textContent = 'Ninguno';
+        } else if (checked.length === checkboxes.length) {
+            label.textContent = 'Todos';
+        } else {
+            const estados = checked.map(cb => {
+                const id = cb.id;
+                if (id === 'chk-pendiente') return 'Pend.';
+                if (id === 'chk-descargada') return 'Desc.';
+                if (id === 'chk-cancelada') return 'Canc.';
+                return '';
+            });
+            label.textContent = estados.join(', ');
+        }
+    }
+    
+    if (count) {
+        count.textContent = checked.length;
+    }
+}
+
+window.seleccionarTodosEstados = function(seleccionar) {
+    const container = document.getElementById('mainContentArea');
+    if (!container) return;
+    
+    const checkboxes = container.querySelectorAll('.filter-check');
+    checkboxes.forEach(cb => cb.checked = seleccionar);
+    
+    actualizarLabelEstado(container);
+    aplicarFiltrosVisualizar();
+};
+export async function cargarSelectsFiltros(container) {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        
+        // Cargar contratos
+        const responseContratos = await fetch('/api/lascargas/contratos/activos', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        
+        if (responseContratos.ok) {
+            const data = await responseContratos.json();
+            const select = container.querySelector('#filter-contrato');
+            if (select) {
+                select.innerHTML = '<option value="">Todos los contratos</option>';
+                data.contratos.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c.contrato_id;
+                    option.textContent = c.nombre || `Contrato ${c.contrato_id}`;
+                    select.appendChild(option);
+                });
+            }
+        }
+        
+        // Cargar proveedores
+        const responseProveedores = await fetch('/api/lascargas/proveedores', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        
+        if (responseProveedores.ok) {
+            const data = await responseProveedores.json();
+            const select = container.querySelector('#filter-proveedor');
+            if (select) {
+                select.innerHTML = '<option value="">Todos los proveedores</option>';
+                data.proveedores.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.proveedor_nombre;
+                    option.textContent = p.proveedor_nombre;
+                    select.appendChild(option);
+                });
+            }
+        }
+        
+        // Cargar destinos
+        const responseLugares = await fetch('/api/lascargas/lugares', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        
+        if (responseLugares.ok) {
+            const data = await responseLugares.json();
+            const select = container.querySelector('#filter-destino');
+            if (select) {
+                select.innerHTML = '<option value="">Todos los destinos</option>';
+                // Filtrar solo destinos (tipo 'Tiro')
+                const destinos = data.lugares.filter(l => l.lugares_tipoLugar === 'Tiro');
+                destinos.forEach(l => {
+                    const option = document.createElement('option');
+                    option.value = l.lugares_nombre;
+                    option.textContent = l.lugares_nombre;
+                    select.appendChild(option);
+                });
+            }
+        }
+        
+        console.log('✅ Selects de filtros cargados');
+        
+    } catch (error) {
+        console.error('Error cargando selects:', error);
+    }
 }
 
 function obtenerBadgeEstado(estado) {
