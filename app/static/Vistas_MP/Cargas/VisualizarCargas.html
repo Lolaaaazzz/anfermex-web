@@ -50,27 +50,53 @@
                 <input type="text" class="form-control form-control-xs filter-input" id="filter-origen" placeholder="Origen">
             </div>
 
-            <!-- Destino -->
             <div class="col-md-2 col-6">
                 <label class="form-label-xs fw-semibold text-secondary">Destino</label>
-                <input type="text" class="form-control form-control-xs filter-input" id="filter-destino" placeholder="Destino">
+                <select class="form-select form-select-xs filter-select" id="filter-destino" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                    <option value="">Todos</option>
+                    <!-- Se llenará dinámicamente -->
+                </select>
             </div>
 
             <!-- Estado -->
             <div class="col-md-2 col-6">
                 <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
-                <div class="d-flex gap-1 align-items-center" style="height: 26px;">
-                    <div class="status-chip-check">
-                        <input class="btn-check filter-check" type="checkbox" id="chk-pendiente" checked autocomplete="off">
-                        <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente">Pend.</label>
-                    </div>
-                    <div class="status-chip-check">
-                        <input class="btn-check filter-check" type="checkbox" id="chk-descargada" checked autocomplete="off">
-                        <label class="btn btn-xs badge-chip chip-success" for="chk-descargada">Desc.</label>
-                    </div>
-                    <div class="status-chip-check">
-                        <input class="btn-check filter-check" type="checkbox" id="chk-cancelada" checked autocomplete="off">
-                        <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada">Canc.</label>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-xs w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                            type="button" 
+                            id="dropdownEstadoFilter" 
+                            data-bs-toggle="dropdown" 
+                            aria-expanded="false"
+                            style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
+                        <span id="estadoFilterLabel">Todos</span>
+                        <span class="badge bg-primary rounded-pill" id="estadoFilterCount" style="font-size: 0.6rem;">0</span>
+                    </button>
+                    <div class="dropdown-menu p-2" style="min-width: 150px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
+                        <div class="form-check mb-1">
+                            <input class="form-check-input filter-check" type="checkbox" id="chk-pendiente" checked>
+                            <label class="form-check-label" for="chk-pendiente">
+                                <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem;">Pendiente</span>
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input filter-check" type="checkbox" id="chk-descargada" checked>
+                            <label class="form-check-label" for="chk-descargada">
+                                <span class="badge rounded-pill bg-success" style="font-size: 0.65rem;">Descargada</span>
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input filter-check" type="checkbox" id="chk-cancelada" checked>
+                            <label class="form-check-label" for="chk-cancelada">
+                                <span class="badge rounded-pill bg-danger" style="font-size: 0.65rem;">Cancelada</span>
+                            </label>
+                        </div>
+                        <hr class="my-1">
+                        <button class="btn btn-xs btn-outline-secondary w-100" onclick="seleccionarTodosEstados(true)" style="font-size: 0.65rem; padding: 1px 4px;">
+                            <i class="fas fa-check-all"></i> Todos
+                        </button>
+                        <button class="btn btn-xs btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)" style="font-size: 0.65rem; padding: 1px 4px;">
+                            <i class="fas fa-times"></i> Ninguno
+                        </button>
                     </div>
                 </div>
             </div>
@@ -81,16 +107,19 @@
                 <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
             </div>
 
-            <!-- Proveedor -->
             <div class="col-md-2 col-6">
                 <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
-                <input type="text" class="form-control form-control-xs filter-input" id="filter-proveedor" placeholder="Proveedor">
+                <select class="form-select form-select-xs filter-select" id="filter-proveedor" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                    <option value="">Todos</option>
+                    <!-- Se llenará dinámicamente -->
+                </select>
             </div>
-
-            <!-- Contrato -->
             <div class="col-md-2 col-6">
                 <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
-                <input type="text" class="form-control form-control-xs filter-input" id="filter-contrato" placeholder="Contrato">
+                <select class="form-select form-select-xs filter-select" id="filter-contrato" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
+                    <option value="">Todos</option>
+                    <!-- Se llenará dinámicamente -->
+                </select>
             </div>
 
             <!-- Botones -->
