@@ -83,9 +83,9 @@ export function crearEstructuraTabla(container) {
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Folio</label>
                     <div class="input-group input-group-sm">
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-desde-v" placeholder="Desde" min="0">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-desde" placeholder="Desde" min="0">
                         <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-hasta-v" placeholder="Hasta" min="0">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-hasta" placeholder="Hasta" min="0">
                     </div>
                 </div>
 
@@ -93,9 +93,9 @@ export function crearEstructuraTabla(container) {
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Folio Mina</label>
                     <div class="input-group input-group-sm">
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-desde-v" placeholder="Desde" min="0">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-desde" placeholder="Desde" min="0">
                         <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-hasta-v" placeholder="Hasta" min="0">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-hasta" placeholder="Hasta" min="0">
                     </div>
                 </div>
 
@@ -103,9 +103,9 @@ export function crearEstructuraTabla(container) {
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Fecha</label>
                     <div class="input-group input-group-sm">
-                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-desde-v">
+                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-desde">
                         <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
-                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-hasta-v">
+                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-hasta">
                     </div>
                 </div>
 
@@ -114,20 +114,20 @@ export function crearEstructuraTabla(container) {
                     <label class="form-label-xs fw-semibold text-secondary">Operador</label>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-white text-muted px-2"><i class="fas fa-search fa-xs"></i></span>
-                        <input type="text" class="form-control form-control-xs filter-input-visualizar border-start-0" id="filter-operador-v" placeholder="Nombre o ID">
+                        <input type="text" class="form-control form-control-xs filter-input-visualizar border-start-0" id="filter-operador" placeholder="Nombre o ID">
                     </div>
                 </div>
 
                 <!-- Origen -->
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Origen</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-origen-v" placeholder="Origen">
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-origen" placeholder="Origen">
                 </div>
 
                 <!-- Destino -->
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Destino</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-destino-v" placeholder="Destino">
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-destino" placeholder="Destino">
                 </div>
 
                 <!-- Estado (Checkboxes en forma de Badges) -->
@@ -135,16 +135,16 @@ export function crearEstructuraTabla(container) {
                     <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
                     <div class="d-flex gap-1 align-items-center h-26">
                         <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-pendiente-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente-v">Pend.</label>
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-pendiente" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente">Pend.</label>
                         </div>
                         <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-descargada-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-success" for="chk-descargada-v">Desc.</label>
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-descargada" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-success" for="chk-descargada">Desc.</label>
                         </div>
                         <div class="status-chip-check">
-                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-cancelada-v" checked autocomplete="off">
-                            <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada-v">Canc.</label>
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-cancelada" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada">Canc.</label>
                         </div>
                     </div>
                 </div>
@@ -152,19 +152,19 @@ export function crearEstructuraTabla(container) {
                 <!-- m³ min -->
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
-                    <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-m3-min-v" placeholder="m³" step="0.01" min="0">
+                    <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
                 </div>
 
                 <!-- Proveedor -->
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-proveedor-v" placeholder="Proveedor">
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-proveedor" placeholder="Proveedor">
                 </div>
 
                 <!-- Contrato -->
                 <div class="col-md-2 col-6">
                     <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
-                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-contrato-v" placeholder="Contrato">
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-contrato" placeholder="Contrato">
                 </div>
 
                 <!-- Botones de Acción -->
