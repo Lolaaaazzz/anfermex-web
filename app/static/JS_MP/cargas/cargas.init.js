@@ -75,7 +75,6 @@ async function initVistaVer(container) {
             ordenActual: { campo: 'id_carga', ascendente: false }
         };
         
-        // 4. Función de renderizado
         function renderizar() {
             const { cargasFiltradas, paginaActual, elementosPorPagina, ordenActual } = appState;
             
@@ -94,6 +93,9 @@ async function initVistaVer(container) {
             const paginaDatos = ordenadas.slice(inicio, fin);
 
             renderizarTablaCargas(container, paginaDatos, cargas.length, cargasFiltradas.length);
+            
+            // ✅ Actualizar contador en el navbar
+            actualizarContadorNavbar(cargasFiltradas.length);
             
             const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
             actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
