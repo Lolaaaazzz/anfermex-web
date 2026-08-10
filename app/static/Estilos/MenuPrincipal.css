@@ -352,3 +352,35 @@ body {
     padding: 2px 8px !important;
     font-size: 0.75rem !important;
 }
+#navbarPrincipal {
+    background: #063649;
+    min-height: 72px;
+}
+
+#navbarPrincipal .navbar-brand {
+    color: white;
+    font-weight: 700;
+    font-size: 1.2rem;
+}
+
+.navbar-vista-titulo {
+    color: rgba(255,255,255,0.7);
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    margin-left: 1rem;
+}
+
+#vistaNombreActual {
+    color: #ffffff;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+#navbarContadorRegistros {
+    background: rgba(255,255,255,0.15) !important;
+    color: white !important;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.1);
+}
