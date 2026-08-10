@@ -18,7 +18,8 @@ import {
     crearEstructuraTabla, 
     renderizarTablaCargas,
     actualizarPaginacion,
-    actualizarContador
+    actualizarContador,
+    configurarEventosVisualizar  
 } from './cargas.visualizar.ui.js';
 
 export async function initCargas(contexto, container) {
@@ -78,7 +79,6 @@ async function initVistaVer(container) {
         function renderizar() {
             const { cargasFiltradas, paginaActual, elementosPorPagina, ordenActual } = appState;
             
-            // Ordenar
             const ordenadas = [...cargasFiltradas].sort((a, b) => {
                 let valA = a[ordenActual.campo] ?? '';
                 let valB = b[ordenActual.campo] ?? '';
@@ -93,16 +93,16 @@ async function initVistaVer(container) {
             const fin = inicio + elementosPorPagina;
             const paginaDatos = ordenadas.slice(inicio, fin);
 
-            // Renderizar tabla
             renderizarTablaCargas(container, paginaDatos, cargas.length, cargasFiltradas.length);
             
-            // Actualizar paginación
             const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
             actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
         }
 
         // 5. Función de filtros
         function aplicarFiltros() {
+            console.log('🔍 Aplicando filtros...');
+            
             const filters = {
                 folioDesde: parseInt(container.querySelector('#filter-folio-desde')?.value || 0),
                 folioHasta: parseInt(container.querySelector('#filter-folio-hasta')?.value || 0),
@@ -122,6 +122,8 @@ async function initVistaVer(container) {
             if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
             if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
             if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
+
+            console.log('📋 Filtros aplicados:', filters);
 
             const filtradas = appState.todasLasCargas.filter(c => {
                 const folioNum = parseInt(c.folio) || 0;
@@ -158,26 +160,27 @@ async function initVistaVer(container) {
                 return true;
             });
 
+            console.log(`✅ ${filtradas.length} cargas filtradas de ${appState.todasLasCargas.length}`);
+            
             appState.cargasFiltradas = filtradas;
             appState.paginaActual = 1;
             renderizar();
         }
 
-        // 6. Eventos
-        container.querySelector('#btnAplicarFiltros')?.addEventListener('click', aplicarFiltros);
-        container.querySelector('#btnLimpiarFiltros')?.addEventListener('click', () => {
+        // 6. Función de limpiar filtros
+        function limpiarFiltros() {
+            console.log('🧹 Limpiando filtros...');
             container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
             container.querySelectorAll('.filter-check').forEach(cb => cb.checked = true);
-            aplicarFiltros();
-        });
+            appState.cargasFiltradas = [...appState.todasLasCargas];
+            appState.paginaActual = 1;
+            renderizar();
+        }
 
-        container.querySelectorAll('.filter-input').forEach(inp => {
-            inp.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') aplicarFiltros();
-            });
-        });
+        // 7. Configurar eventos usando la nueva función
+        configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros);
 
-        // Ordenamiento
+        // 8. Ordenamiento
         container.querySelectorAll('.sort-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const campo = btn.getAttribute('data-campo');
@@ -191,7 +194,7 @@ async function initVistaVer(container) {
             });
         });
 
-        // Cambio de página
+        // 9. Cambio de página
         window.cambiarPaginaVisualizar = (nuevaPagina) => {
             const totalPaginas = Math.ceil(appState.cargasFiltradas.length / appState.elementosPorPagina);
             if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
@@ -199,19 +202,32 @@ async function initVistaVer(container) {
             renderizar();
         };
 
+        // 10. Cambio de límite
+        const selectLimit = container.querySelector('#select-limit');
+        if (selectLimit) {
+            selectLimit.addEventListener('change', function() {
+                appState.elementosPorPagina = parseInt(this.value) || 50;
+                appState.paginaActual = 1;
+                renderizar();
+            });
+        }
+
         // Render inicial
         renderizar();
 
     } catch (error) {
         console.error('Error cargando cargas para visualización:', error);
-        container.querySelector('#cargasBody').innerHTML = `
-            <tr>
-                <td colspan="17" class="text-center text-danger py-4">
-                    <i class="fas fa-exclamation-triangle fa-2x mb-2 d-block"></i>
-                    Error al cargar las cargas: ${error.message}
-                </td>
-            </tr>
-        `;
+        const tbody = container.querySelector('#cargasBody');
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="17" class="text-center text-danger py-4">
+                        <i class="fas fa-exclamation-triangle fa-2x mb-2 d-block"></i>
+                        Error al cargar las cargas: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
     }
 }
 
