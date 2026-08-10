@@ -340,7 +340,7 @@ body {
     max-height: calc(100vh - 56px) !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
+    overflow: auto !important;
 }
 
 .form-view-card {
