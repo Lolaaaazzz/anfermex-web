@@ -76,77 +76,107 @@ export function crearEstructuraTabla(container) {
 
         <!-- FILTROS -->
         <div class="filtros-busqueda no-print" id="filtrosContainer">
-            <div class="row g-1 align-items-end">
+        <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
+            <div class="row g-2 align-items-end">
+                
+                <!-- Folio -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Folio</label>
-                    <div class="d-flex gap-1">
-                        <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-desde" placeholder="Desde" min="0">
-                        <input type="number" class="form-control form-control-xs filter-input" id="filter-folio-hasta" placeholder="Hasta" min="0">
+                    <label class="form-label-xs fw-semibold text-secondary">Folio</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-desde-v" placeholder="Desde" min="0">
+                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-hasta-v" placeholder="Hasta" min="0">
                     </div>
                 </div>
+
+                <!-- Folio Mina -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Folio Mina</label>
-                    <div class="d-flex gap-1">
-                        <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-desde" placeholder="Desde">
-                        <input type="text" class="form-control form-control-xs filter-input" id="filter-folio-mina-hasta" placeholder="Hasta">
+                    <label class="form-label-xs fw-semibold text-secondary">Folio Mina</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-desde-v" placeholder="Desde" min="0">
+                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                        <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-folio-mina-hasta-v" placeholder="Hasta" min="0">
                     </div>
                 </div>
+
+                <!-- Fecha -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Fecha</label>
-                    <div class="d-flex gap-1">
-                        <input type="date" class="form-control form-control-xs filter-input" id="filter-fecha-desde">
-                        <input type="date" class="form-control form-control-xs filter-input" id="filter-fecha-hasta">
+                    <label class="form-label-xs fw-semibold text-secondary">Fecha</label>
+                    <div class="input-group input-group-sm">
+                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-desde-v">
+                        <span class="input-group-text px-1 bg-light text-muted" style="font-size: 0.65rem;">-</span>
+                        <input type="date" class="form-control form-control-xs filter-input-visualizar" id="filter-fecha-hasta-v">
                     </div>
                 </div>
+
+                <!-- Operador -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Operador</label>
-                    <input type="text" class="form-control form-control-xs filter-input" id="filter-operador" placeholder="Nombre o ID">
+                    <label class="form-label-xs fw-semibold text-secondary">Operador</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white text-muted px-2"><i class="fas fa-search fa-xs"></i></span>
+                        <input type="text" class="form-control form-control-xs filter-input-visualizar border-start-0" id="filter-operador-v" placeholder="Nombre o ID">
+                    </div>
                 </div>
+
+                <!-- Origen -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Origen</label>
-                    <input type="text" class="form-control form-control-xs filter-input" id="filter-origen" placeholder="Origen">
+                    <label class="form-label-xs fw-semibold text-secondary">Origen</label>
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-origen-v" placeholder="Origen">
                 </div>
+
+                <!-- Destino -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Destino</label>
-                    <input type="text" class="form-control form-control-xs filter-input" id="filter-destino" placeholder="Destino">
+                    <label class="form-label-xs fw-semibold text-secondary">Destino</label>
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-destino-v" placeholder="Destino">
                 </div>
+
+                <!-- Estado (Checkboxes en forma de Badges) -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Estado</label>
-                    <div class="d-flex gap-1 flex-wrap">
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input filter-check" type="checkbox" id="chk-pendiente" checked>
-                            <label class="form-check-label" for="chk-pendiente" style="font-size:0.65rem;">Pend.</label>
+                    <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
+                    <div class="d-flex gap-1 align-items-center h-26">
+                        <div class="status-chip-check">
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-pendiente-v" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-warning" for="chk-pendiente-v">Pend.</label>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input filter-check" type="checkbox" id="chk-descargada" checked>
-                            <label class="form-check-label" for="chk-descargada" style="font-size:0.65rem;">Desc.</label>
+                        <div class="status-chip-check">
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-descargada-v" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-success" for="chk-descargada-v">Desc.</label>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input filter-check" type="checkbox" id="chk-cancelada" checked>
-                            <label class="form-check-label" for="chk-cancelada" style="font-size:0.65rem;">Canc.</label>
+                        <div class="status-chip-check">
+                            <input class="btn-check filter-check-visualizar" type="checkbox" id="chk-cancelada-v" checked autocomplete="off">
+                            <label class="btn btn-xs badge-chip chip-danger" for="chk-cancelada-v">Canc.</label>
                         </div>
                     </div>
                 </div>
+
+                <!-- m³ min -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">m³ min</label>
-                    <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
+                    <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
+                    <input type="number" class="form-control form-control-xs filter-input-visualizar" id="filter-m3-min-v" placeholder="m³" step="0.01" min="0">
                 </div>
+
+                <!-- Proveedor -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Proveedor</label>
-                    <input type="text" class="form-control form-control-xs filter-input" id="filter-proveedor" placeholder="Proveedor">
+                    <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-proveedor-v" placeholder="Proveedor">
                 </div>
+
+                <!-- Contrato -->
                 <div class="col-md-2 col-6">
-                    <label class="form-label-xs">Contrato</label>
-                    <input type="text" class="form-control form-control-xs filter-input" id="filter-contrato" placeholder="Contrato">
+                    <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
+                    <input type="text" class="form-control form-control-xs filter-input-visualizar" id="filter-contrato-v" placeholder="Contrato">
                 </div>
-                <div class="col-md-1 col-6">
-                    <label class="form-label-xs">&nbsp;</label>
-                    <button class="btn btn-sm btn-primary w-100" id="btnAplicarFiltros"><i class="fas fa-search"></i></button>
+
+                <!-- Botones de Acción -->
+                <div class="col-md-4 col-12 d-flex gap-2">
+                    <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltrosV">
+                        <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
+                    </button>
+                    <button class="btn btn-outline-secondary btn-xs px-3 d-flex align-items-center justify-content-center" onclick="limpiarFiltrosVisualizar()" title="Restablecer filtros">
+                        <i class="fas fa-sync-alt fa-xs"></i>
+                    </button>
                 </div>
-                <div class="col-md-1 col-6">
-                    <label class="form-label-xs">&nbsp;</label>
-                    <button class="btn btn-sm btn-outline-secondary w-100" id="btnLimpiarFiltros"><i class="fas fa-undo-alt"></i></button>
-                </div>
+
             </div>
         </div>
 
