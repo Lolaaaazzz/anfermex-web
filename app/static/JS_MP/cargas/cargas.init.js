@@ -101,9 +101,7 @@ async function initVistaVer(container) {
             actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
         }
 
-        function aplicarFiltros() {
-            console.log('🔍 Aplicando filtros...');
-            
+        function aplicarFiltros() {            
             const filters = {
                 folioDesde: parseInt(container.querySelector('#filter-folio-desde')?.value || 0),
                 folioHasta: parseInt(container.querySelector('#filter-folio-hasta')?.value || 0),
@@ -113,18 +111,19 @@ async function initVistaVer(container) {
                 fechaHasta: container.querySelector('#filter-fecha-hasta')?.value || '',
                 operador: container.querySelector('#filter-operador')?.value?.trim().toLowerCase() || '',
                 origen: container.querySelector('#filter-origen')?.value?.trim().toLowerCase() || '',
-                destino: container.querySelector('#filter-destino')?.value?.trim().toLowerCase() || '',
+                destino: container.querySelector('#filter-destino')?.value || '',  // Ahora es select
                 m3Min: parseFloat(container.querySelector('#filter-m3-min')?.value || 0),
-                proveedor: container.querySelector('#filter-proveedor')?.value?.trim().toLowerCase() || '',
-                contrato: container.querySelector('#filter-contrato')?.value?.trim().toLowerCase() || '',
+                proveedor: container.querySelector('#filter-proveedor')?.value || '',  // Ahora es select
+                contrato: container.querySelector('#filter-contrato')?.value || '',  // Ahora es select
                 estados: []
             };
 
+            // Obtener estados de los checkboxes
             if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
             if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
             if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
 
-            console.log('📋 Filtros aplicados:', filters);
+            console.log('Filtros aplicados:', filters);
 
             const filtradas = appState.todasLasCargas.filter(c => {
                 const folioNum = parseInt(c.folio) || 0;
@@ -145,23 +144,28 @@ async function initVistaVer(container) {
                 const orig = (c.origen_nombre || '').toLowerCase();
                 if (filters.origen && !orig.includes(filters.origen)) return false;
                 
+                // Filtro destino con select
                 const dest = (c.destino_nombre || '').toLowerCase();
-                if (filters.destino && !dest.includes(filters.destino)) return false;
+                if (filters.destino && !dest.includes(filters.destino.toLowerCase())) return false;
                 
                 if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
                 
+                // Filtro proveedor con select
                 const prov = (c.proveedor_carga || '').toLowerCase();
-                if (filters.proveedor && !prov.includes(filters.proveedor)) return false;
+                if (filters.proveedor && !prov.includes(filters.proveedor.toLowerCase())) return false;
                 
-                const cont = (c.contrato_nombre || '').toLowerCase();
-                if (filters.contrato && !cont.includes(filters.contrato)) return false;
+                // Filtro contrato con select
+                if (filters.contrato) {
+                    const contratoId = parseInt(filters.contrato);
+                    if (c.contrato_id !== contratoId) return false;
+                }
                 
                 const estado = c.estado_carga || 'Pendiente';
                 if (filters.estados.length > 0 && !filters.estados.includes(estado)) return false;
                 return true;
             });
 
-            console.log(`✅ ${filtradas.length} cargas filtradas de ${appState.todasLasCargas.length}`);
+            console.log(`${filtradas.length} cargas filtradas de ${appState.todasLasCargas.length}`);
             
             appState.cargasFiltradas = filtradas;
             appState.paginaActual = 1;
@@ -171,8 +175,15 @@ async function initVistaVer(container) {
         // 6. Función de limpiar filtros
         function limpiarFiltros() {
             console.log('🧹 Limpiando filtros...');
+            
             container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
+            
+            container.querySelectorAll('.filter-select').forEach(sel => sel.value = '');
+            
             container.querySelectorAll('.filter-check').forEach(cb => cb.checked = true);
+            
+            actualizarLabelEstado(container);
+            
             appState.cargasFiltradas = [...appState.todasLasCargas];
             appState.paginaActual = 1;
             renderizar();
