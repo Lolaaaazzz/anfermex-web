@@ -897,64 +897,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         if (formVer) formVer.style.display = 'none';
     }
 
-export function renderizarTablaCargas(container, cargas, totalGeneral, totalFiltradas) {
-    const tbody = document.getElementById('cargasBody');
-    if (!tbody) return;
-
-    if (!cargas || cargas.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="17" class="text-center text-muted py-4">
-                    <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
-                    ${totalFiltradas === 0 && totalGeneral > 0 ? 'No hay cargas que coincidan con los filtros' : 'No hay registros de cargas'}
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    tbody.innerHTML = cargas.map((carga, index) => {
-        const fechaHora = formatearFecha(carga.fecha_carga);
-        const estadoBadge = obtenerBadgeEstado(carga.estado_carga);
-        
-        return `
-            <tr>
-                <td class="text-center fw-bold">${index + 1}</td>
-                <td class="fw-bold text-center">${carga.id_carga || ''}</td>
-                <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                <td>${escapeHtml(carga.folio_mina || '')}</td>
-                <td>${escapeHtml(fechaHora)}</td>
-                <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                <td>${escapeHtml(carga.numero_telefono || '')}</td>
-                <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
-                <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
-                <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
-                <td class="fw-bold text-center">${formatearNumero(carga.total_m3_cargados || 0)}</td>
-                <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
-                <td>${estadoBadge}</td>
-                <td>${escapeHtml(carga.proveedor_carga || '')}</td>
-                <td>${escapeHtml(carga.contrato_nombre || '')}</td>
-                <td class="text-center">
-                    ${carga.observaciones && carga.observaciones.trim() !== ''
-                        ? `<i class="fas fa-sticky-note text-warning" 
-                            style="cursor:pointer" 
-                            onclick="window.verObservacionVisualizar('${escapeHtml(carga.observaciones)}')"
-                            title="${escapeHtml(carga.observaciones)}">
-                        </i>`
-                        : `<span class="text-muted">—</span>`
-                    }
-                </td>
-            </tr>
-        `;
-    }).join('');
-
-    // Actualizar contador
-    const numRegistros = document.getElementById('numRegistros');
-    if (numRegistros) {
-        numRegistros.textContent = totalFiltradas !== undefined ? totalFiltradas : cargas.length;
-    }
-}
     function llenarFormularioVisualizacion(datos) {
         console.log('📝 Llenando formulario de visualización BAJAS con datos:', datos);
         
