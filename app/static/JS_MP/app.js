@@ -35,7 +35,7 @@ export async function cargarVista(ruta) {
             // Ya tiene carpeta, extraer nombre del archivo para el módulo
             const partes = ruta.split('/');
             const nombreArchivo = partes[partes.length - 1];
-            carpeta = partes[0];
+                 = partes[0];
             rutaNormalizada = ruta;
             
             // Asignar módulo según el nombre del archivo
@@ -43,6 +43,7 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
             else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
             else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes';
+            else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
         } else {
             // Sin carpeta, buscar en las carpetas conocidas
             const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
@@ -63,19 +64,21 @@ export async function cargarVista(ruta) {
             }
             
             // Asignar módulo
+            
             if (ruta === 'Altas') modulo = 'vista-altas';
+            else if (ruta === 'VisualizarCargas') modulo = 'vista-VisualizarCargas';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
             else if (ruta === 'Bajas') modulo = 'vista-bajas';
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
         }
         
-        console.log(`📂 Cargando vista: ${rutaNormalizada}`);
-        console.log(`📝 Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`Cargando vista: ${rutaNormalizada}`);
+        console.log(`Módulo detectado: ${modulo || 'ninguno'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
         const url = `/app/static/Vistas_MP/${rutaNormalizada}.html${cacheBuster}`;
-        console.log(`🔗 URL: ${url}`);
+        console.log(`URL: ${url}`);
         
         const response = await fetch(url);
         if (!response.ok) {
@@ -84,17 +87,15 @@ export async function cargarVista(ruta) {
         
         const html = await response.text();
         contentArea.innerHTML = html;
-        console.log('✅ HTML cargado correctamente');
+        console.log(' HTML cargado correctamente');
 
-        // 3. 🔥 INICIALIZAR LA VISTA (esto es lo que faltaba)
-        // Esperar un momento para que el DOM se renderice
         await new Promise(resolve => setTimeout(resolve, 100));
         
         if (modulo) {
-            console.log(`📝 Inicializando módulo: ${modulo}`);
+            console.log(` Inicializando módulo: ${modulo}`);
             await initCargas(modulo, contentArea);
         } else {
-            console.log('ℹ️ Vista sin inicialización específica');
+            console.log('Vista sin inicialización específica');
         }
 
     } catch (error) {
@@ -127,8 +128,3 @@ export function limpiarVista() {
 window.cargarVista = cargarVista;
 window.limpiarVista = limpiarVista;
 window.initCargas = initCargas;
-
-console.log('✅ Funciones expuestas globalmente');
-console.log('   - window.cargarVista');
-console.log('   - window.limpiarVista');
-console.log('   - window.initCargas');
