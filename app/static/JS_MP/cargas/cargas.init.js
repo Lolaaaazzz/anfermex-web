@@ -47,6 +47,7 @@ export async function initCargas(contexto, container) {
             initVistaReportes(container);
             break;
         case 'vista-visualizar':
+            initVistaVer(container); 
             break;
         default:
             console.warn('Contexto no reconocido:', contexto);
