@@ -20,6 +20,7 @@ import {
     actualizarPaginacion,
     actualizarContador,
     configurarEventosVisualizar,
+    actualizarContadorNavbar  
 } from './cargas.visualizar.ui.js';
 
 export async function initCargas(contexto, container) {
@@ -94,14 +95,12 @@ async function initVistaVer(container) {
 
             renderizarTablaCargas(container, paginaDatos, cargas.length, cargasFiltradas.length);
             
-            // ✅ Actualizar contador en el navbar
             actualizarContadorNavbar(cargasFiltradas.length);
             
             const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
             actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
         }
 
-        // 5. Función de filtros
         function aplicarFiltros() {
             console.log('🔍 Aplicando filtros...');
             
