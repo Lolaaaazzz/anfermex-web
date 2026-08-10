@@ -142,7 +142,7 @@
                     <th style="width: 35px; text-align:center;">Obs.</th>
                 </tr>
             </thead>
-            <tbody id="cargasBodyVisualizar">
+            <tbody id="cargasBody">
                 <tr>
                     <td colspan="16" class="text-center text-muted py-3">
                         <i class="fas fa-spinner fa-spin me-2"></i> Cargando registros...
@@ -440,7 +440,7 @@
     }
 
     function actualizarContadorVisualizar(total) {
-        const span = document.getElementById('numRegistrosVisualizar');
+        const span = document.getElementById('numRegistros');
         if (span) span.textContent = total || 0;
     }
 
