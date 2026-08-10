@@ -1,6 +1,5 @@
 <!-- app/static/Vistas_MP/Cargas/VisualizarCargas.html -->
-<div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden;">
-
+<div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden; margin-bottom: 0;">
     <!-- FILTROS -->
     <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
         <div class="row g-2 align-items-end">
@@ -54,7 +53,6 @@
                 <label class="form-label-xs fw-semibold text-secondary">Destino</label>
                 <select class="form-select form-select-xs filter-select" id="filter-destino" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
                     <option value="">Todos</option>
-                    <!-- Se llenará dinámicamente -->
                 </select>
             </div>
 
@@ -566,13 +564,14 @@
 </script>
 
 <style>
-    /* Estilos para el contenedor */
     .visualizar-cargas-container {
         height: 100%;
-        min-height: 400px;
-        max-height: calc(100vh - 120px);
+        min-height: 0;
+        max-height: none !important; /* Elimina la restricción de calc(100vh - 120px) */
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
-
     /* Scroll personalizado */
     .visualizar-cargas-container .table-responsive::-webkit-scrollbar {
         width: 6px;
