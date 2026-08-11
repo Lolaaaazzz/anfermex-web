@@ -186,7 +186,6 @@ async function cargarDatosEdicion(container, cargaId) {
 // ============================================
 // MANEJO DE CREACIÓN Y ACTUALIZACIÓN
 // ============================================
-
 window.crearCargaDesdeVista = async function() {
     console.log('🔄 Creando carga desde vista...');
     
@@ -204,32 +203,24 @@ window.crearCargaDesdeVista = async function() {
         return;
     }
     
-    // Validar el formulario
     if (!form.checkValidity()) {
         form.reportValidity();
         return;
     }
     
-    // Ocultar alerta de error si existe
     const alerta = container.querySelector('#alertaErrorCarga');
     if (alerta) alerta.classList.add('d-none');
 
     try {
-        // Obtener los datos del formulario
         const formData = obtenerDatosFormulario(container, 'nuevo');
         console.log('📦 Datos a enviar:', formData);
         
-        // Llamar al servicio para crear la carga
         const resultado = await crearCarga(formData);
         console.log('Carga creada:', resultado);
         
-        // Mostrar mensaje de éxito
         mostrarExito(container, 'Carga creada exitosamente');
-        
-        // Resetear el formulario
         form.reset();
         
-        // Volver a establecer fecha y hora
         const hoy = new Date();
         const fechaInput = container.querySelector('#nueva-fecha-carga');
         const horaInput = container.querySelector('#nueva-hora-carga');
@@ -242,7 +233,6 @@ window.crearCargaDesdeVista = async function() {
     }
 };
 
-// También exponer limpiarVista si no está
 window.limpiarVista = window.limpiarVista || function() {
     const contentArea = document.getElementById('mainContentArea');
     if (contentArea) {
@@ -257,15 +247,14 @@ async function manejarCreacionCarga(container) {
     try {
         const formData = obtenerDatosFormulario(container, 'nuevo');
         await crearCarga(formData);
-        
         mostrarExito(container, 'Carga creada exitosamente');
         const form = container.querySelector('#formNuevaCarga');
         if (form) form.reset();
-        
     } catch (error) {
         mostrarError(container, error.message);
     }
 }
+
 
 function obtenerDatosFormulario(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
@@ -312,7 +301,6 @@ function obtenerDatosFormulario(container, prefijo) {
         observaciones: getValor(`${prefijo}-observaciones`) || null
     };
 
-    // Si es edición, incluir el id_operador_version si está disponible
     if (prefijo === 'editar') {
         const inputOperador = container.querySelector('#editar-operador');
         const versionId = inputOperador?.getAttribute('data-operador-version-id');
@@ -327,7 +315,6 @@ function obtenerDatosFormulario(container, prefijo) {
 // ============================================
 // CONFIGURACIÓN DE OPERADORES
 // ============================================
-
 function configurarBusquedaOperadores(container) {
     const inputNuevo = container.querySelector('#nuevo-operador');
     const inputEditar = container.querySelector('#editar-operador');
@@ -339,7 +326,6 @@ function configurarBusquedaOperadores(container) {
         const datalistId = tipo === 'nuevo' ? 'lista-operadores' : 'lista-operadores-editar';
         const datalist = container.querySelector(`#${datalistId}`);
 
-        // Llenar datalist
         if (datalist) {
             const operadores = getOperadores();
             datalist.innerHTML = '';
@@ -352,7 +338,6 @@ function configurarBusquedaOperadores(container) {
             });
         }
 
-        // ✅ Usar la misma función mejorada con timeout
         input.addEventListener('blur', function() {
             setTimeout(() => {
                 if (this.value.trim()) {
@@ -370,7 +355,6 @@ function configurarBusquedaOperadores(container) {
             }
         });
         
-        // ✅ Agregar change event
         input.addEventListener('change', function() {
             setTimeout(() => {
                 if (this.value.trim()) {
@@ -389,17 +373,14 @@ export function procesarSeleccionOperador(input, tipo) {
     console.log('Buscando operador:', valor);
     console.log('Operadores disponibles:', operadores.length);
 
-    // ✅ Buscar de varias formas
     let operadorEncontrado = null;
     
-    // 1. Buscar por texto exacto
     operadorEncontrado = operadores.find(op => {
         const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
         const textoCompleto = op.estado === 'INACTIVO' ? `${textoBase} [INACTIVO]` : textoBase;
         return textoCompleto === valor || textoBase === valor;
     });
 
-    // 2. Si no se encuentra, buscar por ID extraído del texto
     if (!operadorEncontrado) {
         const match = valor.match(/^(\d+)\.-/);
         if (match) {
@@ -409,7 +390,6 @@ export function procesarSeleccionOperador(input, tipo) {
         }
     }
 
-    // 3. Si no se encuentra, buscar por coincidencia parcial (fallback)
     if (!operadorEncontrado) {
         const numeroMatch = valor.match(/\d+/);
         if (numeroMatch) {
@@ -426,18 +406,15 @@ export function procesarSeleccionOperador(input, tipo) {
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
-        // Prefijos
         const prefijoEmpresa = tipo === 'nuevo' ? 'nueva' : 'editar';
         const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
 
-        // Actualizar empresa
         const empresaInput = document.querySelector(`#${prefijoEmpresa}-empresa`);
         if (empresaInput) {
             empresaInput.value = operadorEncontrado.nombre_empresa || '';
             empresaInput.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
         }
 
-        // Actualizar placas
         const mapeoCampos = {
             'tracto': 'placas_tractocamion',
             'gondola1': 'placas_gondola1',
@@ -453,7 +430,6 @@ export function procesarSeleccionOperador(input, tipo) {
             }
         });
 
-        // Obtener versión vigente (solo para edición)
         if (tipo === 'editar') {
             import('./cargas.service.js').then(module => {
                 module.obtenerVersionVigenteOperador(operadorEncontrado.numero_operador).then(version => {
@@ -464,7 +440,6 @@ export function procesarSeleccionOperador(input, tipo) {
                 });
             });
 
-            // Activar botón de versiones
             const btnVersiones = document.querySelector('#btn-ver-versiones');
             if (btnVersiones) {
                 btnVersiones.disabled = false;
@@ -472,16 +447,16 @@ export function procesarSeleccionOperador(input, tipo) {
             }
         }
     } else {
-        console.warn('⚠️ Operador no encontrado:', valor);
+        console.warn('Operador no encontrado:', valor);
     }
 }
+
 async function manejarMarcadoBaja(container) {
-    console.log('📌 Intentando marcar carga como BAJA...');
+    console.log('Intentando marcar carga como BAJA...');
     
     const btnBaja = container.querySelector('#btn-baja-carga');
     
     if (btnBaja.disabled) {
-        console.warn('Botón de baja está deshabilitado');
         mostrarAlertaBajas(container, 'Primero selecciona una carga para marcar como Baja', 'warning');
         return;
     }
@@ -489,16 +464,12 @@ async function manejarMarcadoBaja(container) {
     const cargaId = btnBaja.getAttribute('data-carga-id');
     
     if (!cargaId) {
-        console.warn('No hay carga seleccionada');
         mostrarAlertaBajas(container, 'No hay carga seleccionada para marcar como Baja', 'warning');
         return;
     }
     
     const confirmar = confirm(`¿Estás seguro de que deseas marcar la carga #${cargaId} como BAJA?\n\nEl estado cambiará a "Baja".`);
-    if (!confirmar) {
-        console.log('Operación cancelada por el usuario');
-        return;
-    }
+    if (!confirmar) return;
     
     try {
         const response = await fetch(`/api/lascargas/${cargaId}/baja`, {
@@ -518,20 +489,11 @@ async function manejarMarcadoBaja(container) {
         console.log('✅ Carga marcada como Baja:', resultado);
         
         mostrarAlertaBajas(container, `✅ Carga #${cargaId} marcada como BAJA exitosamente`, 'success');
-        
-        // Limpiar formulario
         limpiarFormularioBajas(container);
         
-        // Recargar lista de cargas
         const { obtenerTodasLasCargas } = await import('./cargas.service.js');
         const cargasActualizadas = await obtenerTodasLasCargas(true);
         configurarBuscadorFoliosBajas(container, cargasActualizadas);
-        
-        // Actualizar el estado mostrado en el formulario
-        const estadoInput = container.querySelector('#ver-estado');
-        if (estadoInput) {
-            estadoInput.value = 'Baja';
-        }
         
     } catch (error) {
         console.error('❌ Error al marcar como Baja:', error);
@@ -539,17 +501,17 @@ async function manejarMarcadoBaja(container) {
     }
 }
 
+
 // ============================================
 // MANEJAR MARCADO COMO CANCELADA
 // ============================================
 
 async function manejarMarcadoCancelada(container) {
-    console.log('📌 Intentando marcar carga como CANCELADA...');
+    console.log('Intentando marcar carga como CANCELADA...');
     
     const btnCancelar = container.querySelector('#btn-cancelar-carga');
     
     if (btnCancelar.disabled) {
-        console.warn('Botón de cancelar está deshabilitado');
         mostrarAlertaBajas(container, 'Primero selecciona una carga para marcar como Cancelada', 'warning');
         return;
     }
@@ -557,16 +519,12 @@ async function manejarMarcadoCancelada(container) {
     const cargaId = btnCancelar.getAttribute('data-carga-id');
     
     if (!cargaId) {
-        console.warn('No hay carga seleccionada');
         mostrarAlertaBajas(container, 'No hay carga seleccionada para marcar como Cancelada', 'warning');
         return;
     }
     
     const confirmar = confirm(`¿Estás seguro de que deseas marcar la carga #${cargaId} como CANCELADA?\n\nEl estado cambiará a "Cancelada".`);
-    if (!confirmar) {
-        console.log('Operación cancelada por el usuario');
-        return;
-    }
+    if (!confirmar) return;
     
     try {
         const response = await fetch(`/api/lascargas/${cargaId}/cancelar`, {
@@ -586,26 +544,18 @@ async function manejarMarcadoCancelada(container) {
         console.log('✅ Carga marcada como Cancelada:', resultado);
         
         mostrarAlertaBajas(container, `✅ Carga #${cargaId} marcada como CANCELADA exitosamente`, 'success');
-        
-        // Limpiar formulario
         limpiarFormularioBajas(container);
         
-        // Recargar lista de cargas
         const { obtenerTodasLasCargas } = await import('./cargas.service.js');
         const cargasActualizadas = await obtenerTodasLasCargas(true);
         configurarBuscadorFoliosBajas(container, cargasActualizadas);
         
-        // Actualizar el estado mostrado en el formulario
-        const estadoInput = container.querySelector('#ver-estado');
-        if (estadoInput) {
-            estadoInput.value = 'Cancelada';
-        }
-        
     } catch (error) {
-        console.error('❌ Error al marcar como Cancelada:', error);
+        console.error('Error al marcar como Cancelada:', error);
         mostrarAlertaBajas(container, `Error: ${error.message}`, 'danger');
     }
 }
+
 
 // ============================================
 // ACTUALIZAR FUNCIONES DE CONFIGURACIÓN DE BOTONES
@@ -618,13 +568,13 @@ function configurarBotonBaja(container) {
         return;
     }
     
-    console.log('Configurando botón de BAJA...');
+    console.log('Configurando botón de baja...');
     
     const nuevoBtn = btnBaja.cloneNode(true);
     btnBaja.parentNode.replaceChild(nuevoBtn, btnBaja);
     
     nuevoBtn.addEventListener('click', function(event) {
-        console.log('🖱️ Botón "Marcar como Baja" clickeado');
+        console.log('Botón "Marcar como Baja" clickeado');
         manejarMarcadoBaja(container);
     });
     
@@ -648,12 +598,10 @@ function configurarBotonCancelar(container) {
         manejarMarcadoCancelada(container);
     });
     
-    console.log('✅ Botón de CANCELAR configurado correctamente');
 }
 function mostrarError(container, mensaje) {
     console.log('❌ Mostrando mensaje de error:', mensaje);
     
-    // Buscar alerta de error en el lugar correcto
     let alerta = container.querySelector('#alertaErrorEdicion');
     if (!alerta) {
         alerta = container.querySelector('.alert-danger');
@@ -664,14 +612,12 @@ function mostrarError(container, mensaje) {
         alerta.classList.remove('d-none');
         alerta.style.display = 'block';
         
-        // Auto-ocultar después de 5 segundos
         clearTimeout(alerta._timeout);
         alerta._timeout = setTimeout(() => {
             alerta.classList.add('d-none');
             alerta.style.display = 'none';
         }, 5000);
     } else {
-        // Fallback: mostrar alerta simple
         alert('❌ ' + mensaje);
     }
 }
@@ -1145,20 +1091,44 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         if (formVer) formVer.style.display = 'block';
         
         // Habilitar ambos botones
-        const btnBaja = container.querySelector('#btn-baja-carga');
-        const btnCancelar = container.querySelector('#btn-cancelar-carga');
-        
+const btnBaja = container.querySelector('#btn-baja-carga');
+    const btnCancelar = container.querySelector('#btn-cancelar-carga');
+    
+    if (btnBaja) {
+        btnBaja.disabled = false;
+        btnBaja.setAttribute('data-carga-id', datos.id_carga);
+        btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
+    }
+    
+    if (btnCancelar) {
+        btnCancelar.disabled = false;
+        btnCancelar.setAttribute('data-carga-id', datos.id_carga);
+        btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
+    }
+    
+    // Deshabilitar según el estado actual
+    const estadoActual = datos.estado_carga || 'Pendiente';
+    
+    if (estadoActual === 'Baja' && btnBaja) {
+        btnBaja.disabled = true;
+        btnBaja.innerHTML = '<i class="fas fa-check me-1"></i> Ya está en Baja';
+    }
+    
+    if (estadoActual === 'Cancelada' && btnCancelar) {
+        btnCancelar.disabled = true;
+        btnCancelar.innerHTML = '<i class="fas fa-check me-1"></i> Ya está Cancelada';
+    }
+    
+    if (estadoActual === 'Descargada') {
         if (btnBaja) {
-            btnBaja.removeAttribute('disabled');
-            btnBaja.disabled = false;
-            btnBaja.setAttribute('data-carga-id', datos.id_carga);
+            btnBaja.disabled = true;
+            btnBaja.title = 'No se puede marcar como Baja una carga descargada';
         }
-        
         if (btnCancelar) {
-            btnCancelar.removeAttribute('disabled');
-            btnCancelar.disabled = false;
-            btnCancelar.setAttribute('data-carga-id', datos.id_carga);
+            btnCancelar.disabled = true;
+            btnCancelar.title = 'No se puede marcar como Cancelada una carga descargada';
         }
+    }
 
         // Llenar campos
         const campos = {
@@ -1228,21 +1198,21 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         
         // Resetear botones
         const btnBaja = container.querySelector('#btn-baja-carga');
-        const btnCancelar = container.querySelector('#btn-cancelar-carga');
-        
-        if (btnBaja) {
-            btnBaja.disabled = true;
-            btnBaja.removeAttribute('data-carga-id');
-            btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
-            btnBaja.title = '';
-        }
-        
-        if (btnCancelar) {
-            btnCancelar.disabled = true;
-            btnCancelar.removeAttribute('data-carga-id');
-            btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
-            btnCancelar.title = '';
-        }
+            const btnCancelar = container.querySelector('#btn-cancelar-carga');
+            
+            if (btnBaja) {
+                btnBaja.disabled = true;
+                btnBaja.removeAttribute('data-carga-id');
+                btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
+                btnBaja.title = '';
+            }
+            
+            if (btnCancelar) {
+                btnCancelar.disabled = true;
+                btnCancelar.removeAttribute('data-carga-id');
+                btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
+                btnCancelar.title = '';
+            }
         
         const campos = [
             'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
@@ -1391,12 +1361,11 @@ export async function manejarActualizacionCarga(container) {
         const cargasActualizadas = await obtenerTodasLasCargas();
         configurarBuscadorFolios(container, cargasActualizadas);
         
-        
         console.log('✅ Actualización completada');
         
     } catch (error) {
         console.error('❌ Error al actualizar carga:', error);
         mostrarError(container, error.message || 'Error al actualizar la carga');
-        throw error; // Para que el botón pueda capturarlo
+        throw error;
     }
 }
