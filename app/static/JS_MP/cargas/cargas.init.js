@@ -65,7 +65,7 @@ async function initVistaVer(container) {
     // 2. Cargar las cargas
     try {
         const cargas = await obtenerTodasLasCargas(true);
-        console.log(`✅ ${cargas.length} cargas cargadas para visualización`);
+        console.log(`${cargas.length} cargas cargadas para visualización`);
         
         // 3. Estado de la aplicación
         const appState = {
@@ -73,7 +73,10 @@ async function initVistaVer(container) {
             cargasFiltradas: [...cargas],
             paginaActual: 1,
             elementosPorPagina: 50,
-            ordenActual: { campo: 'id_carga', ascendente: false }
+            orden: [
+                { campo: 'fecha_carga', ascendente: false },
+                { campo: 'id_carga', ascendente: false }
+            ]
         };
         
         // 4. Función de renderizado
