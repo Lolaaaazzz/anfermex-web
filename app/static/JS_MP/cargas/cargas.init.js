@@ -57,18 +57,13 @@ export async function initCargas(contexto, container) {
 }
 
 async function initVistaVer(container) {
-    console.log('📋 Inicializando vista de Visualizar Cargas');
+    console.log('Inicializando vista de Visualizar Cargas');
     
-    // 1. Crear la estructura HTML
-    crearEstructuraTabla(container);
-    
-    // 2. Cargar las cargas
     try {
-        const cargas = await obtenerTodasLasCargas(true);
-        console.log(`${cargas.length} cargas cargadas para visualización`);
+        var cargas = await obtenerTodasLasCargas(true);
+        console.log(cargas.length + ' cargas cargadas para visualizacion');
         
-        // 3. Estado de la aplicación
-        const appState = {
+        var appState = {
             todasLasCargas: cargas,
             cargasFiltradas: [...cargas],
             paginaActual: 1,
@@ -79,82 +74,46 @@ async function initVistaVer(container) {
             ]
         };
         
-        // 4. Función de renderizado
-        function renderizar() {
-            const { cargasFiltradas, paginaActual, elementosPorPagina, ordenActual } = appState;
-            
-            const ordenadas = [...cargasFiltradas].sort((a, b) => {
-                let valA = a[ordenActual.campo] ?? '';
-                let valB = b[ordenActual.campo] ?? '';
-                if (typeof valA === 'string') valA = valA.toLowerCase();
-                if (typeof valB === 'string') valB = valB.toLowerCase();
-                if (valA < valB) return ordenActual.ascendente ? -1 : 1;
-                if (valA > valB) return ordenActual.ascendente ? 1 : -1;
-                return 0;
-            });
-
-            const inicio = (paginaActual - 1) * elementosPorPagina;
-            const fin = inicio + elementosPorPagina;
-            const paginaDatos = ordenadas.slice(inicio, fin);
-
-            renderizarTablaCargas(container, paginaDatos, cargas.length, cargasFiltradas.length);
-            
-            actualizarContadorNavbar(cargasFiltradas.length);
-            
-            const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
-            actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
-        }
-        
-        // 5. Exponer renderizar globalmente
-        window.renderizarVisualizar = renderizar;
-
-        // 6. Inicializar UI con appState
+        // initVisualizarCargas crea la estructura y configura TODO
         await initVisualizarCargas(container, appState);
         
-        // 7. Configurar eventos de inputs (texto, fecha, etc.)
-        configurarEventosVisualizar(container, appState, renderizar, 
-            () => aplicarFiltrosDesdeUI(container), 
-            () => limpiarFiltrosDesdeUI(container)
+        // Configurar eventos de inputs
+        configurarEventosVisualizar(container, appState, 
+            function() {}, 
+            function() { aplicarFiltrosDesdeUI(container); }, 
+            function() { limpiarFiltrosDesdeUI(container); }
         );
         
-        // 8. Ordenamiento
-        container.querySelectorAll('.sort-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const campo = btn.getAttribute('data-campo');
-                if (appState.ordenActual.campo === campo) {
-                    appState.ordenActual.ascendente = !appState.ordenActual.ascendente;
-                } else {
-                    appState.ordenActual.campo = campo;
-                    appState.ordenActual.ascendente = true;
-                }
-                renderizar();
-            });
-        });
-
-        // 9. Cambio de página
-        window.cambiarPaginaVisualizar = (nuevaPagina) => {
-            const totalPaginas = Math.ceil(appState.cargasFiltradas.length / appState.elementosPorPagina);
+        window.cambiarPaginaVisualizar = function(nuevaPagina) {
+            var totalPaginas = Math.ceil(appState.cargasFiltradas.length / appState.elementosPorPagina);
             if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
             appState.paginaActual = nuevaPagina;
-            renderizar();
+            if (window.aplicarOrdenYRenderizar) {
+                window.aplicarOrdenYRenderizar();
+            }
         };
 
-        // 10. Cambio de límite
-        const selectLimit = container.querySelector('#select-limit');
+        var selectLimit = container.querySelector('#select-limit');
         if (selectLimit) {
-            selectLimit.addEventListener('change', function() {
+            var nuevoSelect = selectLimit.cloneNode(true);
+            selectLimit.parentNode.replaceChild(nuevoSelect, selectLimit);
+            
+            nuevoSelect.addEventListener('change', function() {
                 appState.elementosPorPagina = parseInt(this.value) || 50;
                 appState.paginaActual = 1;
-                renderizar();
+                if (window.aplicarOrdenYRenderizar) {
+                    window.aplicarOrdenYRenderizar();
+                }
             });
         }
 
-        // 11. Aplicar filtros iniciales
-        aplicarFiltrosDesdeUI(container);
+        setTimeout(function() {
+            aplicarFiltrosDesdeUI(container);
+        }, 200);
 
     } catch (error) {
-        console.error('Error cargando cargas para visualización:', error);
-        const tbody = container.querySelector('#cargasBody');
+        console.error('Error cargando cargas para visualizacion:', error);
+        var tbody = container.querySelector('#cargasBody');
         if (tbody) {
             tbody.innerHTML = `
                 <tr>
