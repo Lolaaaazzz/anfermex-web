@@ -1446,7 +1446,6 @@ export function configurarReportes(container, cargas) {
     const semanaInicio = container.querySelector('#reporte-semana-inicio');
     const semanaFin = container.querySelector('#reporte-semana-fin');
     const incluirCancelados = container.querySelector('#incluir-cancelados');
-    const incluirDescargados = container.querySelector('#incluir-descargados');
     const areaReporte = container.querySelector('#area-reporte');
     const spinner = container.querySelector('#spinner-reporte');
     const reporteBody = container.querySelector('#reporte-body');
