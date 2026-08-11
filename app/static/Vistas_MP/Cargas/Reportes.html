@@ -1,6 +1,6 @@
 <!-- app/static/Vistas_MP/Cargas/Reportes.html -->
 
-<div class="card form-view-card border-success shadow-sm" style="height: 100%;">
+<div class="card form-view-card border-primary shadow-sm" style="height: 100%;">
     <div class="card-body p-3" style="overflow-y: auto;">
         
         <!-- ALERTAS -->
@@ -8,8 +8,8 @@
         <div id="alertaExitoReporte" class="alert alert-success d-none"></div>
 
         <!-- CONFIGURACIÓN DEL REPORTE -->
-        <div class="card mb-3 border-success">
-            <div class="card-header bg-success text-white">
+        <div class="card mb-3 border-primary">
+            <div class="card-header" style="background-color: #063649; color: white;">
                 <i class="fas fa-cog me-2"></i> Configuración del Reporte
             </div>
             <div class="card-body">
@@ -21,15 +21,25 @@
                         </label>
                         <div class="btn-group w-100" role="group" id="grupo-periodo">
                             <input type="radio" class="btn-check" name="periodo" id="periodo-dia" value="dia" checked>
-                            <label class="btn btn-outline-success" for="periodo-dia">
+                            <label class="btn" for="periodo-dia" style="border-color: #063649; color: #063649;">
                                 <i class="fas fa-sun me-1"></i> Día
                             </label>
                             
                             <input type="radio" class="btn-check" name="periodo" id="periodo-semana" value="semana">
-                            <label class="btn btn-outline-success" for="periodo-semana">
+                            <label class="btn" for="periodo-semana" style="border-color: #063649; color: #063649;">
                                 <i class="fas fa-calendar-week me-1"></i> Semana
                             </label>
                         </div>
+                        <style>
+                            #grupo-periodo .btn-check:checked + .btn {
+                                background-color: #063649;
+                                color: white !important;
+                                border-color: #063649;
+                            }
+                            #grupo-periodo .btn:hover:not(.btn-check:checked + .btn) {
+                                background-color: #e8f0f3;
+                            }
+                        </style>
                     </div>
 
                     <!-- Fecha específica (Día) -->
@@ -75,7 +85,7 @@
                 <!-- Botón Generar Reporte -->
                 <div class="row mt-2">
                     <div class="col-12 text-center">
-                        <button class="btn btn-success btn-lg px-5" id="btn-generar-reporte">
+                        <button class="btn btn-lg px-5" id="btn-generar-reporte" style="background-color: #063649; color: white; border-color: #063649;">
                             <i class="fas fa-file-pdf me-2"></i> Generar Reporte
                         </button>
                         <button class="btn btn-outline-secondary btn-lg px-4 ms-2" id="btn-limpiar-reporte">
@@ -89,14 +99,14 @@
         <!-- ÁREA DE RESULTADOS DEL REPORTE -->
         <div id="area-reporte" style="display: none;">
             <div class="card">
-                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #063649; color: white;">
                     <h6 class="mb-0">
                         <i class="fas fa-file-alt me-2"></i> 
                         <span id="titulo-reporte">Reporte de Cargas</span>
                     </h6>
                     <div>
                         <span class="badge bg-light text-dark me-2" id="contador-reporte">0 registros</span>
-                        <button class="btn btn-sm btn-light text-success" onclick="imprimirReporte()">
+                        <button class="btn btn-sm btn-light" onclick="imprimirReporte()" style="color: #063649;">
                             <i class="fas fa-print"></i> Imprimir
                         </button>
                     </div>
@@ -104,7 +114,7 @@
                 <div class="card-body p-0">
                     <div class="table-responsive" id="tabla-reporte-container">
                         <table class="table table-hover table-striped mb-0" id="tabla-reporte">
-                            <thead class="table-success">
+                            <thead style="background-color: #063649; color: white;">
                                 <tr>
                                     <th>#</th>
                                     <th>ID</th>
@@ -133,7 +143,7 @@
                                 </tr>
                             </tbody>
                             <tfoot id="reporte-footer" style="display: none;">
-                                <tr class="table-success fw-bold">
+                                <tr style="background-color: #e8f0f3; font-weight: bold; color: #063649;">
                                     <td colspan="9" class="text-end">TOTALES:</td>
                                     <td id="total-m3-reporte" class="text-center">0.00</td>
                                     <td colspan="6"></td>
@@ -147,7 +157,7 @@
 
         <!-- SPINNER DE CARGA -->
         <div id="spinner-reporte" class="text-center py-5" style="display: none;">
-            <div class="spinner-border text-success" role="status" style="width: 3rem; height: 3rem;">
+            <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #063649;">
                 <span class="visually-hidden">Cargando...</span>
             </div>
             <p class="mt-2 text-muted">Generando reporte...</p>
