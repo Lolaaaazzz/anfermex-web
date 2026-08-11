@@ -78,10 +78,8 @@ async function initVistaVer(container) {
             ]
         };
         
-        // initVisualizarCargas crea la estructura y configura TODO
         await initVisualizarCargas(container, appState);
         
-        // Configurar eventos de inputs
         configurarEventosVisualizar(container, appState, 
             function() {}, 
             function() { aplicarFiltrosDesdeUI(container); }, 
@@ -306,6 +304,10 @@ function configurarBotonActualizar(container) {
     console.log('Botón de actualizar configurado correctamente');
 }
 
+// ============================================
+// VISTA DE BAJAS
+// ============================================
+
 function initVistaBajas(container) {
     console.log('Inicializando vista de Bajas');
     
@@ -314,8 +316,8 @@ function initVistaBajas(container) {
         
         if (cargas && cargas.length > 0) {
             configurarBuscadorFoliosBajas(container, cargas);
-            configurarBotonBaja(container);      // ✅ Nuevo
-            configurarBotonCancelar(container);  
+            configurarBotonBaja(container);
+            configurarBotonCancelar(container);
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccionBajas');
@@ -342,92 +344,6 @@ function initVistaBajas(container) {
             mensaje.className = '';
         }
     });
-}
-
-function configurarBotonEliminar(container) {
-    const btnEliminar = container.querySelector('#btn-eliminar-carga');
-    if (!btnEliminar) {
-        console.error('No se encontró el botón #btn-eliminar-carga');
-        return;
-    }
-    
-    console.log('Configurando botón de eliminar...');
-    
-    const nuevoBtn = btnEliminar.cloneNode(true);
-    btnEliminar.parentNode.replaceChild(nuevoBtn, btnEliminar);
-    
-    nuevoBtn.addEventListener('click', function(event) {
-        console.log('🖱️ Botón "Eliminar Carga" clickeado');
-        manejarEliminacionCarga(container);
-    });
-    
-    console.log('✅ Botón de eliminar configurado correctamente');
-}
-
-async function manejarEliminacionCarga(container) {
-    console.log('🗑️ Intentando eliminar carga...');
-    
-    const btnEliminar = container.querySelector('#btn-eliminar-carga');
-    
-    if (btnEliminar.disabled) {
-        console.warn('Botón de eliminar está deshabilitado');
-        mostrarAlertaBajas(container, 'Primero selecciona una carga para eliminar', 'warning');
-        return;
-    }
-    
-    const cargaId = btnEliminar.getAttribute('data-carga-id');
-    
-    if (!cargaId) {
-        console.warn('No hay carga seleccionada para eliminar');
-        mostrarAlertaBajas(container, 'No hay carga seleccionada para eliminar', 'warning');
-        return;
-    }
-    
-    const confirmar = confirm(`¿Estás seguro de que deseas eliminar la carga #${cargaId}?`);
-    if (!confirmar) {
-        console.log('Eliminación cancelada por el usuario');
-        return;
-    }
-    
-    try {
-        const { eliminarCarga } = await import('./cargas.service.js');
-        const resultado = await eliminarCarga(cargaId);
-        
-        console.log('Carga eliminada exitosamente:', resultado);
-        mostrarAlertaBajas(container, `Carga #${cargaId} eliminada exitosamente`, 'success');
-        
-        limpiarFormularioBajas(container);
-        
-        const { obtenerTodasLasCargas } = await import('./cargas.service.js');
-        const cargasActualizadas = await obtenerTodasLasCargas(true);
-        configurarBuscadorFoliosBajas(container, cargasActualizadas);
-        
-    } catch (error) {
-        console.error('Error al eliminar carga:', error);
-        mostrarAlertaBajas(container, `Error al eliminar: ${error.message}`, 'danger');
-    }
-}
-
-function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
-    const alertaId = tipo === 'success' ? 'alertaExitoBajas' : 'alertaErrorBajas';
-    const alerta = container.querySelector(`#${alertaId}`);
-    
-    if (alerta) {
-        alerta.textContent = mensaje;
-        alerta.className = `alert alert-${tipo}`;
-        alerta.classList.remove('d-none');
-        
-        setTimeout(() => {
-            alerta.classList.add('d-none');
-        }, 5000);
-    } else {
-        alert(mensaje);
-    }
-}
-
-function manejarCancelacionCarga(container) {
-    console.log('Cancelando operación...');
-    limpiarFormularioBajas(container);
 }
 
 function initVistaReportes(container) {
