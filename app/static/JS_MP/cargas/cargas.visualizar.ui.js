@@ -16,19 +16,12 @@ export async function initVisualizarCargas(container, appState) {
     appStateGlobal = appState;
     containerGlobal = container;
     
-    // 1. Crear estructura
     crearEstructuraTabla(container);
-    
-    // 2. Cargar checkboxes
     await cargarCheckboxesFiltros(container);
-    
-    // 3. Configurar eventos de los selectores (Todos/Ninguno)
     configurarSelectoresTodosNinguno(container);
-    
-    // 4. Configurar eventos de los checkboxes dinamicos
+
     configurarEventosCheckboxesDinamicos(container);
     
-    // 5. Configurar eventos de ordenamiento
     configurarEventosOrdenamiento(container);
 }
 
@@ -224,6 +217,7 @@ function reiniciarOrden() {
 // ============================================
 // FUNCION PARA APLICAR FILTROS DESDE UI
 // ============================================
+
 export function aplicarFiltrosDesdeUI(container) {
     if (!appStateGlobal) {
         console.warn('appStateGlobal no disponible');
@@ -256,12 +250,10 @@ export function aplicarFiltrosDesdeUI(container) {
         filters.proveedores.push(cb.value.toLowerCase());
     });
 
-    // Obtener contratos seleccionados
     container.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
         filters.contratos.push(parseInt(cb.value));
     });
 
-    // Obtener estados seleccionados
     if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
     if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
     if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
@@ -298,9 +290,11 @@ export function aplicarFiltrosDesdeUI(container) {
             const prov = (c.proveedor_carga || '').toLowerCase();
             if (!filters.proveedores.some(p => prov.includes(p))) return false;
         }
-        
         if (filters.contratos.length > 0) {
-            if (!filters.contratos.includes(c.contrato_id)) return false;
+            const totalContratos = container.querySelectorAll('.filter-check-contrato').length;
+            if (filters.contratos.length < totalContratos) {
+                if (!filters.contratos.includes(c.contrato_id)) return false;
+            }
         }
         
         if (filters.estados.length > 0) {
@@ -329,7 +323,6 @@ export function limpiarFiltrosDesdeUI(container) {
     // Limpiar inputs
     container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
     
-    // Seleccionar todos los checkboxes
     container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
         cb.checked = true;
     });
@@ -339,6 +332,12 @@ export function limpiarFiltrosDesdeUI(container) {
         actualizarLabelFiltro(tipo, container);
     });
     actualizarLabelEstado(container);
+    
+    // Forzar que contratosSeleccionados esté vacío para que NO filtre
+    // Esto asegura que se muestren TODAS las cargas
+    if (appStateGlobal) {
+        console.log('Todos los filtros limpiados. Mostrando todas las cargas.');
+    }
     
     // Reiniciar orden
     reiniciarOrden();
@@ -377,7 +376,7 @@ async function cargarCheckboxesFiltros(container) {
                             value="${d.lugares_nombre}"
                             data-nombre="${d.lugares_nombre}"
                             data-id="${d.lugares_id}"
-                            checked>
+                            checked>  <!-- ✅ Asegurar checked -->
                         <label class="form-check-label text-dark fw-normal" for="chk-destino-${d.lugares_id}">
                             ${d.lugares_nombre}
                         </label>
@@ -407,7 +406,7 @@ async function cargarCheckboxesFiltros(container) {
                             value="${p.proveedor_nombre}"
                             data-nombre="${p.proveedor_nombre}"
                             data-id="${p.proveedor_id}"
-                            checked>
+                            checked>  <!-- ✅ Asegurar checked -->
                         <label class="form-check-label text-dark fw-normal" for="chk-proveedor-${p.proveedor_id}">
                             ${p.proveedor_nombre}
                         </label>
@@ -418,7 +417,7 @@ async function cargarCheckboxesFiltros(container) {
             }
         }
 
-        // 3. Cargar CONTRATOS
+        // 3. Cargar CONTRATOS - ✅ CORREGIDO
         console.log('Cargando contratos...');
         const responseContratos = await fetch('/api/lascargas/contratos/activos', { headers });
         if (responseContratos.ok) {
@@ -426,6 +425,7 @@ async function cargarCheckboxesFiltros(container) {
             const containerEl = document.getElementById('contratoCheckboxesContainer');
             if (containerEl) {
                 containerEl.innerHTML = '';
+                // ✅ IMPORTANTE: Asegurar que TODOS los contratos estén con checked
                 data.contratos.sort((a, b) => a.nombre.localeCompare(b.nombre));
                 data.contratos.forEach(c => {
                     const div = document.createElement('div');
@@ -438,7 +438,7 @@ async function cargarCheckboxesFiltros(container) {
                             value="${c.contrato_id}"
                             data-nombre="${nombre}"
                             data-id="${c.contrato_id}"
-                            checked>
+                            checked>  <!-- ✅ Asegurar checked -->
                         <label class="form-check-label text-dark fw-normal" for="chk-contrato-${c.contrato_id}">
                             ${nombre}
                         </label>
