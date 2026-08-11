@@ -1,3 +1,250 @@
+export async function initVisualizarCargas(container) {
+    console.log('📋 Inicializando vista de Visualizar Cargas desde UI');
+    
+    // 1. Crear estructura
+    crearEstructuraTabla(container);
+    
+    // 2. Cargar checkboxes
+    await cargarCheckboxesFiltros(container);
+    
+    // 3. Configurar eventos de los selectores (Todos/Ninguno)
+    configurarSelectoresTodosNinguno(container);
+    
+    // 4. Configurar eventos de los checkboxes dinámicos
+    configurarEventosCheckboxesDinamicos(container);
+}
+
+// ============================================
+// FUNCIÓN PARA CARGAR CHECKBOXES DESDE LA BDD
+// ============================================
+async function cargarCheckboxesFiltros(container) {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const headers = { 'Authorization': 'Bearer ' + token };
+
+        // 1. Cargar DESTINOS
+        console.log('📋 Cargando destinos...');
+        const responseDestinos = await fetch('/api/lascargas/lugares', { headers });
+        if (responseDestinos.ok) {
+            const data = await responseDestinos.json();
+            const containerEl = document.getElementById('destinoCheckboxesContainer');
+            if (containerEl) {
+                const destinos = data.lugares.filter(l => l.lugares_tipoLugar === 'Tiro');
+                containerEl.innerHTML = '';
+                destinos.sort((a, b) => a.lugares_nombre.localeCompare(b.lugares_nombre));
+                destinos.forEach(d => {
+                    const div = document.createElement('div');
+                    div.className = 'form-check d-flex align-items-center gap-2 mb-1';
+                    div.innerHTML = `
+                        <input class="form-check-input filter-check-destino m-0" 
+                            type="checkbox" 
+                            id="chk-destino-${d.lugares_id}" 
+                            value="${d.lugares_nombre}"
+                            data-nombre="${d.lugares_nombre}"
+                            data-id="${d.lugares_id}"
+                            checked>
+                        <label class="form-check-label text-dark fw-normal" for="chk-destino-${d.lugares_id}">
+                            ${d.lugares_nombre}
+                        </label>
+                    `;
+                    containerEl.appendChild(div);
+                });
+                console.log(`✅ ${destinos.length} destinos cargados`);
+            }
+        }
+
+        // 2. Cargar PROVEEDORES
+        console.log('📋 Cargando proveedores...');
+        const responseProveedores = await fetch('/api/lascargas/proveedores', { headers });
+        if (responseProveedores.ok) {
+            const data = await responseProveedores.json();
+            const containerEl = document.getElementById('proveedorCheckboxesContainer');
+            if (containerEl) {
+                containerEl.innerHTML = '';
+                data.proveedores.sort((a, b) => a.proveedor_nombre.localeCompare(b.proveedor_nombre));
+                data.proveedores.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'form-check d-flex align-items-center gap-2 mb-1';
+                    div.innerHTML = `
+                        <input class="form-check-input filter-check-proveedor m-0" 
+                            type="checkbox" 
+                            id="chk-proveedor-${p.proveedor_id}" 
+                            value="${p.proveedor_nombre}"
+                            data-nombre="${p.proveedor_nombre}"
+                            data-id="${p.proveedor_id}"
+                            checked>
+                        <label class="form-check-label text-dark fw-normal" for="chk-proveedor-${p.proveedor_id}">
+                            ${p.proveedor_nombre}
+                        </label>
+                    `;
+                    containerEl.appendChild(div);
+                });
+                console.log(`✅ ${data.proveedores.length} proveedores cargados`);
+            }
+        }
+
+        // 3. Cargar CONTRATOS
+        console.log('📋 Cargando contratos...');
+        const responseContratos = await fetch('/api/lascargas/contratos/activos', { headers });
+        if (responseContratos.ok) {
+            const data = await responseContratos.json();
+            const containerEl = document.getElementById('contratoCheckboxesContainer');
+            if (containerEl) {
+                containerEl.innerHTML = '';
+                data.contratos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+                data.contratos.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'form-check d-flex align-items-center gap-2 mb-1';
+                    const nombre = c.nombre || `Contrato ${c.contrato_id}`;
+                    div.innerHTML = `
+                        <input class="form-check-input filter-check-contrato m-0" 
+                            type="checkbox" 
+                            id="chk-contrato-${c.contrato_id}" 
+                            value="${c.contrato_id}"
+                            data-nombre="${nombre}"
+                            data-id="${c.contrato_id}"
+                            checked>
+                        <label class="form-check-label text-dark fw-normal" for="chk-contrato-${c.contrato_id}">
+                            ${nombre}
+                        </label>
+                    `;
+                    containerEl.appendChild(div);
+                });
+                console.log(`✅ ${data.contratos.length} contratos cargados`);
+            }
+        }
+
+        // Actualizar labels después de cargar
+        actualizarLabelFiltro('destino', container);
+        actualizarLabelFiltro('proveedor', container);
+        actualizarLabelFiltro('contrato', container);
+        actualizarLabelEstado(container);
+
+        console.log('✅ Todos los checkboxes cargados correctamente');
+
+    } catch (error) {
+        console.error('❌ Error cargando checkboxes:', error);
+    }
+}
+
+// ============================================
+// FUNCIÓN PARA CONFIGURAR SELECTORES TODOS/NINGUNO
+// ============================================
+function configurarSelectoresTodosNinguno(container) {
+    container.querySelectorAll('[data-selector-tipo]').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const tipo = this.getAttribute('data-selector-tipo');
+            const seleccionar = this.getAttribute('data-selector-valor') === 'true';
+            
+            const checkboxes = container.querySelectorAll(`.filter-check-${tipo}`);
+            checkboxes.forEach(cb => cb.checked = seleccionar);
+            
+            actualizarLabelFiltro(tipo, container);
+            
+            // Disparar filtros
+            if (window.aplicarFiltrosVisualizar) {
+                window.aplicarFiltrosVisualizar();
+            }
+        });
+    });
+}
+
+// ============================================
+// FUNCIÓN PARA CONFIGURAR EVENTOS DE CHECKBOXES DINÁMICOS
+// ============================================
+function configurarEventosCheckboxesDinamicos(container) {
+    // Destinos
+    container.querySelectorAll('.filter-check-destino').forEach(cb => {
+        cb.addEventListener('change', function() {
+            actualizarLabelFiltro('destino', container);
+            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+        });
+    });
+    
+    // Proveedores
+    container.querySelectorAll('.filter-check-proveedor').forEach(cb => {
+        cb.addEventListener('change', function() {
+            actualizarLabelFiltro('proveedor', container);
+            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+        });
+    });
+    
+    // Contratos
+    container.querySelectorAll('.filter-check-contrato').forEach(cb => {
+        cb.addEventListener('change', function() {
+            actualizarLabelFiltro('contrato', container);
+            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+        });
+    });
+}
+
+// ============================================
+// FUNCIÓN PARA ACTUALIZAR LABEL DE FILTROS
+// ============================================
+function actualizarLabelFiltro(tipo, container) {
+    const checkboxes = container.querySelectorAll(`.filter-check-${tipo}`);
+    const checked = Array.from(checkboxes).filter(cb => cb.checked);
+    const labelId = tipo === 'destino' ? 'destinoFilterLabel' :
+                    tipo === 'proveedor' ? 'proveedorFilterLabel' :
+                    tipo === 'contrato' ? 'contratoFilterLabel' : 'estadoFilterLabel';
+    const countId = tipo === 'destino' ? 'destinoFilterCount' :
+                    tipo === 'proveedor' ? 'proveedorFilterCount' :
+                    tipo === 'contrato' ? 'contratoFilterCount' : 'estadoFilterCount';
+    
+    const label = document.getElementById(labelId);
+    const count = document.getElementById(countId);
+    
+    if (label) {
+        if (checked.length === 0) {
+            label.textContent = 'Ninguno';
+        } else if (checked.length === checkboxes.length) {
+            label.textContent = 'Todos';
+        } else if (checked.length <= 2) {
+            const nombres = checked.map(cb => cb.getAttribute('data-nombre') || cb.value || cb.id.replace('chk-', ''));
+            label.textContent = nombres.join(', ');
+        } else {
+            label.textContent = `${checked.length} seleccionados`;
+        }
+    }
+    
+    if (count) {
+        count.textContent = checked.length;
+    }
+}
+
+// ============================================
+// FUNCIÓN PARA ACTUALIZAR LABEL DE ESTADO
+// ============================================
+function actualizarLabelEstado(container) {
+    const checkboxes = container.querySelectorAll('.filter-check');
+    const checked = Array.from(checkboxes).filter(cb => cb.checked);
+    const label = container.querySelector('#estadoFilterLabel');
+    const count = container.querySelector('#estadoFilterCount');
+    
+    if (label) {
+        if (checked.length === 0) {
+            label.textContent = 'Ninguno';
+        } else if (checked.length === checkboxes.length) {
+            label.textContent = 'Todos';
+        } else {
+            const estados = checked.map(cb => {
+                const id = cb.id;
+                if (id === 'chk-pendiente') return 'Pend.';
+                if (id === 'chk-descargada') return 'Desc.';
+                if (id === 'chk-cancelada') return 'Canc.';
+                return '';
+            });
+            label.textContent = estados.join(', ');
+        }
+    }
+    
+    if (count) {
+        count.textContent = checked.length;
+    }
+}
 export function renderizarTablaCargas(container, cargas, totalGeneral, totalFiltradas) {
     const tbody = container.querySelector('#cargasBody');
     if (!tbody) {
