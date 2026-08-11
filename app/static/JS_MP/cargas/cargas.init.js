@@ -111,19 +111,29 @@ async function initVistaVer(container) {
                 fechaHasta: container.querySelector('#filter-fecha-hasta')?.value || '',
                 operador: container.querySelector('#filter-operador')?.value?.trim().toLowerCase() || '',
                 origen: container.querySelector('#filter-origen')?.value?.trim().toLowerCase() || '',
-                destino: container.querySelector('#filter-destino')?.value || '',  // Ahora es select
                 m3Min: parseFloat(container.querySelector('#filter-m3-min')?.value || 0),
-                proveedor: container.querySelector('#filter-proveedor')?.value || '',  // Ahora es select
-                contrato: container.querySelector('#filter-contrato')?.value || '',  // Ahora es select
+                destinos: [],
+                proveedores: [],
+                contratos: [],
                 estados: []
             };
+            container.querySelectorAll('.filter-check-destino:checked').forEach(cb => {
+                filters.destinos.push(cb.value.toLowerCase());
+            });
 
-            // Obtener estados de los checkboxes
+            // Obtener proveedores seleccionados
+            container.querySelectorAll('.filter-check-proveedor:checked').forEach(cb => {
+                filters.proveedores.push(cb.value.toLowerCase());
+            });
+
+            // Obtener contratos seleccionados
+            container.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
+                filters.contratos.push(parseInt(cb.value));
+            });
+
             if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
             if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
             if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
-
-            console.log('Filtros aplicados:', filters);
 
             const filtradas = appState.todasLasCargas.filter(c => {
                 const folioNum = parseInt(c.folio) || 0;
@@ -144,25 +154,26 @@ async function initVistaVer(container) {
                 const orig = (c.origen_nombre || '').toLowerCase();
                 if (filters.origen && !orig.includes(filters.origen)) return false;
                 
-                // Filtro destino con select
-                const dest = (c.destino_nombre || '').toLowerCase();
-                if (filters.destino && !dest.includes(filters.destino.toLowerCase())) return false;
+                if (filters.destinos.length > 0) {
+                    const dest = (c.destino_nombre || '').toLowerCase();
+                    if (!filters.destinos.some(d => dest.includes(d))) return false;
+                }
                 
                 if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
                 
-                // Filtro proveedor con select
-                const prov = (c.proveedor_carga || '').toLowerCase();
-                if (filters.proveedor && !prov.includes(filters.proveedor.toLowerCase())) return false;
-                
-                // Filtro contrato con select
-                if (filters.contrato) {
-                    const contratoId = parseInt(filters.contrato);
-                    if (c.contrato_id !== contratoId) return false;
+                if (filters.proveedores.length > 0) {
+                    const prov = (c.proveedor_carga || '').toLowerCase();
+                    if (!filters.proveedores.some(p => prov.includes(p))) return false;
                 }
                 
-                const estado = c.estado_carga || 'Pendiente';
-                if (filters.estados.length > 0 && !filters.estados.includes(estado)) return false;
-                return true;
+                if (filters.contratos.length > 0) {
+                    if (!filters.contratos.includes(c.contrato_id)) return false;
+                }
+                
+                if (filters.estados.length > 0) {
+                    const estado = c.estado_carga || 'Pendiente';
+                    if (!filters.estados.includes(estado)) return false;
+                }
             });
 
             console.log(`${filtradas.length} cargas filtradas de ${appState.todasLasCargas.length}`);
@@ -173,23 +184,23 @@ async function initVistaVer(container) {
         }
 
         // 6. Función de limpiar filtros
-        function limpiarFiltros() {
-            console.log('🧹 Limpiando filtros...');
-            
+        function limpiarFiltros() {            
             container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
             
-            container.querySelectorAll('.filter-select').forEach(sel => sel.value = '');
+            container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
+                cb.checked = true;
+            });
             
-            container.querySelectorAll('.filter-check').forEach(cb => cb.checked = true);
-            
-            actualizarLabelEstado(container);
+            ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
+                if (window.actualizarLabelFiltro) {
+                    window.actualizarLabelFiltro(tipo, container);
+                }
+            });
             
             appState.cargasFiltradas = [...appState.todasLasCargas];
             appState.paginaActual = 1;
             renderizar();
         }
-
-        // 7. Configurar eventos usando la nueva función
         configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros);
 
         // 8. Ordenamiento
