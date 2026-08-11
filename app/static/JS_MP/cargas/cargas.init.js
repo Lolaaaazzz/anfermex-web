@@ -20,7 +20,8 @@ import {
     actualizarPaginacion,
     actualizarContador,
     configurarEventosVisualizar,
-    actualizarContadorNavbar  
+    actualizarContadorNavbar,
+    initVisualizarCargas
 } from './cargas.visualizar.ui.js';
 
 export async function initCargas(contexto, container) {
@@ -57,17 +58,12 @@ export async function initCargas(contexto, container) {
 }
 
 async function initVistaVer(container) {
-    console.log('📋 Inicializando vista de Visualizar Cargas');
-    
-    // 1. Crear la estructura HTML de la tabla
     crearEstructuraTabla(container);
-    
+    await initVisualizarCargas(container);
+
     // 2. Cargar las cargas
     try {
         const cargas = await obtenerTodasLasCargas(true);
-        console.log(`✅ ${cargas.length} cargas cargadas para visualización`);
-        
-        // 3. Estado de la aplicación
         const appState = {
             todasLasCargas: cargas,
             cargasFiltradas: [...cargas],
@@ -183,8 +179,7 @@ async function initVistaVer(container) {
             renderizar();
         }
 
-        // 6. Función de limpiar filtros
-        function limpiarFiltros() {            
+        function limpiarFiltros() {
             container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
             
             container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
