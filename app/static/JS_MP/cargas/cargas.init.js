@@ -310,8 +310,8 @@ function initVistaBajas(container) {
         
         if (cargas && cargas.length > 0) {
             configurarBuscadorFoliosBajas(container, cargas);
-            configurarBotonCancelar(container);
-            configurarBotonEliminar(container);
+            configurarBotonBaja(container);      // ✅ Nuevo
+            configurarBotonCancelar(container);   // ✅ Actualizado
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccionBajas');
