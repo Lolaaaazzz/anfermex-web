@@ -12,6 +12,7 @@ import {
     configurarBuscadorFolios,
     manejarActualizacionCarga,
     configurarBuscadorFoliosBajas,
+    configurarBuscadorFoliosConsulta,
     procesarSeleccionOperador,
     configurarBotonBaja,
     configurarBotonCancelar,
@@ -127,6 +128,41 @@ async function initVistaVer(container) {
             `;
         }
     }
+}
+function initVistaConsulta(container) {
+    console.log('Inicializando vista de Consulta');
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('Cargas obtenidas para CONSULTA:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            configurarBuscadorFoliosConsulta(container, cargas);
+        } else {
+            console.warn('No hay cargas disponibles');
+            const mensaje = container.querySelector('#mensajeSeleccionConsulta');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        No hay cargas disponibles para consultar.
+                    </div>
+                `;
+                mensaje.className = '';
+            }
+        }
+    }).catch(error => {
+        console.error('Error cargando cargas para consulta:', error);
+        const mensaje = container.querySelector('#mensajeSeleccionConsulta');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    Error al cargar las cargas: ${error.message}
+                </div>
+            `;
+            mensaje.className = '';
+        }
+    });
 }
 
 function initVistaAltas(container) {
