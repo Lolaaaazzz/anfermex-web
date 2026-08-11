@@ -66,8 +66,7 @@ export function crearEstructuraTabla(container) {
     const html = `
         <div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden;">
 
-            <!-- FILTROS - Sin encabezado, solo los filtros -->
-            <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
+        <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
                 <div class="row g-2 align-items-end">
                     
                     <!-- Folio -->
@@ -115,14 +114,38 @@ export function crearEstructuraTabla(container) {
                         <input type="text" class="form-control form-control-xs filter-input" id="filter-origen" placeholder="Origen">
                     </div>
 
+                    <!-- DESTINO - Dropdown con checkboxes -->
                     <div class="col-md-2 col-6">
-                        <label class="form-label-xs fw-semibold text-secondary">Destino</label>
-                        <select class="form-select form-select-xs filter-select" id="filter-destino" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
-                            <option value="">Todos</option>
-                            <!-- Se llenará dinámicamente -->
-                        </select>
+                        <label class="form-label-xs fw-semibold text-secondary d-block">Destino</label>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-xs w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                                    type="button" 
+                                    id="dropdownDestinoFilter" 
+                                    data-bs-toggle="dropdown" 
+                                    aria-expanded="false"
+                                    style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
+                                <span id="destinoFilterLabel">Todos</span>
+                                <span class="badge bg-primary rounded-pill" id="destinoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
+                            </button>
+                            <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownDestinoFilter">
+                                <div id="destinoCheckboxesContainer">
+                                    <!-- Se llenará dinámicamente -->
+                                    <div class="text-muted small p-1">Cargando destinos...</div>
+                                </div>
+                                <hr class="my-1 border-secondary opacity-25">
+                                <div class="d-flex gap-1 mt-1">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('destino', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Todos
+                                    </button>
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('destino', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Ninguno
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
+                    <!-- ESTADO - Dropdown con checkboxes -->
                     <div class="col-md-2 col-6">
                         <label class="form-label-xs fw-semibold text-secondary d-block">Estado</label>
                         <div class="dropdown">
@@ -133,32 +156,27 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="estadoFilterLabel">Todos</span>
+                                <span class="badge bg-primary rounded-pill" id="estadoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
                             </button>
                             <div class="dropdown-menu p-2 shadow-sm" style="min-width: 160px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
                                 <div class="form-check d-flex align-items-center gap-2 mb-1">
                                     <input class="form-check-input filter-check m-0" type="checkbox" id="chk-pendiente" checked>
-                                    <label class="form-check-label text-dark fw-normal" for="chk-pendiente">
-                                        Pendiente
-                                    </label>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-pendiente">Pendiente</label>
                                 </div>
                                 <div class="form-check d-flex align-items-center gap-2 mb-1">
                                     <input class="form-check-input filter-check m-0" type="checkbox" id="chk-descargada" checked>
-                                    <label class="form-check-label text-dark fw-normal" for="chk-descargada">
-                                        Descargada
-                                    </label>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-descargada">Descargada</label>
                                 </div>
                                 <div class="form-check d-flex align-items-center gap-2 mb-1">
                                     <input class="form-check-input filter-check m-0" type="checkbox" id="chk-cancelada" checked>
-                                    <label class="form-check-label text-dark fw-normal" for="chk-cancelada">
-                                        Cancelada
-                                    </label>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-cancelada">Cancelada</label>
                                 </div>
                                 <hr class="my-1 border-secondary opacity-25">
                                 <div class="d-flex gap-1 mt-1">
-                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodosEstados(true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('estado', true)" style="font-size: 0.65rem; padding: 2px 4px;">
                                         Todos
                                     </button>
-                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodosEstados(false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('estado', false)" style="font-size: 0.65rem; padding: 2px 4px;">
                                         Ninguno
                                     </button>
                                 </div>
@@ -166,32 +184,83 @@ export function crearEstructuraTabla(container) {
                         </div>
                     </div>
 
+                    <!-- m³ min -->
                     <div class="col-md-1 col-6">
                         <label class="form-label-xs fw-semibold text-secondary">m³ min</label>
                         <input type="number" class="form-control form-control-xs filter-input" id="filter-m3-min" placeholder="m³" step="0.01" min="0">
                     </div>
 
+                    <!-- PROVEEDOR - Dropdown con checkboxes -->
                     <div class="col-md-2 col-6">
-                        <label class="form-label-xs fw-semibold text-secondary">Proveedor</label>
-                        <select class="form-select form-select-xs filter-select" id="filter-proveedor" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
-                            <option value="">Todos</option>
-                            <!-- Se llenará dinámicamente -->
-                        </select>
+                        <label class="form-label-xs fw-semibold text-secondary d-block">Proveedor</label>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-xs w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                                    type="button" 
+                                    id="dropdownProveedorFilter" 
+                                    data-bs-toggle="dropdown" 
+                                    aria-expanded="false"
+                                    style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
+                                <span id="proveedorFilterLabel">Todos</span>
+                                <span class="badge bg-primary rounded-pill" id="proveedorFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
+                            </button>
+                            <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownProveedorFilter">
+                                <div id="proveedorCheckboxesContainer">
+                                    <!-- Se llenará dinámicamente -->
+                                    <div class="text-muted small p-1">Cargando proveedores...</div>
+                                </div>
+                                <hr class="my-1 border-secondary opacity-25">
+                                <div class="d-flex gap-1 mt-1">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('proveedor', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Todos
+                                    </button>
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('proveedor', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Ninguno
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
+                    <!-- CONTRATO - Dropdown con checkboxes -->
                     <div class="col-md-2 col-6">
-                        <label class="form-label-xs fw-semibold text-secondary">Contrato</label>
-                        <select class="form-select form-select-xs filter-select" id="filter-contrato" style="font-size: 0.7rem; height: 26px; padding: 1px 6px;">
-                            <option value="">Todos</option>
-                            <!-- Se llenará dinámicamente -->
-                        </select>
+                        <label class="form-label-xs fw-semibold text-secondary d-block">Contrato</label>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-xs w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                                    type="button" 
+                                    id="dropdownContratoFilter" 
+                                    data-bs-toggle="dropdown" 
+                                    aria-expanded="false"
+                                    style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
+                                <span id="contratoFilterLabel">Todos</span>
+                                <span class="badge bg-primary rounded-pill" id="contratoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
+                            </button>
+                            <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownContratoFilter">
+                                <div id="contratoCheckboxesContainer">
+                                    <!-- Se llenará dinámicamente -->
+                                    <div class="text-muted small p-1">Cargando contratos...</div>
+                                </div>
+                                <hr class="my-1 border-secondary opacity-25">
+                                <div class="d-flex gap-1 mt-1">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('contrato', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Todos
+                                    </button>
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('contrato', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Ninguno
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Botón Limpiar Filtros (Movido aquí) -->
-                    <div class="col-md-1 col-6">
-                        <label class="form-label-xs fw-semibold text-secondary">&nbsp;</label>
-                        <button class="btn btn-outline-secondary btn-xs w-100 d-flex align-items-center justify-content-center gap-1" id="btnLimpiarFiltros" title="Restablecer filtros">
-                            <i class="fas fa-sync-alt fa-xs"></i> <span style="font-size: 0.65rem;">Limpiar</span>
+                    <div class="col-md-2 col-6 d-flex gap-2">
+                        <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltros">
+                            <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" 
+                                id="btnLimpiarFiltros" 
+                                title="Limpiar filtros"
+                                style="width: 32px; height: 32px; padding: 0; flex-shrink: 0;">
+                            <i class="fas fa-undo-alt fa-sm"></i>
                         </button>
                     </div>
                 </div>
