@@ -425,37 +425,6 @@ function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
     }
 }
 
-function limpiarFormularioBajas(container) {
-    const inputBusqueda = container.querySelector('#buscador-folios-ver');
-    if (inputBusqueda) inputBusqueda.value = '';
-    
-    const formVer = container.querySelector('#formVerCarga');
-    if (formVer) formVer.style.display = 'none';
-    
-    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
-    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
-    
-    const btnEliminar = container.querySelector('#btn-eliminar-carga');
-    if (btnEliminar) {
-        btnEliminar.disabled = true;
-        btnEliminar.removeAttribute('data-carga-id');
-    }
-    
-    const campos = [
-        'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
-        'ver-fecha-carga', 'ver-hora-carga', 'ver-operador',
-        'ver-empresa', 'ver-contrato', 'ver-origen',
-        'ver-destino', 'ver-m3-cargados', 'ver-placas-tracto',
-        'ver-placas-gondola1', 'ver-placas-gondola2',
-        'ver-proveedor', 'ver-estado', 'ver-observaciones'
-    ];
-    
-    campos.forEach(id => {
-        const input = container.querySelector(`#${id}`);
-        if (input) input.value = '';
-    });
-}
-
 function manejarCancelacionCarga(container) {
     console.log('Cancelando operación...');
     limpiarFormularioBajas(container);
