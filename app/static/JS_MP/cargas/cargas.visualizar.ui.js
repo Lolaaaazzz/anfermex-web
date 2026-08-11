@@ -217,7 +217,6 @@ function reiniciarOrden() {
 // ============================================
 // FUNCION PARA APLICAR FILTROS DESDE UI
 // ============================================
-
 export function aplicarFiltrosDesdeUI(container) {
     if (!appStateGlobal) {
         console.warn('appStateGlobal no disponible');
@@ -246,32 +245,38 @@ export function aplicarFiltrosDesdeUI(container) {
     });
 
     // Obtener proveedores seleccionados
-    container.querySelectorAll('.filter-check-proveedor:checked').forEach(cb => {
+    const proveedoresCheckboxes = container.querySelectorAll('.filter-check-proveedor');
+    const proveedoresChecked = container.querySelectorAll('.filter-check-proveedor:checked');
+    
+    // ✅ Guardar SOLO los proveedores seleccionados
+    proveedoresChecked.forEach(cb => {
         filters.proveedores.push(cb.value.toLowerCase());
+    });
+    
+    // ✅ Guardar TODOS los proveedores disponibles
+    const allProveedoresNombres = [];
+    proveedoresCheckboxes.forEach(cb => {
+        allProveedoresNombres.push(cb.value.toLowerCase());
     });
 
     // Obtener contratos seleccionados
-    const allContratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
-    const checkedContratos = container.querySelectorAll('.filter-check-contrato:checked');
+    const contratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
+    const contratosChecked = container.querySelectorAll('.filter-check-contrato:checked');
     
-    // ✅ Guardar los IDs de contratos seleccionados
-    checkedContratos.forEach(cb => {
-        filters.contratos.push(parseInt(cb.value));
+    // ✅ Guardar TODOS los IDs de contratos disponibles
+    const allContratosIds = [];
+    contratosCheckboxes.forEach(cb => {
+        allContratosIds.push(parseInt(cb.value));
     });
     
-    // ✅ Guardar TODOS los IDs de contratos disponibles en la BD
-    const allContratosIds = [];
-    allContratosCheckboxes.forEach(cb => {
-        allContratosIds.push(parseInt(cb.value));
+    contratosChecked.forEach(cb => {
+        filters.contratos.push(parseInt(cb.value));
     });
 
     // Estados
     if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
     if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
     if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
-
-    console.log('Filtros desde UI:', filters);
-    console.log('Contratos seleccionados:', filters.contratos.length, 'de', allContratosIds.length);
 
     const filtradas = appStateGlobal.todasLasCargas.filter(c => {
         const folioNum = parseInt(c.folio) || 0;
@@ -292,6 +297,7 @@ export function aplicarFiltrosDesdeUI(container) {
         const orig = (c.origen_nombre || '').toLowerCase();
         if (filters.origen && !orig.includes(filters.origen)) return false;
         
+        // ✅ FILTRO DESTINOS: Solo si hay destinos seleccionados
         if (filters.destinos.length > 0) {
             const dest = (c.destino_nombre || '').toLowerCase();
             if (!filters.destinos.some(d => dest.includes(d))) return false;
@@ -299,11 +305,15 @@ export function aplicarFiltrosDesdeUI(container) {
         
         if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
         
-        if (filters.proveedores.length > 0) {
+        // ✅ FILTRO PROVEEDORES: Solo si hay proveedores seleccionados
+        // Y si NO están seleccionados TODOS los proveedores disponibles
+        if (filters.proveedores.length > 0 && filters.proveedores.length < allProveedoresNombres.length) {
             const prov = (c.proveedor_carga || '').toLowerCase();
             if (!filters.proveedores.some(p => prov.includes(p))) return false;
         }
         
+        // ✅ FILTRO CONTRATOS: Solo si hay contratos seleccionados
+        // Y si NO están seleccionados TODOS los contratos disponibles
         if (filters.contratos.length > 0 && filters.contratos.length < allContratosIds.length) {
             if (!filters.contratos.includes(c.contrato_id)) return false;
         }
@@ -316,8 +326,6 @@ export function aplicarFiltrosDesdeUI(container) {
         return true;
     });
 
-    console.log(filtradas.length + ' cargas filtradas de ' + appStateGlobal.todasLasCargas.length);
-    
     appStateGlobal.cargasFiltradas = filtradas;
     appStateGlobal.paginaActual = 1;
     
