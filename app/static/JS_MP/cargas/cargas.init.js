@@ -21,13 +21,13 @@ import {
     actualizarContador,
     configurarEventosVisualizar,
     actualizarContadorNavbar,
-    initVisualizarCargas
+    initVisualizarCargas,
+    aplicarFiltrosDesdeUI,
+    limpiarFiltrosDesdeUI
 } from './cargas.visualizar.ui.js';
 
 export async function initCargas(contexto, container) {
-    console.log('initCargas llamado con contexto:', contexto);
     
-    // 1. Cargar datos si no están disponibles
     if (getOperadores().length === 0) {
         console.log('Cargando datos iniciales...');
         await cargarDatosIniciales();
@@ -35,7 +35,6 @@ export async function initCargas(contexto, container) {
     }
     window.getOperadores = getOperadores;
 
-    // 2. Inicializar según el contexto
     switch (contexto) {
         case 'vista-altas':
             initVistaAltas(container);
@@ -58,12 +57,17 @@ export async function initCargas(contexto, container) {
 }
 
 async function initVistaVer(container) {
+    console.log('📋 Inicializando vista de Visualizar Cargas');
+    
+    // 1. Crear la estructura HTML
     crearEstructuraTabla(container);
-    await initVisualizarCargas(container);
-
+    
     // 2. Cargar las cargas
     try {
         const cargas = await obtenerTodasLasCargas(true);
+        console.log(`✅ ${cargas.length} cargas cargadas para visualización`);
+        
+        // 3. Estado de la aplicación
         const appState = {
             todasLasCargas: cargas,
             cargasFiltradas: [...cargas],
@@ -72,6 +76,7 @@ async function initVistaVer(container) {
             ordenActual: { campo: 'id_carga', ascendente: false }
         };
         
+        // 4. Función de renderizado
         function renderizar() {
             const { cargasFiltradas, paginaActual, elementosPorPagina, ordenActual } = appState;
             
@@ -96,108 +101,19 @@ async function initVistaVer(container) {
             const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
             actualizarPaginacion(container, paginaActual, totalPaginas || 1, cargasFiltradas.length);
         }
+        
+        // 5. Exponer renderizar globalmente
+        window.renderizarVisualizar = renderizar;
 
-        function aplicarFiltros() {            
-            const filters = {
-                folioDesde: parseInt(container.querySelector('#filter-folio-desde')?.value || 0),
-                folioHasta: parseInt(container.querySelector('#filter-folio-hasta')?.value || 0),
-                folioMinaDesde: container.querySelector('#filter-folio-mina-desde')?.value?.trim() || '',
-                folioMinaHasta: container.querySelector('#filter-folio-mina-hasta')?.value?.trim() || '',
-                fechaDesde: container.querySelector('#filter-fecha-desde')?.value || '',
-                fechaHasta: container.querySelector('#filter-fecha-hasta')?.value || '',
-                operador: container.querySelector('#filter-operador')?.value?.trim().toLowerCase() || '',
-                origen: container.querySelector('#filter-origen')?.value?.trim().toLowerCase() || '',
-                m3Min: parseFloat(container.querySelector('#filter-m3-min')?.value || 0),
-                destinos: [],
-                proveedores: [],
-                contratos: [],
-                estados: []
-            };
-            container.querySelectorAll('.filter-check-destino:checked').forEach(cb => {
-                filters.destinos.push(cb.value.toLowerCase());
-            });
-
-            // Obtener proveedores seleccionados
-            container.querySelectorAll('.filter-check-proveedor:checked').forEach(cb => {
-                filters.proveedores.push(cb.value.toLowerCase());
-            });
-
-            // Obtener contratos seleccionados
-            container.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
-                filters.contratos.push(parseInt(cb.value));
-            });
-
-            if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
-            if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
-            if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
-
-            const filtradas = appState.todasLasCargas.filter(c => {
-                const folioNum = parseInt(c.folio) || 0;
-                if (filters.folioDesde && folioNum < filters.folioDesde) return false;
-                if (filters.folioHasta && folioNum > filters.folioHasta) return false;
-                
-                const fm = (c.folio_mina || '').toLowerCase();
-                if (filters.folioMinaDesde && fm < filters.folioMinaDesde.toLowerCase()) return false;
-                if (filters.folioMinaHasta && fm > filters.folioMinaHasta.toLowerCase()) return false;
-                
-                const fecha = c.fecha_carga || '';
-                if (filters.fechaDesde && fecha < filters.fechaDesde) return false;
-                if (filters.fechaHasta && fecha > filters.fechaHasta) return false;
-                
-                const op = (c.nombre_operador || '').toLowerCase();
-                if (filters.operador && !op.includes(filters.operador)) return false;
-                
-                const orig = (c.origen_nombre || '').toLowerCase();
-                if (filters.origen && !orig.includes(filters.origen)) return false;
-                
-                if (filters.destinos.length > 0) {
-                    const dest = (c.destino_nombre || '').toLowerCase();
-                    if (!filters.destinos.some(d => dest.includes(d))) return false;
-                }
-                
-                if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
-                
-                if (filters.proveedores.length > 0) {
-                    const prov = (c.proveedor_carga || '').toLowerCase();
-                    if (!filters.proveedores.some(p => prov.includes(p))) return false;
-                }
-                
-                if (filters.contratos.length > 0) {
-                    if (!filters.contratos.includes(c.contrato_id)) return false;
-                }
-                
-                if (filters.estados.length > 0) {
-                    const estado = c.estado_carga || 'Pendiente';
-                    if (!filters.estados.includes(estado)) return false;
-                }
-            });
-
-            console.log(`${filtradas.length} cargas filtradas de ${appState.todasLasCargas.length}`);
-            
-            appState.cargasFiltradas = filtradas;
-            appState.paginaActual = 1;
-            renderizar();
-        }
-
-        function limpiarFiltros() {
-            container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
-            
-            container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
-                cb.checked = true;
-            });
-            
-            ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
-                if (window.actualizarLabelFiltro) {
-                    window.actualizarLabelFiltro(tipo, container);
-                }
-            });
-            
-            appState.cargasFiltradas = [...appState.todasLasCargas];
-            appState.paginaActual = 1;
-            renderizar();
-        }
-        configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros);
-
+        // 6. Inicializar UI con appState
+        await initVisualizarCargas(container, appState);
+        
+        // 7. Configurar eventos de inputs (texto, fecha, etc.)
+        configurarEventosVisualizar(container, appState, renderizar, 
+            () => aplicarFiltrosDesdeUI(container), 
+            () => limpiarFiltrosDesdeUI(container)
+        );
+        
         // 8. Ordenamiento
         container.querySelectorAll('.sort-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -230,8 +146,8 @@ async function initVistaVer(container) {
             });
         }
 
-        // Render inicial
-        renderizar();
+        // 11. Aplicar filtros iniciales
+        aplicarFiltrosDesdeUI(container);
 
     } catch (error) {
         console.error('Error cargando cargas para visualización:', error);
