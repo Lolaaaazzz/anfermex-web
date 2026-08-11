@@ -364,9 +364,18 @@ export function aplicarFiltrosDesdeUI(container) {
     aplicarOrdenYRenderizar();
 }
 
-// ============================================
-// FUNCION PARA CARGAR CHECKBOXES DESDE LA BDD
-// ============================================
+export function limpiarFiltrosDesdeUI(container) {
+    container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
+    container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
+        cb.checked = true;
+    });
+    ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
+        actualizarLabelFiltro(tipo, container);
+    });
+    actualizarLabelEstado(container);
+    reiniciarOrden();
+    aplicarFiltrosDesdeUI(container);
+}
 async function cargarCheckboxesFiltros(container) {
     try {
         const token = localStorage.getItem('token');
