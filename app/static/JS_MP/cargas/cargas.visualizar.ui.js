@@ -219,6 +219,9 @@ function reiniciarOrden() {
 // ============================================
 
 export function aplicarFiltrosDesdeUI(container) {
+    console.log('=== INICIO aplicarFiltrosDesdeUI ===');
+    console.log('Total de cargas en appStateGlobal.todasLasCargas:', appStateGlobal.todasLasCargas.length);
+    
     if (!appStateGlobal) {
         console.warn('appStateGlobal no disponible');
         return;
@@ -241,91 +244,223 @@ export function aplicarFiltrosDesdeUI(container) {
     };
 
     // Obtener destinos seleccionados
-    container.querySelectorAll('.filter-check-destino:checked').forEach(cb => {
+    const destinosCheckboxes = container.querySelectorAll('.filter-check-destino');
+    const destinosChecked = container.querySelectorAll('.filter-check-destino:checked');
+    console.log('Destinos checkboxes totales:', destinosCheckboxes.length);
+    console.log('Destinos checkboxes checked:', destinosChecked.length);
+    
+    destinosChecked.forEach(cb => {
         filters.destinos.push(cb.value.toLowerCase());
     });
+    console.log('Destinos seleccionados (filters.destinos):', filters.destinos);
 
     // Obtener proveedores seleccionados
-    container.querySelectorAll('.filter-check-proveedor:checked').forEach(cb => {
+    const proveedoresCheckboxes = container.querySelectorAll('.filter-check-proveedor');
+    const proveedoresChecked = container.querySelectorAll('.filter-check-proveedor:checked');
+    console.log('Proveedores checkboxes totales:', proveedoresCheckboxes.length);
+    console.log('Proveedores checkboxes checked:', proveedoresChecked.length);
+    
+    proveedoresChecked.forEach(cb => {
         filters.proveedores.push(cb.value.toLowerCase());
     });
+    console.log('Proveedores seleccionados (filters.proveedores):', filters.proveedores);
 
     // Obtener contratos seleccionados
-    const allContratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
-    const checkedContratos = container.querySelectorAll('.filter-check-contrato:checked');
+    const contratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
+    const contratosChecked = container.querySelectorAll('.filter-check-contrato:checked');
+    console.log('Contratos checkboxes totales:', contratosCheckboxes.length);
+    console.log('Contratos checkboxes checked:', contratosChecked.length);
     
-    // ✅ Guardar los IDs de contratos seleccionados
-    checkedContratos.forEach(cb => {
-        filters.contratos.push(parseInt(cb.value));
-    });
-    
-    // ✅ Guardar TODOS los IDs de contratos disponibles en la BD
     const allContratosIds = [];
-    allContratosCheckboxes.forEach(cb => {
+    contratosCheckboxes.forEach(cb => {
         allContratosIds.push(parseInt(cb.value));
     });
+    console.log('Todos los IDs de contratos disponibles:', allContratosIds);
+    
+    contratosChecked.forEach(cb => {
+        filters.contratos.push(parseInt(cb.value));
+    });
+    console.log('Contratos seleccionados (filters.contratos):', filters.contratos);
+    console.log('TODOS los contratos estan seleccionados?:', filters.contratos.length === allContratosIds.length);
+    console.log('No hay contratos seleccionados?:', filters.contratos.length === 0);
 
     // Estados
-    if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
-    if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
-    if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
+    const chkPendiente = container.querySelector('#chk-pendiente')?.checked;
+    const chkDescargada = container.querySelector('#chk-descargada')?.checked;
+    const chkCancelada = container.querySelector('#chk-cancelada')?.checked;
+    console.log('Estado Pendiente checked:', chkPendiente);
+    console.log('Estado Descargada checked:', chkDescargada);
+    console.log('Estado Cancelada checked:', chkCancelada);
+    
+    if (chkPendiente) filters.estados.push('Pendiente');
+    if (chkDescargada) filters.estados.push('Descargada');
+    if (chkCancelada) filters.estados.push('Cancelada');
+    console.log('Estados seleccionados (filters.estados):', filters.estados);
 
-    console.log('Filtros desde UI:', filters);
-    console.log('Contratos seleccionados:', filters.contratos.length, 'de', allContratosIds.length);
+    console.log('Filtros completos:', JSON.stringify(filters, null, 2));
+
+    // Contar cuantas cargas pasan cada filtro
+    let conteoPorFiltro = {
+        total: appStateGlobal.todasLasCargas.length,
+        folioDesde: 0,
+        folioHasta: 0,
+        folioMinaDesde: 0,
+        folioMinaHasta: 0,
+        fechaDesde: 0,
+        fechaHasta: 0,
+        operador: 0,
+        origen: 0,
+        destinos: 0,
+        m3Min: 0,
+        proveedores: 0,
+        contratos: 0,
+        estados: 0,
+        final: 0
+    };
 
     const filtradas = appStateGlobal.todasLasCargas.filter(c => {
         const folioNum = parseInt(c.folio) || 0;
-        if (filters.folioDesde && folioNum < filters.folioDesde) return false;
-        if (filters.folioHasta && folioNum > filters.folioHasta) return false;
         
+        // Folio Desde
+        if (filters.folioDesde && folioNum < filters.folioDesde) {
+            conteoPorFiltro.folioDesde++;
+            return false;
+        }
+        // Folio Hasta
+        if (filters.folioHasta && folioNum > filters.folioHasta) {
+            conteoPorFiltro.folioHasta++;
+            return false;
+        }
+        
+        // Folio Mina
         const fm = (c.folio_mina || '').toLowerCase();
-        if (filters.folioMinaDesde && fm < filters.folioMinaDesde.toLowerCase()) return false;
-        if (filters.folioMinaHasta && fm > filters.folioMinaHasta.toLowerCase()) return false;
+        if (filters.folioMinaDesde && fm < filters.folioMinaDesde.toLowerCase()) {
+            conteoPorFiltro.folioMinaDesde++;
+            return false;
+        }
+        if (filters.folioMinaHasta && fm > filters.folioMinaHasta.toLowerCase()) {
+            conteoPorFiltro.folioMinaHasta++;
+            return false;
+        }
         
+        // Fecha
         const fecha = c.fecha_carga || '';
-        if (filters.fechaDesde && fecha < filters.fechaDesde) return false;
-        if (filters.fechaHasta && fecha > filters.fechaHasta) return false;
+        if (filters.fechaDesde && fecha < filters.fechaDesde) {
+            conteoPorFiltro.fechaDesde++;
+            return false;
+        }
+        if (filters.fechaHasta && fecha > filters.fechaHasta) {
+            conteoPorFiltro.fechaHasta++;
+            return false;
+        }
         
+        // Operador
         const op = (c.nombre_operador || '').toLowerCase();
-        if (filters.operador && !op.includes(filters.operador)) return false;
+        if (filters.operador && !op.includes(filters.operador)) {
+            conteoPorFiltro.operador++;
+            return false;
+        }
         
+        // Origen
         const orig = (c.origen_nombre || '').toLowerCase();
-        if (filters.origen && !orig.includes(filters.origen)) return false;
+        if (filters.origen && !orig.includes(filters.origen)) {
+            conteoPorFiltro.origen++;
+            return false;
+        }
         
+        // Destinos
         if (filters.destinos.length > 0) {
             const dest = (c.destino_nombre || '').toLowerCase();
-            if (!filters.destinos.some(d => dest.includes(d))) return false;
+            const coincide = filters.destinos.some(d => dest.includes(d));
+            if (!coincide) {
+                conteoPorFiltro.destinos++;
+                return false;
+            }
         }
         
-        if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
+        // m3
+        if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) {
+            conteoPorFiltro.m3Min++;
+            return false;
+        }
         
+        // Proveedores
         if (filters.proveedores.length > 0) {
             const prov = (c.proveedor_carga || '').toLowerCase();
-            if (!filters.proveedores.some(p => prov.includes(p))) return false;
+            const coincide = filters.proveedores.some(p => prov.includes(p));
+            if (!coincide) {
+                conteoPorFiltro.proveedores++;
+                return false;
+            }
         }
         
-        // ✅ CORREGIDO: Filtrar por contrato SOLO si NO están seleccionados TODOS los contratos
+        // Contratos - LOG ESPECIFICO
         if (filters.contratos.length > 0 && filters.contratos.length < allContratosIds.length) {
-            if (!filters.contratos.includes(c.contrato_id)) return false;
+            const tieneContrato = filters.contratos.includes(c.contrato_id);
+            if (!tieneContrato) {
+                conteoPorFiltro.contratos++;
+                // Log detallado de cargas filtradas por contrato (primeras 5)
+                if (conteoPorFiltro.contratos <= 5) {
+                    console.log('CARGA FILTRADA POR CONTRATO - ID:', c.id_carga, 'Folio:', c.folio, 'Contrato ID:', c.contrato_id, 'Contratos seleccionados:', filters.contratos);
+                }
+                return false;
+            }
         }
-        // Si filters.contratos.length === 0 o === allContratosIds.length, NO filtrar
         
+        // Estados
         if (filters.estados.length > 0) {
             const estado = c.estado_carga || 'Pendiente';
-            if (!filters.estados.includes(estado)) return false;
+            if (!filters.estados.includes(estado)) {
+                conteoPorFiltro.estados++;
+                return false;
+            }
         }
         
+        conteoPorFiltro.final++;
         return true;
     });
 
-    console.log(filtradas.length + ' cargas filtradas de ' + appStateGlobal.todasLasCargas.length);
+    console.log('=== CONTEOS POR FILTRO ===');
+    console.log('Total cargas:', appStateGlobal.todasLasCargas.length);
+    console.log('Eliminadas por folioDesde:', conteoPorFiltro.folioDesde);
+    console.log('Eliminadas por folioHasta:', conteoPorFiltro.folioHasta);
+    console.log('Eliminadas por folioMinaDesde:', conteoPorFiltro.folioMinaDesde);
+    console.log('Eliminadas por folioMinaHasta:', conteoPorFiltro.folioMinaHasta);
+    console.log('Eliminadas por fechaDesde:', conteoPorFiltro.fechaDesde);
+    console.log('Eliminadas por fechaHasta:', conteoPorFiltro.fechaHasta);
+    console.log('Eliminadas por operador:', conteoPorFiltro.operador);
+    console.log('Eliminadas por origen:', conteoPorFiltro.origen);
+    console.log('Eliminadas por destinos:', conteoPorFiltro.destinos);
+    console.log('Eliminadas por m3Min:', conteoPorFiltro.m3Min);
+    console.log('Eliminadas por proveedores:', conteoPorFiltro.proveedores);
+    console.log('Eliminadas por contratos:', conteoPorFiltro.contratos);
+    console.log('Eliminadas por estados:', conteoPorFiltro.estados);
+    console.log('Cargas que PASARON todos los filtros:', conteoPorFiltro.final);
+    
+    // Verificar si alguna carga fue eliminada por contrato
+    if (conteoPorFiltro.contratos > 0) {
+        console.log('ATENCION: Se eliminaron ' + conteoPorFiltro.contratos + ' cargas por filtro de contrato');
+        console.log('Contratos seleccionados:', filters.contratos);
+        console.log('Todos los contratos disponibles:', allContratosIds);
+    }
+    
+    // Si no hay contratos seleccionados, mostrar mensaje
+    if (filters.contratos.length === 0) {
+        console.log('No hay contratos seleccionados - NO se aplica filtro de contrato');
+    }
+    
+    // Si todos los contratos estan seleccionados, mostrar mensaje
+    if (filters.contratos.length === allContratosIds.length && allContratosIds.length > 0) {
+        console.log('TODOS los contratos estan seleccionados - NO se aplica filtro de contrato');
+    }
+
+    console.log('=== FIN aplicarFiltrosDesdeUI ===');
     
     appStateGlobal.cargasFiltradas = filtradas;
     appStateGlobal.paginaActual = 1;
     
     aplicarOrdenYRenderizar();
 }
-
 // ============================================
 // FUNCION PARA LIMPIAR FILTROS DESDE UI
 // ============================================
