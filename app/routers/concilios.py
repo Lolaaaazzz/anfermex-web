@@ -16,10 +16,9 @@ from ..config import subir_archivo_ftp, descargar_archivo_ftp, eliminar_archivo_
 router = APIRouter(prefix="/api/concilios", tags=["concilios"])
 
 # ====== Configuración de archivos ======
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+MAX_FILE_SIZE = 100 * 1024 * 1024  # 10 MB
 ALLOWED_EXTENSIONS = {"pdf", "xls", "xlsx"}
 
-print("📁 Sistema de concilios configurado para almacenamiento en Hostinger FTP")
 
 # ====== Modelos ======
 class ConcilioOut(BaseModel):
