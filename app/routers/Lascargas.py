@@ -1046,20 +1046,6 @@ def marcar_carga_como_baja(
         """)
         db.execute(query_update, {"carga_id": carga_id})
         
-        # 4️⃣ También actualizar registros relacionados
-        query_update_descargas = text("""
-            UPDATE descargas 
-            SET estado = 'Baja'
-            WHERE id_carga = :carga_id
-        """)
-        db.execute(query_update_descargas, {"carga_id": carga_id})
-        
-        query_update_viajes = text("""
-            UPDATE viajes 
-            SET estado = 'Baja'
-            WHERE carga_id = :carga_id
-        """)
-        db.execute(query_update_viajes, {"carga_id": carga_id})
         
         db.commit()
         
@@ -1128,21 +1114,6 @@ def marcar_carga_como_cancelada(
             WHERE id_carga = :carga_id
         """)
         db.execute(query_update, {"carga_id": carga_id})
-        
-        # 4️⃣ También actualizar registros relacionados
-        query_update_descargas = text("""
-            UPDATE descargas 
-            SET estado = 'Cancelada'
-            WHERE id_carga = :carga_id
-        """)
-        db.execute(query_update_descargas, {"carga_id": carga_id})
-        
-        query_update_viajes = text("""
-            UPDATE viajes 
-            SET estado = 'Cancelada'
-            WHERE carga_id = :carga_id
-        """)
-        db.execute(query_update_viajes, {"carga_id": carga_id})
         
         db.commit()
         
