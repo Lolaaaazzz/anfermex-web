@@ -114,9 +114,26 @@ async function initVistaVer(container) {
             });
         }
 
+        // ✅ FORZAR LIMPIEZA DE FILTROS DESPUÉS DE CARGAR
         setTimeout(function() {
+            console.log('🧹 Forzando limpieza de filtros para mostrar TODAS las cargas...');
+            // Primero asegurar que todos los checkboxes estén marcados
+            const checkboxes = container.querySelectorAll('.filter-check-contrato, .filter-check-destino, .filter-check-proveedor, .filter-check');
+            checkboxes.forEach(cb => cb.checked = true);
+            
+            // Actualizar labels
+            ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
+                if (typeof actualizarLabelFiltro === 'function') {
+                    actualizarLabelFiltro(tipo, container);
+                }
+            });
+            if (typeof actualizarLabelEstado === 'function') {
+                actualizarLabelEstado(container);
+            }
+            
+            // Aplicar filtros limpios
             aplicarFiltrosDesdeUI(container);
-        }, 200);
+        }, 500);
 
     } catch (error) {
         console.error('Error cargando cargas para visualizacion:', error);
