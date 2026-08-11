@@ -250,15 +250,28 @@ export function aplicarFiltrosDesdeUI(container) {
         filters.proveedores.push(cb.value.toLowerCase());
     });
 
-    container.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
+    // Obtener contratos seleccionados
+    const allContratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
+    const checkedContratos = container.querySelectorAll('.filter-check-contrato:checked');
+    
+    // ✅ Guardar los IDs de contratos seleccionados
+    checkedContratos.forEach(cb => {
         filters.contratos.push(parseInt(cb.value));
     });
+    
+    // ✅ Guardar TODOS los IDs de contratos disponibles en la BD
+    const allContratosIds = [];
+    allContratosCheckboxes.forEach(cb => {
+        allContratosIds.push(parseInt(cb.value));
+    });
 
+    // Estados
     if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
     if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
     if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
 
     console.log('Filtros desde UI:', filters);
+    console.log('Contratos seleccionados:', filters.contratos.length, 'de', allContratosIds.length);
 
     const filtradas = appStateGlobal.todasLasCargas.filter(c => {
         const folioNum = parseInt(c.folio) || 0;
@@ -290,12 +303,12 @@ export function aplicarFiltrosDesdeUI(container) {
             const prov = (c.proveedor_carga || '').toLowerCase();
             if (!filters.proveedores.some(p => prov.includes(p))) return false;
         }
-        if (filters.contratos.length > 0) {
-            const totalContratos = container.querySelectorAll('.filter-check-contrato').length;
-            if (filters.contratos.length < totalContratos) {
-                if (!filters.contratos.includes(c.contrato_id)) return false;
-            }
+        
+        // ✅ CORREGIDO: Filtrar por contrato SOLO si NO están seleccionados TODOS los contratos
+        if (filters.contratos.length > 0 && filters.contratos.length < allContratosIds.length) {
+            if (!filters.contratos.includes(c.contrato_id)) return false;
         }
+        // Si filters.contratos.length === 0 o === allContratosIds.length, NO filtrar
         
         if (filters.estados.length > 0) {
             const estado = c.estado_carga || 'Pendiente';
@@ -310,7 +323,6 @@ export function aplicarFiltrosDesdeUI(container) {
     appStateGlobal.cargasFiltradas = filtradas;
     appStateGlobal.paginaActual = 1;
     
-    // Aplicar ordenamiento a los resultados filtrados
     aplicarOrdenYRenderizar();
 }
 
