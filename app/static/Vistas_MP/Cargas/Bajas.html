@@ -10,9 +10,7 @@
     </div>
     
     <div class="card-body p-3" style="overflow-y: auto;">
-        <!-- ============================================ -->
-        <!-- BUSCADOR POR NÚMERO DE FOLIO                  -->
-        <!-- ============================================ -->
+
         <div class="row mb-3">
             <div class="col-md-8 mx-auto">
                 <div class="card bg-light border-0">
@@ -41,9 +39,6 @@
             </div>
         </div>
 
-        <!-- ============================================ -->
-        <!-- MENSAJES                                      -->
-        <!-- ============================================ -->
         <div id="mensajeSeleccionBajas" class="alert alert-info">
             <i class="fas fa-info-circle"></i> 
             Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".
@@ -57,9 +52,6 @@
         <div id="alertaErrorBajas" class="alert alert-danger d-none"></div>
         <div id="alertaExitoBajas" class="alert alert-success d-none"></div>
         
-        <!-- ============================================ -->
-        <!-- FORMULARIO DE VISUALIZACIÓN (SOLO LECTURA)    -->
-        <!-- ============================================ -->
         <form id="formVerCarga" style="display: none;">
             <input type="hidden" id="ver-id-carga">
             
@@ -139,20 +131,17 @@
         </form>
     </div>
     
-    <!-- ============================================ -->
-    <!-- FOOTER: Botones de acción                    -->
-    <!-- ============================================ -->
     <div class="card-footer bg-white border-top py-2 px-3">
         <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex gap-2">
-                <!-- ✅ Botón: Marcar como Cancelada -->
-                <button type="button" class="btn btn-sm btn-warning" id="btn-cancelar-carga" disabled>
-                    <i class="fas fa-times-circle me-1"></i> Marcar como Cancelada
+                <!-- ✅ Botón: Marcar como Baja -->
+                <button type="button" class="btn btn-sm btn-warning" id="btn-baja-carga">
+                    <i class="fas fa-times-circle me-1"></i> Marcar como Baja
                 </button>
                 
-                <!-- ✅ Botón: Eliminar de la Base de Datos -->
-                <button type="button" class="btn btn-sm btn-danger" id="btn-eliminar-carga" disabled>
-                    <i class="fas fa-trash-alt me-1"></i> Eliminar de BD
+                <!-- ✅ Botón: Marcar como Cancelada -->
+                <button type="button" class="btn btn-sm btn-danger" id="btn-cancelar-carga">
+                    <i class="fas fa-times-circle me-1"></i> Marcar como Cancelada
                 </button>
             </div>
             
