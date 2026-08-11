@@ -217,6 +217,8 @@ function reiniciarOrden() {
 // ============================================
 // FUNCION PARA APLICAR FILTROS DESDE UI
 // ============================================
+// app/static/JS_MP/cargas/cargas.visualizar.ui.js
+
 export function aplicarFiltrosDesdeUI(container) {
     if (!appStateGlobal) {
         console.warn('appStateGlobal no disponible');
@@ -236,7 +238,8 @@ export function aplicarFiltrosDesdeUI(container) {
         destinos: [],
         proveedores: [],
         contratos: [],
-        estados: []
+        estados: [],
+        incluirSinProveedor: false
     };
 
     // Obtener destinos seleccionados
@@ -248,22 +251,28 @@ export function aplicarFiltrosDesdeUI(container) {
     const proveedoresCheckboxes = container.querySelectorAll('.filter-check-proveedor');
     const proveedoresChecked = container.querySelectorAll('.filter-check-proveedor:checked');
     
-    // ✅ Guardar SOLO los proveedores seleccionados
-    proveedoresChecked.forEach(cb => {
-        filters.proveedores.push(cb.value.toLowerCase());
-    });
-    
     // ✅ Guardar TODOS los proveedores disponibles
     const allProveedoresNombres = [];
     proveedoresCheckboxes.forEach(cb => {
         allProveedoresNombres.push(cb.value.toLowerCase());
     });
-
-    // Obtener contratos seleccionados
+    
+    // ✅ Procesar proveedores seleccionados
+    let tieneSinProveedor = false;
+    proveedoresChecked.forEach(cb => {
+        const valor = cb.value;
+        if (valor === '__sin_proveedor__') {
+            tieneSinProveedor = true;
+        } else {
+            filters.proveedores.push(valor.toLowerCase());
+        }
+    });
+    filters.incluirSinProveedor = tieneSinProveedor;
+    
+    // ✅ Guardar TODOS los IDs de contratos disponibles
     const contratosCheckboxes = container.querySelectorAll('.filter-check-contrato');
     const contratosChecked = container.querySelectorAll('.filter-check-contrato:checked');
     
-    // ✅ Guardar TODOS los IDs de contratos disponibles
     const allContratosIds = [];
     contratosCheckboxes.forEach(cb => {
         allContratosIds.push(parseInt(cb.value));
@@ -297,7 +306,7 @@ export function aplicarFiltrosDesdeUI(container) {
         const orig = (c.origen_nombre || '').toLowerCase();
         if (filters.origen && !orig.includes(filters.origen)) return false;
         
-        // ✅ FILTRO DESTINOS: Solo si hay destinos seleccionados
+        // Filtro Destinos
         if (filters.destinos.length > 0) {
             const dest = (c.destino_nombre || '').toLowerCase();
             if (!filters.destinos.some(d => dest.includes(d))) return false;
@@ -305,15 +314,38 @@ export function aplicarFiltrosDesdeUI(container) {
         
         if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
         
-        // ✅ FILTRO PROVEEDORES: Solo si hay proveedores seleccionados
-        // Y si NO están seleccionados TODOS los proveedores disponibles
-        if (filters.proveedores.length > 0 && filters.proveedores.length < allProveedoresNombres.length) {
+        // ✅ FILTRO PROVEEDORES - Con opcion "Sin proveedor"
+        if (filters.proveedores.length > 0 || filters.incluirSinProveedor) {
+            // Si hay proveedores seleccionados O se incluye "Sin proveedor"
             const prov = (c.proveedor_carga || '').toLowerCase();
-            if (!filters.proveedores.some(p => prov.includes(p))) return false;
+            const tieneProveedor = prov !== '';
+            
+            // Verificar si el proveedor esta en la lista de seleccionados
+            const coincideConProveedor = filters.proveedores.some(p => prov.includes(p));
+            
+            // Caso 1: Tiene proveedor y coincide con alguno seleccionado
+            if (tieneProveedor && coincideConProveedor) {
+                // OK, pasa el filtro
+            }
+            // Caso 2: No tiene proveedor y "Sin proveedor" esta seleccionado
+            else if (!tieneProveedor && filters.incluirSinProveedor) {
+                // OK, pasa el filtro
+            }
+            // Caso 3: Tiene proveedor pero no coincide con ninguno seleccionado
+            else if (tieneProveedor && !coincideConProveedor && filters.proveedores.length > 0) {
+                return false;
+            }
+            // Caso 4: No tiene proveedor pero "Sin proveedor" NO esta seleccionado
+            else if (!tieneProveedor && !filters.incluirSinProveedor) {
+                return false;
+            }
+            // Caso 5: Tiene proveedor y no hay proveedores seleccionados (solo "Sin proveedor" marcado)
+            else if (tieneProveedor && filters.proveedores.length === 0 && filters.incluirSinProveedor) {
+                return false;
+            }
         }
         
-        // ✅ FILTRO CONTRATOS: Solo si hay contratos seleccionados
-        // Y si NO están seleccionados TODOS los contratos disponibles
+        // ✅ FILTRO CONTRATOS
         if (filters.contratos.length > 0 && filters.contratos.length < allContratosIds.length) {
             if (!filters.contratos.includes(c.contrato_id)) return false;
         }
@@ -330,22 +362,6 @@ export function aplicarFiltrosDesdeUI(container) {
     appStateGlobal.paginaActual = 1;
     
     aplicarOrdenYRenderizar();
-}
-
-// ============================================
-// FUNCION PARA LIMPIAR FILTROS DESDE UI
-// ============================================
-export function limpiarFiltrosDesdeUI(container) {
-    container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
-    container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
-        cb.checked = true;
-    });
-    ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
-        actualizarLabelFiltro(tipo, container);
-    });
-    actualizarLabelEstado(container);
-    reiniciarOrden();
-    aplicarFiltrosDesdeUI(container);
 }
 
 // ============================================
@@ -378,7 +394,7 @@ async function cargarCheckboxesFiltros(container) {
                             value="${d.lugares_nombre}"
                             data-nombre="${d.lugares_nombre}"
                             data-id="${d.lugares_id}"
-                            checked>  <!-- ✅ Asegurar checked -->
+                            checked>
                         <label class="form-check-label text-dark fw-normal" for="chk-destino-${d.lugares_id}">
                             ${d.lugares_nombre}
                         </label>
@@ -389,7 +405,7 @@ async function cargarCheckboxesFiltros(container) {
             }
         }
 
-        // 2. Cargar PROVEEDORES
+        // 2. Cargar PROVEEDORES con opcion "Sin proveedor"
         console.log('Cargando proveedores...');
         const responseProveedores = await fetch('/api/lascargas/proveedores', { headers });
         if (responseProveedores.ok) {
@@ -397,6 +413,25 @@ async function cargarCheckboxesFiltros(container) {
             const containerEl = document.getElementById('proveedorCheckboxesContainer');
             if (containerEl) {
                 containerEl.innerHTML = '';
+                
+                // ✅ Agregar opcion "Sin proveedor" primero
+                const divSinProveedor = document.createElement('div');
+                divSinProveedor.className = 'form-check d-flex align-items-center gap-2 mb-1';
+                divSinProveedor.innerHTML = `
+                    <input class="form-check-input filter-check-proveedor m-0" 
+                        type="checkbox" 
+                        id="chk-proveedor-sin" 
+                        value="__sin_proveedor__"
+                        data-nombre="Sin proveedor"
+                        data-id="0"
+                        checked>
+                    <label class="form-check-label text-dark fw-normal" for="chk-proveedor-sin">
+                        <i class="fas fa-times-circle text-muted me-1"></i> Sin proveedor
+                    </label>
+                `;
+                containerEl.appendChild(divSinProveedor);
+                
+                // Luego los proveedores normales
                 data.proveedores.sort((a, b) => a.proveedor_nombre.localeCompare(b.proveedor_nombre));
                 data.proveedores.forEach(p => {
                     const div = document.createElement('div');
@@ -408,18 +443,18 @@ async function cargarCheckboxesFiltros(container) {
                             value="${p.proveedor_nombre}"
                             data-nombre="${p.proveedor_nombre}"
                             data-id="${p.proveedor_id}"
-                            checked>  <!-- ✅ Asegurar checked -->
+                            checked>
                         <label class="form-check-label text-dark fw-normal" for="chk-proveedor-${p.proveedor_id}">
                             ${p.proveedor_nombre}
                         </label>
                     `;
                     containerEl.appendChild(div);
                 });
-                console.log(data.proveedores.length + ' proveedores cargados');
+                console.log(data.proveedores.length + ' proveedores cargados + opcion "Sin proveedor"');
             }
         }
 
-        // 3. Cargar CONTRATOS - ✅ CORREGIDO
+        // 3. Cargar CONTRATOS
         console.log('Cargando contratos...');
         const responseContratos = await fetch('/api/lascargas/contratos/activos', { headers });
         if (responseContratos.ok) {
@@ -427,7 +462,6 @@ async function cargarCheckboxesFiltros(container) {
             const containerEl = document.getElementById('contratoCheckboxesContainer');
             if (containerEl) {
                 containerEl.innerHTML = '';
-                // ✅ IMPORTANTE: Asegurar que TODOS los contratos estén con checked
                 data.contratos.sort((a, b) => a.nombre.localeCompare(b.nombre));
                 data.contratos.forEach(c => {
                     const div = document.createElement('div');
@@ -440,7 +474,7 @@ async function cargarCheckboxesFiltros(container) {
                             value="${c.contrato_id}"
                             data-nombre="${nombre}"
                             data-id="${c.contrato_id}"
-                            checked>  <!-- ✅ Asegurar checked -->
+                            checked>
                         <label class="form-check-label text-dark fw-normal" for="chk-contrato-${c.contrato_id}">
                             ${nombre}
                         </label>
@@ -514,9 +548,6 @@ function configurarEventosCheckboxesDinamicos(container) {
     });
 }
 
-// ============================================
-// FUNCION PARA ACTUALIZAR LABEL DE FILTROS
-// ============================================
 function actualizarLabelFiltro(tipo, container) {
     const checkboxes = container.querySelectorAll('.filter-check-' + tipo);
     const checked = Array.from(checkboxes).filter(cb => cb.checked);
@@ -535,8 +566,15 @@ function actualizarLabelFiltro(tipo, container) {
             label.textContent = 'Ninguno';
         } else if (checked.length === checkboxes.length) {
             label.textContent = 'Todos';
-        } else if (checked.length <= 2) {
-            const nombres = checked.map(cb => cb.getAttribute('data-nombre') || cb.value || cb.id.replace('chk-', ''));
+        } else if (checked.length <= 3) {
+            // ✅ Para proveedores, mostrar "Sin proveedor" si esta seleccionado
+            const nombres = checked.map(cb => {
+                const nombre = cb.getAttribute('data-nombre') || cb.value || cb.id.replace('chk-', '');
+                if (cb.value === '__sin_proveedor__') {
+                    return 'Sin proveedor';
+                }
+                return nombre;
+            });
             label.textContent = nombres.join(', ');
         } else {
             label.textContent = checked.length + ' seleccionados';
