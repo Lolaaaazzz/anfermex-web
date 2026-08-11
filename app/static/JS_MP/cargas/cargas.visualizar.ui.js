@@ -1,22 +1,135 @@
-export async function initVisualizarCargas(container) {
+export async function initVisualizarCargas(container, appState) {
     console.log('📋 Inicializando vista de Visualizar Cargas desde UI');
     
-    // 1. Crear estructura
+    // Guardar referencias globales
+    appStateGlobal = appState;
+    containerGlobal = container;
+    
     crearEstructuraTabla(container);
     
-    // 2. Cargar checkboxes
     await cargarCheckboxesFiltros(container);
     
-    // 3. Configurar eventos de los selectores (Todos/Ninguno)
     configurarSelectoresTodosNinguno(container);
     
-    // 4. Configurar eventos de los checkboxes dinámicos
     configurarEventosCheckboxesDinamicos(container);
 }
+export function aplicarFiltrosDesdeUI(container) {
+    if (!appStateGlobal) {
+        console.warn('⚠️ appStateGlobal no disponible');
+        return;
+    }
+    
+    const filters = {
+        folioDesde: parseInt(container.querySelector('#filter-folio-desde')?.value || 0),
+        folioHasta: parseInt(container.querySelector('#filter-folio-hasta')?.value || 0),
+        folioMinaDesde: container.querySelector('#filter-folio-mina-desde')?.value?.trim() || '',
+        folioMinaHasta: container.querySelector('#filter-folio-mina-hasta')?.value?.trim() || '',
+        fechaDesde: container.querySelector('#filter-fecha-desde')?.value || '',
+        fechaHasta: container.querySelector('#filter-fecha-hasta')?.value || '',
+        operador: container.querySelector('#filter-operador')?.value?.trim().toLowerCase() || '',
+        origen: container.querySelector('#filter-origen')?.value?.trim().toLowerCase() || '',
+        m3Min: parseFloat(container.querySelector('#filter-m3-min')?.value || 0),
+        destinos: [],
+        proveedores: [],
+        contratos: [],
+        estados: []
+    };
 
-// ============================================
-// FUNCIÓN PARA CARGAR CHECKBOXES DESDE LA BDD
-// ============================================
+    // Obtener destinos seleccionados
+    container.querySelectorAll('.filter-check-destino:checked').forEach(cb => {
+        filters.destinos.push(cb.value.toLowerCase());
+    });
+
+    // Obtener proveedores seleccionados
+    container.querySelectorAll('.filter-check-proveedor:checked').forEach(cb => {
+        filters.proveedores.push(cb.value.toLowerCase());
+    });
+
+    // Obtener contratos seleccionados
+    container.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
+        filters.contratos.push(parseInt(cb.value));
+    });
+
+    // Obtener estados seleccionados
+    if (container.querySelector('#chk-pendiente')?.checked) filters.estados.push('Pendiente');
+    if (container.querySelector('#chk-descargada')?.checked) filters.estados.push('Descargada');
+    if (container.querySelector('#chk-cancelada')?.checked) filters.estados.push('Cancelada');
+
+    console.log('🔍 Filtros desde UI:', filters);
+
+    const filtradas = appStateGlobal.todasLasCargas.filter(c => {
+        const folioNum = parseInt(c.folio) || 0;
+        if (filters.folioDesde && folioNum < filters.folioDesde) return false;
+        if (filters.folioHasta && folioNum > filters.folioHasta) return false;
+        
+        const fm = (c.folio_mina || '').toLowerCase();
+        if (filters.folioMinaDesde && fm < filters.folioMinaDesde.toLowerCase()) return false;
+        if (filters.folioMinaHasta && fm > filters.folioMinaHasta.toLowerCase()) return false;
+        
+        const fecha = c.fecha_carga || '';
+        if (filters.fechaDesde && fecha < filters.fechaDesde) return false;
+        if (filters.fechaHasta && fecha > filters.fechaHasta) return false;
+        
+        const op = (c.nombre_operador || '').toLowerCase();
+        if (filters.operador && !op.includes(filters.operador)) return false;
+        
+        const orig = (c.origen_nombre || '').toLowerCase();
+        if (filters.origen && !orig.includes(filters.origen)) return false;
+        
+        if (filters.destinos.length > 0) {
+            const dest = (c.destino_nombre || '').toLowerCase();
+            if (!filters.destinos.some(d => dest.includes(d))) return false;
+        }
+        
+        if (filters.m3Min && (c.total_m3_cargados || 0) < filters.m3Min) return false;
+        
+        if (filters.proveedores.length > 0) {
+            const prov = (c.proveedor_carga || '').toLowerCase();
+            if (!filters.proveedores.some(p => prov.includes(p))) return false;
+        }
+        
+        if (filters.contratos.length > 0) {
+            if (!filters.contratos.includes(c.contrato_id)) return false;
+        }
+        
+        if (filters.estados.length > 0) {
+            const estado = c.estado_carga || 'Pendiente';
+            if (!filters.estados.includes(estado)) return false;
+        }
+        
+        return true;
+    });
+
+    console.log(`✅ ${filtradas.length} cargas filtradas de ${appStateGlobal.todasLasCargas.length}`);
+    
+    appStateGlobal.cargasFiltradas = filtradas;
+    appStateGlobal.paginaActual = 1;
+    
+    // Disparar renderizado
+    if (window.renderizarVisualizar) {
+        window.renderizarVisualizar();
+    }
+}
+export function limpiarFiltrosDesdeUI(container) {
+    
+    // Limpiar inputs
+    container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
+    
+    // Seleccionar todos los checkboxes
+    container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
+        cb.checked = true;
+    });
+    
+    // Actualizar labels
+    ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
+        actualizarLabelFiltro(tipo, container);
+    });
+    actualizarLabelEstado(container);
+    
+    // Aplicar filtros (esto mostrará todos)
+    aplicarFiltrosDesdeUI(container);
+}
+
 async function cargarCheckboxesFiltros(container) {
     try {
         const token = localStorage.getItem('token');
@@ -144,10 +257,8 @@ function configurarSelectoresTodosNinguno(container) {
             
             actualizarLabelFiltro(tipo, container);
             
-            // Disparar filtros
-            if (window.aplicarFiltrosVisualizar) {
-                window.aplicarFiltrosVisualizar();
-            }
+            // Disparar filtros desde UI
+            aplicarFiltrosDesdeUI(container);
         });
     });
 }
@@ -160,7 +271,7 @@ function configurarEventosCheckboxesDinamicos(container) {
     container.querySelectorAll('.filter-check-destino').forEach(cb => {
         cb.addEventListener('change', function() {
             actualizarLabelFiltro('destino', container);
-            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+            aplicarFiltrosDesdeUI(container);
         });
     });
     
@@ -168,7 +279,7 @@ function configurarEventosCheckboxesDinamicos(container) {
     container.querySelectorAll('.filter-check-proveedor').forEach(cb => {
         cb.addEventListener('change', function() {
             actualizarLabelFiltro('proveedor', container);
-            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+            aplicarFiltrosDesdeUI(container);
         });
     });
     
@@ -176,11 +287,10 @@ function configurarEventosCheckboxesDinamicos(container) {
     container.querySelectorAll('.filter-check-contrato').forEach(cb => {
         cb.addEventListener('change', function() {
             actualizarLabelFiltro('contrato', container);
-            if (window.aplicarFiltrosVisualizar) window.aplicarFiltrosVisualizar();
+            aplicarFiltrosDesdeUI(container);
         });
     });
 }
-
 // ============================================
 // FUNCIÓN PARA ACTUALIZAR LABEL DE FILTROS
 // ============================================
@@ -591,51 +701,49 @@ export function actualizarContador(container, total) {
 }
 export function configurarEventosVisualizar(container, appState, renderizar, aplicarFiltros, limpiarFiltros) {
     console.log('Configurando eventos de visualización en tiempo real');
+    
+    // Inputs de texto y número
     const inputsTexto = container.querySelectorAll('.filter-input[type="text"], .filter-input[type="number"]');
     inputsTexto.forEach(inp => {
-        // Remover listeners anteriores
         const nuevoInp = inp.cloneNode(true);
         inp.parentNode.replaceChild(nuevoInp, inp);
         
-        // Evento 'input' - se dispara con cada tecla
         nuevoInp.addEventListener('input', function() {
-            console.log(`⌨️ Input en tiempo real: ${this.id} = ${this.value}`);
-            // Pequeño delay para no saturar
             clearTimeout(this._timeout);
             this._timeout = setTimeout(() => {
                 aplicarFiltros();
-            }, 300); // 300ms de delay para mejor rendimiento
+            }, 300);
         });
         
-        // Evento 'change' - cuando pierde foco
         nuevoInp.addEventListener('change', function() {
-            console.log(`🔄 Change en: ${this.id} = ${this.value}`);
             aplicarFiltros();
         });
     });
 
+    // Inputs de fecha
     const inputsFecha = container.querySelectorAll('.filter-input[type="date"]');
     inputsFecha.forEach(inp => {
         const nuevoInp = inp.cloneNode(true);
         inp.parentNode.replaceChild(nuevoInp, inp);
         
         nuevoInp.addEventListener('change', function() {
-            console.log(`📅 Fecha cambiada: ${this.id} = ${this.value}`);
             aplicarFiltros();
         });
     });
 
+    // Checkboxes de estado
     const checkboxes = container.querySelectorAll('.filter-check');
     checkboxes.forEach(cb => {
         const nuevoCb = cb.cloneNode(true);
         cb.parentNode.replaceChild(nuevoCb, cb);
         
         nuevoCb.addEventListener('change', function() {
-            console.log(`✅ Checkbox ${this.id} = ${this.checked}`);
             actualizarLabelEstado(container);
             aplicarFiltros();
         });
     });
+
+    // Botón Buscar
     const btnBuscar = container.querySelector('#btnAplicarFiltros');
     if (btnBuscar) {
         const nuevoBtn = btnBuscar.cloneNode(true);
@@ -644,21 +752,12 @@ export function configurarEventosVisualizar(container, appState, renderizar, apl
         nuevoBtn.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            console.log('🖱️ Botón Buscar clickeado (manual)');
+            console.log('🖱️ Botón Buscar clickeado');
             aplicarFiltros();
         });
-        console.log('✅ Evento de búsqueda por click configurado');
     }
-    const selects = container.querySelectorAll('.filter-select');
-    selects.forEach(sel => {
-        const nuevoSel = sel.cloneNode(true);
-        sel.parentNode.replaceChild(nuevoSel, sel);
-        
-        nuevoSel.addEventListener('change', function() {
-            console.log(`📋 Select ${this.id} = ${this.value}`);
-            aplicarFiltros();
-        });
-    });
+
+    // Botón Limpiar
     const btnLimpiar = container.querySelector('#btnLimpiarFiltros');
     if (btnLimpiar) {
         const nuevoBtn = btnLimpiar.cloneNode(true);
@@ -670,26 +769,25 @@ export function configurarEventosVisualizar(container, appState, renderizar, apl
             console.log('🧹 Botón Limpiar clickeado');
             limpiarFiltros();
         });
-        console.log('✅ Evento de limpieza configurado');
     }
 
+    // Enter en inputs
     container.querySelectorAll('.filter-input').forEach(inp => {
         inp.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                console.log(`⌨️ Enter presionado en: ${this.id}`);
                 aplicarFiltros();
             }
         });
     });
 
+    // Select de límite
     const selectLimit = container.querySelector('#select-limit');
     if (selectLimit) {
         const nuevoSelect = selectLimit.cloneNode(true);
         selectLimit.parentNode.replaceChild(nuevoSelect, selectLimit);
         
         nuevoSelect.addEventListener('change', function() {
-            console.log(`📊 Límite cambiado a: ${this.value}`);
             appState.elementosPorPagina = parseInt(this.value) || 50;
             appState.paginaActual = 1;
             renderizar();
