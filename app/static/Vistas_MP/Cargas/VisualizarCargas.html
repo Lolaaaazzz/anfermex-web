@@ -1,3 +1,4 @@
+<!-- app/static/Vistas_MP/Cargas/VisualizarCargas.html -->
 <div class="visualizar-cargas-container" style="height: 100%; display: flex; flex-direction: column; background: #f8f9fa; border-radius: 8px; overflow: hidden; margin-bottom: 0;">
     <!-- FILTROS -->
     <div class="px-3 py-2 border-bottom bg-white" style="flex-shrink: 0;">
@@ -63,15 +64,14 @@
                     </button>
                     <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownDestinoFilter">
                         <div id="destinoCheckboxesContainer">
-                            <!-- Se llenará dinámicamente -->
                             <div class="text-muted small p-1">Cargando destinos...</div>
                         </div>
                         <hr class="my-1 border-secondary opacity-25">
                         <div class="d-flex gap-1 mt-1">
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('destino', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="destino" data-selector-valor="true" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Todos
                             </button>
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('destino', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="destino" data-selector-valor="false" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Ninguno
                             </button>
                         </div>
@@ -107,10 +107,10 @@
                         </div>
                         <hr class="my-1 border-secondary opacity-25">
                         <div class="d-flex gap-1 mt-1">
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('estado', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="estado" data-selector-valor="true" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Todos
                             </button>
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('estado', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="estado" data-selector-valor="false" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Ninguno
                             </button>
                         </div>
@@ -139,15 +139,14 @@
                     </button>
                     <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownProveedorFilter">
                         <div id="proveedorCheckboxesContainer">
-                            <!-- Se llenará dinámicamente -->
                             <div class="text-muted small p-1">Cargando proveedores...</div>
                         </div>
                         <hr class="my-1 border-secondary opacity-25">
                         <div class="d-flex gap-1 mt-1">
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('proveedor', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="proveedor" data-selector-valor="true" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Todos
                             </button>
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('proveedor', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="proveedor" data-selector-valor="false" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Ninguno
                             </button>
                         </div>
@@ -170,15 +169,14 @@
                     </button>
                     <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownContratoFilter">
                         <div id="contratoCheckboxesContainer">
-                            <!-- Se llenará dinámicamente -->
                             <div class="text-muted small p-1">Cargando contratos...</div>
                         </div>
                         <hr class="my-1 border-secondary opacity-25">
                         <div class="d-flex gap-1 mt-1">
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('contrato', true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="contrato" data-selector-valor="true" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Todos
                             </button>
-                            <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodos('contrato', false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                            <button class="btn btn-xs btn-light border w-100 text-secondary" data-selector-tipo="contrato" data-selector-valor="false" style="font-size: 0.65rem; padding: 2px 4px;">
                                 Ninguno
                             </button>
                         </div>
@@ -186,6 +184,7 @@
                 </div>
             </div>
 
+            <!-- Botones -->
             <div class="col-md-2 col-6 d-flex gap-2">
                 <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltros">
                     <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
@@ -203,6 +202,7 @@
         </small>
     </div>
 
+    <!-- TABLA -->
     <div class="table-responsive" style="flex: 1; overflow-x: auto; overflow-y: auto; min-height: 0;">
         <table class="table table-hover table-striped table-sm mb-0" id="tablaCargasVisualizar" style="font-size: 0.75rem; white-space: nowrap;">
             <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
@@ -235,6 +235,7 @@
         </table>
     </div>
 
+    <!-- PAGINACIÓN -->
     <div class="d-flex justify-content-between align-items-center px-3 py-1" style="background: white; border-top: 1px solid #dee2e6; flex-shrink: 0; font-size: 0.7rem;">
         <div id="infoPaginacion" class="text-muted small"></div>
         <div class="d-flex align-items-center gap-2">
@@ -250,711 +251,3 @@
         </div>
     </div>
 </div>
-
-<script>
-    // ============================================
-    // VISUALIZAR CARGAS - DASHBOARD
-    // ============================================
-
-    const API_BASE = '';
-    let todasLasCargasVisualizar = [];
-    let cargasFiltradasVisualizar = [];
-    let paginaActualVisualizar = 1;
-    let elementosPorPaginaVisualizar = 50;
-    let ordenActualVisualizar = { campo: 'id_carga', ascendente: false };
-
-    // ============================================
-    // FUNCIONES PRINCIPALES
-    // ============================================
-
-    async function cargarCargasVisualizar() {
-        try {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                mostrarErrorVisualizar('No hay sesión activa');
-                return;
-            }
-
-            const response = await fetch(`${API_BASE}/api/lascargas/`, {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-
-            if (!response.ok) {
-                throw new Error(`Error ${response.status}: ${response.statusText}`);
-            }
-
-            const data = await response.json();
-            todasLasCargasVisualizar = data.items || [];
-            cargasFiltradasVisualizar = [...todasLasCargasVisualizar];
-            
-            actualizarContadorVisualizar(todasLasCargasVisualizar.length);
-            renderizarTablaVisualizar();
-
-        } catch (error) {
-            console.error('Error cargando cargas:', error);
-            mostrarErrorVisualizar(error.message);
-        }
-    }
-
-    function renderizarTablaVisualizar() {
-        const tbody = document.getElementById('cargasBodyVisualizar');
-        const inicio = (paginaActualVisualizar - 1) * elementosPorPaginaVisualizar;
-        const fin = inicio + elementosPorPaginaVisualizar;
-        const datosPagina = cargasFiltradasVisualizar.slice(inicio, fin);
-
-        if (cargasFiltradasVisualizar.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="17" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
-                        No hay registros de cargas
-                    </td>
-                </tr>
-            `;
-            actualizarPaginacionVisualizar();
-            return;
-        }
-
-        tbody.innerHTML = datosPagina.map((carga, index) => {
-            const numGlobal = inicio + index + 1;
-            const estadoBadge = obtenerBadgeEstadoVisualizar(carga.estado_carga);
-            const tieneObs = carga.observaciones && carga.observaciones.trim() !== '';
-            
-            return `
-                <tr>
-                    <td class="text-center fw-bold">${numGlobal}</td>
-                    <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
-                    <td>${escapeHtml(carga.folio_mina || '')}</td>
-                    <td>${formatearFechaVisualizar(carga.fecha_carga)}</td>
-                    <td>${escapeHtml(carga.nombre_operador || '')}</td>
-                    <td>${escapeHtml(carga.numero_telefono || '')}</td>
-                    <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
-                    <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
-                    <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
-                    <td class="fw-bold text-center">${formatearNumeroVisualizar(carga.total_m3_cargados || 0)}</td>
-                    <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
-                    <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
-                    <td class="text-center">${estadoBadge}</td>
-                    <td>${escapeHtml(carga.proveedor_carga || '')}</td>
-                    <td>${escapeHtml(carga.contrato_nombre || '')}</td>
-                    <td class="text-center">
-                        ${tieneObs 
-                            ? `<i class="fas fa-sticky-note text-warning" 
-                                style="cursor:pointer" 
-                                onclick="verObservacionVisualizar('${escapeHtml(carga.observaciones)}')"
-                                title="${escapeHtml(carga.observaciones)}">
-                            </i>`
-                            : `<span class="text-muted">—</span>`
-                        }
-                    </td>
-                </tr>
-            `;
-        }).join('');
-
-        actualizarContadorVisualizar(cargasFiltradasVisualizar.length);
-        actualizarPaginacionVisualizar();
-    }
-
-    // ============================================
-    // FILTROS
-    // ============================================
-
-    function aplicarFiltrosVisualizar() {
-        if (!todasLasCargasVisualizar || todasLasCargasVisualizar.length === 0) {
-            cargasFiltradasVisualizar = [];
-            renderizarTablaVisualizar();
-            return;
-        }
-
-        let filtradas = [...todasLasCargasVisualizar];
-
-        // Folio
-        const folioDesde = parseInt(document.getElementById('filter-folio-desde-v')?.value || 0);
-        const folioHasta = parseInt(document.getElementById('filter-folio-hasta-v')?.value || 0);
-        if (folioDesde || folioHasta) {
-            filtradas = filtradas.filter(c =>
-                (!folioDesde || c.folio >= folioDesde) &&
-                (!folioHasta || c.folio <= folioHasta)
-            );
-        }
-
-        // Fecha
-        const fechaDesde = document.getElementById('filter-fecha-desde-v')?.value || '';
-        const fechaHasta = document.getElementById('filter-fecha-hasta-v')?.value || '';
-        if (fechaDesde || fechaHasta) {
-            filtradas = filtradas.filter(c => {
-                const fecha = c.fecha_carga?.split('T')[0] || '';
-                return (!fechaDesde || fecha >= fechaDesde) &&
-                       (!fechaHasta || fecha <= fechaHasta);
-            });
-        }
-
-        // Operador
-        const operador = document.getElementById('filter-operador-v')?.value?.trim().toLowerCase() || '';
-        if (operador) {
-            filtradas = filtradas.filter(c =>
-                (c.nombre_operador || '').toLowerCase().includes(operador)
-            );
-        }
-
-        // Origen
-        const origen = document.getElementById('filter-origen-v')?.value?.trim().toLowerCase() || '';
-        if (origen) {
-            filtradas = filtradas.filter(c =>
-                (c.origen_nombre || '').toLowerCase().includes(origen)
-            );
-        }
-
-        // Destino
-        const destinosSeleccionados = [];
-        document.querySelectorAll('.filter-check-destino:checked').forEach(cb => {
-            destinosSeleccionados.push(cb.value.toLowerCase());
-        });
-        if (destinosSeleccionados.length > 0) {
-            filtradas = filtradas.filter(c => {
-                const destino = (c.destino_nombre || '').toLowerCase();
-                return destinosSeleccionados.some(d => destino.includes(d));
-            });
-        }
-
-        const contratosSeleccionados = [];
-            document.querySelectorAll('.filter-check-contrato:checked').forEach(cb => {
-                contratosSeleccionados.push(parseInt(cb.value));
-            });
-            if (contratosSeleccionados.length > 0) {
-                filtradas = filtradas.filter(c => {
-                    return contratosSeleccionados.includes(c.contrato_id);
-                });
-        }
-
-
-const estadosSeleccionados = [];
-    if (document.getElementById('chk-pendiente')?.checked) estadosSeleccionados.push('Pendiente');
-    if (document.getElementById('chk-descargada')?.checked) estadosSeleccionados.push('Descargada');
-    if (document.getElementById('chk-cancelada')?.checked) estadosSeleccionados.push('Cancelada');
-    if (estadosSeleccionados.length > 0) {
-        filtradas = filtradas.filter(c => {
-            return estadosSeleccionados.includes(c.estado_carga || 'Pendiente');
-        });
-    }
-
-        // m³ mínimo
-        const m3Min = parseFloat(document.getElementById('filter-m3-min-v')?.value || 0);
-        if (m3Min) {
-            filtradas = filtradas.filter(c => (c.total_m3_cargados || 0) >= m3Min);
-        }
-
-        cargasFiltradasVisualizar = filtradas;
-        paginaActualVisualizar = 1;
-        renderizarTablaVisualizar();
-    }
-
-    function limpiarFiltrosVisualizar() {
-        document.querySelectorAll('.filter-input-visualizar').forEach(inp => inp.value = '');
-        document.querySelectorAll('.filter-check-visualizar').forEach(cb => cb.checked = true);
-        cargasFiltradasVisualizar = [...todasLasCargasVisualizar];
-        paginaActualVisualizar = 1;
-        renderizarTablaVisualizar();
-    }
-
-    // ============================================
-    // PAGINACIÓN
-    // ============================================
-
-    function actualizarPaginacionVisualizar() {
-        const total = cargasFiltradasVisualizar.length;
-        const totalPaginas = Math.ceil(total / elementosPorPaginaVisualizar) || 1;
-
-        const info = document.getElementById('info-paginacion-visualizar');
-        if (info) {
-            info.textContent = `Página ${paginaActualVisualizar} de ${totalPaginas} — ${total} registros`;
-        }
-
-        const controles = document.getElementById('controles-paginacion-visualizar');
-        if (controles) {
-            controles.innerHTML = `
-                <button class="btn btn-outline-secondary btn-sm" 
-                    ${paginaActualVisualizar <= 1 ? 'disabled' : ''} 
-                    onclick="cambiarPaginaVisualizar(${paginaActualVisualizar - 1})">
-                    <i class="fas fa-chevron-left"></i>
-                </button>
-                <button class="btn btn-outline-secondary btn-sm" 
-                    ${paginaActualVisualizar >= totalPaginas ? 'disabled' : ''} 
-                    onclick="cambiarPaginaVisualizar(${paginaActualVisualizar + 1})">
-                    <i class="fas fa-chevron-right"></i>
-                </button>
-            `;
-        }
-    }
-    window.seleccionarTodos = function(tipo, seleccionar) {
-        const container = document.getElementById('mainContentArea');
-        if (!container) return;
-        
-        const checkboxes = container.querySelectorAll(`.filter-check-${tipo}`);
-        checkboxes.forEach(cb => cb.checked = seleccionar);
-        
-        // Actualizar label y aplicar filtros
-        actualizarLabelFiltro(tipo, container);
-        aplicarFiltrosVisualizar();
-    };
-    function actualizarLabelFiltro(tipo, container) {
-        const checkboxes = container.querySelectorAll(`.filter-check-${tipo}`);
-        const checked = Array.from(checkboxes).filter(cb => cb.checked);
-        const labelId = tipo === 'destino' ? 'destinoFilterLabel' :
-                        tipo === 'proveedor' ? 'proveedorFilterLabel' :
-                        tipo === 'contrato' ? 'contratoFilterLabel' : 'estadoFilterLabel';
-        const countId = tipo === 'destino' ? 'destinoFilterCount' :
-                        tipo === 'proveedor' ? 'proveedorFilterCount' :
-                        tipo === 'contrato' ? 'contratoFilterCount' : 'estadoFilterCount';
-        
-        const label = document.getElementById(labelId);
-        const count = document.getElementById(countId);
-        
-        if (label) {
-            if (checked.length === 0) {
-                label.textContent = 'Ninguno';
-            } else if (checked.length === checkboxes.length) {
-                label.textContent = 'Todos';
-            } else if (checked.length <= 2) {
-                const nombres = checked.map(cb => cb.getAttribute('data-nombre') || cb.value || cb.id.replace('chk-', ''));
-                label.textContent = nombres.join(', ');
-            } else {
-                label.textContent = `${checked.length} seleccionados`;
-            }
-        }
-        
-        if (count) {
-            count.textContent = checked.length;
-        }
-    }
-
-    function cambiarPaginaVisualizar(nuevaPagina) {
-        const totalPaginas = Math.ceil(cargasFiltradasVisualizar.length / elementosPorPaginaVisualizar) || 1;
-        if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
-        paginaActualVisualizar = nuevaPagina;
-        renderizarTablaVisualizar();
-    }
-
-    // ============================================
-    // UTILERÍAS
-    // ============================================
-
-    function formatearFechaVisualizar(fecha) {
-        if (!fecha) return '';
-        try {
-            const d = new Date(fecha);
-            return d.toISOString().split('T')[0];
-        } catch {
-            return fecha;
-        }
-    }
-
-    function formatearNumeroVisualizar(numero) {
-        if (numero === undefined || numero === null) return '0.00';
-        return new Intl.NumberFormat('es-MX', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(numero);
-    }
-
-    function escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function obtenerBadgeEstadoVisualizar(estado) {
-        const estados = {
-            'Descargada': '<span class="badge rounded-pill bg-success" style="font-size: 0.65rem;">Descargada</span>',
-            'Cancelada': '<span class="badge rounded-pill bg-danger" style="font-size: 0.65rem;">Cancelada</span>',
-            'Pendiente': '<span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem;">Pendiente</span>'
-        };
-        return estados[estado] || `<span class="badge rounded-pill bg-secondary" style="font-size: 0.65rem;">${estado || 'Pendiente'}</span>`;
-    }
-
-    function actualizarContadorVisualizar(total) {
-        const span = document.getElementById('numRegistros');
-        if (span) span.textContent = total || 0;
-    }
-    async function cargarCheckboxesFiltros() {
-        try {
-            const token = localStorage.getItem('token');
-            if (!token) return;
-
-            const headers = { 'Authorization': 'Bearer ' + token };
-
-            // 1. Cargar DESTINOS
-            console.log('📋 Cargando destinos...');
-            const responseDestinos = await fetch('/api/lascargas/lugares', { headers });
-            if (responseDestinos.ok) {
-                const data = await responseDestinos.json();
-                const container = document.getElementById('destinoCheckboxesContainer');
-                if (container) {
-                    const destinos = data.lugares.filter(l => l.lugares_tipoLugar === 'Tiro');
-                    container.innerHTML = '';
-                    destinos.sort((a, b) => a.lugares_nombre.localeCompare(b.lugares_nombre));
-                    destinos.forEach(d => {
-                        const div = document.createElement('div');
-                        div.className = 'form-check d-flex align-items-center gap-2 mb-1';
-                        div.innerHTML = `
-                            <input class="form-check-input filter-check-destino m-0" 
-                                type="checkbox" 
-                                id="chk-destino-${d.lugares_id}" 
-                                value="${d.lugares_nombre}"
-                                data-nombre="${d.lugares_nombre}"
-                                data-id="${d.lugares_id}"
-                                checked>
-                            <label class="form-check-label text-dark fw-normal" for="chk-destino-${d.lugares_id}">
-                                ${d.lugares_nombre}
-                            </label>
-                        `;
-                        container.appendChild(div);
-                    });
-                    console.log(`✅ ${destinos.length} destinos cargados`);
-                    
-                    // Agregar eventos a los checkboxes
-                    container.querySelectorAll('.filter-check-destino').forEach(cb => {
-                        cb.addEventListener('change', function() {
-                            actualizarLabelFiltro('destino', document.getElementById('mainContentArea'));
-                            aplicarFiltrosVisualizar();
-                        });
-                    });
-                    actualizarLabelFiltro('destino', document.getElementById('mainContentArea'));
-                }
-            }
-
-            // 2. Cargar PROVEEDORES
-            console.log('📋 Cargando proveedores...');
-            const responseProveedores = await fetch('/api/lascargas/proveedores', { headers });
-            if (responseProveedores.ok) {
-                const data = await responseProveedores.json();
-                const container = document.getElementById('proveedorCheckboxesContainer');
-                if (container) {
-                    container.innerHTML = '';
-                    data.proveedores.sort((a, b) => a.proveedor_nombre.localeCompare(b.proveedor_nombre));
-                    data.proveedores.forEach(p => {
-                        const div = document.createElement('div');
-                        div.className = 'form-check d-flex align-items-center gap-2 mb-1';
-                        div.innerHTML = `
-                            <input class="form-check-input filter-check-proveedor m-0" 
-                                type="checkbox" 
-                                id="chk-proveedor-${p.proveedor_id}" 
-                                value="${p.proveedor_nombre}"
-                                data-nombre="${p.proveedor_nombre}"
-                                data-id="${p.proveedor_id}"
-                                checked>
-                            <label class="form-check-label text-dark fw-normal" for="chk-proveedor-${p.proveedor_id}">
-                                ${p.proveedor_nombre}
-                            </label>
-                        `;
-                        container.appendChild(div);
-                    });
-                    console.log(`✅ ${data.proveedores.length} proveedores cargados`);
-                    
-                    container.querySelectorAll('.filter-check-proveedor').forEach(cb => {
-                        cb.addEventListener('change', function() {
-                            actualizarLabelFiltro('proveedor', document.getElementById('mainContentArea'));
-                            aplicarFiltrosVisualizar();
-                        });
-                    });
-                    actualizarLabelFiltro('proveedor', document.getElementById('mainContentArea'));
-                }
-            }
-
-            // 3. Cargar CONTRATOS
-            console.log('📋 Cargando contratos...');
-            const responseContratos = await fetch('/api/lascargas/contratos/activos', { headers });
-            if (responseContratos.ok) {
-                const data = await responseContratos.json();
-                const container = document.getElementById('contratoCheckboxesContainer');
-                if (container) {
-                    container.innerHTML = '';
-                    data.contratos.sort((a, b) => a.nombre.localeCompare(b.nombre));
-                    data.contratos.forEach(c => {
-                        const div = document.createElement('div');
-                        div.className = 'form-check d-flex align-items-center gap-2 mb-1';
-                        const nombre = c.nombre || `Contrato ${c.contrato_id}`;
-                        div.innerHTML = `
-                            <input class="form-check-input filter-check-contrato m-0" 
-                                type="checkbox" 
-                                id="chk-contrato-${c.contrato_id}" 
-                                value="${c.contrato_id}"
-                                data-nombre="${nombre}"
-                                data-id="${c.contrato_id}"
-                                checked>
-                            <label class="form-check-label text-dark fw-normal" for="chk-contrato-${c.contrato_id}">
-                                ${nombre}
-                            </label>
-                        `;
-                        container.appendChild(div);
-                    });
-                    console.log(`✅ ${data.contratos.length} contratos cargados`);
-                    
-                    container.querySelectorAll('.filter-check-contrato').forEach(cb => {
-                        cb.addEventListener('change', function() {
-                            actualizarLabelFiltro('contrato', document.getElementById('mainContentArea'));
-                            aplicarFiltrosVisualizar();
-                        });
-                    });
-                    actualizarLabelFiltro('contrato', document.getElementById('mainContentArea'));
-                }
-            }
-
-            console.log('✅ Todos los checkboxes cargados correctamente');
-
-        } catch (error) {
-            console.error('❌ Error cargando checkboxes:', error);
-        }
-    }
-    function mostrarErrorVisualizar(mensaje) {
-        const tbody = document.getElementById('cargasBodyVisualizar');
-        if (tbody) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="17" class="text-center text-danger py-4">
-                        <i class="fas fa-exclamation-triangle fa-2x mb-2 d-block"></i>
-                        Error: ${mensaje}
-                    </td>
-                </tr>
-            `;
-        }
-    }
-
-    window.verObservacionVisualizar = function(observacion) {
-        const modalHTML = `
-            <div class="modal fade" id="modalObservacionVisualizar" tabindex="-1">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title">
-                                <i class="fas fa-sticky-note text-warning"></i> Observaciones
-                            </h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <p style="white-space: pre-wrap;">${escapeHtml(observacion)}</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        const existing = document.getElementById('modalObservacionVisualizar');
-        if (existing) existing.remove();
-
-        const container = document.createElement('div');
-        container.innerHTML = modalHTML;
-        document.body.appendChild(container);
-
-        const modal = new bootstrap.Modal(document.getElementById('modalObservacionVisualizar'));
-        modal.show();
-
-        container.addEventListener('hidden.bs.modal', () => {
-            container.remove();
-        });
-    };
-
-    // ============================================
-    // EXPONER FUNCIONES GLOBALES
-    // ============================================
-
-    window.aplicarFiltrosVisualizar = aplicarFiltrosVisualizar;
-    window.limpiarFiltrosVisualizar = limpiarFiltrosVisualizar;
-    window.cambiarPaginaVisualizar = cambiarPaginaVisualizar;
-
-    // ============================================
-    // EVENT LISTENERS
-    // ============================================
-    document.addEventListener('click', function (e) {
-        if (e.target && (e.target.id === 'btnAplicarFiltrosV' || e.target.closest('#btnAplicarFiltrosV'))) {
-            aplicarFiltrosVisualizar();
-        }
-    });
-    document.addEventListener('DOMContentLoaded', function() {
-        // Cargar datos
-        cargarCargasVisualizar();
-
-        // Botón de filtros
-        document.getElementById('btnAplicarFiltrosV')?.addEventListener('click', aplicarFiltrosVisualizar);
-
-        // Enter en filtros
-        document.querySelectorAll('.filter-input-visualizar').forEach(inp => {
-            inp.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') aplicarFiltrosVisualizar();
-            });
-        });
-
-        // Cambio de límite de registros
-        document.getElementById('select-limit-visualizar')?.addEventListener('change', function() {
-            elementosPorPaginaVisualizar = parseInt(this.value) || 50;
-            paginaActualVisualizar = 1;
-            renderizarTablaVisualizar();
-        });
-
-        // Checkboxes de estado
-        document.querySelectorAll('.filter-check-visualizar').forEach(cb => {
-            cb.addEventListener('change', aplicarFiltrosVisualizar);
-        });
-
-        // Inputs numéricos - aplicar al cambiar
-        document.querySelectorAll('.filter-input-visualizar[type="number"]').forEach(inp => {
-            inp.addEventListener('change', aplicarFiltrosVisualizar);
-        });
-    });
-</script>
-
-<style>
-    .visualizar-cargas-container {
-        height: 100%;
-        min-height: 0;
-        max-height: none !important; /* Elimina la restricción de calc(100vh - 120px) */
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-    }
-    /* Scroll personalizado */
-    .visualizar-cargas-container .table-responsive::-webkit-scrollbar {
-        width: 6px;
-        height: 6px;
-    }
-
-    .visualizar-cargas-container .table-responsive::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 3px;
-    }
-
-    .visualizar-cargas-container .table-responsive::-webkit-scrollbar-thumb {
-        background: #888;
-        border-radius: 3px;
-    }
-
-    .visualizar-cargas-container .table-responsive::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-
-    /* Estilos de tabla compacta */
-    .table-visualizar-cargas {
-        font-size: 0.7rem;
-    }
-
-    .table-visualizar-cargas th {
-        white-space: nowrap;
-        padding: 4px 6px;
-        font-size: 0.65rem;
-        text-align: center;
-        border-bottom: 2px solid #dee2e6;
-    }
-
-    .table-visualizar-cargas td {
-        padding: 3px 6px;
-        vertical-align: middle;
-        border-bottom: 1px solid #f0f0f0;
-    }
-
-    .table-visualizar-cargas tr:hover {
-        background-color: #f8f9fa;
-    }
-
-    .table-visualizar-cargas .badge {
-        font-size: 0.6rem;
-        padding: 2px 6px;
-    }
-
-    /* Formularios compactos */
-    .form-control-xs {
-        height: 22px;
-        font-size: 0.7rem;
-        padding: 1px 6px;
-        border-radius: 3px;
-    }
-
-    .form-label-xs {
-        font-size: 0.6rem;
-        margin-bottom: 1px;
-        color: #6c757d;
-        font-weight: 500;
-        display: block;
-    }
-
-    /* Alternancia de colores en filas */
-    .table-striped-visualizar > tbody > tr:nth-of-type(odd) {
-        background-color: rgba(0,0,0,.02);
-    }
-
-    /* Badge contador */
-    .badge-contador {
-        font-size: 0.7rem;
-        padding: 4px 10px;
-        background: rgba(255,255,255,0.15);
-        border-radius: 20px;
-        color: white;
-    }
-    .table-visualizar-cargas {
-        font-size: 0.7rem;
-    }
-
-    /* Forzar que el texto no baje de línea en CELDAS y ENCABEZADOS */
-    .table-visualizar-cargas th,
-    .table-visualizar-cargas td {
-        white-space: nowrap; 
-    }
-
-    .table-visualizar-cargas th {
-        padding: 4px 6px;
-        font-size: 0.65rem;
-        text-align: center;
-        border-bottom: 2px solid #dee2e6;
-    }
-
-    .table-visualizar-cargas td {
-        padding: 3px 6px;
-        vertical-align: middle;
-        border-bottom: 1px solid #f0f0f0;
-    }
-    .status-chip-check {
-    flex: 1;
-}
-
-    .badge-chip {
-        display: inline-block;
-        width: 100%;
-        padding: 3px 0 !important;
-        font-size: 0.65rem !important;
-        font-weight: 600 !important;
-        text-align: center;
-        border-radius: 4px !important;
-        border: 1px solid transparent !important;
-        opacity: 0.4;
-        transition: all 0.2s ease;
-        cursor: pointer;
-    }
-
-    /* Colores inactivos / activos mediante pseudo-clases de Bootstrap */
-    .chip-warning { background-color: #ffeba8; color: #856404; border-color: #ffeba8 !important; }
-    .chip-success { background-color: #d4edda; color: #155724; border-color: #d4edda !important; }
-    .chip-danger { background-color: #f8d7da; color: #721c24; border-color: #f8d7da !important; }
-
-    .btn-check:checked + .badge-chip {
-        opacity: 1;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    .btn-check:checked + .chip-warning { background-color: #ffc107; color: #212529; }
-    .btn-check:checked + .chip-success { background-color: #198754; color: #ffffff; }
-    .btn-check:checked + .chip-danger { background-color: #dc3545; color: #ffffff; }
-
-    /* Ajustes adicionales para inputs compactos */
-    .input-group-sm > .form-control-xs, 
-    .input-group-sm > .input-group-text {
-        height: 26px !important;
-        font-size: 0.72rem !important;
-    }
-
-    .h-26 {
-        height: 26px;
-    }
-</style>
