@@ -77,7 +77,11 @@ export function getContratos() { return contratosLista; }
 // ============================================
 
 export async function obtenerTodasLasCargas(forceRefresh = false) {
+    console.log(`🔍 obtenerTodasLasCargas llamado con forceRefresh=${forceRefresh}`);
+    console.log(`📦 Caché actual: ${todasLasCargas.length} cargas`);
+    
     if (!forceRefresh && todasLasCargas.length > 0) {
+        console.log(`📦 Usando caché: ${todasLasCargas.length} cargas`);
         return todasLasCargas;
     }
 
@@ -88,6 +92,7 @@ export async function obtenerTodasLasCargas(forceRefresh = false) {
             return [];
         }
 
+        console.log('🌐 Solicitando cargas al servidor...');
         const response = await fetch(`${API_BASE}/api/lascargas/`, {
             headers: {
                 'Authorization': 'Bearer ' + token,
@@ -100,7 +105,17 @@ export async function obtenerTodasLasCargas(forceRefresh = false) {
         }
 
         const data = await response.json();
+        console.log(`📊 Respuesta del servidor:`);
+        console.log(`   - Total en BD: ${data.total || 'no disponible'}`);
+        console.log(`   - Items recibidos: ${data.items?.length || 0}`);
+        
         todasLasCargas = data.items || [];
+        console.log(`✅ Caché actualizado: ${todasLasCargas.length} cargas`);
+        
+        if (data.total && data.total !== todasLasCargas.length) {
+            console.warn(`⚠️ Discrepancia: BD dice ${data.total} pero solo se recibieron ${todasLasCargas.length}`);
+        }
+        
         return todasLasCargas;
     } catch (error) {
         console.error('Error obteniendo cargas:', error);
