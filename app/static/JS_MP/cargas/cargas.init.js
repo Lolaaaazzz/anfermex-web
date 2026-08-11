@@ -16,7 +16,8 @@ import {
     procesarSeleccionOperador,
     configurarBotonBaja,
     configurarBotonCancelar,
-    limpiarFormularioBajas
+    limpiarFormularioBajas,
+    configurarReportes
 } from './cargas.ui.js';
 
 import { 
@@ -131,6 +132,39 @@ async function initVistaVer(container) {
             `;
         }
     }
+}
+function initVistaReportes(container) {
+    console.log('Inicializando vista de Reportes');
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('Cargas obtenidas para REPORTES:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            configurarReportes(container, cargas);
+        } else {
+            console.warn('No hay cargas disponibles');
+            const mensaje = container.querySelector('#alertaErrorReporte');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    No hay cargas disponibles para generar reportes.
+                `;
+                mensaje.className = 'alert alert-warning';
+                mensaje.classList.remove('d-none');
+            }
+        }
+    }).catch(error => {
+        console.error('Error cargando cargas para reportes:', error);
+        const mensaje = container.querySelector('#alertaErrorReporte');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <i class="fas fa-exclamation-circle"></i> 
+                Error al cargar las cargas: ${error.message}
+            `;
+            mensaje.className = 'alert alert-danger';
+            mensaje.classList.remove('d-none');
+        }
+    });
 }
 function initVistaConsulta(container) {
     console.log('Inicializando vista de Consulta');
