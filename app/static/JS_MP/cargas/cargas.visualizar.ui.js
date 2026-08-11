@@ -730,7 +730,7 @@ export function crearEstructuraTabla(container) {
                         <label class="form-label-xs fw-semibold text-secondary">Operador</label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-white text-muted px-2"><i class="fas fa-search fa-xs"></i></span>
-                            <input type="text" class="form-control form-control-xs filter-input border-start-0" id="filter-operador" placeholder="Nombre o ID">
+                            <input type="text" class="form-control form-control-xs filter-input border-start-0" id="filter-operador" placeholder="Nombre">
                         </div>
                     </div>
 
@@ -751,7 +751,6 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="destinoFilterLabel">Todos</span>
-                                <span class="badge bg-primary rounded-pill" id="destinoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
                             </button>
                             <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownDestinoFilter">
                                 <div id="destinoCheckboxesContainer">
@@ -781,7 +780,6 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="estadoFilterLabel">Todos</span>
-                                <span class="badge bg-primary rounded-pill" id="estadoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
                             </button>
                             <div class="dropdown-menu p-2 shadow-sm" style="min-width: 160px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
                                 <div class="form-check d-flex align-items-center gap-2 mb-1">
@@ -826,7 +824,6 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="proveedorFilterLabel">Todos</span>
-                                <span class="badge bg-primary rounded-pill" id="proveedorFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
                             </button>
                             <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownProveedorFilter">
                                 <div id="proveedorCheckboxesContainer">
@@ -856,7 +853,6 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="contratoFilterLabel">Todos</span>
-                                <span class="badge bg-primary rounded-pill" id="contratoFilterCount" style="font-size: 0.55rem; padding: 1px 5px; min-width: 18px;">0</span>
                             </button>
                             <div class="dropdown-menu p-2 shadow-sm" style="min-width: 180px; font-size: 0.75rem; max-height: 200px; overflow-y: auto;" aria-labelledby="dropdownContratoFilter">
                                 <div id="contratoCheckboxesContainer">
