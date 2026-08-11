@@ -66,18 +66,11 @@ export async function initCargas(contexto, container) {
 }
 
 async function initVistaVer(container) {
-    console.log('=== INICIO initVistaVer ===');
+    console.log('Inicializando vista de Visualizar Cargas');
     
     try {
         var cargas = await obtenerTodasLasCargas(true);
-        console.log('Cargas obtenidas del servidor:', cargas.length);
-        
-        // Log de contratos en las cargas
-        const contratosEnCargas = new Set();
-        cargas.forEach(c => {
-            if (c.contrato_id) contratosEnCargas.add(c.contrato_id);
-        });
-        console.log('Contratos presentes en las cargas:', Array.from(contratosEnCargas));
+        console.log(cargas.length + ' cargas cargadas para visualizacion');
         
         var appState = {
             todasLasCargas: cargas,
@@ -121,13 +114,14 @@ async function initVistaVer(container) {
             });
         }
 
+        // ✅ FORZAR LIMPIEZA DE FILTROS DESPUÉS DE CARGAR
         setTimeout(function() {
-            console.log('=== FORZANDO LIMPIEZA DE FILTROS ===');
+            console.log('🧹 Forzando limpieza de filtros para mostrar TODAS las cargas...');
+            // Primero asegurar que todos los checkboxes estén marcados
             const checkboxes = container.querySelectorAll('.filter-check-contrato, .filter-check-destino, .filter-check-proveedor, .filter-check');
-            console.log('Checkboxes encontrados:', checkboxes.length);
             checkboxes.forEach(cb => cb.checked = true);
-            console.log('Todos los checkboxes marcados como checked');
             
+            // Actualizar labels
             ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
                 if (typeof actualizarLabelFiltro === 'function') {
                     actualizarLabelFiltro(tipo, container);
@@ -137,6 +131,7 @@ async function initVistaVer(container) {
                 actualizarLabelEstado(container);
             }
             
+            // Aplicar filtros limpios
             aplicarFiltrosDesdeUI(container);
         }, 500);
 
@@ -154,7 +149,6 @@ async function initVistaVer(container) {
             `;
         }
     }
-    console.log('=== FIN initVistaVer ===');
 }
 function initVistaReportes(container) {
     console.log('Inicializando vista de Reportes');
