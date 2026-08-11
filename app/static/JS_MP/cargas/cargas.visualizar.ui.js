@@ -1,5 +1,7 @@
+let appStateGlobal = null;
+let containerGlobal = null;
 export async function initVisualizarCargas(container, appState) {
-    console.log('📋 Inicializando vista de Visualizar Cargas desde UI');
+    console.log('Inicializando vista de Visualizar Cargas desde UI');
     
     // Guardar referencias globales
     appStateGlobal = appState;
@@ -138,7 +140,7 @@ async function cargarCheckboxesFiltros(container) {
         const headers = { 'Authorization': 'Bearer ' + token };
 
         // 1. Cargar DESTINOS
-        console.log('📋 Cargando destinos...');
+        console.log('Cargando destinos...');
         const responseDestinos = await fetch('/api/lascargas/lugares', { headers });
         if (responseDestinos.ok) {
             const data = await responseDestinos.json();
@@ -164,7 +166,7 @@ async function cargarCheckboxesFiltros(container) {
                     `;
                     containerEl.appendChild(div);
                 });
-                console.log(`✅ ${destinos.length} destinos cargados`);
+                console.log(`${destinos.length} destinos cargados`);
             }
         }
 
@@ -199,7 +201,7 @@ async function cargarCheckboxesFiltros(container) {
         }
 
         // 3. Cargar CONTRATOS
-        console.log('📋 Cargando contratos...');
+        console.log('Cargando contratos...');
         const responseContratos = await fetch('/api/lascargas/contratos/activos', { headers });
         if (responseContratos.ok) {
             const data = await responseContratos.json();
@@ -225,7 +227,7 @@ async function cargarCheckboxesFiltros(container) {
                     `;
                     containerEl.appendChild(div);
                 });
-                console.log(`✅ ${data.contratos.length} contratos cargados`);
+                console.log(`${data.contratos.length} contratos cargados`);
             }
         }
 
@@ -235,10 +237,10 @@ async function cargarCheckboxesFiltros(container) {
         actualizarLabelFiltro('contrato', container);
         actualizarLabelEstado(container);
 
-        console.log('✅ Todos los checkboxes cargados correctamente');
+        console.log('Todos los checkboxes cargados correctamente');
 
     } catch (error) {
-        console.error('❌ Error cargando checkboxes:', error);
+        console.error('Error cargando checkboxes:', error);
     }
 }
 
