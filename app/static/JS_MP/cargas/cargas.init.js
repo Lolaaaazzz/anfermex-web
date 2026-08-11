@@ -11,10 +11,13 @@ import {
     inicializarFormularioNuevo, 
     configurarBuscadorFolios,
     manejarActualizacionCarga,
-    configurarBotonBaja,
     configurarBuscadorFoliosBajas,
-    procesarSeleccionOperador  
+    procesarSeleccionOperador,
+    configurarBotonBaja,
+    configurarBotonCancelar,
+    limpiarFormularioBajas
 } from './cargas.ui.js';
+
 import { 
     crearEstructuraTabla, 
     renderizarTablaCargas,
@@ -340,7 +343,6 @@ function initVistaBajas(container) {
         }
     });
 }
-
 function configurarBotonCancelar(container) {
     const btnCancelar = container.querySelector('#btn-cancelar-carga');
     if (!btnCancelar) {
