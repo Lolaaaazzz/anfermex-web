@@ -1722,7 +1722,7 @@ export function configurarReportes(container, cargas) {
                         text-align: center;
                         margin-bottom: 15px;
                         padding-bottom: 10px;
-                        border-bottom: 2px solid #1a8a34;
+                        border-bottom: 2px solid #939393;
                     }
                     
                     .header-reporte img {
@@ -1733,7 +1733,7 @@ export function configurarReportes(container, cargas) {
                     }
                     
                     .header-reporte h2 {
-                        color: #1a8a34;
+                        color: #939393;
                         margin: 8px 0 0 0;
                         font-size: 16px;
                     }
@@ -1749,11 +1749,11 @@ export function configurarReportes(container, cargas) {
                         text-align: center;
                         margin-bottom: 15px;
                         padding-bottom: 10px;
-                        border-bottom: 2px solid #1a8a34;
+                        border-bottom: 2px solid #939393;
                     }
                     
                     .header-reporte-siguiente h2 {
-                        color: #1a8a34;
+                        color: #939393;
                         margin: 5px 0 0 0;
                         font-size: 16px;
                     }
@@ -1772,7 +1772,7 @@ export function configurarReportes(container, cargas) {
                     }
                     
                     th { 
-                        background-color: #1a8a34; 
+                        background-color: #939393; 
                         color: white; 
                         padding: 6px 4px; 
                         text-align: center; 
@@ -1799,11 +1799,11 @@ export function configurarReportes(container, cargas) {
                     }
                     
                     .total-row td {
-                        border-top: 2px solid #1a8a34;
+                        border-top: 2px solid #939393;
                     }
                     
                     .badge-success { 
-                        background-color: #28a745; 
+                        background-color: #939393; 
                         color: white; 
                         padding: 2px 8px; 
                         border-radius: 4px; 
@@ -1858,7 +1858,7 @@ export function configurarReportes(container, cargas) {
                         }
                         
                         th { 
-                            background-color: #1a8a34 !important; 
+                            background-color: #939393 !important; 
                             color: white !important; 
                         }
                         
