@@ -1236,3 +1236,199 @@ export async function manejarActualizacionCarga(container) {
         throw error;
     }
 }
+export function configurarBuscadorFoliosConsulta(container, cargas) {
+    console.log('🔍 Configurando buscador de folios para CONSULTA con', cargas.length, 'cargas');
+    
+    const inputBusqueda = container.querySelector('#buscador-folios-consulta');
+    const btnBuscar = container.querySelector('#btn-buscar-folio-consulta');
+    const btnLimpiar = container.querySelector('#btn-limpiar-busqueda-consulta');
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccionConsulta');
+    const formVer = container.querySelector('#formVerCargaConsulta');
+    const mensajeNoEncontrado = container.querySelector('#mensajeNoEncontradoConsulta');
+
+    if (!inputBusqueda) {
+        console.error('❌ No se encontró el input del buscador para CONSULTA');
+        return;
+    }
+
+    if (!btnBuscar) {
+        const wrapper = container.querySelector('.buscador-wrapper');
+        if (wrapper) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-sm btn-info';
+            btn.id = 'btn-buscar-folio-consulta';
+            btn.type = 'button';
+            btn.innerHTML = '<i class="fas fa-search"></i> Buscar';
+            wrapper.appendChild(btn);
+        }
+    }
+
+    if (!mensajeNoEncontrado) {
+        const cardBody = container.querySelector('.card-body');
+        if (cardBody) {
+            const div = document.createElement('div');
+            div.id = 'mensajeNoEncontradoConsulta';
+            div.className = 'alert alert-warning d-none';
+            div.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con ese folio.';
+            cardBody.prepend(div);
+        }
+    }
+
+    const btnBuscarFinal = container.querySelector('#btn-buscar-folio-consulta');
+
+    function buscarCargaPorFolio(folio) {
+        const folioTrim = folio.trim();
+        
+        if (!folioTrim) {
+            mostrarMensaje('Ingresa un número de folio para buscar.', 'info');
+            return null;
+        }
+
+        const cargaEncontrada = cargas.find(c => {
+            const folioCarga = String(c.folio || '').trim();
+            return folioCarga === folioTrim;
+        });
+
+        if (cargaEncontrada) {
+            console.log('✅ Carga encontrada:', cargaEncontrada);
+            return cargaEncontrada;
+        }
+
+        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
+        if (cargaPorId) {
+            console.log('✅ Carga encontrada por ID:', cargaPorId);
+            return cargaPorId;
+        }
+
+        console.log('❌ No se encontró carga con folio:', folioTrim);
+        return null;
+    }
+
+    function mostrarMensaje(mensaje, tipo = 'info') {
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoConsulta');
+        
+        if (mensajeNoEncontradoEl) {
+            mensajeNoEncontradoEl.classList.add('d-none');
+        }
+        
+        if (mensajeSeleccion) {
+            mensajeSeleccion.style.display = 'block';
+            mensajeSeleccion.className = `alert alert-${tipo}`;
+            mensajeSeleccion.innerHTML = `<i class="fas fa-info-circle"></i> ${mensaje}`;
+        }
+        
+        if (formVer) formVer.style.display = 'none';
+    }
+
+    function llenarFormularioVisualizacion(datos) {
+        console.log('📝 Llenando formulario de CONSULTA con datos:', datos);
+        
+        if (!datos.id_carga) {
+            console.error('❌ ID de carga inválido');
+            return;
+        }
+
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoConsulta');
+        if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
+        
+        if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
+        if (formVer) formVer.style.display = 'block';
+
+        // Llenar campos
+        const campos = {
+            'consulta-id-carga': datos.id_carga,
+            'consulta-folio': datos.folio || '',
+            'consulta-folio-mina': datos.folio_mina || '',
+            'consulta-fecha-carga': datos.fecha_carga || '',
+            'consulta-hora-carga': datos.hora_carga ? datos.hora_carga.substring(0, 5) : '',
+            'consulta-m3-cargados': datos.total_m3_cargados || 0,
+            'consulta-placas-tracto': datos.placas_tractocamion || '',
+            'consulta-placas-gondola1': datos.placas_gondola1 || '',
+            'consulta-placas-gondola2': datos.placas_gondola2 || '',
+            'consulta-observaciones': datos.observaciones || '',
+            'consulta-operador': datos.nombre_operador || '',
+            'consulta-empresa': datos.nombre_empresa || '',
+            'consulta-contrato': datos.contrato_nombre || '',
+            'consulta-origen': datos.origen_nombre || '',
+            'consulta-destino': datos.destino_nombre || '',
+            'consulta-proveedor': datos.proveedor_carga || '',
+            'consulta-estado': datos.estado_carga || 'Pendiente'
+        };
+
+        Object.entries(campos).forEach(([id, value]) => {
+            const input = container.querySelector(`#${id}`);
+            if (input) {
+                input.value = value;
+            }
+        });
+        
+        console.log('✅ Formulario de CONSULTA llenado completamente');
+    }
+
+    if (btnBuscarFinal) {
+        btnBuscarFinal.addEventListener('click', function() {
+            const folio = inputBusqueda.value;
+            console.log('🔍 Buscando folio para CONSULTA:', folio);
+            
+            const carga = buscarCargaPorFolio(folio);
+            
+            if (carga) {
+                llenarFormularioVisualizacion(carga);
+            } else {
+                const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoConsulta');
+                if (mensajeNoEncontradoEl) {
+                    mensajeNoEncontradoEl.classList.remove('d-none');
+                    mensajeNoEncontradoEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con el folio "<strong>${folio}</strong>". Verifica el número e intenta nuevamente.`;
+                }
+                
+                if (formVer) formVer.style.display = 'none';
+                if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
+            }
+        });
+    }
+
+    inputBusqueda.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (btnBuscarFinal) {
+                btnBuscarFinal.click();
+            }
+        }
+    });
+
+    inputBusqueda.addEventListener('input', function() {
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoConsulta');
+        if (mensajeNoEncontradoEl) {
+            mensajeNoEncontradoEl.classList.add('d-none');
+        }
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', function() {
+            inputBusqueda.value = '';
+            if (formVer) formVer.style.display = 'none';
+            
+            const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoConsulta');
+            if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
+            
+            if (mensajeSeleccion) {
+                mensajeSeleccion.style.display = 'block';
+                mensajeSeleccion.className = 'alert alert-info';
+                mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas consultar y presiona "Buscar".';
+            }
+            
+            inputBusqueda.focus();
+            console.log('🧹 Búsqueda CONSULTA limpiada');
+        });
+    }
+
+    if (mensajeSeleccion) {
+        mensajeSeleccion.style.display = 'block';
+        mensajeSeleccion.className = 'alert alert-info';
+        mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas consultar y presiona "Buscar".';
+    }
+    
+    if (formVer) formVer.style.display = 'none';
+
+}
