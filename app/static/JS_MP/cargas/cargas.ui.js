@@ -1,3 +1,5 @@
+// app/static/JS_MP/cargas/cargas.ui.js
+
 import { 
     getOperadores, getEmpresas, getLugares, getProveedores, getContratos,
     crearCarga, actualizarCarga, eliminarCarga, obtenerCarga, 
@@ -9,7 +11,6 @@ import {
 // ============================================
 
 export function inicializarFormularioNuevo(container) {
-    // Establecer fecha y hora actual
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
     const horaLocal = hoy.toTimeString().slice(0, 5);
@@ -19,13 +20,9 @@ export function inicializarFormularioNuevo(container) {
     if (fechaInput) fechaInput.value = fechaLocal;
     if (horaInput) horaInput.value = horaLocal;
 
-    // Llenar selects
     llenarSelects(container);
-
-    // Configurar búsqueda de operadores
     configurarBusquedaOperadores(container);
 
-    // Configurar evento de submit
     const form = container.querySelector('#formNuevaCarga');
     if (form) {
         form.addEventListener('submit', async (e) => {
@@ -36,16 +33,10 @@ export function inicializarFormularioNuevo(container) {
 }
 
 export function inicializarFormularioEdicion(container, cargaId) {
-    // Llenar selects
     llenarSelects(container);
-
-    // Configurar búsqueda de operadores
     configurarBusquedaOperadores(container);
-
-    // Cargar datos de la carga
     cargarDatosEdicion(container, cargaId);
 
-    // Configurar evento de submit
     const form = container.querySelector('#formEditarCarga');
     if (form) {
         form.addEventListener('submit', async (e) => {
@@ -55,70 +46,11 @@ export function inicializarFormularioEdicion(container, cargaId) {
     }
 }
 
-async function manejarEliminacionCarga(container) {
-    console.log('🗑️ Intentando cancelar carga...');
-    
-    const btnEliminar = container.querySelector('#btn-eliminar-carga');
-    
-    if (btnEliminar.disabled) {
-        console.warn('Botón de cancelar está deshabilitado');
-        mostrarAlertaBajas(container, 'Primero selecciona una carga para cancelar', 'warning');
-        return;
-    }
-    
-    const cargaId = btnEliminar.getAttribute('data-carga-id');
-    
-    if (!cargaId) {
-        console.warn('No hay carga seleccionada para cancelar');
-        mostrarAlertaBajas(container, 'No hay carga seleccionada para cancelar', 'warning');
-        return;
-    }
-    
-    const confirmar = confirm(`¿Estás seguro de que deseas marcar la carga #${cargaId} como CANCELADA?\n\nEsta acción no eliminará la carga, solo cambiará su estado a "Cancelada".`);
-    if (!confirmar) {
-        console.log('Cancelación de carga abortada por el usuario');
-        return;
-    }
-    
-    try {
-        // Usar el nuevo endpoint PUT /cancelar
-        const response = await fetch(`/api/lascargas/${cargaId}/cancelar`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': 'Bearer ' + localStorage.getItem('token'),
-                'Content-Type': 'application/json'
-            }
-        });
-        
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al cancelar la carga');
-        }
-        
-        const resultado = await response.json();
-        console.log('✅ Carga cancelada:', resultado);
-        
-        mostrarAlertaBajas(container, `✅ Carga #${cargaId} marcada como Cancelada exitosamente`, 'success');
-        
-        // Limpiar formulario
-        limpiarFormularioBajas(container);
-        
-        // Recargar lista de cargas
-        const { obtenerTodasLasCargas } = await import('./cargas.service.js');
-        const cargasActualizadas = await obtenerTodasLasCargas(true);
-        configurarBuscadorFoliosBajas(container, cargasActualizadas);
-        
-    } catch (error) {
-        console.error('❌ Error al cancelar carga:', error);
-        mostrarAlertaBajas(container, `Error al cancelar: ${error.message}`, 'danger');
-    }
-}
 async function cargarDatosEdicion(container, cargaId) {
     try {
         const carga = await obtenerCarga(cargaId);
         if (!carga) return;
 
-        // Llenar campos básicos
         const campos = {
             'editar-id-carga': carga.id_carga,
             'editar-folio': carga.folio,
@@ -137,19 +69,16 @@ async function cargarDatosEdicion(container, cargaId) {
             if (input) input.value = value;
         });
 
-        // Seleccionar contrato
         const selectContrato = container.querySelector('#editar-contrato');
         if (selectContrato && carga.contrato_id) {
             selectContrato.value = carga.contrato_id;
         }
 
-        // Seleccionar proveedor
         const selectProveedor = container.querySelector('#editar-proveedor');
         if (selectProveedor && carga.proveedor_id) {
             selectProveedor.value = carga.proveedor_id;
         }
 
-        // Configurar operador
         if (carga.id_operador) {
             const operador = getOperadorPorId(carga.id_operador);
             if (operador) {
@@ -159,7 +88,6 @@ async function cargarDatosEdicion(container, cargaId) {
                     inputOperador.value = textoCompleto;
                     inputOperador.setAttribute('data-operador-id', operador.numero_operador);
                     
-                    // Establecer empresa
                     const inputEmpresa = container.querySelector('#editar-empresa');
                     if (inputEmpresa) {
                         inputEmpresa.value = operador.nombre_empresa || '';
@@ -169,7 +97,6 @@ async function cargarDatosEdicion(container, cargaId) {
             }
         }
 
-        // Establecer origen y destino
         setTimeout(() => {
             const selectOrigen = container.querySelector('#editar-origen');
             const selectDestino = container.querySelector('#editar-destino');
@@ -186,6 +113,7 @@ async function cargarDatosEdicion(container, cargaId) {
 // ============================================
 // MANEJO DE CREACIÓN Y ACTUALIZACIÓN
 // ============================================
+
 window.crearCargaDesdeVista = async function() {
     console.log('🔄 Creando carga desde vista...');
     
@@ -255,7 +183,6 @@ async function manejarCreacionCarga(container) {
     }
 }
 
-
 function obtenerDatosFormulario(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
     const getSelectValor = (id) => {
@@ -315,6 +242,7 @@ function obtenerDatosFormulario(container, prefijo) {
 // ============================================
 // CONFIGURACIÓN DE OPERADORES
 // ============================================
+
 function configurarBusquedaOperadores(container) {
     const inputNuevo = container.querySelector('#nuevo-operador');
     const inputEditar = container.querySelector('#editar-operador');
@@ -447,12 +375,96 @@ export function procesarSeleccionOperador(input, tipo) {
             }
         }
     } else {
-        console.warn('Operador no encontrado:', valor);
+        console.warn('⚠️ Operador no encontrado:', valor);
     }
 }
 
+// ============================================
+// FUNCIONES DE ALERTAS Y MENSAJES
+// ============================================
+
+function mostrarError(container, mensaje) {
+    console.log('❌ Mostrando mensaje de error:', mensaje);
+    
+    let alerta = container.querySelector('#alertaErrorEdicion');
+    if (!alerta) {
+        alerta = container.querySelector('.alert-danger');
+    }
+    
+    if (alerta) {
+        alerta.textContent = '❌ ' + mensaje;
+        alerta.classList.remove('d-none');
+        alerta.style.display = 'block';
+        
+        clearTimeout(alerta._timeout);
+        alerta._timeout = setTimeout(() => {
+            alerta.classList.add('d-none');
+            alerta.style.display = 'none';
+        }, 5000);
+    } else {
+        alert('❌ ' + mensaje);
+    }
+}
+
+function mostrarExito(container, mensaje) {
+    console.log('✅ Mostrando mensaje de éxito:', mensaje);
+    
+    let toast = container.querySelector('.alert-success');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'alert alert-success mt-2';
+        toast.style.position = 'sticky';
+        toast.style.top = '0';
+        toast.style.zIndex = '1000';
+        container.prepend(toast);
+    }
+    
+    toast.textContent = mensaje;
+    toast.classList.remove('d-none');
+    toast.style.display = 'block';
+    
+    if (!toast.querySelector('.btn-close')) {
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-close float-end';
+        closeBtn.setAttribute('aria-label', 'Cerrar');
+        closeBtn.onclick = () => {
+            toast.classList.add('d-none');
+            toast.style.display = 'none';
+        };
+        toast.prepend(closeBtn);
+    }
+    
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => {
+        toast.classList.add('d-none');
+        toast.style.display = 'none';
+    }, 5000);
+}
+
+function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
+    const alertaId = tipo === 'success' ? 'alertaExitoBajas' : 'alertaErrorBajas';
+    const alerta = container.querySelector(`#${alertaId}`);
+    
+    if (alerta) {
+        alerta.textContent = mensaje;
+        alerta.className = `alert alert-${tipo}`;
+        alerta.classList.remove('d-none');
+        
+        setTimeout(() => {
+            alerta.classList.add('d-none');
+        }, 5000);
+    } else {
+        alert(mensaje);
+    }
+}
+
+// ============================================
+// MANEJAR MARCADO COMO BAJA
+// ============================================
+
 async function manejarMarcadoBaja(container) {
-    console.log('Intentando marcar carga como BAJA...');
+    console.log('📌 Intentando marcar carga como BAJA...');
     
     const btnBaja = container.querySelector('#btn-baja-carga');
     
@@ -501,13 +513,12 @@ async function manejarMarcadoBaja(container) {
     }
 }
 
-
 // ============================================
 // MANEJAR MARCADO COMO CANCELADA
 // ============================================
 
 async function manejarMarcadoCancelada(container) {
-    console.log('Intentando marcar carga como CANCELADA...');
+    console.log('📌 Intentando marcar carga como CANCELADA...');
     
     const btnCancelar = container.querySelector('#btn-cancelar-carga');
     
@@ -551,37 +562,36 @@ async function manejarMarcadoCancelada(container) {
         configurarBuscadorFoliosBajas(container, cargasActualizadas);
         
     } catch (error) {
-        console.error('Error al marcar como Cancelada:', error);
+        console.error('❌ Error al marcar como Cancelada:', error);
         mostrarAlertaBajas(container, `Error: ${error.message}`, 'danger');
     }
 }
 
-
 // ============================================
-// ACTUALIZAR FUNCIONES DE CONFIGURACIÓN DE BOTONES
+// CONFIGURACIÓN DE BOTONES PARA BAJAS
 // ============================================
 
-function configurarBotonBaja(container) {
+export function configurarBotonBaja(container) {
     const btnBaja = container.querySelector('#btn-baja-carga');
     if (!btnBaja) {
         console.error('No se encontró el botón #btn-baja-carga');
         return;
     }
     
-    console.log('Configurando botón de baja...');
+    console.log('Configurando botón de BAJA...');
     
     const nuevoBtn = btnBaja.cloneNode(true);
     btnBaja.parentNode.replaceChild(nuevoBtn, btnBaja);
     
     nuevoBtn.addEventListener('click', function(event) {
-        console.log('Botón "Marcar como Baja" clickeado');
+        console.log('🖱️ Botón "Marcar como Baja" clickeado');
         manejarMarcadoBaja(container);
     });
     
     console.log('✅ Botón de BAJA configurado correctamente');
 }
 
-function configurarBotonCancelar(container) {
+export function configurarBotonCancelar(container) {
     const btnCancelar = container.querySelector('#btn-cancelar-carga');
     if (!btnCancelar) {
         console.error('No se encontró el botón #btn-cancelar-carga');
@@ -598,383 +608,53 @@ function configurarBotonCancelar(container) {
         manejarMarcadoCancelada(container);
     });
     
-}
-function mostrarError(container, mensaje) {
-    console.log('❌ Mostrando mensaje de error:', mensaje);
-    
-    let alerta = container.querySelector('#alertaErrorEdicion');
-    if (!alerta) {
-        alerta = container.querySelector('.alert-danger');
-    }
-    
-    if (alerta) {
-        alerta.textContent = '❌ ' + mensaje;
-        alerta.classList.remove('d-none');
-        alerta.style.display = 'block';
-        
-        clearTimeout(alerta._timeout);
-        alerta._timeout = setTimeout(() => {
-            alerta.classList.add('d-none');
-            alerta.style.display = 'none';
-        }, 5000);
-    } else {
-        alert('❌ ' + mensaje);
-    }
-}
-function mostrarExito(container, mensaje) {
-    console.log('✅ Mostrando mensaje de éxito:', mensaje);
-    
-    // Buscar alerta de éxito existente
-    let toast = container.querySelector('.alert-success');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.className = 'alert alert-success mt-2';
-        toast.style.position = 'sticky';
-        toast.style.top = '0';
-        toast.style.zIndex = '1000';
-        container.prepend(toast);
-    }
-    
-    toast.textContent = mensaje;
-    toast.classList.remove('d-none');
-    toast.style.display = 'block';
-    
-    // Agregar un botón para cerrar
-    if (!toast.querySelector('.btn-close')) {
-        const closeBtn = document.createElement('button');
-        closeBtn.type = 'button';
-        closeBtn.className = 'btn-close float-end';
-        closeBtn.setAttribute('aria-label', 'Cerrar');
-        closeBtn.onclick = () => {
-            toast.classList.add('d-none');
-            toast.style.display = 'none';
-        };
-        toast.prepend(closeBtn);
-    }
-    
-    // Auto-ocultar después de 5 segundos
-    clearTimeout(toast._timeout);
-    toast._timeout = setTimeout(() => {
-        toast.classList.add('d-none');
-        toast.style.display = 'none';
-    }, 5000);
+    console.log('✅ Botón de CANCELAR configurado correctamente');
 }
 
-export function configurarBuscadorFolios(container, cargas) {
-    console.log('🔍 Configurando buscador de folios por número con', cargas.length, 'cargas');
+// ============================================
+// FUNCIONES DE LIMPIEZA DE FORMULARIO BAJAS
+// ============================================
+
+export function limpiarFormularioBajas(container) {
+    const inputBusqueda = container.querySelector('#buscador-folios-ver');
+    if (inputBusqueda) inputBusqueda.value = '';
     
-    const inputBusqueda = container.querySelector('#buscador-folios');
-    const btnBuscar = container.querySelector('#btn-buscar-folio');
-    const btnLimpiar = container.querySelector('#btn-limpiar-busqueda');
-    const mensajeSeleccion = container.querySelector('#mensajeSeleccion');
-    const formEditar = container.querySelector('#formEditarCarga');
-    const btnActualizar = container.querySelector('#btn-actualizar-carga');
-    const mensajeNoEncontrado = container.querySelector('#mensajeNoEncontrado');
-
-    if (!inputBusqueda) {
-        console.error('❌ No se encontró el input del buscador');
-        return;
-    }
-
-    // Crear elementos si no existen
-    if (!btnBuscar) {
-        const wrapper = container.querySelector('.buscador-wrapper');
-        if (wrapper) {
-            const btn = document.createElement('button');
-            btn.className = 'btn btn-sm btn-primary';
-            btn.id = 'btn-buscar-folio';
-            btn.type = 'button';
-            btn.innerHTML = '<i class="fas fa-search"></i> Buscar';
-            wrapper.appendChild(btn);
-        }
-    }
-
-    if (!mensajeNoEncontrado) {
-        const cardBody = container.querySelector('.card-body');
-        if (cardBody) {
-            const div = document.createElement('div');
-            div.id = 'mensajeNoEncontrado';
-            div.className = 'alert alert-warning d-none';
-            div.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con ese folio.';
-            cardBody.prepend(div);
-        }
-    }
-
-    // Obtener referencias actualizadas
-    const btnBuscarFinal = container.querySelector('#btn-buscar-folio');
-
-    // ============================================
-    // Función para buscar carga por folio
-    // ============================================
-    function buscarCargaPorFolio(folio) {
-        const folioTrim = folio.trim();
-        
-        if (!folioTrim) {
-            mostrarMensaje('Ingresa un número de folio para buscar.', 'info');
-            return null;
-        }
-
-        // Buscar por folio exacto
-        const cargaEncontrada = cargas.find(c => {
-            const folioCarga = String(c.folio || '').trim();
-            return folioCarga === folioTrim;
-        });
-
-        if (cargaEncontrada) {
-            console.log('✅ Carga encontrada:', cargaEncontrada);
-            return cargaEncontrada;
-        }
-
-        // Si no se encuentra, buscar por ID (opcional)
-        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
-        if (cargaPorId) {
-            console.log('✅ Carga encontrada por ID:', cargaPorId);
-            return cargaPorId;
-        }
-
-        console.log('❌ No se encontró carga con folio:', folioTrim);
-        return null;
-    }
-
-    // ============================================
-    // Función para mostrar mensajes
-    // ============================================
-    function mostrarMensaje(mensaje, tipo = 'info') {
-        const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
-        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
-        
-        if (mensajeNoEncontradoEl) {
-            mensajeNoEncontradoEl.classList.add('d-none');
-        }
-        
-        if (mensajeSeleccionEl) {
-            mensajeSeleccionEl.style.display = 'block';
-            mensajeSeleccionEl.className = `alert alert-${tipo}`;
-            mensajeSeleccionEl.innerHTML = `<i class="fas fa-info-circle"></i> ${mensaje}`;
-        }
-        
-        // Ocultar formulario
-        if (formEditar) {
-            formEditar.style.display = 'none';
-        }
-    }
-
-    // ============================================
-    // Función para llenar el formulario con los datos
-    // ============================================
-    function llenarFormularioConCarga(carga) {
-        console.log('📝 Llenando formulario con datos de la carga:', carga);
-        
-        if (!carga || !carga.id_carga) {
-            console.error('Carga inválida');
-            return;
-        }
-
-        // Ocultar mensajes
-        const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
-        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
-        
-        if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
-        if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
-        
-        // Mostrar formulario
-        if (formEditar) {
-            formEditar.style.display = 'block';
-        }
-        if (btnActualizar) {
-            btnActualizar.disabled = false;
-        }
-
-        // Llenar campos básicos
-        const campos = {
-            'editar-id-carga': carga.id_carga,
-            'editar-folio': carga.folio || '',
-            'editar-folio-mina': carga.folio_mina || '',
-            'editar-fecha-carga': carga.fecha_carga || '',
-            'editar-hora-carga': carga.hora_carga ? carga.hora_carga.substring(0, 5) : '',
-            'editar-m3-cargados': carga.total_m3_cargados || 0,
-            'editar-placas-tracto': carga.placas_tractocamion || '',
-            'editar-placas-gondola1': carga.placas_gondola1 || '',
-            'editar-placas-gondola2': carga.placas_gondola2 || '',
-            'observacionesEditar': carga.observaciones || ''
-        };
-
-        Object.entries(campos).forEach(([id, value]) => {
-            const input = container.querySelector(`#${id}`);
-            if (input) {
-                input.value = value;
-                console.log(`   ${id}: ${value}`);
-            }
-        });
-
-    const inputOperador = container.querySelector('#editar-operador');
-    const inputEmpresa = container.querySelector('#editar-empresa');
+    const formVer = container.querySelector('#formVerCarga');
+    if (formVer) formVer.style.display = 'none';
     
-    if (carga.id_operador) {
-        const operadores = window.getOperadores ? window.getOperadores() : [];
-        const operador = operadores.find(op => op.numero_operador == carga.id_operador);
-        
-        if (operador) {
-            const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
-            if (inputOperador) {
-                inputOperador.value = textoCompleto;
-                inputOperador.setAttribute('data-operador-id', operador.numero_operador);
-                inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
-            }
-            
-            if (inputEmpresa) {
-                // ✅ Usar el nombre_empresa del operador
-                inputEmpresa.value = operador.nombre_empresa || '';
-                inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
-            }
-            
-            // Obtener versión vigente
-            import('./cargas.service.js').then(module => {
-                module.obtenerVersionVigenteOperador(operador.numero_operador).then(version => {
-                    if (version && inputOperador) {
-                        inputOperador.setAttribute('data-operador-version-id', version.id_operador_version);
-                        console.log('✅ Versión vigente:', version.id_operador_version);
-                    }
-                });
-            });
-        } else {
-            // Fallback: mostrar solo el ID y nombre del operador
-            if (inputOperador) {
-                inputOperador.value = `${carga.id_operador}.- ${carga.nombre_operador || 'Desconocido'}`;
-                inputOperador.setAttribute('data-operador-id', carga.id_operador);
-            }
-            if (inputEmpresa) {
-                inputEmpresa.value = carga.nombre_empresa || '';
-                inputEmpresa.setAttribute('data-empresa-id', carga.id_empresa || '');
-            }
-        }
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
+    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+    
+    const btnBaja = container.querySelector('#btn-baja-carga');
+    const btnCancelar = container.querySelector('#btn-cancelar-carga');
+    
+    if (btnBaja) {
+        btnBaja.disabled = true;
+        btnBaja.removeAttribute('data-carga-id');
+        btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
+        btnBaja.title = '';
     }
-
-        // Configurar selects
-        setTimeout(() => {
-            const selectOrigen = container.querySelector('#editar-origen');
-            const selectDestino = container.querySelector('#editar-destino');
-            const selectProveedor = container.querySelector('#editar-proveedor');
-            const selectContrato = container.querySelector('#editar-contrato');
-
-            if (selectOrigen && carga.origen_id) {
-                selectOrigen.value = carga.origen_id;
-            }
-            if (selectDestino && carga.destino_id) {
-                selectDestino.value = carga.destino_id;
-            }
-            if (selectProveedor && carga.proveedor_id) {
-                selectProveedor.value = carga.proveedor_id;
-            }
-            if (selectContrato && carga.contrato_id) {
-                selectContrato.value = carga.contrato_id;
-            }
-        }, 200);
-
-        // Activar botón de versiones
-        const btnVersiones = container.querySelector('#btn-ver-versiones');
-        if (btnVersiones && carga.id_operador) {
-            btnVersiones.disabled = false;
-            btnVersiones.setAttribute('data-operador-id', carga.id_operador);
-        }
-
-        console.log('✅ Formulario llenado completamente');
+    
+    if (btnCancelar) {
+        btnCancelar.disabled = true;
+        btnCancelar.removeAttribute('data-carga-id');
+        btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
+        btnCancelar.title = '';
     }
-
-    // ============================================
-    // Evento: Botón Buscar
-    // ============================================
-    if (btnBuscarFinal) {
-        btnBuscarFinal.addEventListener('click', function() {
-            const folio = inputBusqueda.value;
-            console.log('🔍 Buscando folio:', folio);
-            
-            const carga = buscarCargaPorFolio(folio);
-            
-            if (carga) {
-                llenarFormularioConCarga(carga);
-            } else {
-                // Mostrar mensaje de no encontrado
-                const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
-                if (mensajeNoEncontradoEl) {
-                    mensajeNoEncontradoEl.classList.remove('d-none');
-                    mensajeNoEncontradoEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con el folio "<strong>${folio}</strong>". Verifica el número e intenta nuevamente.`;
-                }
-                
-                // Ocultar formulario
-                if (formEditar) {
-                    formEditar.style.display = 'none';
-                }
-                // Ocultar mensaje de selección
-                const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
-                if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
-            }
-        });
-    }
-
-    // ============================================
-    // Evento: Enter en el input
-    // ============================================
-    inputBusqueda.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            if (btnBuscarFinal) {
-                btnBuscarFinal.click();
-            }
-        }
+    
+    const campos = [
+        'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
+        'ver-fecha-carga', 'ver-hora-carga', 'ver-operador',
+        'ver-empresa', 'ver-contrato', 'ver-origen',
+        'ver-destino', 'ver-m3-cargados', 'ver-placas-tracto',
+        'ver-placas-gondola1', 'ver-placas-gondola2',
+        'ver-proveedor', 'ver-estado', 'ver-observaciones'
+    ];
+    
+    campos.forEach(id => {
+        const input = container.querySelector(`#${id}`);
+        if (input) input.value = '';
     });
-
-    // ============================================
-    // Evento: input (para validar que sea número)
-    // ============================================
-    inputBusqueda.addEventListener('input', function() {
-        // Ocultar mensajes de error cuando el usuario escribe
-        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
-        if (mensajeNoEncontradoEl) {
-            mensajeNoEncontradoEl.classList.add('d-none');
-        }
-        
-        // Solo permitir números
-        this.value = this.value.replace(/[^0-9]/g, '');
-    });
-
-    // ============================================
-    // Botón limpiar
-    // ============================================
-    if (btnLimpiar) {
-        btnLimpiar.addEventListener('click', function() {
-            inputBusqueda.value = '';
-            if (formEditar) formEditar.style.display = 'none';
-            
-            const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
-            if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
-            
-            const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
-            if (mensajeSeleccionEl) {
-                mensajeSeleccionEl.style.display = 'block';
-                mensajeSeleccionEl.className = 'alert alert-info';
-                mensajeSeleccionEl.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".';
-            }
-            
-            inputBusqueda.focus();
-            console.log('🧹 Búsqueda limpiada');
-        });
-    }
-
-    // ============================================
-    // Inicializar
-    // ============================================
-    // Mostrar mensaje inicial
-    const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
-    if (mensajeSeleccionEl) {
-        mensajeSeleccionEl.style.display = 'block';
-        mensajeSeleccionEl.className = 'alert alert-info';
-        mensajeSeleccionEl.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".';
-    }
-    
-    if (formEditar) formEditar.style.display = 'none';
-
-    console.log('✅ Buscador de folios por número configurado correctamente');
 }
 
 // ============================================
@@ -989,7 +669,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
     const btnLimpiar = container.querySelector('#btn-limpiar-busqueda-ver');
     const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
     const formVer = container.querySelector('#formVerCarga');
-    const btnEliminar = container.querySelector('#btn-eliminar-carga');
     const mensajeNoEncontrado = container.querySelector('#mensajeNoEncontradoBajas');
 
     if (!inputBusqueda) {
@@ -997,7 +676,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         return;
     }
 
-    // Crear elementos si no existen
     if (!btnBuscar) {
         const wrapper = container.querySelector('.buscador-wrapper');
         if (wrapper) {
@@ -1021,12 +699,8 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         }
     }
 
-    // Obtener referencias actualizadas
     const btnBuscarFinal = container.querySelector('#btn-buscar-folio-ver');
 
-    // ============================================
-    // Función para buscar carga por folio
-    // ============================================
     function buscarCargaPorFolio(folio) {
         const folioTrim = folio.trim();
         
@@ -1045,7 +719,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
             return cargaEncontrada;
         }
 
-        // Buscar por ID
         const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
         if (cargaPorId) {
             console.log('✅ Carga encontrada por ID:', cargaPorId);
@@ -1056,9 +729,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         return null;
     }
 
-    // ============================================
-    // Función para mostrar mensajes
-    // ============================================
     function mostrarMensaje(mensaje, tipo = 'info') {
         const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoBajas');
         
@@ -1083,54 +753,49 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
             return;
         }
 
-        // Ocultar mensajes
         const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoBajas');
         if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
         
         if (mensajeSeleccion) mensajeSeleccion.style.display = 'none';
         if (formVer) formVer.style.display = 'block';
         
-        // Habilitar ambos botones
-const btnBaja = container.querySelector('#btn-baja-carga');
-    const btnCancelar = container.querySelector('#btn-cancelar-carga');
-    
-    if (btnBaja) {
-        btnBaja.disabled = false;
-        btnBaja.setAttribute('data-carga-id', datos.id_carga);
-        btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
-    }
-    
-    if (btnCancelar) {
-        btnCancelar.disabled = false;
-        btnCancelar.setAttribute('data-carga-id', datos.id_carga);
-        btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
-    }
-    
-    // Deshabilitar según el estado actual
-    const estadoActual = datos.estado_carga || 'Pendiente';
-    
-    if (estadoActual === 'Baja' && btnBaja) {
-        btnBaja.disabled = true;
-        btnBaja.innerHTML = '<i class="fas fa-check me-1"></i> Ya está en Baja';
-    }
-    
-    if (estadoActual === 'Cancelada' && btnCancelar) {
-        btnCancelar.disabled = true;
-        btnCancelar.innerHTML = '<i class="fas fa-check me-1"></i> Ya está Cancelada';
-    }
-    
-    if (estadoActual === 'Descargada') {
+        const btnBaja = container.querySelector('#btn-baja-carga');
+        const btnCancelar = container.querySelector('#btn-cancelar-carga');
+        
+        const estadoActual = datos.estado_carga || 'Pendiente';
+        
         if (btnBaja) {
-            btnBaja.disabled = true;
-            btnBaja.title = 'No se puede marcar como Baja una carga descargada';
+            btnBaja.disabled = false;
+            btnBaja.setAttribute('data-carga-id', datos.id_carga);
+            
+            if (estadoActual === 'Baja') {
+                btnBaja.disabled = true;
+                btnBaja.innerHTML = '<i class="fas fa-check me-1"></i> Ya está en Baja';
+            } else if (estadoActual === 'Descargada') {
+                btnBaja.disabled = true;
+                btnBaja.title = 'No se puede marcar como Baja una carga descargada';
+                btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
+            } else {
+                btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
+            }
         }
+        
         if (btnCancelar) {
-            btnCancelar.disabled = true;
-            btnCancelar.title = 'No se puede marcar como Cancelada una carga descargada';
+            btnCancelar.disabled = false;
+            btnCancelar.setAttribute('data-carga-id', datos.id_carga);
+            
+            if (estadoActual === 'Cancelada') {
+                btnCancelar.disabled = true;
+                btnCancelar.innerHTML = '<i class="fas fa-check me-1"></i> Ya está Cancelada';
+            } else if (estadoActual === 'Descargada') {
+                btnCancelar.disabled = true;
+                btnCancelar.title = 'No se puede marcar como Cancelada una carga descargada';
+                btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
+            } else {
+                btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
+            }
         }
-    }
 
-        // Llenar campos
         const campos = {
             'ver-id-carga': datos.id_carga,
             'ver-folio': datos.folio || '',
@@ -1155,79 +820,12 @@ const btnBaja = container.querySelector('#btn-baja-carga');
             const input = container.querySelector(`#${id}`);
             if (input) {
                 input.value = value;
-                console.log(`   ${id}: ${value}`);
             }
         });
-        
-        // Deshabilitar botones si ya está en ese estado
-        const estadoActual = datos.estado_carga || 'Pendiente';
-        
-        if (btnBaja && estadoActual === 'Baja') {
-            btnBaja.disabled = true;
-            btnBaja.innerHTML = '<i class="fas fa-check me-1"></i> Ya está en Baja';
-        }
-        
-        if (btnCancelar && estadoActual === 'Cancelada') {
-            btnCancelar.disabled = true;
-            btnCancelar.innerHTML = '<i class="fas fa-check me-1"></i> Ya está Cancelada';
-        }
-        
-        if (estadoActual === 'Descargada') {
-            if (btnBaja) {
-                btnBaja.disabled = true;
-                btnBaja.title = 'No se puede marcar como Baja una carga descargada';
-            }
-            if (btnCancelar) {
-                btnCancelar.disabled = true;
-                btnCancelar.title = 'No se puede marcar como Cancelada una carga descargada';
-            }
-        }
         
         console.log('✅ Formulario de visualización BAJAS llenado completamente');
     }
 
-    function limpiarFormularioBajas(container) {
-        const inputBusqueda = container.querySelector('#buscador-folios-ver');
-        if (inputBusqueda) inputBusqueda.value = '';
-        
-        const formVer = container.querySelector('#formVerCarga');
-        if (formVer) formVer.style.display = 'none';
-        
-        const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
-        if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
-        
-        // Resetear botones
-        const btnBaja = container.querySelector('#btn-baja-carga');
-            const btnCancelar = container.querySelector('#btn-cancelar-carga');
-            
-            if (btnBaja) {
-                btnBaja.disabled = true;
-                btnBaja.removeAttribute('data-carga-id');
-                btnBaja.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Baja';
-                btnBaja.title = '';
-            }
-            
-            if (btnCancelar) {
-                btnCancelar.disabled = true;
-                btnCancelar.removeAttribute('data-carga-id');
-                btnCancelar.innerHTML = '<i class="fas fa-times-circle me-1"></i> Marcar como Cancelada';
-                btnCancelar.title = '';
-            }
-        
-        const campos = [
-            'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
-            'ver-fecha-carga', 'ver-hora-carga', 'ver-operador',
-            'ver-empresa', 'ver-contrato', 'ver-origen',
-            'ver-destino', 'ver-m3-cargados', 'ver-placas-tracto',
-            'ver-placas-gondola1', 'ver-placas-gondola2',
-            'ver-proveedor', 'ver-estado', 'ver-observaciones'
-        ];
-        
-        campos.forEach(id => {
-            const input = container.querySelector(`#${id}`);
-            if (input) input.value = '';
-        });
-    }
     if (btnBuscarFinal) {
         btnBuscarFinal.addEventListener('click', function() {
             const folio = inputBusqueda.value;
@@ -1250,9 +848,6 @@ const btnBaja = container.querySelector('#btn-baja-carga');
         });
     }
 
-    // ============================================
-    // Evento: Enter
-    // ============================================
     inputBusqueda.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -1262,9 +857,6 @@ const btnBaja = container.querySelector('#btn-baja-carga');
         }
     });
 
-    // ============================================
-    // Evento: input (solo números)
-    // ============================================
     inputBusqueda.addEventListener('input', function() {
         const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontradoBajas');
         if (mensajeNoEncontradoEl) {
@@ -1273,9 +865,6 @@ const btnBaja = container.querySelector('#btn-baja-carga');
         this.value = this.value.replace(/[^0-9]/g, '');
     });
 
-    // ============================================
-    // Botón limpiar
-    // ============================================
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', function() {
             inputBusqueda.value = '';
@@ -1287,7 +876,7 @@ const btnBaja = container.querySelector('#btn-baja-carga');
             if (mensajeSeleccion) {
                 mensajeSeleccion.style.display = 'block';
                 mensajeSeleccion.className = 'alert alert-info';
-                mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas eliminar y presiona "Buscar".';
+                mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".';
             }
             
             inputBusqueda.focus();
@@ -1295,18 +884,296 @@ const btnBaja = container.querySelector('#btn-baja-carga');
         });
     }
 
-    // ============================================
-    // Inicializar
-    // ============================================
     if (mensajeSeleccion) {
         mensajeSeleccion.style.display = 'block';
         mensajeSeleccion.className = 'alert alert-info';
-        mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas eliminar y presiona "Buscar".';
+        mensajeSeleccion.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".';
     }
     
     if (formVer) formVer.style.display = 'none';
 
+    const btnBaja = container.querySelector('#btn-baja-carga');
+    const btnCancelar = container.querySelector('#btn-cancelar-carga');
+    if (btnBaja) btnBaja.disabled = true;
+    if (btnCancelar) btnCancelar.disabled = true;
+
     console.log('✅ Buscador de folios por número para BAJAS configurado correctamente');
+}
+
+// ============================================
+// CONFIGURACIÓN DE BUSCADOR DE FOLIOS (EDICIÓN)
+// ============================================
+
+export function configurarBuscadorFolios(container, cargas) {
+    console.log('🔍 Configurando buscador de folios por número con', cargas.length, 'cargas');
+    
+    const inputBusqueda = container.querySelector('#buscador-folios');
+    const btnBuscar = container.querySelector('#btn-buscar-folio');
+    const btnLimpiar = container.querySelector('#btn-limpiar-busqueda');
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccion');
+    const formEditar = container.querySelector('#formEditarCarga');
+    const btnActualizar = container.querySelector('#btn-actualizar-carga');
+    const mensajeNoEncontrado = container.querySelector('#mensajeNoEncontrado');
+
+    if (!inputBusqueda) {
+        console.error('❌ No se encontró el input del buscador');
+        return;
+    }
+
+    if (!btnBuscar) {
+        const wrapper = container.querySelector('.buscador-wrapper');
+        if (wrapper) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-sm btn-primary';
+            btn.id = 'btn-buscar-folio';
+            btn.type = 'button';
+            btn.innerHTML = '<i class="fas fa-search"></i> Buscar';
+            wrapper.appendChild(btn);
+        }
+    }
+
+    if (!mensajeNoEncontrado) {
+        const cardBody = container.querySelector('.card-body');
+        if (cardBody) {
+            const div = document.createElement('div');
+            div.id = 'mensajeNoEncontrado';
+            div.className = 'alert alert-warning d-none';
+            div.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con ese folio.';
+            cardBody.prepend(div);
+        }
+    }
+
+    const btnBuscarFinal = container.querySelector('#btn-buscar-folio');
+
+    function buscarCargaPorFolio(folio) {
+        const folioTrim = folio.trim();
+        
+        if (!folioTrim) {
+            mostrarMensaje('Ingresa un número de folio para buscar.', 'info');
+            return null;
+        }
+
+        const cargaEncontrada = cargas.find(c => {
+            const folioCarga = String(c.folio || '').trim();
+            return folioCarga === folioTrim;
+        });
+
+        if (cargaEncontrada) {
+            console.log('✅ Carga encontrada:', cargaEncontrada);
+            return cargaEncontrada;
+        }
+
+        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
+        if (cargaPorId) {
+            console.log('✅ Carga encontrada por ID:', cargaPorId);
+            return cargaPorId;
+        }
+
+        console.log('❌ No se encontró carga con folio:', folioTrim);
+        return null;
+    }
+
+    function mostrarMensaje(mensaje, tipo = 'info') {
+        const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
+        
+        if (mensajeNoEncontradoEl) {
+            mensajeNoEncontradoEl.classList.add('d-none');
+        }
+        
+        if (mensajeSeleccionEl) {
+            mensajeSeleccionEl.style.display = 'block';
+            mensajeSeleccionEl.className = `alert alert-${tipo}`;
+            mensajeSeleccionEl.innerHTML = `<i class="fas fa-info-circle"></i> ${mensaje}`;
+        }
+        
+        if (formEditar) {
+            formEditar.style.display = 'none';
+        }
+    }
+
+    function llenarFormularioConCarga(carga) {
+        console.log('📝 Llenando formulario con datos de la carga:', carga);
+        
+        if (!carga || !carga.id_carga) {
+            console.error('Carga inválida');
+            return;
+        }
+
+        const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
+        
+        if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
+        if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
+        
+        if (formEditar) {
+            formEditar.style.display = 'block';
+        }
+        if (btnActualizar) {
+            btnActualizar.disabled = false;
+        }
+
+        const campos = {
+            'editar-id-carga': carga.id_carga,
+            'editar-folio': carga.folio || '',
+            'editar-folio-mina': carga.folio_mina || '',
+            'editar-fecha-carga': carga.fecha_carga || '',
+            'editar-hora-carga': carga.hora_carga ? carga.hora_carga.substring(0, 5) : '',
+            'editar-m3-cargados': carga.total_m3_cargados || 0,
+            'editar-placas-tracto': carga.placas_tractocamion || '',
+            'editar-placas-gondola1': carga.placas_gondola1 || '',
+            'editar-placas-gondola2': carga.placas_gondola2 || '',
+            'observacionesEditar': carga.observaciones || ''
+        };
+
+        Object.entries(campos).forEach(([id, value]) => {
+            const input = container.querySelector(`#${id}`);
+            if (input) {
+                input.value = value;
+            }
+        });
+
+        const inputOperador = container.querySelector('#editar-operador');
+        const inputEmpresa = container.querySelector('#editar-empresa');
+        
+        if (carga.id_operador) {
+            const operadores = window.getOperadores ? window.getOperadores() : [];
+            const operador = operadores.find(op => op.numero_operador == carga.id_operador);
+            
+            if (operador) {
+                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                if (inputOperador) {
+                    inputOperador.value = textoCompleto;
+                    inputOperador.setAttribute('data-operador-id', operador.numero_operador);
+                    inputOperador.setAttribute('data-empresa-id', operador.id_empresa);
+                }
+                
+                if (inputEmpresa) {
+                    inputEmpresa.value = operador.nombre_empresa || '';
+                    inputEmpresa.setAttribute('data-empresa-id', operador.id_empresa);
+                }
+                
+                import('./cargas.service.js').then(module => {
+                    module.obtenerVersionVigenteOperador(operador.numero_operador).then(version => {
+                        if (version && inputOperador) {
+                            inputOperador.setAttribute('data-operador-version-id', version.id_operador_version);
+                            console.log('✅ Versión vigente:', version.id_operador_version);
+                        }
+                    });
+                });
+            } else {
+                if (inputOperador) {
+                    inputOperador.value = `${carga.id_operador}.- ${carga.nombre_operador || 'Desconocido'}`;
+                    inputOperador.setAttribute('data-operador-id', carga.id_operador);
+                }
+                if (inputEmpresa) {
+                    inputEmpresa.value = carga.nombre_empresa || '';
+                    inputEmpresa.setAttribute('data-empresa-id', carga.id_empresa || '');
+                }
+            }
+        }
+
+        setTimeout(() => {
+            const selectOrigen = container.querySelector('#editar-origen');
+            const selectDestino = container.querySelector('#editar-destino');
+            const selectProveedor = container.querySelector('#editar-proveedor');
+            const selectContrato = container.querySelector('#editar-contrato');
+
+            if (selectOrigen && carga.origen_id) {
+                selectOrigen.value = carga.origen_id;
+            }
+            if (selectDestino && carga.destino_id) {
+                selectDestino.value = carga.destino_id;
+            }
+            if (selectProveedor && carga.proveedor_id) {
+                selectProveedor.value = carga.proveedor_id;
+            }
+            if (selectContrato && carga.contrato_id) {
+                selectContrato.value = carga.contrato_id;
+            }
+        }, 200);
+
+        const btnVersiones = container.querySelector('#btn-ver-versiones');
+        if (btnVersiones && carga.id_operador) {
+            btnVersiones.disabled = false;
+            btnVersiones.setAttribute('data-operador-id', carga.id_operador);
+        }
+
+        console.log('✅ Formulario llenado completamente');
+    }
+
+    if (btnBuscarFinal) {
+        btnBuscarFinal.addEventListener('click', function() {
+            const folio = inputBusqueda.value;
+            console.log('🔍 Buscando folio:', folio);
+            
+            const carga = buscarCargaPorFolio(folio);
+            
+            if (carga) {
+                llenarFormularioConCarga(carga);
+            } else {
+                const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
+                if (mensajeNoEncontradoEl) {
+                    mensajeNoEncontradoEl.classList.remove('d-none');
+                    mensajeNoEncontradoEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> No se encontró ninguna carga con el folio "<strong>${folio}</strong>". Verifica el número e intenta nuevamente.`;
+                }
+                
+                if (formEditar) {
+                    formEditar.style.display = 'none';
+                }
+                const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+                if (mensajeSeleccionEl) mensajeSeleccionEl.style.display = 'none';
+            }
+        });
+    }
+
+    inputBusqueda.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (btnBuscarFinal) {
+                btnBuscarFinal.click();
+            }
+        }
+    });
+
+    inputBusqueda.addEventListener('input', function() {
+        const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
+        if (mensajeNoEncontradoEl) {
+            mensajeNoEncontradoEl.classList.add('d-none');
+        }
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', function() {
+            inputBusqueda.value = '';
+            if (formEditar) formEditar.style.display = 'none';
+            
+            const mensajeNoEncontradoEl = container.querySelector('#mensajeNoEncontrado');
+            if (mensajeNoEncontradoEl) mensajeNoEncontradoEl.classList.add('d-none');
+            
+            const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+            if (mensajeSeleccionEl) {
+                mensajeSeleccionEl.style.display = 'block';
+                mensajeSeleccionEl.className = 'alert alert-info';
+                mensajeSeleccionEl.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".';
+            }
+            
+            inputBusqueda.focus();
+            console.log('🧹 Búsqueda limpiada');
+        });
+    }
+
+    const mensajeSeleccionEl = container.querySelector('#mensajeSeleccion');
+    if (mensajeSeleccionEl) {
+        mensajeSeleccionEl.style.display = 'block';
+        mensajeSeleccionEl.className = 'alert alert-info';
+        mensajeSeleccionEl.innerHTML = '<i class="fas fa-info-circle"></i> Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".';
+    }
+    
+    if (formEditar) formEditar.style.display = 'none';
+
+    console.log('✅ Buscador de folios por número configurado correctamente');
 }
 
 // ============================================
