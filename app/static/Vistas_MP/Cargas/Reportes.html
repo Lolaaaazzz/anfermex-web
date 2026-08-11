@@ -1,0 +1,164 @@
+<!-- app/static/Vistas_MP/Cargas/Reportes.html -->
+
+<div class="card form-view-card border-success shadow-sm" style="height: 100%;">
+    <!-- HEADER -->
+    <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-success">
+            <i class="fas fa-file-alt me-2"></i> Generador de Reportes
+        </h5>
+        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
+    </div>
+    
+    <div class="card-body p-3" style="overflow-y: auto;">
+        
+        <!-- ALERTAS -->
+        <div id="alertaErrorReporte" class="alert alert-danger d-none"></div>
+        <div id="alertaExitoReporte" class="alert alert-success d-none"></div>
+
+        <!-- CONFIGURACIÓN DEL REPORTE -->
+        <div class="card mb-3 border-success">
+            <div class="card-header bg-success text-white">
+                <i class="fas fa-cog me-2"></i> Configuración del Reporte
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Tipo de período -->
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-calendar-alt me-1"></i> Período
+                        </label>
+                        <div class="btn-group w-100" role="group" id="grupo-periodo">
+                            <input type="radio" class="btn-check" name="periodo" id="periodo-dia" value="dia" checked>
+                            <label class="btn btn-outline-success" for="periodo-dia">
+                                <i class="fas fa-sun me-1"></i> Día
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="periodo" id="periodo-semana" value="semana">
+                            <label class="btn btn-outline-success" for="periodo-semana">
+                                <i class="fas fa-calendar-week me-1"></i> Semana
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Fecha específica (Día) -->
+                    <div class="col-md-4 mb-3" id="campo-fecha-dia">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-calendar-day me-1"></i> Fecha
+                        </label>
+                        <input type="date" class="form-control" id="reporte-fecha" value="">
+                    </div>
+
+                    <!-- Semana (Se muestra cuando se selecciona Semana) -->
+                    <div class="col-md-4 mb-3 d-none" id="campo-fecha-semana">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-calendar-week me-1"></i> Semana
+                        </label>
+                        <div class="input-group">
+                            <input type="date" class="form-control" id="reporte-semana-inicio" placeholder="Inicio">
+                            <span class="input-group-text">a</span>
+                            <input type="date" class="form-control" id="reporte-semana-fin" placeholder="Fin">
+                        </div>
+                    </div>
+
+                    <!-- Incluir folios cancelados -->
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-semibold">
+                            <i class="fas fa-filter me-1"></i> Filtros
+                        </label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="incluir-cancelados" checked>
+                            <label class="form-check-label" for="incluir-cancelados">
+                                <i class="fas fa-times-circle text-danger me-1"></i> Incluir folios cancelados
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="incluir-descargados" checked>
+                            <label class="form-check-label" for="incluir-descargados">
+                                <i class="fas fa-check-circle text-success me-1"></i> Incluir folios descargados
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón Generar Reporte -->
+                <div class="row mt-2">
+                    <div class="col-12 text-center">
+                        <button class="btn btn-success btn-lg px-5" id="btn-generar-reporte">
+                            <i class="fas fa-file-pdf me-2"></i> Generar Reporte
+                        </button>
+                        <button class="btn btn-outline-secondary btn-lg px-4 ms-2" id="btn-limpiar-reporte">
+                            <i class="fas fa-undo me-1"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ÁREA DE RESULTADOS DEL REPORTE -->
+        <div id="area-reporte" style="display: none;">
+            <div class="card">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i> 
+                        <span id="titulo-reporte">Reporte de Cargas</span>
+                    </h6>
+                    <div>
+                        <span class="badge bg-light text-dark me-2" id="contador-reporte">0 registros</span>
+                        <button class="btn btn-sm btn-light text-success" onclick="imprimirReporte()">
+                            <i class="fas fa-print"></i> Imprimir
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" id="tabla-reporte-container">
+                        <table class="table table-hover table-striped mb-0" id="tabla-reporte">
+                            <thead class="table-success">
+                                <tr>
+                                    <th>#</th>
+                                    <th>ID</th>
+                                    <th>Folio</th>
+                                    <th>Fecha</th>
+                                    <th>Operador</th>
+                                    <th>Teléfono</th>
+                                    <th>Placas Tracto</th>
+                                    <th>Placas G1</th>
+                                    <th>Placas G2</th>
+                                    <th>m³</th>
+                                    <th>Origen</th>
+                                    <th>Destino</th>
+                                    <th>Estado</th>
+                                    <th>Proveedor</th>
+                                    <th>Contrato</th>
+                                    <th>Obs.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reporte-body">
+                                <tr>
+                                    <td colspan="16" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                        No hay registros para mostrar
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot id="reporte-footer" style="display: none;">
+                                <tr class="table-success fw-bold">
+                                    <td colspan="9" class="text-end">TOTALES:</td>
+                                    <td id="total-m3-reporte" class="text-center">0.00</td>
+                                    <td colspan="6"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SPINNER DE CARGA -->
+        <div id="spinner-reporte" class="text-center py-5" style="display: none;">
+            <div class="spinner-border text-success" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2 text-muted">Generando reporte...</p>
+        </div>
+    </div>
+</div>
