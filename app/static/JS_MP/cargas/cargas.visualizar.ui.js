@@ -330,31 +330,15 @@ export function aplicarFiltrosDesdeUI(container) {
 // FUNCION PARA LIMPIAR FILTROS DESDE UI
 // ============================================
 export function limpiarFiltrosDesdeUI(container) {
-    console.log('Limpiando filtros desde UI');
-    
-    // Limpiar inputs
     container.querySelectorAll('.filter-input').forEach(inp => inp.value = '');
-    
     container.querySelectorAll('.filter-check, .filter-check-destino, .filter-check-proveedor, .filter-check-contrato').forEach(cb => {
         cb.checked = true;
     });
-    
-    // Actualizar labels
     ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
         actualizarLabelFiltro(tipo, container);
     });
     actualizarLabelEstado(container);
-    
-    // Forzar que contratosSeleccionados esté vacío para que NO filtre
-    // Esto asegura que se muestren TODAS las cargas
-    if (appStateGlobal) {
-        console.log('Todos los filtros limpiados. Mostrando todas las cargas.');
-    }
-    
-    // Reiniciar orden
     reiniciarOrden();
-    
-    // Aplicar filtros
     aplicarFiltrosDesdeUI(container);
 }
 
