@@ -1678,13 +1678,18 @@ export function configurarReportes(container, cargas) {
     // FUNCIÓN PARA IMPRIMIR REPORTE
     // ============================================
     window.imprimirReporte = function() {
+        const container = document.querySelector('#mainContentArea');
         const tabla = container.querySelector('#tabla-reporte');
         const titulo = container.querySelector('#titulo-reporte').textContent;
+        const fechaReporte = titulo.replace('Reporte de Cargas - ', '');
         
         if (!tabla || !titulo) {
             mostrarAlertaReporte('No hay reporte para imprimir', 'warning');
             return;
         }
+
+        // Obtener el total de m³
+        const totalM3 = container.querySelector('#total-m3-reporte')?.textContent || '0.00';
 
         // Crear ventana de impresión
         const ventana = window.open('', '_blank');
@@ -1694,29 +1699,198 @@ export function configurarReportes(container, cargas) {
             <head>
                 <title>${titulo}</title>
                 <style>
-                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                    body { font-family: Arial, sans-serif; font-size: 11px; padding: 20px; }
-                    h2 { text-align: center; color: #1a8a34; }
-                    .fecha { text-align: center; color: #666; margin-bottom: 20px; }
-                    table { width: 100%; border-collapse: collapse; }
-                    th { background-color: #1a8a34; color: white; padding: 8px; text-align: center; }
-                    td { padding: 6px; border: 1px solid #ddd; }
-                    tr:nth-child(even) { background-color: #f8f9fa; }
-                    .total-row { background-color: #d4edda !important; font-weight: bold; }
-                    .badge-success { background-color: #28a745; color: white; padding: 2px 8px; border-radius: 4px; }
-                    .badge-danger { background-color: #dc3545; color: white; padding: 2px 8px; border-radius: 4px; }
-                    .badge-warning { background-color: #ffc107; color: black; padding: 2px 8px; border-radius: 4px; }
+                    * { 
+                        -webkit-print-color-adjust: exact !important; 
+                        print-color-adjust: exact !important; 
+                        color-adjust: exact !important;
+                    }
+                    body { 
+                        font-family: Arial, sans-serif; 
+                        font-size: 11px; 
+                        margin: 0;
+                        padding: 0;
+                        background: white;
+                    }
+                    
+                    /* Contenedor principal */
+                    .reporte-container {
+                        padding: 10px 20px 20px 20px;
+                    }
+                    
+                    /* Encabezado con imagen - SOLO PRIMERA PÁGINA */
+                    .header-reporte {
+                        text-align: center;
+                        margin-bottom: 15px;
+                        padding-bottom: 10px;
+                        border-bottom: 2px solid #1a8a34;
+                    }
+                    
+                    .header-reporte img {
+                        width: 100%;
+                        height: 100px;
+                        object-fit: cover;
+                        display: block;
+                    }
+                    
+                    .header-reporte h2 {
+                        color: #1a8a34;
+                        margin: 8px 0 0 0;
+                        font-size: 16px;
+                    }
+                    
+                    .header-reporte .fecha {
+                        color: #666;
+                        margin: 3px 0 0 0;
+                        font-size: 12px;
+                    }
+                    
+                    /* Encabezado para páginas siguientes (sin imagen) */
+                    .header-reporte-siguiente {
+                        text-align: center;
+                        margin-bottom: 15px;
+                        padding-bottom: 10px;
+                        border-bottom: 2px solid #1a8a34;
+                    }
+                    
+                    .header-reporte-siguiente h2 {
+                        color: #1a8a34;
+                        margin: 5px 0 0 0;
+                        font-size: 16px;
+                    }
+                    
+                    .header-reporte-siguiente .fecha {
+                        color: #666;
+                        margin: 3px 0 0 0;
+                        font-size: 12px;
+                    }
+                    
+                    /* Tabla */
+                    table { 
+                        width: 100%; 
+                        border-collapse: collapse; 
+                        font-size: 10px;
+                    }
+                    
+                    th { 
+                        background-color: #1a8a34; 
+                        color: white; 
+                        padding: 6px 4px; 
+                        text-align: center; 
+                        font-weight: bold;
+                    }
+                    
+                    td { 
+                        padding: 4px; 
+                        border: 1px solid #ddd; 
+                        text-align: center;
+                        vertical-align: middle;
+                    }
+                    
+                    td.text-left { text-align: left; }
+                    td.text-right { text-align: right; }
+                    
+                    tr:nth-child(even) { 
+                        background-color: #f8f9fa; 
+                    }
+                    
+                    .total-row { 
+                        background-color: #d4edda !important; 
+                        font-weight: bold; 
+                    }
+                    
+                    .total-row td {
+                        border-top: 2px solid #1a8a34;
+                    }
+                    
+                    .badge-success { 
+                        background-color: #28a745; 
+                        color: white; 
+                        padding: 2px 8px; 
+                        border-radius: 4px; 
+                        font-size: 9px;
+                    }
+                    
+                    .badge-danger { 
+                        background-color: #dc3545; 
+                        color: white; 
+                        padding: 2px 8px; 
+                        border-radius: 4px; 
+                        font-size: 9px;
+                    }
+                    
+                    .badge-warning { 
+                        background-color: #ffc107; 
+                        color: black; 
+                        padding: 2px 8px; 
+                        border-radius: 4px; 
+                        font-size: 9px;
+                    }
+                    
+                    /* Para que la imagen solo aparezca en la primera página */
+                    .page-break {
+                        page-break-after: avoid;
+                    }
+                    
+                    /* Pie de página */
+                    .footer-reporte {
+                        text-align: center;
+                        font-size: 9px;
+                        color: #999;
+                        margin-top: 15px;
+                        border-top: 1px solid #ddd;
+                        padding-top: 8px;
+                    }
+                    
                     @media print {
-                        body { padding: 10px; }
-                        th { background-color: #1a8a34 !important; color: white !important; }
-                        .total-row { background-color: #d4edda !important; }
+                        @page {
+                            margin: 0.5cm;
+                            size: landscape;
+                        }
+                        
+                        body { 
+                            margin: 0; 
+                            padding: 0; 
+                            font-size: 9px;
+                        }
+                        
+                        .reporte-container {
+                            padding: 5px 10px 10px 10px;
+                        }
+                        
+                        th { 
+                            background-color: #1a8a34 !important; 
+                            color: white !important; 
+                        }
+                        
+                        .total-row { 
+                            background-color: #d4edda !important; 
+                        }
+                        
+                        /* Asegurar que la imagen se muestre */
+                        .header-reporte img {
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
                     }
                 </style>
             </head>
             <body>
-                <h2>ANFERMEX - ${titulo}</h2>
-                <p class="fecha">Generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
-                ${tabla.outerHTML}
+                <div class="reporte-container">
+                    <!-- ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA -->
+                    <div class="header-reporte">
+                        <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
+                        <h2>ANFERMEX - ${titulo}</h2>
+                        <p class="fecha">${fechaReporte}</p>
+                    </div>
+                    
+                    <!-- TABLA -->
+                    ${tabla.outerHTML}
+                    
+                    <!-- PIE DE PÁGINA -->
+                    <div class="footer-reporte">
+                        Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}
+                    </div>
+                </div>
             </body>
             </html>
         `);
@@ -1724,9 +1898,8 @@ export function configurarReportes(container, cargas) {
         
         setTimeout(() => {
             ventana.print();
-        }, 500);
+        }, 800);
     };
-
     // ============================================
     // FUNCIÓN PARA LIMPIAR REPORTE
     // ============================================
