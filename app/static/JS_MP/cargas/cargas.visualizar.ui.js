@@ -746,34 +746,6 @@ function escapeHtml(text) {
     div.textContent = text;
     return div.innerHTML;
 }
-function actualizarLabelEstado(container) {
-    const checkboxes = container.querySelectorAll('.filter-check');
-    const checked = Array.from(checkboxes).filter(cb => cb.checked);
-    const label = container.querySelector('#estadoFilterLabel');
-    const count = container.querySelector('#estadoFilterCount');
-    
-    if (label) {
-        if (checked.length === 0) {
-            label.textContent = 'Ninguno';
-        } else if (checked.length === checkboxes.length) {
-            label.textContent = 'Todos';
-        } else {
-            const estados = checked.map(cb => {
-                const id = cb.id;
-                if (id === 'chk-pendiente') return 'Pend.';
-                if (id === 'chk-descargada') return 'Desc.';
-                if (id === 'chk-cancelada') return 'Canc.';
-                return '';
-            });
-            label.textContent = estados.join(', ');
-        }
-    }
-    
-    if (count) {
-        count.textContent = checked.length;
-    }
-}
-
 window.seleccionarTodosEstados = function(seleccionar) {
     const container = document.getElementById('mainContentArea');
     if (!container) return;
