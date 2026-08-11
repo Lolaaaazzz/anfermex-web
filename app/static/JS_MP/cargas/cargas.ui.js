@@ -1432,3 +1432,349 @@ export function configurarBuscadorFoliosConsulta(container, cargas) {
     if (formVer) formVer.style.display = 'none';
 
 }
+export function configurarReportes(container, cargas) {
+    console.log('Configurando generador de reportes con', cargas.length, 'cargas');
+    
+    // Referencias a elementos
+    const btnGenerar = container.querySelector('#btn-generar-reporte');
+    const btnLimpiar = container.querySelector('#btn-limpiar-reporte');
+    const periodoDia = container.querySelector('#periodo-dia');
+    const periodoSemana = container.querySelector('#periodo-semana');
+    const campoFechaDia = container.querySelector('#campo-fecha-dia');
+    const campoFechaSemana = container.querySelector('#campo-fecha-semana');
+    const fechaInput = container.querySelector('#reporte-fecha');
+    const semanaInicio = container.querySelector('#reporte-semana-inicio');
+    const semanaFin = container.querySelector('#reporte-semana-fin');
+    const incluirCancelados = container.querySelector('#incluir-cancelados');
+    const incluirDescargados = container.querySelector('#incluir-descargados');
+    const areaReporte = container.querySelector('#area-reporte');
+    const spinner = container.querySelector('#spinner-reporte');
+    const reporteBody = container.querySelector('#reporte-body');
+    const tituloReporte = container.querySelector('#titulo-reporte');
+    const contadorReporte = container.querySelector('#contador-reporte');
+    const totalM3Reporte = container.querySelector('#total-m3-reporte');
+    const reporteFooter = container.querySelector('#reporte-footer');
+    const alertaError = container.querySelector('#alertaErrorReporte');
+    const alertaExito = container.querySelector('#alertaExitoReporte');
+
+    // Establecer fecha actual por defecto
+    const hoy = new Date();
+    const fechaLocal = hoy.toISOString().split('T')[0];
+    if (fechaInput) fechaInput.value = fechaLocal;
+
+    // Calcular semana actual (lunes a domingo)
+    function obtenerSemanaActual() {
+        const ahora = new Date();
+        const diaSemana = ahora.getDay(); // 0=domingo, 1=lunes...
+        const diff = diaSemana === 0 ? 6 : diaSemana - 1; // Ajustar a lunes
+        const lunes = new Date(ahora);
+        lunes.setDate(ahora.getDate() - diff);
+        const domingo = new Date(lunes);
+        domingo.setDate(lunes.getDate() + 6);
+        
+        return {
+            inicio: lunes.toISOString().split('T')[0],
+            fin: domingo.toISOString().split('T')[0]
+        };
+    }
+
+    const semanaActual = obtenerSemanaActual();
+    if (semanaInicio) semanaInicio.value = semanaActual.inicio;
+    if (semanaFin) semanaFin.value = semanaActual.fin;
+
+    // Toggle entre Día y Semana
+    function togglePeriodo() {
+        const esDia = periodoDia.checked;
+        campoFechaDia.classList.toggle('d-none', !esDia);
+        campoFechaSemana.classList.toggle('d-none', esDia);
+    }
+
+    periodoDia.addEventListener('change', togglePeriodo);
+    periodoSemana.addEventListener('change', togglePeriodo);
+
+    // ============================================
+    // FUNCIÓN PARA GENERAR REPORTE
+    // ============================================
+    function generarReporte() {
+        console.log('📊 Generando reporte...');
+        
+        // Ocultar alertas anteriores
+        alertaError.classList.add('d-none');
+        alertaExito.classList.add('d-none');
+        
+        // Mostrar spinner, ocultar área de reporte
+        spinner.style.display = 'block';
+        areaReporte.style.display = 'none';
+
+        // Determinar período
+        const esDia = periodoDia.checked;
+        let fechaInicio, fechaFin;
+        
+        if (esDia) {
+            fechaInicio = fechaInput.value;
+            fechaFin = fechaInput.value;
+        } else {
+            fechaInicio = semanaInicio.value;
+            fechaFin = semanaFin.value;
+        }
+
+        if (!fechaInicio || !fechaFin) {
+            spinner.style.display = 'none';
+            mostrarAlertaReporte('Selecciona una fecha válida para el reporte', 'danger');
+            return;
+        }
+
+        // Filtrar cargas por fecha
+        let cargasFiltradas = cargas.filter(c => {
+            const fechaCarga = c.fecha_carga?.split('T')[0] || '';
+            return fechaCarga >= fechaInicio && fechaCarga <= fechaFin;
+        });
+
+        // Filtrar por estado
+        const incluirCancelados_ = incluirCancelados.checked;
+        const incluirDescargados_ = incluirDescargados.checked;
+
+        if (!incluirCancelados_ || !incluirDescargados_) {
+            cargasFiltradas = cargasFiltradas.filter(c => {
+                const estado = c.estado_carga || 'Pendiente';
+                if (estado === 'Cancelada' && !incluirCancelados_) return false;
+                if (estado === 'Descargada' && !incluirDescargados_) return false;
+                return true;
+            });
+        }
+
+        // Ordenar por fecha descendente
+        cargasFiltradas.sort((a, b) => {
+            return new Date(b.fecha_carga) - new Date(a.fecha_carga);
+        });
+
+        // Ocultar spinner
+        spinner.style.display = 'none';
+
+        // Mostrar resultados
+        mostrarResultadosReporte(cargasFiltradas, fechaInicio, fechaFin, esDia);
+    }
+
+    // ============================================
+    // FUNCIÓN PARA MOSTRAR RESULTADOS
+    // ============================================
+    function mostrarResultadosReporte(datos, fechaInicio, fechaFin, esDia) {
+        const periodoTexto = esDia 
+            ? `Día: ${formatearFechaReporte(fechaInicio)}`
+            : `Semana: ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+        
+        tituloReporte.textContent = `Reporte de Cargas - ${periodoTexto}`;
+        contadorReporte.textContent = `${datos.length} registros`;
+
+        if (datos.length === 0) {
+            reporteBody.innerHTML = `
+                <tr>
+                    <td colspan="16" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                        No hay registros en el período seleccionado
+                    </td>
+                </tr>
+            `;
+            reporteFooter.style.display = 'none';
+            areaReporte.style.display = 'block';
+            return;
+        }
+
+        // Calcular total m³
+        let totalM3 = 0;
+
+        // Generar filas
+        reporteBody.innerHTML = datos.map((carga, index) => {
+            const m3 = parseFloat(carga.total_m3_cargados) || 0;
+            totalM3 += m3;
+
+            // Badge de estado
+            let estadoBadge = '';
+            const estado = carga.estado_carga || 'Pendiente';
+            if (estado === 'Descargada') {
+                estadoBadge = `<span class="badge bg-success">${estado}</span>`;
+            } else if (estado === 'Cancelada') {
+                estadoBadge = `<span class="badge bg-danger">${estado}</span>`;
+            } else {
+                estadoBadge = `<span class="badge bg-warning text-dark">${estado}</span>`;
+            }
+
+            return `
+                <tr>
+                    <td class="fw-bold text-center">${index + 1}</td>
+                    <td class="fw-bold text-center">${carga.id_carga}</td>
+                    <td><strong>${escapeHtml(carga.folio || '')}</strong></td>
+                    <td>${formatearFechaReporte(carga.fecha_carga)}</td>
+                    <td>${escapeHtml(carga.nombre_operador || '')}</td>
+                    <td>${escapeHtml(carga.numero_telefono || '')}</td>
+                    <td>${escapeHtml(carga.placas_tractocamion || '')}</td>
+                    <td>${escapeHtml(carga.placas_gondola1 || '')}</td>
+                    <td>${escapeHtml(carga.placas_gondola2 || '')}</td>
+                    <td class="fw-bold text-center">${formatearNumero(m3)}</td>
+                    <td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>
+                    <td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>
+                    <td>${estadoBadge}</td>
+                    <td>${escapeHtml(carga.proveedor_carga || '')}</td>
+                    <td>${escapeHtml(carga.contrato_nombre || '')}</td>
+                    <td class="text-center">
+                        ${carga.observaciones && carga.observaciones.trim() !== ''
+                            ? `<i class="fas fa-sticky-note text-warning" title="${escapeHtml(carga.observaciones)}"></i>`
+                            : `<span class="text-muted">—</span>`
+                        }
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        // Mostrar totales
+        totalM3Reporte.textContent = formatearNumero(totalM3);
+        reporteFooter.style.display = 'table-footer-group';
+
+        areaReporte.style.display = 'block';
+        
+        // Mostrar mensaje de éxito
+        mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
+    }
+
+    // ============================================
+    // FUNCIONES AUXILIARES
+    // ============================================
+    function formatearFechaReporte(fecha) {
+        if (!fecha) return '';
+        try {
+            const partes = fecha.split('T')[0].split('-');
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        } catch {
+            return fecha;
+        }
+    }
+
+    function formatearNumero(numero) {
+        return new Intl.NumberFormat('es-MX', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(numero || 0);
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function mostrarAlertaReporte(mensaje, tipo = 'success') {
+        const alerta = tipo === 'success' ? alertaExito : alertaError;
+        alerta.textContent = mensaje;
+        alerta.className = `alert alert-${tipo}`;
+        alerta.classList.remove('d-none');
+        
+        setTimeout(() => {
+            alerta.classList.add('d-none');
+        }, 5000);
+    }
+
+    // ============================================
+    // FUNCIÓN PARA IMPRIMIR REPORTE
+    // ============================================
+    window.imprimirReporte = function() {
+        const tabla = container.querySelector('#tabla-reporte');
+        const titulo = container.querySelector('#titulo-reporte').textContent;
+        
+        if (!tabla || !titulo) {
+            mostrarAlertaReporte('No hay reporte para imprimir', 'warning');
+            return;
+        }
+
+        // Crear ventana de impresión
+        const ventana = window.open('', '_blank');
+        ventana.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>${titulo}</title>
+                <style>
+                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                    body { font-family: Arial, sans-serif; font-size: 11px; padding: 20px; }
+                    h2 { text-align: center; color: #1a8a34; }
+                    .fecha { text-align: center; color: #666; margin-bottom: 20px; }
+                    table { width: 100%; border-collapse: collapse; }
+                    th { background-color: #1a8a34; color: white; padding: 8px; text-align: center; }
+                    td { padding: 6px; border: 1px solid #ddd; }
+                    tr:nth-child(even) { background-color: #f8f9fa; }
+                    .total-row { background-color: #d4edda !important; font-weight: bold; }
+                    .badge-success { background-color: #28a745; color: white; padding: 2px 8px; border-radius: 4px; }
+                    .badge-danger { background-color: #dc3545; color: white; padding: 2px 8px; border-radius: 4px; }
+                    .badge-warning { background-color: #ffc107; color: black; padding: 2px 8px; border-radius: 4px; }
+                    @media print {
+                        body { padding: 10px; }
+                        th { background-color: #1a8a34 !important; color: white !important; }
+                        .total-row { background-color: #d4edda !important; }
+                    }
+                </style>
+            </head>
+            <body>
+                <h2>ANFERMEX - ${titulo}</h2>
+                <p class="fecha">Generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
+                ${tabla.outerHTML}
+            </body>
+            </html>
+        `);
+        ventana.document.close();
+        
+        setTimeout(() => {
+            ventana.print();
+        }, 500);
+    };
+
+    // ============================================
+    // FUNCIÓN PARA LIMPIAR REPORTE
+    // ============================================
+    function limpiarReporte() {
+        // Resetear fechas
+        const hoy = new Date();
+        const fechaLocal = hoy.toISOString().split('T')[0];
+        if (fechaInput) fechaInput.value = fechaLocal;
+        
+        const semanaActual = obtenerSemanaActual();
+        if (semanaInicio) semanaInicio.value = semanaActual.inicio;
+        if (semanaFin) semanaFin.value = semanaActual.fin;
+        
+        // Resetear checkboxes
+        if (incluirCancelados) incluirCancelados.checked = true;
+        if (incluirDescargados) incluirDescargados.checked = true;
+        
+        // Ocultar resultados
+        areaReporte.style.display = 'none';
+        spinner.style.display = 'none';
+        
+        // Limpiar alertas
+        alertaError.classList.add('d-none');
+        alertaExito.classList.add('d-none');
+        
+        console.log('🧹 Reporte limpiado');
+    }
+
+    // ============================================
+    // EVENT LISTENERS
+    // ============================================
+    if (btnGenerar) {
+        btnGenerar.addEventListener('click', generarReporte);
+    }
+
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', limpiarReporte);
+    }
+
+    // Permitir Enter en los campos de fecha
+    [fechaInput, semanaInicio, semanaFin].forEach(input => {
+        if (input) {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (btnGenerar) btnGenerar.click();
+                }
+            });
+        }
+    });
+}
