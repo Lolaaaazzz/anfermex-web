@@ -11,6 +11,7 @@ import {
     inicializarFormularioNuevo, 
     configurarBuscadorFolios,
     manejarActualizacionCarga,
+    configurarBotonBaja,
     configurarBuscadorFoliosBajas,
     procesarSeleccionOperador  
 } from './cargas.ui.js';
