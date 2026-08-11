@@ -63,18 +63,32 @@ function manejarOrdenamiento(campo) {
         return;
     }
     
+    // ✅ Validar que orden sea un array
+    if (!Array.isArray(appStateGlobal.orden)) {
+        appStateGlobal.orden = [
+            { campo: 'fecha_carga', ascendente: false },
+            { campo: 'id_carga', ascendente: false }
+        ];
+    }
+    
     console.log('Ordenando por:', campo);
     
     // Buscar si el campo ya esta en el orden
-    const index = appStateGlobal.orden.findIndex(o => o.campo === campo);
+    var index = -1;
+    for (var i = 0; i < appStateGlobal.orden.length; i++) {
+        if (appStateGlobal.orden[i].campo === campo) {
+            index = i;
+            break;
+        }
+    }
     
     if (index === -1) {
         // Si no existe, agregarlo al final
-        appStateGlobal.orden.push({ campo, ascendente: true });
+        appStateGlobal.orden.push({ campo: campo, ascendente: true });
         console.log('Anadido criterio:', campo, '(ascendente)');
     } else {
         // Si existe, cambiar su direccion
-        const criterio = appStateGlobal.orden[index];
+        var criterio = appStateGlobal.orden[index];
         criterio.ascendente = !criterio.ascendente;
         console.log('Cambiado criterio:', campo, 'a', criterio.ascendente ? 'ascendente' : 'descendente');
     }
@@ -92,13 +106,26 @@ function aplicarOrdenYRenderizar() {
         return;
     }
     
-    const { cargasFiltradas, paginaActual, elementosPorPagina, orden } = appStateGlobal;
+    // ✅ Validar que orden sea un array
+    if (!Array.isArray(appStateGlobal.orden) || appStateGlobal.orden.length === 0) {
+        console.warn('orden no es un array valido, inicializando con valor por defecto');
+        appStateGlobal.orden = [
+            { campo: 'fecha_carga', ascendente: false },
+            { campo: 'id_carga', ascendente: false }
+        ];
+    }
+    
+    var cargasFiltradas = appStateGlobal.cargasFiltradas || [];
+    var paginaActual = appStateGlobal.paginaActual || 1;
+    var elementosPorPagina = appStateGlobal.elementosPorPagina || 50;
+    var orden = appStateGlobal.orden;
     
     // Ordenamiento multiple
-    const ordenadas = [...cargasFiltradas].sort((a, b) => {
-        for (const criterio of orden) {
-            let valA = a[criterio.campo] ?? '';
-            let valB = b[criterio.campo] ?? '';
+    var ordenadas = [...cargasFiltradas].sort(function(a, b) {
+        for (var i = 0; i < orden.length; i++) {
+            var criterio = orden[i];
+            var valA = a[criterio.campo] ?? '';
+            var valB = b[criterio.campo] ?? '';
             
             // Manejar tipos especiales
             if (criterio.campo === 'fecha_carga' || criterio.campo === 'fecha_limite_pago') {
@@ -118,16 +145,16 @@ function aplicarOrdenYRenderizar() {
         return 0;
     });
 
-    const inicio = (paginaActual - 1) * elementosPorPagina;
-    const fin = inicio + elementosPorPagina;
-    const paginaDatos = ordenadas.slice(inicio, fin);
+    var inicio = (paginaActual - 1) * elementosPorPagina;
+    var fin = inicio + elementosPorPagina;
+    var paginaDatos = ordenadas.slice(inicio, fin);
 
     // Renderizar
     renderizarTablaCargas(containerGlobal, paginaDatos, appStateGlobal.todasLasCargas.length, cargasFiltradas.length);
     
     actualizarContadorNavbar(cargasFiltradas.length);
     
-    const totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
+    var totalPaginas = Math.ceil(cargasFiltradas.length / elementosPorPagina);
     actualizarPaginacion(containerGlobal, paginaActual, totalPaginas || 1, cargasFiltradas.length);
     
     // Actualizar indicadores de ordenamiento en los botones
