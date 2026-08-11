@@ -1,153 +1,466 @@
-<!-- app/static/Vistas_MP/Cargas/Bajas.html -->
+// app/static/JS_MP/cargas/cargas.init.js
 
-<div class="card form-view-card border-danger shadow-sm" style="height: 100%;">
-    <!-- HEADER -->
-    <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 text-danger">
-            <i class="fas fa-trash-alt me-2"></i> Gestión de Cargas
-        </h5>
-        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
-    </div>
+import { 
+    cargarDatosIniciales, 
+    getOperadores,
+    obtenerTodasLasCargas,
+    llenarSelects
+} from './cargas.service.js';
+
+import { 
+    inicializarFormularioNuevo, 
+    configurarBuscadorFolios,
+    manejarActualizacionCarga,
+    configurarBuscadorFoliosBajas,
+    procesarSeleccionOperador,
+    configurarBotonBaja,
+    configurarBotonCancelar,
+    limpiarFormularioBajas
+} from './cargas.ui.js';
+
+import { 
+    crearEstructuraTabla, 
+    renderizarTablaCargas,
+    actualizarPaginacion,
+    actualizarContador,
+    configurarEventosVisualizar,
+    actualizarContadorNavbar,
+    initVisualizarCargas,
+    aplicarFiltrosDesdeUI,
+    limpiarFiltrosDesdeUI
+} from './cargas.visualizar.ui.js';
+
+export async function initCargas(contexto, container) {
     
-    <div class="card-body p-3" style="overflow-y: auto;">
+    if (getOperadores().length === 0) {
+        console.log('Cargando datos iniciales...');
+        await cargarDatosIniciales();
+        console.log('Datos iniciales cargados');
+    }
+    window.getOperadores = getOperadores;
 
-        <div class="row mb-3">
-            <div class="col-md-8 mx-auto">
-                <div class="card bg-light border-0">
-                    <div class="card-body py-2">
-                        <div class="d-flex align-items-center gap-2 buscador-wrapper">
-                            <i class="fas fa-search text-muted"></i>
-                            <input type="text" 
-                                   class="form-control form-control-sm" 
-                                   id="buscador-folios-ver" 
-                                   placeholder="Ingresa el número de folio..."
-                                   autocomplete="off"
-                                   style="flex: 1;">
-                            <button type="button" class="btn btn-sm btn-danger" id="btn-buscar-folio-ver">
-                                <i class="fas fa-search"></i> Buscar
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-limpiar-busqueda-ver" title="Limpiar búsqueda">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <small class="text-muted">
-                            <i class="fas fa-info-circle"></i> 
-                            Ingresa el número de folio de la carga que deseas gestionar.
-                        </small>
-                    </div>
-                </div>
-            </div>
-        </div>
+    switch (contexto) {
+        case 'vista-altas':
+            initVistaAltas(container);
+            break;
+        case 'vista-cambios':
+            initVistaCambios(container);
+            break;
+        case 'vista-bajas':
+            initVistaBajas(container);
+            break;
+        case 'vista-reportes':
+            initVistaReportes(container);
+            break;
+        case 'vista-visualizar':
+            initVistaVer(container); 
+            break;
+        default:
+            console.warn('Contexto no reconocido:', contexto);
+    }
+}
 
-        <div id="mensajeSeleccionBajas" class="alert alert-info">
-            <i class="fas fa-info-circle"></i> 
-            Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".
-        </div>
-        
-        <div id="mensajeNoEncontradoBajas" class="alert alert-warning d-none">
-            <i class="fas fa-exclamation-triangle"></i> 
-            No se encontró ninguna carga con ese folio.
-        </div>
-        
-        <div id="alertaErrorBajas" class="alert alert-danger d-none"></div>
-        <div id="alertaExitoBajas" class="alert alert-success d-none"></div>
-        
-        <form id="formVerCarga" style="display: none;">
-            <input type="hidden" id="ver-id-carga">
-            
-            <div class="row">
-                <!-- Columna Izquierda -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Folio</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-folio" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Folio Mina</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-folio-mina" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Fecha de Carga</label>
-                        <input type="date" class="form-control form-control-sm" id="ver-fecha-carga" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Hora de Carga</label>
-                        <input type="time" class="form-control form-control-sm" id="ver-hora-carga" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Operador</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-operador" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Empresa</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-empresa" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Contrato</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-contrato" disabled>
-                    </div>
-                </div>
-                
-                <!-- Columna Derecha -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Origen</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-origen" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Destino</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-destino" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">m³ Cargados</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-m3-cargados" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Tractocamión</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-tracto" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 1</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-gondola1" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 2</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-gondola2" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Proveedor</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-proveedor" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Estado</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-estado" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Observaciones</label>
-                        <textarea class="form-control form-control-sm" id="ver-observaciones" disabled rows="2"></textarea>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
+async function initVistaVer(container) {
+    console.log('Inicializando vista de Visualizar Cargas');
     
-    <div class="card-footer bg-white border-top py-2 px-3">
-        <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-2">
-                <!-- ✅ Botón: Marcar como Baja -->
-                <button type="button" class="btn btn-sm btn-warning" id="btn-baja-carga">
-                    <i class="fas fa-times-circle me-1"></i> Marcar como Baja
-                </button>
-                
-                <!-- ✅ Botón: Marcar como Cancelada -->
-                <button type="button" class="btn btn-sm btn-danger" id="btn-cancelar-carga">
-                    <i class="fas fa-times-circle me-1"></i> Marcar como Cancelada
-                </button>
-            </div>
+    try {
+        var cargas = await obtenerTodasLasCargas(true);
+        console.log(cargas.length + ' cargas cargadas para visualizacion');
+        
+        var appState = {
+            todasLasCargas: cargas,
+            cargasFiltradas: [...cargas],
+            paginaActual: 1,
+            elementosPorPagina: 50,
+            orden: [
+                { campo: 'fecha_carga', ascendente: false },
+                { campo: 'id_carga', ascendente: false }
+            ]
+        };
+        
+        // initVisualizarCargas crea la estructura y configura TODO
+        await initVisualizarCargas(container, appState);
+        
+        // Configurar eventos de inputs
+        configurarEventosVisualizar(container, appState, 
+            function() {}, 
+            function() { aplicarFiltrosDesdeUI(container); }, 
+            function() { limpiarFiltrosDesdeUI(container); }
+        );
+        
+        window.cambiarPaginaVisualizar = function(nuevaPagina) {
+            var totalPaginas = Math.ceil(appState.cargasFiltradas.length / appState.elementosPorPagina);
+            if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
+            appState.paginaActual = nuevaPagina;
+            if (window.aplicarOrdenYRenderizar) {
+                window.aplicarOrdenYRenderizar();
+            }
+        };
+
+        var selectLimit = container.querySelector('#select-limit');
+        if (selectLimit) {
+            var nuevoSelect = selectLimit.cloneNode(true);
+            selectLimit.parentNode.replaceChild(nuevoSelect, selectLimit);
             
-            <button type="button" class="btn btn-sm btn-secondary px-3" onclick="window.limpiarVista()">
-                Cerrar
-            </button>
-        </div>
-    </div>
-</div>
+            nuevoSelect.addEventListener('change', function() {
+                appState.elementosPorPagina = parseInt(this.value) || 50;
+                appState.paginaActual = 1;
+                if (window.aplicarOrdenYRenderizar) {
+                    window.aplicarOrdenYRenderizar();
+                }
+            });
+        }
+
+        setTimeout(function() {
+            aplicarFiltrosDesdeUI(container);
+        }, 200);
+
+    } catch (error) {
+        console.error('Error cargando cargas para visualizacion:', error);
+        var tbody = container.querySelector('#cargasBody');
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="17" class="text-center text-danger py-4">
+                        <i class="fas fa-exclamation-triangle fa-2x mb-2 d-block"></i>
+                        Error al cargar las cargas: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+}
+
+function initVistaAltas(container) {
+    console.log('Inicializando vista de Altas');
+    inicializarFormularioNuevo(container);
+}
+
+function initVistaCambios(container) {
+    console.log('Inicializando vista de Cambios');
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('Cargas obtenidas:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            configurarBuscadorFolios(container, cargas);
+            configurarSelectsEdicion(container);
+            configurarBusquedaOperadoresEdicion(container);
+            configurarBotonActualizar(container);
+            
+            window.actualizarCargaDesdeVista = async function() {
+                await manejarActualizacionCarga(container);
+            };
+            
+            console.log('Vista de Cambios inicializada correctamente');
+        } else {
+            console.warn('⚠️ No hay cargas disponibles');
+            const mensaje = container.querySelector('#mensajeSeleccion');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        No hay cargas disponibles para editar.
+                    </div>
+                `;
+                mensaje.className = '';
+            }
+        }
+    }).catch(error => {
+        console.error('Error cargando cargas:', error);
+        const mensaje = container.querySelector('#mensajeSeleccion');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    Error al cargar las cargas: ${error.message}
+                </div>
+            `;
+            mensaje.className = '';
+        }
+    });
+}
+
+function configurarSelectsEdicion(container) {
+    llenarSelects(container);
+}
+
+function configurarBusquedaOperadoresEdicion(container) {
+    const inputEditar = container.querySelector('#editar-operador');
+    if (!inputEditar) {
+        console.warn('No se encontró el input de operador');
+        return;
+    }
+    
+    const datalist = container.querySelector('#lista-operadores-editar');
+    if (!datalist) {
+        console.warn('No se encontró el datalist de operadores');
+        return;
+    }
+    
+    const operadores = getOperadores();
+    console.log('👷 Operadores disponibles:', operadores.length);
+    
+    function llenarDatalistOperadores(filtro = '') {
+        const filtroLower = filtro.toLowerCase().trim();
+        
+        let operadoresFiltrados = operadores;
+        if (filtroLower) {
+            operadoresFiltrados = operadores.filter(op => {
+                const texto = `${op.numero_operador} ${op.nombre_operador} ${op.placas_tractocamion || ''} ${op.nombre_empresa || ''}`.toLowerCase();
+                return texto.includes(filtroLower);
+            });
+        }
+        
+        operadoresFiltrados.sort((a, b) => {
+            const estadoA = a.estado || 'ACTIVO';
+            const estadoB = b.estado || 'ACTIVO';
+            return estadoA === 'ACTIVO' ? -1 : 1;
+        });
+        
+        datalist.innerHTML = '';
+        operadoresFiltrados.slice(0, 50).forEach(operador => {
+            const option = document.createElement('option');
+            const estado = operador.estado || 'ACTIVO';
+            const texto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+            const textoCompleto = estado === 'INACTIVO' ? `${texto} [INACTIVO]` : texto;
+            
+            option.value = textoCompleto;
+            option.setAttribute('data-operador-id', operador.numero_operador);
+            option.setAttribute('data-empresa-id', operador.id_empresa || '');
+            option.setAttribute('data-estado', estado);
+            option.setAttribute('data-placas-tracto', operador.placas_tractocamion || '');
+            option.setAttribute('data-placas-g1', operador.placas_gondola1 || '');
+            option.setAttribute('data-placas-g2', operador.placas_gondola2 || '');
+            option.setAttribute('data-nombre-empresa', operador.nombre_empresa || '');
+            
+            datalist.appendChild(option);
+        });
+        
+        console.log(`📋 Datalist actualizado: ${datalist.options.length} opciones`);
+    }
+    
+    inputEditar.addEventListener('input', function() {
+        llenarDatalistOperadores(this.value);
+    });
+    
+    inputEditar.addEventListener('change', function() {
+        setTimeout(() => {
+            procesarSeleccionOperador(this, 'editar');
+        }, 100);
+    });
+    
+    inputEditar.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            setTimeout(() => {
+                procesarSeleccionOperador(this, 'editar');
+            }, 100);
+        }
+    });
+    
+    inputEditar.addEventListener('blur', function() {
+        setTimeout(() => {
+            if (this.value.trim()) {
+                procesarSeleccionOperador(this, 'editar');
+            }
+        }, 200);
+    });
+    
+    llenarDatalistOperadores('');
+}
+
+function configurarBotonActualizar(container) {
+    console.log('Configurando botón de actualizar...');
+    
+    const btnActualizar = container.querySelector('#btn-actualizar-carga');
+    if (!btnActualizar) {
+        console.error('No se encontró el botón #btn-actualizar-carga');
+        return;
+    }
+    
+    const nuevoBtn = btnActualizar.cloneNode(true);
+    btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
+    
+    nuevoBtn.addEventListener('click', async function(event) {
+        console.log('🖱️ Botón "Actualizar Carga" clickeado');
+        
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Actualizando...';
+        
+        try {
+            await manejarActualizacionCarga(container);
+        } catch (error) {
+            console.error('Error al actualizar:', error);
+        } finally {
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-save me-1"></i> Actualizar Carga';
+            
+            const idCarga = container.querySelector('#editar-id-carga')?.value;
+            if (!idCarga) {
+                this.disabled = true;
+            }
+        }
+    });
+    
+    console.log('Botón de actualizar configurado correctamente');
+}
+
+function initVistaBajas(container) {
+    console.log('Inicializando vista de Bajas');
+    
+    obtenerTodasLasCargas().then(cargas => {
+        console.log('Cargas obtenidas para BAJAS:', cargas.length);
+        
+        if (cargas && cargas.length > 0) {
+            configurarBuscadorFoliosBajas(container, cargas);
+            configurarBotonBaja(container);      // ✅ Nuevo
+            configurarBotonCancelar(container);  
+        } else {
+            console.warn('No hay cargas disponibles');
+            const mensaje = container.querySelector('#mensajeSeleccionBajas');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        No hay cargas disponibles para gestionar.
+                    </div>
+                `;
+                mensaje.className = '';
+            }
+        }
+    }).catch(error => {
+        console.error('Error cargando cargas para bajas:', error);
+        const mensaje = container.querySelector('#mensajeSeleccionBajas');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    Error al cargar las cargas: ${error.message}
+                </div>
+            `;
+            mensaje.className = '';
+        }
+    });
+}
+
+function configurarBotonEliminar(container) {
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    if (!btnEliminar) {
+        console.error('No se encontró el botón #btn-eliminar-carga');
+        return;
+    }
+    
+    console.log('Configurando botón de eliminar...');
+    
+    const nuevoBtn = btnEliminar.cloneNode(true);
+    btnEliminar.parentNode.replaceChild(nuevoBtn, btnEliminar);
+    
+    nuevoBtn.addEventListener('click', function(event) {
+        console.log('🖱️ Botón "Eliminar Carga" clickeado');
+        manejarEliminacionCarga(container);
+    });
+    
+    console.log('✅ Botón de eliminar configurado correctamente');
+}
+
+async function manejarEliminacionCarga(container) {
+    console.log('🗑️ Intentando eliminar carga...');
+    
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    
+    if (btnEliminar.disabled) {
+        console.warn('Botón de eliminar está deshabilitado');
+        mostrarAlertaBajas(container, 'Primero selecciona una carga para eliminar', 'warning');
+        return;
+    }
+    
+    const cargaId = btnEliminar.getAttribute('data-carga-id');
+    
+    if (!cargaId) {
+        console.warn('No hay carga seleccionada para eliminar');
+        mostrarAlertaBajas(container, 'No hay carga seleccionada para eliminar', 'warning');
+        return;
+    }
+    
+    const confirmar = confirm(`¿Estás seguro de que deseas eliminar la carga #${cargaId}?`);
+    if (!confirmar) {
+        console.log('Eliminación cancelada por el usuario');
+        return;
+    }
+    
+    try {
+        const { eliminarCarga } = await import('./cargas.service.js');
+        const resultado = await eliminarCarga(cargaId);
+        
+        console.log('Carga eliminada exitosamente:', resultado);
+        mostrarAlertaBajas(container, `Carga #${cargaId} eliminada exitosamente`, 'success');
+        
+        limpiarFormularioBajas(container);
+        
+        const { obtenerTodasLasCargas } = await import('./cargas.service.js');
+        const cargasActualizadas = await obtenerTodasLasCargas(true);
+        configurarBuscadorFoliosBajas(container, cargasActualizadas);
+        
+    } catch (error) {
+        console.error('Error al eliminar carga:', error);
+        mostrarAlertaBajas(container, `Error al eliminar: ${error.message}`, 'danger');
+    }
+}
+
+function mostrarAlertaBajas(container, mensaje, tipo = 'info') {
+    const alertaId = tipo === 'success' ? 'alertaExitoBajas' : 'alertaErrorBajas';
+    const alerta = container.querySelector(`#${alertaId}`);
+    
+    if (alerta) {
+        alerta.textContent = mensaje;
+        alerta.className = `alert alert-${tipo}`;
+        alerta.classList.remove('d-none');
+        
+        setTimeout(() => {
+            alerta.classList.add('d-none');
+        }, 5000);
+    } else {
+        alert(mensaje);
+    }
+}
+
+function limpiarFormularioBajas(container) {
+    const inputBusqueda = container.querySelector('#buscador-folios-ver');
+    if (inputBusqueda) inputBusqueda.value = '';
+    
+    const formVer = container.querySelector('#formVerCarga');
+    if (formVer) formVer.style.display = 'none';
+    
+    const mensajeSeleccion = container.querySelector('#mensajeSeleccionBajas');
+    if (mensajeSeleccion) mensajeSeleccion.style.display = 'block';
+    
+    const btnEliminar = container.querySelector('#btn-eliminar-carga');
+    if (btnEliminar) {
+        btnEliminar.disabled = true;
+        btnEliminar.removeAttribute('data-carga-id');
+    }
+    
+    const campos = [
+        'ver-id-carga', 'ver-folio', 'ver-folio-mina', 
+        'ver-fecha-carga', 'ver-hora-carga', 'ver-operador',
+        'ver-empresa', 'ver-contrato', 'ver-origen',
+        'ver-destino', 'ver-m3-cargados', 'ver-placas-tracto',
+        'ver-placas-gondola1', 'ver-placas-gondola2',
+        'ver-proveedor', 'ver-estado', 'ver-observaciones'
+    ];
+    
+    campos.forEach(id => {
+        const input = container.querySelector(`#${id}`);
+        if (input) input.value = '';
+    });
+}
+
+function manejarCancelacionCarga(container) {
+    console.log('Cancelando operación...');
+    limpiarFormularioBajas(container);
+}
+
+function initVistaReportes(container) {
+    console.log('Inicializando vista de Reportes');
+}
