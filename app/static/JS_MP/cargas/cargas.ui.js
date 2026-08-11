@@ -1531,13 +1531,11 @@ export function configurarReportes(container, cargas) {
 
         // Filtrar por estado
         const incluirCancelados_ = incluirCancelados.checked;
-        const incluirDescargados_ = incluirDescargados.checked;
 
-        if (!incluirCancelados_ || !incluirDescargados_) {
+        if (!incluirCancelados_) {
             cargasFiltradas = cargasFiltradas.filter(c => {
                 const estado = c.estado_carga || 'Pendiente';
                 if (estado === 'Cancelada' && !incluirCancelados_) return false;
-                if (estado === 'Descargada' && !incluirDescargados_) return false;
                 return true;
             });
         }
@@ -1914,7 +1912,6 @@ export function configurarReportes(container, cargas) {
         
         // Resetear checkboxes
         if (incluirCancelados) incluirCancelados.checked = true;
-        if (incluirDescargados) incluirDescargados.checked = true;
         
         // Ocultar resultados
         areaReporte.style.display = 'none';
