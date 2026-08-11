@@ -133,34 +133,35 @@ export function crearEstructuraTabla(container) {
                                     aria-expanded="false"
                                     style="font-size: 0.7rem; padding: 2px 8px; height: 26px;">
                                 <span id="estadoFilterLabel">Todos</span>
-                                <span class="badge bg-primary rounded-pill" id="estadoFilterCount" style="font-size: 0.6rem;">0</span>
                             </button>
-                            <div class="dropdown-menu p-2" style="min-width: 150px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
-                                <div class="form-check mb-1">
-                                    <label class="form-check-label" for="chk-pendiente">
-                                        <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem;">Pendiente</span>
+                            <div class="dropdown-menu p-2 shadow-sm" style="min-width: 160px; font-size: 0.75rem;" aria-labelledby="dropdownEstadoFilter">
+                                <div class="form-check d-flex align-items-center gap-2 mb-1">
+                                    <input class="form-check-input filter-check m-0" type="checkbox" id="chk-pendiente" checked>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-pendiente">
+                                        Pendiente
                                     </label>
-                                    <input class="form-check-input filter-check" type="checkbox" id="chk-pendiente" checked>
                                 </div>
-                                <div class="form-check mb-1">
-                                    <label class="form-check-label" for="chk-descargada">
-                                        <span class="badge rounded-pill bg-success" style="font-size: 0.65rem;">Descargada</span>
+                                <div class="form-check d-flex align-items-center gap-2 mb-1">
+                                    <input class="form-check-input filter-check m-0" type="checkbox" id="chk-descargada" checked>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-descargada">
+                                        Descargada
                                     </label>
-                                    <input class="form-check-input filter-check" type="checkbox" id="chk-descargada" checked>
                                 </div>
-                                <div class="form-check mb-1">
-                                    <label class="form-check-label" for="chk-cancelada">
-                                        <span class="badge rounded-pill bg-danger" style="font-size: 0.65rem;">Cancelada</span>
+                                <div class="form-check d-flex align-items-center gap-2 mb-1">
+                                    <input class="form-check-input filter-check m-0" type="checkbox" id="chk-cancelada" checked>
+                                    <label class="form-check-label text-dark fw-normal" for="chk-cancelada">
+                                        Cancelada
                                     </label>
-                                    <input class="form-check-input filter-check" type="checkbox" id="chk-cancelada" checked>
                                 </div>
-                                <hr class="my-1">
-                                <button class="btn btn-xs btn-outline-secondary w-100" onclick="seleccionarTodosEstados(true)" style="font-size: 0.65rem; padding: 1px 4px;">
-                                    <i class="fas fa-check-all"></i> Todos
-                                </button>
-                                <button class="btn btn-xs btn-outline-secondary w-100 mt-1" onclick="seleccionarTodosEstados(false)" style="font-size: 0.65rem; padding: 1px 4px;">
-                                    <i class="fas fa-times"></i> Ninguno
-                                </button>
+                                <hr class="my-1 border-secondary opacity-25">
+                                <div class="d-flex gap-1 mt-1">
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodosEstados(true)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Todos
+                                    </button>
+                                    <button class="btn btn-xs btn-light border w-100 text-secondary" onclick="seleccionarTodosEstados(false)" style="font-size: 0.65rem; padding: 2px 4px;">
+                                        Ninguno
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
