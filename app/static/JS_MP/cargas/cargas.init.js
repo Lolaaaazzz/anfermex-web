@@ -418,7 +418,3 @@ function initVistaBajas(container) {
         }
     });
 }
-
-function initVistaReportes(container) {
-    console.log('Inicializando vista de Reportes');
-}
