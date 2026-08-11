@@ -315,7 +315,7 @@ function initVistaBajas(container) {
         if (cargas && cargas.length > 0) {
             configurarBuscadorFoliosBajas(container, cargas);
             configurarBotonBaja(container);      // ✅ Nuevo
-            configurarBotonCancelar(container);   // ✅ Actualizado
+            configurarBotonCancelar(container);  
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccionBajas');
@@ -341,19 +341,6 @@ function initVistaBajas(container) {
             `;
             mensaje.className = '';
         }
-    });
-}
-function configurarBotonCancelar(container) {
-    const btnCancelar = container.querySelector('#btn-cancelar-carga');
-    if (!btnCancelar) {
-        console.error('No se encontró el botón #btn-cancelar-carga');
-        return;
-    }
-    
-    const nuevoBtn = btnCancelar.cloneNode(true);
-    btnCancelar.parentNode.replaceChild(nuevoBtn, btnCancelar);
-    nuevoBtn.addEventListener('click', function(event) {
-        manejarCancelacionCarga(container);
     });
 }
 
