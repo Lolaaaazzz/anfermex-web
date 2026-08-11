@@ -186,7 +186,6 @@
                 </div>
             </div>
 
-            <!-- Botones -->
             <div class="col-md-2 col-6 d-flex gap-2">
                 <button class="btn btn-primary btn-xs w-100 d-flex align-items-center justify-content-center gap-1 shadow-sm" id="btnAplicarFiltros">
                     <i class="fas fa-search fa-xs"></i> <span>Buscar</span>
@@ -204,14 +203,51 @@
         </small>
     </div>
 
-    <!-- TABLA (sin cambios) -->
     <div class="table-responsive" style="flex: 1; overflow-x: auto; overflow-y: auto; min-height: 0;">
-        <!-- ... resto igual ... -->
+        <table class="table table-hover table-striped table-sm mb-0" id="tablaCargasVisualizar" style="font-size: 0.75rem; white-space: nowrap;">
+            <thead class="table-dark" style="position: sticky; top: 0; z-index: 10;">
+                <tr>
+                    <th class="text-center" style="width: 35px;">#</th>
+                    <th style="width: 70px;">Folio</th>
+                    <th style="width: 80px;">Folio Mina</th>
+                    <th style="width: 80px;">Fecha</th>
+                    <th style="min-width: 100px;">Operador</th>
+                    <th style="width: 70px;">Teléfono</th>
+                    <th style="width: 75px;">Tracto</th>
+                    <th style="width: 65px;">G1</th>
+                    <th style="width: 65px;">G2</th>
+                    <th style="width: 50px; text-align:center;">m³</th>
+                    <th style="min-width: 80px;">Origen</th>
+                    <th style="min-width: 80px;">Destino</th>
+                    <th style="width: 75px; text-align:center;">Estado</th>
+                    <th style="min-width: 80px;">Proveedor</th>
+                    <th style="min-width: 80px;">Contrato</th>
+                    <th style="width: 35px; text-align:center;">Obs.</th>
+                </tr>
+            </thead>
+            <tbody id="cargasBody">
+                <tr>
+                    <td colspan="16" class="text-center text-muted py-3">
+                        <i class="fas fa-spinner fa-spin me-2"></i> Cargando registros...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
-    <!-- PAGINACIÓN (sin cambios) -->
     <div class="d-flex justify-content-between align-items-center px-3 py-1" style="background: white; border-top: 1px solid #dee2e6; flex-shrink: 0; font-size: 0.7rem;">
-        <!-- ... resto igual ... -->
+        <div id="infoPaginacion" class="text-muted small"></div>
+        <div class="d-flex align-items-center gap-2">
+            <label class="mb-0 text-muted" style="font-size: 0.7rem;">Mostrar:</label>
+            <select id="select-limit" class="form-select form-select-sm" style="width: 70px; font-size: 0.7rem; padding: 1px 4px;">
+                <option value="25">25</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+                <option value="1000">1000</option>
+            </select>
+            <div class="btn-group btn-group-sm" id="controlesPaginacion"></div>
+        </div>
     </div>
 </div>
 
@@ -392,19 +428,15 @@
         }
 
 
-        // Estado
-        const chkPendiente = document.getElementById('chk-pendiente-v')?.checked;
-        const chkDescargada = document.getElementById('chk-descargada-v')?.checked;
-        const chkCancelada = document.getElementById('chk-cancelada-v')?.checked;
-        const estadosSeleccionados = [];
-        if (chkPendiente) estadosSeleccionados.push('Pendiente');
-        if (chkDescargada) estadosSeleccionados.push('Descargada');
-        if (chkCancelada) estadosSeleccionados.push('Cancelada');
-        if (estadosSeleccionados.length > 0) {
-            filtradas = filtradas.filter(c =>
-                estadosSeleccionados.includes(c.estado_carga || 'Pendiente')
-            );
-        }
+const estadosSeleccionados = [];
+    if (document.getElementById('chk-pendiente')?.checked) estadosSeleccionados.push('Pendiente');
+    if (document.getElementById('chk-descargada')?.checked) estadosSeleccionados.push('Descargada');
+    if (document.getElementById('chk-cancelada')?.checked) estadosSeleccionados.push('Cancelada');
+    if (estadosSeleccionados.length > 0) {
+        filtradas = filtradas.filter(c => {
+            return estadosSeleccionados.includes(c.estado_carga || 'Pendiente');
+        });
+    }
 
         // m³ mínimo
         const m3Min = parseFloat(document.getElementById('filter-m3-min-v')?.value || 0);
