@@ -1,0 +1,122 @@
+<!-- app/static/Vistas_MP/Descargas/AltasDescarga.html -->
+
+<div class="card form-view-card h-100 d-flex flex-column border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-2 px-3 flex-shrink-0 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-anfermex fw-bold fs-6">
+            <i class="fas fa-plus me-2 text-anfermex-gold"></i> Nueva Descarga
+        </h5>
+        <button type="button" class="btn-close fs-7" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="card-body p-3 flex-grow-1 overflow-auto">
+        <div id="alertaErrorDescarga" class="alert alert-danger py-1 px-2 mb-2 d-none fs-7"></div>
+
+        <form id="formNuevaDescarga">
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Carga *</label>
+                        <select class="form-select form-select-sm" id="nueva-carga" required>
+                            <option value="">Seleccionar carga...</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Fecha de Descarga *</label>
+                        <input type="date" class="form-control form-control-sm" id="nueva-fecha-descarga" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Hora de Descarga</label>
+                        <input type="time" class="form-control form-control-sm" id="nueva-hora-descarga">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G1 *</label>
+                        <input type="number" class="form-control form-control-sm" id="nuevo-m3-descargados-g1" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G2</label>
+                        <input type="number" class="form-control form-control-sm" id="nuevo-m3-descargados-g2" step="0.01" min="0" value="0">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Ticket G1</label>
+                        <input type="text" class="form-control form-control-sm" id="nuevo-ticket-g1" placeholder="Código de barras G1">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Ticket G2</label>
+                        <input type="text" class="form-control form-control-sm" id="nuevo-ticket-g2" placeholder="Código de barras G2">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Operador</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-operador-descarga" readonly>
+                        <input type="hidden" id="nuevo-operador-id">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Cargados</label>
+                        <input type="text" class="form-control form-control-sm bg-light fw-bold" id="nuevo-m3-cargados-mostrar" readonly>
+                        <input type="hidden" id="nuevo-m3-cargados-ref">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Tractocamión</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-tracto" readonly>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 1</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-gondola1" readonly>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 2</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-gondola2" readonly>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Destino</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-destino-descarga" readonly>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Proveedor</label>
+                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-proveedor-descarga" readonly>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label form-label-sm mb-1 fw-semibold">Observaciones</label>
+                        <textarea class="form-control form-control-sm" id="nuevo-observaciones-descarga" rows="2" maxlength="500" placeholder="Observaciones opcionales..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-footer bg-white border-top text-end py-2 px-3 flex-shrink-0">
+        <button type="button" class="btn btn-sm btn-secondary me-2 px-3" onclick="window.limpiarVista()">
+            Cancelar
+        </button>
+        <button type="button" class="btn btn-sm btn-success px-3" id="btn-crear-descarga">
+            <i class="fas fa-save me-1"></i> Crear Descarga
+        </button>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnCrear = document.getElementById('btn-crear-descarga');
+        if (btnCrear) {
+            btnCrear.addEventListener('click', function() {
+                const form = document.getElementById('formNuevaDescarga');
+                const container = form.closest('.card');
+                
+                // Validar formulario
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    return;
+                }
+
+                // Importar y ejecutar creación
+                import('/app/static/JS_MP/descargas/descargas.ui.js').then(module => {
+                    module.inicializarFormularioNuevoDescarga(container);
+                    // Disparar submit
+                    form.dispatchEvent(new Event('submit'));
+                });
+            });
+        }
+    });
+</script>
