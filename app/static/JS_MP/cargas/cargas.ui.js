@@ -1925,3 +1925,336 @@ export function configurarReportes(container, cargas) {
         }
     });
 }
+function obtenerColumnasSeleccionadasDOM() {
+    const checkboxes = document.querySelectorAll('.col-check-avanzado:checked');
+    if (checkboxes.length === 0) {
+        // Si no hay seleccionadas, usar las que tienen default: true
+        const defaults = COLUMNAS_DISPONIBLES.filter(c => c.default).map(c => c.key);
+        return defaults;
+    }
+    return Array.from(checkboxes).map(cb => cb.value);
+}
+
+// Función para generar reporte rápido
+function generarReporteRapido() {
+    console.log('Generando reporte rápido...');
+    
+    const container = document.querySelector('#mainContentArea');
+    const fecha = document.getElementById('reporte-rapido-fecha').value;
+    const incluirCancelados = document.getElementById('rapido-incluir-cancelados').checked;
+    
+    if (!fecha) {
+        mostrarAlertaReporte('Selecciona una fecha válida', 'danger');
+        return;
+    }
+
+    // Obtener cargas globales (desde el caché)
+    const cargas = window.todasLasCargas || [];
+    
+    // Filtrar por fecha
+    let cargasFiltradas = cargas.filter(c => {
+        const fechaCarga = c.fecha_carga?.split('T')[0] || '';
+        return fechaCarga === fecha;
+    });
+
+    // Filtrar cancelados
+    if (!incluirCancelados) {
+        cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
+    }
+
+    // Ordenar
+    cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
+
+    // Mostrar resultados (todas las columnas)
+    mostrarResultadosReporte(cargasFiltradas, `Reporte Rápido - ${formatearFechaReporte(fecha)}`, 'todas');
+}
+
+// Función para generar reporte avanzado
+function generarReporteAvanzado() {
+    console.log('Generando reporte avanzado...');
+    
+    const container = document.querySelector('#mainContentArea');
+    const esDia = document.getElementById('avanzado-periodo-dia').checked;
+    const esSemana = document.getElementById('avanzado-periodo-semana').checked;
+    const esMes = document.getElementById('avanzado-periodo-mes').checked;
+    
+    let fechaInicio, fechaFin;
+    
+    if (esDia) {
+        fechaInicio = document.getElementById('avanzado-fecha').value;
+        fechaFin = fechaInicio;
+    } else if (esSemana) {
+        fechaInicio = document.getElementById('avanzado-semana-inicio').value;
+        fechaFin = document.getElementById('avanzado-semana-fin').value;
+    } else if (esMes) {
+        const mes = document.getElementById('avanzado-mes').value;
+        if (mes) {
+            const [year, month] = mes.split('-');
+            const ultimoDia = new Date(year, month, 0).getDate();
+            fechaInicio = `${year}-${month}-01`;
+            fechaFin = `${year}-${month}-${String(ultimoDia).padStart(2, '0')}`;
+        }
+    }
+
+    if (!fechaInicio || !fechaFin) {
+        mostrarAlertaReporte('Selecciona un período válido', 'danger');
+        return;
+    }
+
+    const incluirCancelados = document.getElementById('avanzado-incluir-cancelados').checked;
+    const soloConObs = document.getElementById('avanzado-solo-con-obs').checked;
+    const columnas = obtenerColumnasSeleccionadasDOM();
+
+    // Obtener cargas
+    const cargas = window.todasLasCargas || [];
+    
+    // Filtrar por fecha
+    let cargasFiltradas = cargas.filter(c => {
+        const fechaCarga = c.fecha_carga?.split('T')[0] || '';
+        return fechaCarga >= fechaInicio && fechaCarga <= fechaFin;
+    });
+
+    // Filtrar cancelados
+    if (!incluirCancelados) {
+        cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
+    }
+
+    // Filtrar solo con observaciones
+    if (soloConObs) {
+        cargasFiltradas = cargasFiltradas.filter(c => c.observaciones && c.observaciones.trim() !== '');
+    }
+
+    // Ordenar
+    cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
+
+    // Mostrar resultados con columnas seleccionadas
+    let titulo = '';
+    if (esDia) titulo = `Reporte Avanzado - ${formatearFechaReporte(fechaInicio)}`;
+    else if (esSemana) titulo = `Reporte Avanzado - Semana ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+    else if (esMes) titulo = `Reporte Avanzado - Mes ${fechaInicio.substring(0, 7)}`;
+    
+    mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
+}
+
+// Función para mostrar resultados del reporte
+function mostrarResultadosReporte(datos, titulo, columnas) {
+    const container = document.querySelector('#mainContentArea');
+    const areaReporte = container.querySelector('#area-reporte');
+    const spinner = container.querySelector('#spinner-reporte');
+    const reporteBody = container.querySelector('#reporte-body');
+    const tituloReporte = container.querySelector('#titulo-reporte');
+    const contadorReporte = container.querySelector('#contador-reporte');
+    const totalM3Reporte = container.querySelector('#total-m3-reporte');
+    const reporteFooter = container.querySelector('#reporte-footer');
+    const headersRow = container.querySelector('#reporte-headers');
+
+    // Ocultar spinner, mostrar área
+    spinner.style.display = 'none';
+    areaReporte.style.display = 'block';
+
+    tituloReporte.textContent = titulo;
+    contadorReporte.textContent = `${datos.length} registros`;
+
+    if (datos.length === 0) {
+        reporteBody.innerHTML = `
+            <tr>
+                <td colspan="20" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                    No hay registros en el período seleccionado
+                </td>
+            </tr>
+        `;
+        reporteFooter.style.display = 'none';
+        headersRow.innerHTML = '';
+        return;
+    }
+
+    // Determinar columnas a mostrar
+    let columnasAMostrar = columnas;
+    if (columnas === 'todas') {
+        columnasAMostrar = COLUMNAS_DISPONIBLES.map(c => c.key);
+    } else if (!columnasAMostrar || columnasAMostrar.length === 0) {
+        columnasAMostrar = COLUMNAS_DISPONIBLES.filter(c => c.default).map(c => c.key);
+    }
+
+    // Guardar columnas seleccionadas para imprimir
+    window.columnasReporteActual = columnasAMostrar;
+
+    // Generar headers
+    headersRow.innerHTML = columnasAMostrar.map(key => {
+        const col = COLUMNAS_DISPONIBLES.find(c => c.key === key);
+        return `<th>${col ? col.label : key}</th>`;
+    }).join('');
+
+    // Calcular totales
+    let totalM3 = 0;
+
+    // Generar filas
+    reporteBody.innerHTML = datos.map((carga, index) => {
+        const m3 = parseFloat(carga.total_m3_cargados) || 0;
+        totalM3 += m3;
+
+        const estadoBadge = carga.estado_carga === 'Descargada' 
+            ? '<span class="badge bg-success">Descargada</span>'
+            : carga.estado_carga === 'Cancelada'
+            ? '<span class="badge bg-danger">Cancelada</span>'
+            : '<span class="badge bg-warning text-dark">Pendiente</span>';
+
+        let celda = '';
+        columnasAMostrar.forEach(key => {
+            switch(key) {
+                case 'index':
+                    celda += `<td class="text-center">${index + 1}</td>`;
+                    break;
+                case 'id':
+                    celda += `<td class="fw-bold text-center">${carga.id_carga}</td>`;
+                    break;
+                case 'folio':
+                    celda += `<td><strong>${escapeHtml(carga.folio || '')}</strong></td>`;
+                    break;
+                case 'folioMina':
+                    celda += `<td>${escapeHtml(carga.folio_mina || '')}</td>`;
+                    break;
+                case 'fecha':
+                    celda += `<td>${formatearFechaReporte(carga.fecha_carga)}</td>`;
+                    break;
+                case 'operador':
+                    celda += `<td>${escapeHtml(carga.nombre_operador || '')}</td>`;
+                    break;
+                case 'telefono':
+                    celda += `<td>${escapeHtml(carga.numero_telefono || '')}</td>`;
+                    break;
+                case 'tracto':
+                    celda += `<td>${escapeHtml(carga.placas_tractocamion || '')}</td>`;
+                    break;
+                case 'g1':
+                    celda += `<td>${escapeHtml(carga.placas_gondola1 || '')}</td>`;
+                    break;
+                case 'g2':
+                    celda += `<td>${escapeHtml(carga.placas_gondola2 || '')}</td>`;
+                    break;
+                case 'm3':
+                    celda += `<td class="fw-bold text-center">${formatearNumero(m3)}</td>`;
+                    break;
+                case 'origen':
+                    celda += `<td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>`;
+                    break;
+                case 'destino':
+                    celda += `<td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>`;
+                    break;
+                case 'estado':
+                    celda += `<td class="text-center">${estadoBadge}</td>`;
+                    break;
+                case 'proveedor':
+                    celda += `<td>${escapeHtml(carga.proveedor_carga || '')}</td>`;
+                    break;
+                case 'contrato':
+                    celda += `<td>${escapeHtml(carga.contrato_nombre || '')}</td>`;
+                    break;
+                case 'observaciones':
+                    celda += `<td class="text-center">${carga.observaciones && carga.observaciones.trim() !== '' ? '<i class="fas fa-sticky-note text-warning" title="' + escapeHtml(carga.observaciones) + '"></i>' : '—'}</td>`;
+                    break;
+                default:
+                    celda += `<td></td>`;
+            }
+        });
+        return `<tr>${celda}</tr>`;
+    }).join('');
+
+    // Mostrar totales
+    totalM3Reporte.textContent = formatearNumero(totalM3);
+    reporteFooter.style.display = 'table-footer-group';
+
+    // Ajustar colspan del total
+    const totalColspan = columnasAMostrar.length - 1;
+    const totalCells = reporteFooter.querySelectorAll('td');
+    if (totalCells.length > 0) {
+        totalCells[0].colSpan = totalColspan > 0 ? totalColspan : 1;
+    }
+
+    mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
+}
+
+// Función para limpiar reporte avanzado
+function limpiarReporteAvanzado() {
+    const hoy = new Date();
+    const fechaLocal = hoy.toISOString().split('T')[0];
+    
+    document.getElementById('avanzado-fecha').value = fechaLocal;
+    document.getElementById('avanzado-mes').value = fechaLocal.substring(0, 7);
+    
+    const semana = obtenerSemanaActual();
+    document.getElementById('avanzado-semana-inicio').value = semana.inicio;
+    document.getElementById('avanzado-semana-fin').value = semana.fin;
+    
+    document.getElementById('avanzado-incluir-cancelados').checked = true;
+    document.getElementById('avanzado-solo-con-obs').checked = false;
+    
+    // Seleccionar columnas por defecto
+    document.querySelectorAll('.col-check-avanzado').forEach(cb => {
+        const col = COLUMNAS_DISPONIBLES.find(c => c.key === cb.value);
+        cb.checked = col ? col.default : false;
+    });
+    
+    // Ocultar resultados
+    const areaReporte = document.getElementById('area-reporte');
+    if (areaReporte) areaReporte.style.display = 'none';
+    
+    const spinner = document.getElementById('spinner-reporte');
+    if (spinner) spinner.style.display = 'none';
+    
+    // Limpiar alertas
+    const alertaError = document.getElementById('alertaErrorReporte');
+    const alertaExito = document.getElementById('alertaExitoReporte');
+    if (alertaError) alertaError.classList.add('d-none');
+    if (alertaExito) alertaExito.classList.add('d-none');
+}
+
+// Función para exportar a Excel
+function exportarExcelReporte() {
+    const tabla = document.getElementById('tabla-reporte');
+    if (!tabla || tabla.querySelector('tbody tr td[colspan]')) {
+        mostrarAlertaReporte('No hay datos para exportar', 'warning');
+        return;
+    }
+
+    // Crear archivo Excel simple (CSV)
+    let csv = '';
+    const headers = tabla.querySelectorAll('thead th');
+    const rows = tabla.querySelectorAll('tbody tr');
+
+    // Headers
+    const headerTexts = [];
+    headers.forEach(th => headerTexts.push(th.textContent.trim()));
+    csv += headerTexts.join(',') + '\n';
+
+    // Datos
+    rows.forEach(tr => {
+        const cells = tr.querySelectorAll('td');
+        const rowData = [];
+        cells.forEach(td => {
+            let text = td.textContent.trim();
+            // Limpiar badges
+            text = text.replace(/Descargada|Cancelada|Pendiente/g, '').trim();
+            if (text.includes(',')) text = `"${text}"`;
+            rowData.push(text);
+        });
+        csv += rowData.join(',') + '\n';
+    });
+
+    // Descargar
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `reporte_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+window.generarReporteRapido = generarReporteRapido;
+window.generarReporteAvanzado = generarReporteAvanzado;
+window.limpiarReporteAvanzado = limpiarReporteAvanzado;
+window.exportarExcelReporte = exportarExcelReporte;
+window.seleccionarTodasColumnas = seleccionarTodasColumnas;
