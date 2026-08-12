@@ -700,32 +700,26 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
     }
 
     const btnBuscarFinal = container.querySelector('#btn-buscar-folio-ver');
-
     function buscarCargaPorFolio(folio) {
         const folioTrim = folio.trim();
         
         if (!folioTrim) {
-            mostrarMensaje('Ingresa un número de folio para buscar.', 'info');
+            mostrarMensaje('Ingresa un folio para buscar.', 'info');
             return null;
         }
 
+        // Busca ÚNICAMENTE coincidencia idéntica contra el campo folio
         const cargaEncontrada = cargas.find(c => {
             const folioCarga = String(c.folio || '').trim();
-            return folioCarga === folioTrim;
+            return folioCarga === folioTrim; // Comparación idéntica/exacta
         });
 
         if (cargaEncontrada) {
-            console.log('✅ Carga encontrada:', cargaEncontrada);
+            console.log('✅ Carga encontrada por Folio exacto:', cargaEncontrada);
             return cargaEncontrada;
         }
 
-        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
-        if (cargaPorId) {
-            console.log('✅ Carga encontrada por ID:', cargaPorId);
-            return cargaPorId;
-        }
-
-        console.log('❌ No se encontró carga con folio:', folioTrim);
+        console.log('❌ No se encontró ninguna carga con el folio exacto:', folioTrim);
         return null;
     }
 
