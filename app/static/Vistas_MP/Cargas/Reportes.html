@@ -7,165 +7,79 @@
         <div id="alertaErrorReporte" class="alert alert-danger d-none"></div>
         <div id="alertaExitoReporte" class="alert alert-success d-none"></div>
 
-        <!-- ============================================ -->
-        <!-- SECCIÓN 1: REPORTE RÁPIDO -->
-        <!-- ============================================ -->
-        <div class="card mb-3 border-primary">
-            <div class="card-header" style="background-color: #063649; color: white;">
-                <i class="fas fa-bolt me-2"></i> Reporte Rápido
-                <span class="badge bg-light text-dark ms-2">Día</span>
+        <div class="card shadow-sm p-3 mb-4">
+            <!-- Botones para switchear entre reportes -->
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                <h5 class="m-0 text-primary">
+                    <i class="fas fa-chart-bar me-2"></i>Generador de Reportes
+                </h5>
+                
+                <div class="btn-group" role="group" aria-label="Cambiar tipo de reporte">
+                    <button type="button" 
+                            class="btn btn-outline-primary active" 
+                            id="btnReporterapido" 
+                            onclick="cambiarTipoReporte('rapido')">
+                        <i class="fas fa-bolt me-1"></i> Reporte Rápido
+                    </button>
+                    <button type="button" 
+                            class="btn btn-outline-primary" 
+                            id="btnReporteAvanzado" 
+                            onclick="cambiarTipoReporte('avanzado')">
+                        <i class="fas fa-sliders-h me-1"></i> Reporte Avanzado
+                    </button>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="row align-items-end">
-                    <div class="col-md-4 mb-2">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-calendar-day me-1"></i> Seleccionar Día
-                        </label>
-                        <input type="date" class="form-control" id="reporte-rapido-fecha" value="">
+
+            <!-- Área del Reporte Rápido -->
+            <div id="vistaReporteRapido">
+                <p class="text-muted small mb-3">Genera reportes de manera instantánea filtrando por estado o rango de fechas general.</p>
+                <form id="formReporteRapido" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="filtroEstadoRapido" class="form-label">Estado de la Carga</label>
+                        <select class="form-select" id="filtroEstadoRapido">
+                            <option value="todos">Todos los Estados</option>
+                            <option value="activa">Activa</option>
+                            <option value="baja">Baja</option>
+                        </select>
                     </div>
-                    <div class="col-md-3 mb-2">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-filter me-1"></i> Incluir cancelados
-                        </label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="rapido-incluir-cancelados" checked>
-                            <label class="form-check-label" for="rapido-incluir-cancelados">
-                                Sí, incluirlos
-                            </label>
-                        </div>
+                    <div class="col-md-4">
+                        <label for="filtroFechaRapido" class="form-label">Rango Rápido</label>
+                        <select class="form-select" id="filtroFechaRapido">
+                            <option value="hoy">Hoy</option>
+                            <option value="mes">Este Mes</option>
+                            <option value="anio">Este Año</option>
+                        </select>
                     </div>
-                    <div class="col-md-5 mb-2 text-end">
-                        <button class="btn" id="btn-reporte-rapido" style="background-color: #063649; color: white; border-color: #063649;">
-                            <i class="fas fa-file-pdf me-2"></i> Generar Reporte Rápido
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="button" class="btn btn-success w-100" onclick="generarReporteRapido()">
+                            <i class="fas fa-download me-1"></i> Generar Rápido
                         </button>
                     </div>
-                </div>
-                <small class="text-muted">
-                    <i class="fas fa-info-circle"></i> Genera un reporte completo del día seleccionado con todas las columnas.
-                </small>
+                </form>
             </div>
-        </div>
 
-        <!-- ============================================ -->
-        <!-- SECCIÓN 2: REPORTE AVANZADO -->
-        <!-- ============================================ -->
-        <div class="card mb-3 border-secondary">
-            <div class="card-header" style="background-color: #4a5568; color: white;">
-                <i class="fas fa-sliders-h me-2"></i> Reporte Avanzado
-                <span class="badge bg-light text-dark ms-2">Personalizado</span>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <!-- Período -->
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-calendar-alt me-1"></i> Período
-                        </label>
-                        <div class="btn-group w-100" role="group" id="grupo-periodo-avanzado">
-                            <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-dia" value="dia" checked>
-                            <label class="btn" for="avanzado-periodo-dia" style="border-color: #4a5568; color: #4a5568;">
-                                <i class="fas fa-sun me-1"></i> Día
-                            </label>
-                            <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-semana" value="semana">
-                            <label class="btn" for="avanzado-periodo-semana" style="border-color: #4a5568; color: #4a5568;">
-                                <i class="fas fa-calendar-week me-1"></i> Semana
-                            </label>
-                            <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-mes" value="mes">
-                            <label class="btn" for="avanzado-periodo-mes" style="border-color: #4a5568; color: #4a5568;">
-                                <i class="fas fa-calendar-alt me-1"></i> Mes
-                            </label>
-                        </div>
-                        <style>
-                            #grupo-periodo-avanzado .btn-check:checked + .btn {
-                                background-color: #4a5568;
-                                color: white !important;
-                                border-color: #4a5568;
-                            }
-                            #grupo-periodo-avanzado .btn:hover:not(.btn-check:checked + .btn) {
-                                background-color: #e8edf2;
-                            }
-                        </style>
+            <!-- Área del Reporte Avanzado (Oculta por defecto) -->
+            <div id="vistaReporteAvanzado" class="d-none">
+                <p class="text-muted small mb-3">Personaliza detalladamente los campos y filtros que deseas incluir en tu reporte.</p>
+                <form id="formReporteAvanzado" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="fechaInicioAdv" class="form-label">Fecha Inicio</label>
+                        <input type="date" class="form-control" id="fechaInicioAdv">
                     </div>
-
-                    <!-- Fechas -->
-                    <div class="col-md-4 mb-3" id="campo-avanzado-fecha-dia">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-calendar-day me-1"></i> Fecha
-                        </label>
-                        <input type="date" class="form-control" id="avanzado-fecha">
+                    <div class="col-md-3">
+                        <label for="fechaFinAdv" class="form-label">Fecha Fin</label>
+                        <input type="date" class="form-control" id="fechaFinAdv">
                     </div>
-
-                    <div class="col-md-4 mb-3 d-none" id="campo-avanzado-fecha-semana">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-calendar-week me-1"></i> Semana
-                        </label>
-                        <div class="input-group">
-                            <input type="date" class="form-control" id="avanzado-semana-inicio" placeholder="Inicio">
-                            <span class="input-group-text">a</span>
-                            <input type="date" class="form-control" id="avanzado-semana-fin" placeholder="Fin">
-                        </div>
+                    <div class="col-md-3">
+                        <label for="filtroUsuarioAdv" class="form-label">Usuario / Chofer</label>
+                        <input type="text" class="form-control" id="filtroUsuarioAdv" placeholder="Ej. Juan Pérez">
                     </div>
-
-                    <div class="col-md-4 mb-3 d-none" id="campo-avanzado-fecha-mes">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-calendar-alt me-1"></i> Mes
-                        </label>
-                        <input type="month" class="form-control" id="avanzado-mes">
-                    </div>
-
-                    <!-- Filtros -->
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-semibold">
-                            <i class="fas fa-filter me-1"></i> Filtros
-                        </label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="avanzado-incluir-cancelados" checked>
-                            <label class="form-check-label" for="avanzado-incluir-cancelados">
-                                Incluir cancelados
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="avanzado-solo-con-obs">
-                            <label class="form-check-label" for="avanzado-solo-con-obs">
-                                Solo con observaciones
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ============================================ -->
-                <!-- SELECTOR DE COLUMNAS -->
-                <!-- ============================================ -->
-                <div class="card bg-light">
-                    <div class="card-header py-2">
-                        <h6 class="mb-0">
-                            <i class="fas fa-columns me-2"></i> Seleccionar Columnas a Mostrar
-                            <button class="btn btn-xs btn-outline-secondary ms-2" onclick="seleccionarTodasColumnas(true)">
-                                <i class="fas fa-check-square"></i> Todas
-                            </button>
-                            <button class="btn btn-xs btn-outline-secondary ms-1" onclick="seleccionarTodasColumnas(false)">
-                                <i class="fas fa-square"></i> Ninguna
-                            </button>
-                        </h6>
-                    </div>
-                    <div class="card-body py-2">
-                        <div class="row" id="selector-columnas-avanzado">
-                            <!-- Las columnas se generan dinámicamente -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Botones -->
-                <div class="row mt-3">
-                    <div class="col-12 text-center">
-                        <button class="btn btn-lg px-5" id="btn-reporte-avanzado" style="background-color: #4a5568; color: white; border-color: #4a5568;">
-                            <i class="fas fa-file-pdf me-2"></i> Generar Reporte Avanzado
-                        </button>
-                        <button class="btn btn-outline-secondary btn-lg px-4 ms-2" id="btn-limpiar-reporte-avanzado">
-                            <i class="fas fa-undo me-1"></i> Limpiar
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="button" class="btn btn-primary w-100" onclick="generarReporteAvanzado()">
+                            <i class="fas fa-cog me-1"></i> Generar Avanzado
                         </button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
 
