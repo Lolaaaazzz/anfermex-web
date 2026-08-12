@@ -110,7 +110,7 @@ export async function obtenerTodasLasCargas(forceRefresh = false) {
         console.log(`   - Items recibidos: ${data.items?.length || 0}`);
         
         todasLasCargas = data.items || [];
-        console.log(`✅ Caché actualizado: ${todasLasCargas.length} cargas`);
+        window.todasLasCargas = todasLasCargas;
         
         if (data.total && data.total !== todasLasCargas.length) {
             console.warn(`⚠️ Discrepancia: BD dice ${data.total} pero solo se recibieron ${todasLasCargas.length}`);
