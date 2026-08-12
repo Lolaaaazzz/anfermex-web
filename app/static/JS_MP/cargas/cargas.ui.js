@@ -813,7 +813,7 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
             'ver-origen': datos.origen_nombre || '',
             'ver-destino': datos.destino_nombre || '',
             'ver-proveedor': datos.proveedor_carga || '',
-            'ver-estado': datos.estado_carga || 'Pendiente'
+            'ver-estado': estadoActual
         };
 
         Object.entries(campos).forEach(([id, value]) => {
@@ -822,6 +822,29 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
                 input.value = value;
             }
         });
+
+        // --- APLICACIÓN DINÁMICA DE COLORES AL ESTADO ---
+        const inputEstado = container.querySelector('#ver-estado');
+        if (inputEstado) {
+            // Limpiamos estilos anteriores
+            inputEstado.classList.remove(
+                'bg-warning', 'text-dark',
+                'bg-danger', 'text-white',
+                'bg-success', 'bg-light'
+            );
+
+            const valNorm = estadoActual.toString().trim().toLowerCase();
+
+            if (valNorm === 'pendiente') {
+                inputEstado.classList.add('bg-warning', 'text-dark', 'fw-bold');
+            } else if (valNorm === 'cancelado' || valNorm === 'cancelada' || valNorm === 'baja') {
+                inputEstado.classList.add('bg-danger', 'text-white', 'fw-bold');
+            } else if (valNorm === 'descargado' || valNorm === 'descargada') {
+                inputEstado.classList.add('bg-success', 'text-white', 'fw-bold');
+            } else {
+                inputEstado.classList.add('bg-light');
+            }
+        }
         
         console.log('✅ Formulario de visualización BAJAS llenado completamente');
     }
