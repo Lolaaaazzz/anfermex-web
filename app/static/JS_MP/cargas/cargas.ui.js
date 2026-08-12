@@ -25,7 +25,74 @@ const COLUMNAS_DISPONIBLES = [
     { key: 'contrato', label: 'Contrato', default: false },
     { key: 'observaciones', label: 'Observaciones', default: false }
 ];
+function formatearFechaReporte(fecha) {
+    if (!fecha) return '';
+    try {
+        const partes = fecha.split('T')[0].split('-');
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    } catch {
+        return fecha;
+    }
+}
 
+function formatearNumero(numero) {
+    return new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(numero || 0);
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function mostrarAlertaReporte(mensaje, tipo = 'success') {
+    console.log(`📢 Alerta: ${mensaje} (${tipo})`);
+    
+    const alertaError = document.getElementById('alertaErrorReporte');
+    const alertaExito = document.getElementById('alertaExitoReporte');
+    
+    // Ocultar ambas alertas primero
+    if (alertaError) alertaError.classList.add('d-none');
+    if (alertaExito) alertaExito.classList.add('d-none');
+    
+    const alerta = tipo === 'success' ? alertaExito : alertaError;
+    
+    if (alerta) {
+        alerta.textContent = mensaje;
+        alerta.className = `alert alert-${tipo}`;
+        alerta.classList.remove('d-none');
+        alerta.style.display = 'block';
+        
+        setTimeout(() => {
+            alerta.classList.add('d-none');
+            alerta.style.display = 'none';
+        }, 5000);
+    } else {
+        // Fallback: mostrar en consola y alert
+        console.log(`[${tipo}] ${mensaje}`);
+        if (tipo === 'danger' || tipo === 'warning') {
+            alert(mensaje);
+        }
+    }
+}
+
+function obtenerSemanaActual() {
+    const ahora = new Date();
+    const diaSemana = ahora.getDay();
+    const diff = diaSemana === 0 ? 6 : diaSemana - 1;
+    const lunes = new Date(ahora);
+    lunes.setDate(ahora.getDate() - diff);
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+    return {
+        inicio: lunes.toISOString().split('T')[0],
+        fin: domingo.toISOString().split('T')[0]
+    };
+}
 export function inicializarFormularioNuevo(container) {
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
@@ -1522,38 +1589,51 @@ function generarReporteAvanzado() {
 
 
 function mostrarResultadosReporte(datos, titulo, columnas) {
-    const container = document.querySelector('#mainContentArea');
-    const areaReporte = container.querySelector('#area-reporte');
-    const spinner = container.querySelector('#spinner-reporte');
-    const reporteBody = container.querySelector('#reporte-body');
-    const tituloReporte = container.querySelector('#titulo-reporte');
-    const contadorReporte = container.querySelector('#contador-reporte');
-    const totalM3Reporte = container.querySelector('#total-m3-reporte');
-    const reporteFooter = container.querySelector('#reporte-footer');
-    const headersRow = container.querySelector('#reporte-headers');
+    console.log('📊 Mostrando resultados del reporte:', { 
+        total: datos.length, 
+        titulo: titulo,
+        columnas: columnas 
+    });
+    
+    const areaReporte = document.getElementById('area-reporte');
+    const spinner = document.getElementById('spinner-reporte');
+    const reporteBody = document.getElementById('reporte-body');
+    const tituloReporte = document.getElementById('titulo-reporte');
+    const contadorReporte = document.getElementById('contador-reporte');
+    const totalM3Reporte = document.getElementById('total-m3-reporte');
+    const reporteFooter = document.getElementById('reporte-footer');
+    const headersRow = document.getElementById('reporte-headers');
 
-    if (!areaReporte) return;
-
-    spinner.style.display = 'none';
-    areaReporte.style.display = 'block';
-
-    tituloReporte.textContent = titulo;
-    contadorReporte.textContent = `${datos.length} registros`;
-
-    if (datos.length === 0) {
-        reporteBody.innerHTML = `
-            <tr>
-                <td colspan="20" class="text-center text-muted py-4">
-                    <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
-                    No hay registros en el período seleccionado
-                </td>
-            </tr>
-        `;
-        reporteFooter.style.display = 'none';
-        headersRow.innerHTML = '';
+    // Verificar que todos los elementos existan
+    if (!areaReporte) {
+        console.error('área de reporte no encontrada');
         return;
     }
 
+    // Ocultar spinner, mostrar área
+    if (spinner) spinner.style.display = 'none';
+    areaReporte.style.display = 'block';
+
+    if (tituloReporte) tituloReporte.textContent = titulo;
+    if (contadorReporte) contadorReporte.textContent = `${datos.length} registros`;
+
+    if (datos.length === 0) {
+        if (reporteBody) {
+            reporteBody.innerHTML = `
+                <tr>
+                    <td colspan="20" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                        No hay registros en el período seleccionado
+                    </td>
+                </tr>
+            `;
+        }
+        if (reporteFooter) reporteFooter.style.display = 'none';
+        if (headersRow) headersRow.innerHTML = '';
+        return;
+    }
+
+    // Determinar columnas a mostrar
     let columnasAMostrar = columnas;
     if (columnas === 'todas') {
         columnasAMostrar = COLUMNAS_DISPONIBLES.map(c => c.key);
@@ -1561,96 +1641,108 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
         columnasAMostrar = COLUMNAS_DISPONIBLES.filter(c => c.default).map(c => c.key);
     }
 
+    // Guardar columnas seleccionadas para imprimir
     window.columnasReporteActual = columnasAMostrar;
 
-    headersRow.innerHTML = columnasAMostrar.map(key => {
-        const col = COLUMNAS_DISPONIBLES.find(c => c.key === key);
-        return `<th>${col ? col.label : key}</th>`;
-    }).join('');
+    // Generar headers
+    if (headersRow) {
+        headersRow.innerHTML = columnasAMostrar.map(key => {
+            const col = COLUMNAS_DISPONIBLES.find(c => c.key === key);
+            return `<th>${col ? col.label : key}</th>`;
+        }).join('');
+    }
 
     let totalM3 = 0;
 
-    reporteBody.innerHTML = datos.map((carga, index) => {
-        const m3 = parseFloat(carga.total_m3_cargados) || 0;
-        totalM3 += m3;
+    // Generar filas
+    if (reporteBody) {
+        reporteBody.innerHTML = datos.map((carga, index) => {
+            const m3 = parseFloat(carga.total_m3_cargados) || 0;
+            totalM3 += m3;
 
-        const estadoBadge = carga.estado_carga === 'Descargada' 
-            ? '<span class="badge bg-success">Descargada</span>'
-            : carga.estado_carga === 'Cancelada'
-            ? '<span class="badge bg-danger">Cancelada</span>'
-            : '<span class="badge bg-warning text-dark">Pendiente</span>';
+            const estadoBadge = carga.estado_carga === 'Descargada' 
+                ? '<span class="badge bg-success">Descargada</span>'
+                : carga.estado_carga === 'Cancelada'
+                ? '<span class="badge bg-danger">Cancelada</span>'
+                : '<span class="badge bg-warning text-dark">Pendiente</span>';
 
-        let celda = '';
-        columnasAMostrar.forEach(key => {
-            switch(key) {
-                case 'index':
-                    celda += `<td class="text-center">${index + 1}</td>`;
-                    break;
-                case 'id':
-                    celda += `<td class="fw-bold text-center">${carga.id_carga}</td>`;
-                    break;
-                case 'folio':
-                    celda += `<td><strong>${escapeHtml(carga.folio || '')}</strong></td>`;
-                    break;
-                case 'folioMina':
-                    celda += `<td>${escapeHtml(carga.folio_mina || '')}</td>`;
-                    break;
-                case 'fecha':
-                    celda += `<td>${formatearFechaReporte(carga.fecha_carga)}</td>`;
-                    break;
-                case 'operador':
-                    celda += `<td>${escapeHtml(carga.nombre_operador || '')}</td>`;
-                    break;
-                case 'telefono':
-                    celda += `<td>${escapeHtml(carga.numero_telefono || '')}</td>`;
-                    break;
-                case 'tracto':
-                    celda += `<td>${escapeHtml(carga.placas_tractocamion || '')}</td>`;
-                    break;
-                case 'g1':
-                    celda += `<td>${escapeHtml(carga.placas_gondola1 || '')}</td>`;
-                    break;
-                case 'g2':
-                    celda += `<td>${escapeHtml(carga.placas_gondola2 || '')}</td>`;
-                    break;
-                case 'm3':
-                    celda += `<td class="fw-bold text-center">${formatearNumero(m3)}</td>`;
-                    break;
-                case 'origen':
-                    celda += `<td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>`;
-                    break;
-                case 'destino':
-                    celda += `<td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>`;
-                    break;
-                case 'estado':
-                    celda += `<td class="text-center">${estadoBadge}</td>`;
-                    break;
-                case 'proveedor':
-                    celda += `<td>${escapeHtml(carga.proveedor_carga || '')}</td>`;
-                    break;
-                case 'contrato':
-                    celda += `<td>${escapeHtml(carga.contrato_nombre || '')}</td>`;
-                    break;
-                case 'observaciones':
-                    celda += `<td class="text-center">${carga.observaciones && carga.observaciones.trim() !== '' ? '<i class="fas fa-sticky-note text-warning" title="' + escapeHtml(carga.observaciones) + '"></i>' : '—'}</td>`;
-                    break;
-                default:
-                    celda += `<td></td>`;
-            }
-        });
-        return `<tr>${celda}</tr>`;
-    }).join('');
+            let celda = '';
+            columnasAMostrar.forEach(key => {
+                switch(key) {
+                    case 'index':
+                        celda += `<td class="text-center">${index + 1}</td>`;
+                        break;
+                    case 'id':
+                        celda += `<td class="fw-bold text-center">${carga.id_carga}</td>`;
+                        break;
+                    case 'folio':
+                        celda += `<td><strong>${escapeHtml(carga.folio || '')}</strong></td>`;
+                        break;
+                    case 'folioMina':
+                        celda += `<td>${escapeHtml(carga.folio_mina || '')}</td>`;
+                        break;
+                    case 'fecha':
+                        celda += `<td>${formatearFechaReporte(carga.fecha_carga)}</td>`;
+                        break;
+                    case 'operador':
+                        celda += `<td>${escapeHtml(carga.nombre_operador || '')}</td>`;
+                        break;
+                    case 'telefono':
+                        celda += `<td>${escapeHtml(carga.numero_telefono || '')}</td>`;
+                        break;
+                    case 'tracto':
+                        celda += `<td>${escapeHtml(carga.placas_tractocamion || '')}</td>`;
+                        break;
+                    case 'g1':
+                        celda += `<td>${escapeHtml(carga.placas_gondola1 || '')}</td>`;
+                        break;
+                    case 'g2':
+                        celda += `<td>${escapeHtml(carga.placas_gondola2 || '')}</td>`;
+                        break;
+                    case 'm3':
+                        celda += `<td class="fw-bold text-center">${formatearNumero(m3)}</td>`;
+                        break;
+                    case 'origen':
+                        celda += `<td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>`;
+                        break;
+                    case 'destino':
+                        celda += `<td>${escapeHtml(carga.destino_nombre || carga.destino || '')}</td>`;
+                        break;
+                    case 'estado':
+                        celda += `<td class="text-center">${estadoBadge}</td>`;
+                        break;
+                    case 'proveedor':
+                        celda += `<td>${escapeHtml(carga.proveedor_carga || '')}</td>`;
+                        break;
+                    case 'contrato':
+                        celda += `<td>${escapeHtml(carga.contrato_nombre || '')}</td>`;
+                        break;
+                    case 'observaciones':
+                        celda += `<td class="text-center">${carga.observaciones && carga.observaciones.trim() !== '' ? '<i class="fas fa-sticky-note text-warning" title="' + escapeHtml(carga.observaciones) + '"></i>' : '—'}</td>`;
+                        break;
+                    default:
+                        celda += `<td></td>`;
+                }
+            });
+            return `<tr>${celda}</tr>`;
+        }).join('');
+    }
 
-    totalM3Reporte.textContent = formatearNumero(totalM3);
-    reporteFooter.style.display = 'table-footer-group';
+    // Mostrar totales
+    if (totalM3Reporte) totalM3Reporte.textContent = formatearNumero(totalM3);
+    if (reporteFooter) reporteFooter.style.display = 'table-footer-group';
 
+    // Ajustar colspan del total
     const totalColspan = columnasAMostrar.length - 1;
-    const totalCells = reporteFooter.querySelectorAll('td');
-    if (totalCells.length > 0) {
-        totalCells[0].colSpan = totalColspan > 0 ? totalColspan : 1;
+    if (reporteFooter) {
+        const totalCells = reporteFooter.querySelectorAll('td');
+        if (totalCells.length > 0) {
+            totalCells[0].colSpan = totalColspan > 0 ? totalColspan : 1;
+        }
     }
 
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
+    console.log('✅ Reporte mostrado correctamente');
 }
 
 function limpiarReporteAvanzado() {
