@@ -7,6 +7,7 @@
 import { initCargas } from './cargas/cargas.init.js';
 import { cargarDatosIniciales } from './cargas/cargas.service.js';
 import { llenarSelects } from './cargas/cargas.service.js';
+import { initDescargas } from './descargas/descargas.init.js';
 
 console.log('✅ app.js cargado correctamente');
 
@@ -23,28 +24,29 @@ export async function cargarVista(ruta) {
     }
 
     try {
-        // 1. Normalizar la ruta
-        // Si la ruta es "Cargas/Altas" → usar "Cargas/Altas"
-        // Si la ruta es "Altas" → buscar en carpetas
         let rutaNormalizada = ruta;
         let modulo = null;
         let carpeta = null;
         
         // Detectar si la ruta ya tiene carpeta
         if (ruta.includes('/')) {
-            // Ya tiene carpeta, extraer nombre del archivo para el módulo
             const partes = ruta.split('/');
             const nombreArchivo = partes[partes.length - 1];
             carpeta = partes[0];
             rutaNormalizada = ruta;
             
-            // Asignar módulo según el nombre del archivo
+            // Asignar módulo según el nombre del archivo - CARGAS
             if (nombreArchivo === 'Altas') modulo = 'vista-altas';
             else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
             else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
             else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes';
             else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
+            
+            // Asignar módulo según el nombre del archivo - DESCARGAS
+            else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
+            else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
+            else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
         } else {
             // Sin carpeta, buscar en las carpetas conocidas
             const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
@@ -64,23 +66,27 @@ export async function cargarVista(ruta) {
                 rutaNormalizada = ruta;
             }
             
-            // Asignar módulo
-            
+            // Asignar módulo - CARGAS
             if (ruta === 'Altas') modulo = 'vista-altas';
-            else if (ruta === 'VisualizarCargas') modulo = 'vista-VisualizarCargas';
+            else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
             else if (ruta === 'Bajas') modulo = 'vista-bajas';
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
+            
+            // Asignar módulo - DESCARGAS
+            else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
+            else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
+            else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
         }
         
-        console.log(`Cargando vista: ${rutaNormalizada}`);
-        console.log(`Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`📂 Cargando vista: ${rutaNormalizada}`);
+        console.log(`📦 Módulo detectado: ${modulo || 'ninguno'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
         const url = `/app/static/Vistas_MP/${rutaNormalizada}.html${cacheBuster}`;
-        console.log(`URL: ${url}`);
+        console.log(`🔗 URL: ${url}`);
         
         const response = await fetch(url);
         if (!response.ok) {
@@ -89,15 +95,24 @@ export async function cargarVista(ruta) {
         
         const html = await response.text();
         contentArea.innerHTML = html;
-        console.log(' HTML cargado correctamente');
+        console.log('✅ HTML cargado correctamente');
 
         await new Promise(resolve => setTimeout(resolve, 100));
         
+        // ✅ INICIALIZAR EL MÓDULO CORRECTO
         if (modulo) {
-            console.log(` Inicializando módulo: ${modulo}`);
-            await initCargas(modulo, contentArea);
+            console.log(`🚀 Inicializando módulo: ${modulo}`);
+            
+            // Determinar si es de descargas
+            const esDescarga = modulo.includes('descarga');
+            
+            if (esDescarga) {
+                await initDescargas(modulo, contentArea);
+            } else {
+                await initCargas(modulo, contentArea);
+            }
         } else {
-            console.log('Vista sin inicialización específica');
+            console.log('⚠️ Vista sin inicialización específica');
         }
 
     } catch (error) {
