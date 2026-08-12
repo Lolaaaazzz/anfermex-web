@@ -3,9 +3,8 @@
     <!-- HEADER -->
     <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
         <h5 class="mb-0 text-dark fw-bold">
-            <i class="fas fa-edit text-warning me-2"></i> Editar Carga
+             Editar Carga
         </h5>
-        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
     </div>
     
     <div class="card-body p-3" style="overflow-y: auto;">
@@ -22,7 +21,7 @@
                            id="buscador-folios" 
                            placeholder="Ingresa el número de folio..."
                            autocomplete="off">
-                    <button type="button" class="btn btn-warning text-dark fw-bold px-3" id="btn-buscar-folio">
+                    <button type="button" class="btn text-white px-3 fw-semibold" id="btn-buscar-folio" style="background-color: #c6902f; border-color: #c6902f;">
                         Buscar
                     </button>
                     <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-busqueda" title="Limpiar búsqueda">
@@ -30,11 +29,6 @@
                     </button>
                 </div>
             </div>
-        </div>
-
-        <!-- MENSAJES Y ALERTAS -->
-        <div id="mensajeSeleccion" class="alert alert-info py-2 px-3 small">
-            <i class="fas fa-info-circle me-1"></i> Ingresa el número de folio de la carga que deseas editar y presiona "Buscar".
         </div>
         
         <div id="mensajeNoEncontrado" class="alert alert-warning d-none py-2 px-3 small">
@@ -139,10 +133,7 @@
     <!-- FOOTER -->
     <div class="card-footer bg-white border-top py-2 px-3">
         <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-sm btn-secondary px-3" onclick="window.limpiarVista()">
-                Cancelar
-            </button>
-            <button type="button" class="btn btn-sm btn-warning px-3 fw-semibold" id="btn-actualizar-carga">
+            <button type="button" class="btn btn-sm text-white px-3 fw-semibold" id="btn-actualizar-carga" style="background-color: #c6902f; border-color: #c6902f;">
                 <i class="fas fa-save me-1"></i> Actualizar Carga
             </button>
         </div>
