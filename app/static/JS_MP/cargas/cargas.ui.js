@@ -955,13 +955,6 @@ export function configurarBuscadorFolios(container, cargas) {
             console.log('✅ Carga encontrada:', cargaEncontrada);
             return cargaEncontrada;
         }
-
-        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
-        if (cargaPorId) {
-            console.log('✅ Carga encontrada por ID:', cargaPorId);
-            return cargaPorId;
-        }
-
         console.log('❌ No se encontró carga con folio:', folioTrim);
         return null;
     }
@@ -1284,12 +1277,6 @@ export function configurarBuscadorFoliosConsulta(container, cargas) {
         if (cargaEncontrada) {
             console.log('✅ Carga encontrada:', cargaEncontrada);
             return cargaEncontrada;
-        }
-
-        const cargaPorId = cargas.find(c => String(c.id_carga) === folioTrim);
-        if (cargaPorId) {
-            console.log('✅ Carga encontrada por ID:', cargaPorId);
-            return cargaPorId;
         }
 
         console.log('❌ No se encontró carga con folio:', folioTrim);
