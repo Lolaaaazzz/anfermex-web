@@ -2171,30 +2171,7 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
 
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
 }
-function cambiarTipoReporte(tipo) {
-    const vistaRapida = document.getElementById('vistaReporteRapido');
-    const vistaAvanzada = document.getElementById('vistaReporteAvanzado');
-    const btnRapido = document.getElementById('btnReporterapido');
-    const btnAvanzado = document.getElementById('btnReporteAvanzado');
 
-    if (tipo === 'rapido') {
-        // Mostrar Rápido, Ocultar Avanzado
-        vistaRapida.classList.remove('d-none');
-        vistaAvanzada.classList.add('d-none');
-
-        // Actualizar estado visual de los botones
-        btnRapido.classList.add('active');
-        btnAvanzado.classList.remove('active');
-    } else if (tipo === 'avanzado') {
-        // Mostrar Avanzado, Ocultar Rápido
-        vistaAvanzada.classList.remove('d-none');
-        vistaRapida.classList.add('d-none');
-
-        // Actualizar estado visual de los botones
-        btnAvanzado.classList.add('active');
-        btnRapido.classList.remove('active');
-    }
-}
 function limpiarReporteAvanzado() {
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
