@@ -862,7 +862,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         if (mensajeNoEncontradoEl) {
             mensajeNoEncontradoEl.classList.add('d-none');
         }
-        this.value = this.value.replace(/[^0-9]/g, '');
     });
 
     if (btnLimpiar) {
@@ -1141,7 +1140,6 @@ export function configurarBuscadorFolios(container, cargas) {
         if (mensajeNoEncontradoEl) {
             mensajeNoEncontradoEl.classList.add('d-none');
         }
-        this.value = this.value.replace(/[^0-9]/g, '');
     });
 
     if (btnLimpiar) {
@@ -1401,7 +1399,6 @@ export function configurarBuscadorFoliosConsulta(container, cargas) {
         if (mensajeNoEncontradoEl) {
             mensajeNoEncontradoEl.classList.add('d-none');
         }
-        this.value = this.value.replace(/[^0-9]/g, '');
     });
 
     if (btnLimpiar) {
