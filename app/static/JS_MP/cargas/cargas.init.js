@@ -152,13 +152,18 @@ async function initVistaVer(container) {
 function initVistaReportes(container) {
     console.log('Inicializando vista de Reportes');
     
-    // ✅ Forzar recarga desde el servidor
     obtenerTodasLasCargas(true).then(cargas => {
         console.log('Cargas obtenidas para REPORTES:', cargas.length);
         console.log('window.todasLasCargas:', window.todasLasCargas?.length || 0);
         
         if (cargas && cargas.length > 0) {
-            console.log('✅ Reportes listos para usar');
+            // ✅ Inicializar los reportes (cargar selector de columnas, fechas, etc.)
+            if (typeof window.inicializarReportes === 'function') {
+                window.inicializarReportes();
+                console.log('✅ Reportes inicializados correctamente');
+            } else {
+                console.warn('⚠️ window.inicializarReportes no está disponible');
+            }
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#alertaErrorReporte');
