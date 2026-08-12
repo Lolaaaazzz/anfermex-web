@@ -288,10 +288,29 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
 });
+function cambiarTipoReporte(tipo) {
+    const vistaRapida = document.getElementById('vistaReporteRapido');
+    const vistaAvanzada = document.getElementById('vistaReporteAvanzado');
+    const btnRapido = document.getElementById('btnReporterapido');
+    const btnAvanzado = document.getElementById('btnReporteAvanzado');
 
-// ============================================
-// FUNCIONES DE GENERACIÓN DE REPORTES
-// ============================================
+    if (tipo === 'rapido') {
+        // Mostrar Rápido, Ocultar Avanzado
+        vistaRapida.classList.remove('d-none');
+        vistaAvanzada.classList.add('d-none');
 
+        // Actualizar estado visual de los botones
+        btnRapido.classList.add('active');
+        btnAvanzado.classList.remove('active');
+    } else if (tipo === 'avanzado') {
+        // Mostrar Avanzado, Ocultar Rápido
+        vistaAvanzada.classList.remove('d-none');
+        vistaRapida.classList.add('d-none');
+
+        // Actualizar estado visual de los botones
+        btnAvanzado.classList.add('active');
+        btnRapido.classList.remove('active');
+    }
+}
 // Estas funciones se llaman desde cargas.ui.js
 </script>
