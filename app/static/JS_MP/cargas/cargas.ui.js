@@ -6,9 +6,25 @@ import {
     getOperadorPorId, obtenerVersionVigenteOperador, llenarSelects
 } from './cargas.service.js';
 
-// ============================================
-// FUNCIONES DE UI PARA FORMULARIOS
-// ============================================
+const COLUMNAS_DISPONIBLES = [
+    { key: 'index', label: '#', default: true },
+    { key: 'id', label: 'ID', default: true },
+    { key: 'folio', label: 'Folio', default: true },
+    { key: 'folioMina', label: 'Folio Mina', default: false },
+    { key: 'fecha', label: 'Fecha', default: true },
+    { key: 'operador', label: 'Operador', default: true },
+    { key: 'telefono', label: 'Teléfono', default: false },
+    { key: 'tracto', label: 'Placas Tracto', default: false },
+    { key: 'g1', label: 'Placas G1', default: false },
+    { key: 'g2', label: 'Placas G2', default: false },
+    { key: 'm3', label: 'm³', default: true },
+    { key: 'origen', label: 'Origen', default: true },
+    { key: 'destino', label: 'Destino', default: true },
+    { key: 'estado', label: 'Estado', default: true },
+    { key: 'proveedor', label: 'Proveedor', default: false },
+    { key: 'contrato', label: 'Contrato', default: false },
+    { key: 'observaciones', label: 'Observaciones', default: false }
+];
 
 export function inicializarFormularioNuevo(container) {
     const hoy = new Date();
@@ -1442,13 +1458,12 @@ export function configurarReportes(container, cargas) {
     // Calcular semana actual (lunes a domingo)
     function obtenerSemanaActual() {
         const ahora = new Date();
-        const diaSemana = ahora.getDay(); // 0=domingo, 1=lunes...
-        const diff = diaSemana === 0 ? 6 : diaSemana - 1; // Ajustar a lunes
+        const diaSemana = ahora.getDay();
+        const diff = diaSemana === 0 ? 6 : diaSemana - 1;
         const lunes = new Date(ahora);
         lunes.setDate(ahora.getDate() - diff);
         const domingo = new Date(lunes);
         domingo.setDate(lunes.getDate() + 6);
-        
         return {
             inicio: lunes.toISOString().split('T')[0],
             fin: domingo.toISOString().split('T')[0]
@@ -1639,14 +1654,19 @@ export function configurarReportes(container, cargas) {
     }
 
     function mostrarAlertaReporte(mensaje, tipo = 'success') {
-        const alerta = tipo === 'success' ? alertaExito : alertaError;
-        alerta.textContent = mensaje;
-        alerta.className = `alert alert-${tipo}`;
-        alerta.classList.remove('d-none');
-        
-        setTimeout(() => {
-            alerta.classList.add('d-none');
-        }, 5000);
+        const alerta = tipo === 'success' 
+            ? document.getElementById('alertaExitoReporte') 
+            : document.getElementById('alertaErrorReporte');
+        if (alerta) {
+            alerta.textContent = mensaje;
+            alerta.className = `alert alert-${tipo}`;
+            alerta.classList.remove('d-none');
+            setTimeout(() => {
+                alerta.classList.add('d-none');
+            }, 5000);
+        } else {
+            alert(mensaje);
+        }
     }
 
     // ============================================
@@ -1928,18 +1948,15 @@ export function configurarReportes(container, cargas) {
 function obtenerColumnasSeleccionadasDOM() {
     const checkboxes = document.querySelectorAll('.col-check-avanzado:checked');
     if (checkboxes.length === 0) {
-        // Si no hay seleccionadas, usar las que tienen default: true
         const defaults = COLUMNAS_DISPONIBLES.filter(c => c.default).map(c => c.key);
         return defaults;
     }
     return Array.from(checkboxes).map(cb => cb.value);
 }
 
-// Función para generar reporte rápido
 function generarReporteRapido() {
     console.log('Generando reporte rápido...');
     
-    const container = document.querySelector('#mainContentArea');
     const fecha = document.getElementById('reporte-rapido-fecha').value;
     const incluirCancelados = document.getElementById('rapido-incluir-cancelados').checked;
     
@@ -1948,32 +1965,24 @@ function generarReporteRapido() {
         return;
     }
 
-    // Obtener cargas globales (desde el caché)
     const cargas = window.todasLasCargas || [];
     
-    // Filtrar por fecha
     let cargasFiltradas = cargas.filter(c => {
         const fechaCarga = c.fecha_carga?.split('T')[0] || '';
         return fechaCarga === fecha;
     });
 
-    // Filtrar cancelados
     if (!incluirCancelados) {
         cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
     }
 
-    // Ordenar
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    // Mostrar resultados (todas las columnas)
     mostrarResultadosReporte(cargasFiltradas, `Reporte Rápido - ${formatearFechaReporte(fecha)}`, 'todas');
 }
-
-// Función para generar reporte avanzado
 function generarReporteAvanzado() {
     console.log('Generando reporte avanzado...');
     
-    const container = document.querySelector('#mainContentArea');
     const esDia = document.getElementById('avanzado-periodo-dia').checked;
     const esSemana = document.getElementById('avanzado-periodo-semana').checked;
     const esMes = document.getElementById('avanzado-periodo-mes').checked;
@@ -2005,29 +2014,23 @@ function generarReporteAvanzado() {
     const soloConObs = document.getElementById('avanzado-solo-con-obs').checked;
     const columnas = obtenerColumnasSeleccionadasDOM();
 
-    // Obtener cargas
     const cargas = window.todasLasCargas || [];
     
-    // Filtrar por fecha
     let cargasFiltradas = cargas.filter(c => {
         const fechaCarga = c.fecha_carga?.split('T')[0] || '';
         return fechaCarga >= fechaInicio && fechaCarga <= fechaFin;
     });
 
-    // Filtrar cancelados
     if (!incluirCancelados) {
         cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
     }
 
-    // Filtrar solo con observaciones
     if (soloConObs) {
         cargasFiltradas = cargasFiltradas.filter(c => c.observaciones && c.observaciones.trim() !== '');
     }
 
-    // Ordenar
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    // Mostrar resultados con columnas seleccionadas
     let titulo = '';
     if (esDia) titulo = `Reporte Avanzado - ${formatearFechaReporte(fechaInicio)}`;
     else if (esSemana) titulo = `Reporte Avanzado - Semana ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
@@ -2036,7 +2039,7 @@ function generarReporteAvanzado() {
     mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
 }
 
-// Función para mostrar resultados del reporte
+
 function mostrarResultadosReporte(datos, titulo, columnas) {
     const container = document.querySelector('#mainContentArea');
     const areaReporte = container.querySelector('#area-reporte');
@@ -2048,7 +2051,8 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     const reporteFooter = container.querySelector('#reporte-footer');
     const headersRow = container.querySelector('#reporte-headers');
 
-    // Ocultar spinner, mostrar área
+    if (!areaReporte) return;
+
     spinner.style.display = 'none';
     areaReporte.style.display = 'block';
 
@@ -2069,7 +2073,6 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
         return;
     }
 
-    // Determinar columnas a mostrar
     let columnasAMostrar = columnas;
     if (columnas === 'todas') {
         columnasAMostrar = COLUMNAS_DISPONIBLES.map(c => c.key);
@@ -2077,19 +2080,15 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
         columnasAMostrar = COLUMNAS_DISPONIBLES.filter(c => c.default).map(c => c.key);
     }
 
-    // Guardar columnas seleccionadas para imprimir
     window.columnasReporteActual = columnasAMostrar;
 
-    // Generar headers
     headersRow.innerHTML = columnasAMostrar.map(key => {
         const col = COLUMNAS_DISPONIBLES.find(c => c.key === key);
         return `<th>${col ? col.label : key}</th>`;
     }).join('');
 
-    // Calcular totales
     let totalM3 = 0;
 
-    // Generar filas
     reporteBody.innerHTML = datos.map((carga, index) => {
         const m3 = parseFloat(carga.total_m3_cargados) || 0;
         totalM3 += m3;
@@ -2161,11 +2160,9 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
         return `<tr>${celda}</tr>`;
     }).join('');
 
-    // Mostrar totales
     totalM3Reporte.textContent = formatearNumero(totalM3);
     reporteFooter.style.display = 'table-footer-group';
 
-    // Ajustar colspan del total
     const totalColspan = columnasAMostrar.length - 1;
     const totalCells = reporteFooter.querySelectorAll('td');
     if (totalCells.length > 0) {
@@ -2175,42 +2172,43 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
 }
 
-// Función para limpiar reporte avanzado
 function limpiarReporteAvanzado() {
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
     
-    document.getElementById('avanzado-fecha').value = fechaLocal;
-    document.getElementById('avanzado-mes').value = fechaLocal.substring(0, 7);
+    const fechaInput = document.getElementById('avanzado-fecha');
+    const mesInput = document.getElementById('avanzado-mes');
+    const semanaInicio = document.getElementById('avanzado-semana-inicio');
+    const semanaFin = document.getElementById('avanzado-semana-fin');
+    
+    if (fechaInput) fechaInput.value = fechaLocal;
+    if (mesInput) mesInput.value = fechaLocal.substring(0, 7);
     
     const semana = obtenerSemanaActual();
-    document.getElementById('avanzado-semana-inicio').value = semana.inicio;
-    document.getElementById('avanzado-semana-fin').value = semana.fin;
+    if (semanaInicio) semanaInicio.value = semana.inicio;
+    if (semanaFin) semanaFin.value = semana.fin;
     
-    document.getElementById('avanzado-incluir-cancelados').checked = true;
-    document.getElementById('avanzado-solo-con-obs').checked = false;
+    const incluirCancelados = document.getElementById('avanzado-incluir-cancelados');
+    const soloConObs = document.getElementById('avanzado-solo-con-obs');
+    if (incluirCancelados) incluirCancelados.checked = true;
+    if (soloConObs) soloConObs.checked = false;
     
-    // Seleccionar columnas por defecto
     document.querySelectorAll('.col-check-avanzado').forEach(cb => {
         const col = COLUMNAS_DISPONIBLES.find(c => c.key === cb.value);
         cb.checked = col ? col.default : false;
     });
     
-    // Ocultar resultados
     const areaReporte = document.getElementById('area-reporte');
-    if (areaReporte) areaReporte.style.display = 'none';
-    
     const spinner = document.getElementById('spinner-reporte');
+    if (areaReporte) areaReporte.style.display = 'none';
     if (spinner) spinner.style.display = 'none';
     
-    // Limpiar alertas
     const alertaError = document.getElementById('alertaErrorReporte');
     const alertaExito = document.getElementById('alertaExitoReporte');
     if (alertaError) alertaError.classList.add('d-none');
     if (alertaExito) alertaExito.classList.add('d-none');
 }
 
-// Función para exportar a Excel
 function exportarExcelReporte() {
     const tabla = document.getElementById('tabla-reporte');
     if (!tabla || tabla.querySelector('tbody tr td[colspan]')) {
@@ -2218,23 +2216,19 @@ function exportarExcelReporte() {
         return;
     }
 
-    // Crear archivo Excel simple (CSV)
     let csv = '';
     const headers = tabla.querySelectorAll('thead th');
     const rows = tabla.querySelectorAll('tbody tr');
 
-    // Headers
     const headerTexts = [];
     headers.forEach(th => headerTexts.push(th.textContent.trim()));
     csv += headerTexts.join(',') + '\n';
 
-    // Datos
     rows.forEach(tr => {
         const cells = tr.querySelectorAll('td');
         const rowData = [];
         cells.forEach(td => {
             let text = td.textContent.trim();
-            // Limpiar badges
             text = text.replace(/Descargada|Cancelada|Pendiente/g, '').trim();
             if (text.includes(',')) text = `"${text}"`;
             rowData.push(text);
@@ -2242,7 +2236,6 @@ function exportarExcelReporte() {
         csv += rowData.join(',') + '\n';
     });
 
-    // Descargar
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
@@ -2253,8 +2246,13 @@ function exportarExcelReporte() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 }
+
 window.generarReporteRapido = generarReporteRapido;
 window.generarReporteAvanzado = generarReporteAvanzado;
 window.limpiarReporteAvanzado = limpiarReporteAvanzado;
 window.exportarExcelReporte = exportarExcelReporte;
-window.seleccionarTodasColumnas = seleccionarTodasColumnas;
+window.seleccionarTodasColumnas = function(seleccionar) {
+    document.querySelectorAll('.col-check-avanzado').forEach(cb => {
+        cb.checked = seleccionar;
+    });
+};
