@@ -17,7 +17,6 @@ import {
     configurarBotonBaja,
     configurarBotonCancelar,
     limpiarFormularioBajas,
-    configurarReportes
 } from './cargas.ui.js';
 
 import { 
