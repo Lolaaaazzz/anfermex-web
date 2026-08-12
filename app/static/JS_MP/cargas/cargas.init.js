@@ -152,10 +152,13 @@ async function initVistaVer(container) {
 function initVistaReportes(container) {
     console.log('Inicializando vista de Reportes');
     
-    obtenerTodasLasCargas().then(cargas => {
+    // ✅ Forzar recarga desde el servidor
+    obtenerTodasLasCargas(true).then(cargas => {
         console.log('Cargas obtenidas para REPORTES:', cargas.length);
+        console.log('window.todasLasCargas:', window.todasLasCargas?.length || 0);
         
         if (cargas && cargas.length > 0) {
+            console.log('✅ Reportes listos para usar');
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#alertaErrorReporte');
