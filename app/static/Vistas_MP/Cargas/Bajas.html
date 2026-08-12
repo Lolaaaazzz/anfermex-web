@@ -1,9 +1,7 @@
-<!-- app/static/Vistas_MP/Cargas/Bajas.html -->
-
-<div class="card form-view-card border-danger shadow-sm" style="height: 100%;">
+<div class="card form-view-card border-danger shadow-sm h-100">
     <!-- HEADER -->
     <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 text-danger">
+        <h5 class="mb-0 text-danger fw-bold">
             <i class="fas fa-trash-alt me-2"></i> Gestión de Cargas
         </h5>
         <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
@@ -11,136 +9,132 @@
     
     <div class="card-body p-3" style="overflow-y: auto;">
 
+        <!-- BUSCADOR AMPLIADO -->
         <div class="row mb-3">
-            <div class="col-md-8 mx-auto">
-                <div class="card bg-light border-0">
-                    <div class="card-body py-2">
-                        <div class="d-flex align-items-center gap-2 buscador-wrapper">
-                            <i class="fas fa-search text-muted"></i>
-                            <input type="text" 
-                                   class="form-control form-control-sm" 
-                                   id="buscador-folios-ver" 
-                                   placeholder="Ingresa el número de folio..."
-                                   autocomplete="off"
-                                   style="flex: 1;">
-                            <button type="button" class="btn btn-sm btn-danger" id="btn-buscar-folio-ver">
-                                <i class="fas fa-search"></i> Buscar
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-limpiar-busqueda-ver" title="Limpiar búsqueda">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <small class="text-muted">
-                            <i class="fas fa-info-circle"></i> 
-                            Ingresa el número de folio de la carga que deseas gestionar.
-                        </small>
-                    </div>
+            <div class="col-12">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="text" 
+                           class="form-control border-start-0 ps-0" 
+                           id="buscador-folios-ver" 
+                           placeholder="Ingresa el número de folio..."
+                           autocomplete="off">
+                    <button type="button" class="btn btn-danger px-3 fw-semibold" id="btn-buscar-folio-ver">
+                        Buscar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-busqueda-ver" title="Limpiar búsqueda">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
             </div>
         </div>
 
-        <div id="mensajeSeleccionBajas" class="alert alert-info">
-            <i class="fas fa-info-circle"></i> 
-            Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".
+        <!-- MENSAJES Y ALERTAS -->
+        <div id="mensajeSeleccionBajas" class="alert alert-info py-2 px-3 small">
+            <i class="fas fa-info-circle me-1"></i> Ingresa el número de folio de la carga que deseas gestionar y presiona "Buscar".
         </div>
         
-        <div id="mensajeNoEncontradoBajas" class="alert alert-warning d-none">
-            <i class="fas fa-exclamation-triangle"></i> 
-            No se encontró ninguna carga con ese folio.
+        <div id="mensajeNoEncontradoBajas" class="alert alert-warning d-none py-2 px-3 small">
+            <i class="fas fa-exclamation-triangle me-1"></i> No se encontró ninguna carga con ese folio.
         </div>
         
-        <div id="alertaErrorBajas" class="alert alert-danger d-none"></div>
-        <div id="alertaExitoBajas" class="alert alert-success d-none"></div>
+        <div id="alertaErrorBajas" class="alert alert-danger d-none py-2 px-3 small"></div>
+        <div id="alertaExitoBajas" class="alert alert-success d-none py-2 px-3 small"></div>
         
+        <!-- FORMULARIO DE VISTA DE DETALLES -->
         <form id="formVerCarga" style="display: none;">
             <input type="hidden" id="ver-id-carga">
             
-            <div class="row">
-                <!-- Columna Izquierda -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Folio</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-folio" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Folio Mina</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-folio-mina" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Fecha de Carga</label>
-                        <input type="date" class="form-control form-control-sm" id="ver-fecha-carga" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Hora de Carga</label>
-                        <input type="time" class="form-control form-control-sm" id="ver-hora-carga" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Operador</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-operador" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Empresa</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-empresa" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Contrato</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-contrato" disabled>
-                    </div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Folio</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-folio" disabled>
                 </div>
-                
-                <!-- Columna Derecha -->
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Origen</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-origen" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Destino</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-destino" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">m³ Cargados</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-m3-cargados" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Tractocamión</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-tracto" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 1</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-gondola1" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Placas Góndola 2</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-placas-gondola2" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Proveedor</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-proveedor" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Estado</label>
-                        <input type="text" class="form-control form-control-sm" id="ver-estado" disabled>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm fw-semibold">Observaciones</label>
-                        <textarea class="form-control form-control-sm" id="ver-observaciones" disabled rows="2"></textarea>
-                    </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Folio Mina</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-folio-mina" disabled>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Fecha de Carga</label>
+                    <input type="date" class="form-control form-control-sm" id="ver-fecha-carga" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Hora de Carga</label>
+                    <input type="time" class="form-control form-control-sm" id="ver-hora-carga" disabled>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Operador</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-operador" disabled>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Empresa</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-empresa" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Contrato</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-contrato" disabled>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Origen</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-origen" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Destino</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-destino" disabled>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">m³ Cargados</label>
+                    <input type="text" class="form-control form-control-sm fw-bold" id="ver-m3-cargados" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Estado</label>
+                    <input type="text" class="form-control form-control-sm fw-bold text-danger" id="ver-estado" disabled>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas Tractocamión</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-placas-tracto" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas Góndola 1</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-placas-gondola1" disabled>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas Góndola 2</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-placas-gondola2" disabled>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Proveedor</label>
+                    <input type="text" class="form-control form-control-sm" id="ver-proveedor" disabled>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Observaciones</label>
+                    <textarea class="form-control form-control-sm" id="ver-observaciones" disabled rows="2"></textarea>
                 </div>
             </div>
         </form>
     </div>
     
+    <!-- FOOTER -->
     <div class="card-footer bg-white border-top py-2 px-3">
         <div class="d-flex justify-content-between align-items-center">
             <div class="d-flex gap-2">
-                <!-- ✅ Botón: Marcar como Baja -->
-                <button type="button" class="btn btn-sm btn-warning" id="btn-baja-carga">
-                    <i class="fas fa-times-circle me-1"></i> Marcar como Baja
+                <!-- Botón: Marcar como Baja (#c6902f) -->
+                <button type="button" class="btn btn-sm text-white fw-semibold" id="btn-baja-carga" style="background-color: #c6902f; border-color: #c6902f;">
+                    <i class="fas fa-arrow-down me-1"></i> Marcar como Baja
                 </button>
                 
-                <!-- ✅ Botón: Marcar como Cancelada -->
-                <button type="button" class="btn btn-sm btn-danger" id="btn-cancelar-carga">
+                <!-- Botón: Marcar como Cancelada -->
+                <button type="button" class="btn btn-sm btn-danger fw-semibold" id="btn-cancelar-carga">
                     <i class="fas fa-times-circle me-1"></i> Marcar como Cancelada
                 </button>
             </div>
