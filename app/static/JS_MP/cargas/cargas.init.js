@@ -157,7 +157,6 @@ function initVistaReportes(container) {
         console.log('Cargas obtenidas para REPORTES:', cargas.length);
         
         if (cargas && cargas.length > 0) {
-            configurarReportes(container, cargas);
         } else {
             console.warn('No hay cargas disponibles');
             const mensaje = container.querySelector('#alertaErrorReporte');
