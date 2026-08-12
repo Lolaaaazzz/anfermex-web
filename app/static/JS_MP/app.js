@@ -9,7 +9,7 @@ import { cargarDatosIniciales } from './cargas/cargas.service.js';
 import { llenarSelects } from './cargas/cargas.service.js';
 import { initDescargas } from './descargas/descargas.init.js';
 
-console.log('✅ app.js cargado correctamente');
+console.log('app.js cargado correctamente');
 
 // ============================================
 // FUNCIÓN PRINCIPAL PARA CARGAR VISTAS
@@ -19,7 +19,7 @@ export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
     if (!contentArea) {
-        console.error('❌ mainContentArea no encontrado');
+        console.error('mainContentArea no encontrado');
         return;
     }
 
@@ -75,13 +75,13 @@ export async function cargarVista(ruta) {
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
             
             // Asignar módulo - DESCARGAS
-            else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
+            else if (ruta === 'AltaDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
         }
         
-        console.log(`📂 Cargando vista: ${rutaNormalizada}`);
-        console.log(`📦 Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`Cargando vista: ${rutaNormalizada}`);
+        console.log(`Módulo detectado: ${modulo || 'ninguno'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
@@ -95,13 +95,13 @@ export async function cargarVista(ruta) {
         
         const html = await response.text();
         contentArea.innerHTML = html;
-        console.log('✅ HTML cargado correctamente');
+        console.log('HTML cargado correctamente');
 
         await new Promise(resolve => setTimeout(resolve, 100));
         
         // ✅ INICIALIZAR EL MÓDULO CORRECTO
         if (modulo) {
-            console.log(`🚀 Inicializando módulo: ${modulo}`);
+            console.log(`Inicializando módulo: ${modulo}`);
             
             // Determinar si es de descargas
             const esDescarga = modulo.includes('descarga');
@@ -112,11 +112,11 @@ export async function cargarVista(ruta) {
                 await initCargas(modulo, contentArea);
             }
         } else {
-            console.log('⚠️ Vista sin inicialización específica');
+            console.log('Vista sin inicialización específica');
         }
 
     } catch (error) {
-        console.error('❌ Error en cargarVista:', error);
+        console.error('Error en cargarVista:', error);
         contentArea.innerHTML = `
             <div class="alert alert-danger m-4">
                 <h5><i class="fas fa-exclamation-triangle"></i> Error al cargar el módulo</h5>
