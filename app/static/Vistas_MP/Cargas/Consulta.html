@@ -3,8 +3,8 @@
 <div class="card form-view-card border-info shadow-sm" style="height: 100%;">
     <!-- HEADER -->
     <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">
-            <i></i> Consulta de Cargas
+        <h5 class="mb-0 text-info">
+            <i class="fas fa-search me-2"></i> Consulta de Cargas
         </h5>
         <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
     </div>
@@ -33,6 +33,11 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div id="mensajeSeleccionConsulta" class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 
+            Ingresa el número de folio de la carga que deseas consultar y presiona "Buscar".
         </div>
         
         <div id="mensajeNoEncontradoConsulta" class="alert alert-warning d-none">
