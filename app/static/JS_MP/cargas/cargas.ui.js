@@ -102,7 +102,6 @@ function obtenerSemanaActual() {
 // ============================================
 // FUNCIÓN PARA INICIALIZAR REPORTES DESDE EL HTML
 // ============================================
-
 function inicializarReportesUI() {
     console.log('🔄 Inicializando interfaz de reportes');
     
@@ -139,8 +138,13 @@ function inicializarReportesUI() {
         });
     });
     
+    // Cargar checklists de filtros
+    cargarChecklistFiltros();
+    
+    // Cargar selector de columnas
     cargarSelectorColumnasUI();
     
+    // Eventos de botones
     const btnRapido = document.getElementById('btn-reporte-rapido');
     const btnAvanzado = document.getElementById('btn-reporte-avanzado');
     const btnLimpiar = document.getElementById('btn-limpiar-reporte-avanzado');
@@ -201,9 +205,233 @@ function inicializarReportesUI() {
             }
         });
     
-    console.log('✅ Interfaz de reportes inicializada');
+}
+function cargarChecklistFiltros() {
+    console.log('🔄 Cargando checklists de filtros...');
+    cargarChecklistOperadores();
+    cargarChecklistDestinos();
+    cargarChecklistProveedores();
+    cargarChecklistContratos();
 }
 
+function cargarChecklistOperadores() {
+    const container = document.getElementById('filtro-operador-checkboxes');
+    if (!container) return;
+    
+    const cargas = window.todasLasCargas || [];
+    const operadoresUnicos = [...new Set(cargas
+        .filter(c => c.nombre_operador && c.nombre_operador.trim() !== '')
+        .map(c => c.nombre_operador.trim())
+    )].sort();
+    
+    if (operadoresUnicos.length === 0) {
+        container.innerHTML = '<div class="text-muted small p-1">No hay operadores disponibles</div>';
+        return;
+    }
+    
+    container.innerHTML = operadoresUnicos.map(op => `
+        <div class="form-check">
+            <input class="form-check-input filtro-checkbox" 
+                   type="checkbox" 
+                   value="${escapeHtml(op)}"
+                   data-grupo="operador"
+                   id="filtro-op-${escapeHtml(op).replace(/\s/g, '_')}"
+                   checked
+                   onchange="actualizarLabelChecklist('filtro-operador-label', 'filtro-operador-checkboxes', 'operadores')">
+            <label class="form-check-label small" for="filtro-op-${escapeHtml(op).replace(/\s/g, '_')}">
+                ${escapeHtml(op)}
+            </label>
+        </div>
+    `).join('');
+    
+    actualizarLabelChecklist('filtro-operador-label', 'filtro-operador-checkboxes', 'operadores');
+}
+
+function cargarChecklistDestinos() {
+    const container = document.getElementById('filtro-destino-checkboxes');
+    if (!container) return;
+    
+    const cargas = window.todasLasCargas || [];
+    const destinosUnicos = [...new Set(cargas
+        .filter(c => c.destino_nombre && c.destino_nombre.trim() !== '')
+        .map(c => c.destino_nombre.trim())
+    )].sort();
+    
+    if (destinosUnicos.length === 0) {
+        container.innerHTML = '<div class="text-muted small p-1">No hay destinos disponibles</div>';
+        return;
+    }
+    
+    container.innerHTML = destinosUnicos.map(dest => `
+        <div class="form-check">
+            <input class="form-check-input filtro-checkbox" 
+                   type="checkbox" 
+                   value="${escapeHtml(dest)}"
+                   data-grupo="destino"
+                   id="filtro-dest-${escapeHtml(dest).replace(/\s/g, '_')}"
+                   checked
+                   onchange="actualizarLabelChecklist('filtro-destino-label', 'filtro-destino-checkboxes', 'destinos')">
+            <label class="form-check-label small" for="filtro-dest-${escapeHtml(dest).replace(/\s/g, '_')}">
+                ${escapeHtml(dest)}
+            </label>
+        </div>
+    `).join('');
+    
+    actualizarLabelChecklist('filtro-destino-label', 'filtro-destino-checkboxes', 'destinos');
+}
+
+function cargarChecklistProveedores() {
+    const container = document.getElementById('filtro-proveedor-checkboxes');
+    if (!container) return;
+    
+    const cargas = window.todasLasCargas || [];
+    const proveedoresUnicos = [...new Set(cargas
+        .filter(c => c.proveedor_carga && c.proveedor_carga.trim() !== '')
+        .map(c => c.proveedor_carga.trim())
+    )].sort();
+    
+    let html = '';
+    
+    // Opción "Sin proveedor"
+    html += `
+        <div class="form-check border-bottom pb-1 mb-1">
+            <input class="form-check-input filtro-checkbox" 
+                   type="checkbox" 
+                   value="__sin_proveedor__"
+                   data-grupo="proveedor"
+                   id="filtro-prov-sin"
+                   checked
+                   onchange="actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
+            <label class="form-check-label small fw-semibold text-muted" for="filtro-prov-sin">
+                <i class="fas fa-times-circle me-1"></i> Sin proveedor
+            </label>
+        </div>
+    `;
+    
+    if (proveedoresUnicos.length === 0) {
+        html += '<div class="text-muted small p-1">No hay proveedores disponibles</div>';
+    } else {
+        proveedoresUnicos.forEach(prov => {
+            html += `
+                <div class="form-check">
+                    <input class="form-check-input filtro-checkbox" 
+                           type="checkbox" 
+                           value="${escapeHtml(prov)}"
+                           data-grupo="proveedor"
+                           id="filtro-prov-${escapeHtml(prov).replace(/\s/g, '_')}"
+                           checked
+                           onchange="actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
+                    <label class="form-check-label small" for="filtro-prov-${escapeHtml(prov).replace(/\s/g, '_')}">
+                        ${escapeHtml(prov)}
+                    </label>
+                </div>
+            `;
+        });
+    }
+    
+    container.innerHTML = html;
+    actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores');
+}
+
+function cargarChecklistContratos() {
+    const container = document.getElementById('filtro-contrato-checkboxes');
+    if (!container) return;
+    
+    const cargas = window.todasLasCargas || [];
+    const contratosUnicos = [...new Set(cargas
+        .filter(c => c.contrato_nombre && c.contrato_nombre.trim() !== '')
+        .map(c => c.contrato_nombre.trim())
+    )].sort();
+    
+    if (contratosUnicos.length === 0) {
+        container.innerHTML = '<div class="text-muted small p-1">No hay contratos disponibles</div>';
+        return;
+    }
+    
+    container.innerHTML = contratosUnicos.map(cont => `
+        <div class="form-check">
+            <input class="form-check-input filtro-checkbox" 
+                   type="checkbox" 
+                   value="${escapeHtml(cont)}"
+                   data-grupo="contrato"
+                   id="filtro-cont-${escapeHtml(cont).replace(/\s/g, '_')}"
+                   checked
+                   onchange="actualizarLabelChecklist('filtro-contrato-label', 'filtro-contrato-checkboxes', 'contratos')">
+            <label class="form-check-label small" for="filtro-cont-${escapeHtml(cont).replace(/\s/g, '_')}">
+                ${escapeHtml(cont)}
+            </label>
+        </div>
+    `).join('');
+    
+    actualizarLabelChecklist('filtro-contrato-label', 'filtro-contrato-checkboxes', 'contratos');
+}
+
+function actualizarLabelChecklist(labelId, containerId, nombre) {
+    const label = document.getElementById(labelId);
+    const container = document.getElementById(containerId);
+    if (!label || !container) return;
+    
+    const checkboxes = container.querySelectorAll('.filtro-checkbox:checked');
+    const total = container.querySelectorAll('.filtro-checkbox').length;
+    
+    if (checkboxes.length === 0) {
+        label.textContent = `Ningún ${nombre}`;
+    } else if (checkboxes.length === total) {
+        label.textContent = `Todos los ${nombre}`;
+    } else if (checkboxes.length <= 3) {
+        const nombres = Array.from(checkboxes).map(cb => {
+            const valor = cb.value;
+            if (valor === '__sin_proveedor__') return 'Sin proveedor';
+            return valor;
+        });
+        label.textContent = nombres.join(', ');
+    } else {
+        label.textContent = `${checkboxes.length} ${nombre} seleccionados`;
+    }
+}
+
+function seleccionarTodosChecklist(containerId, seleccionar) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    container.querySelectorAll('.filtro-checkbox').forEach(cb => {
+        cb.checked = seleccionar;
+    });
+    
+    // Obtener el grupo del primer checkbox para actualizar el label
+    const primerCheckbox = container.querySelector('.filtro-checkbox');
+    if (primerCheckbox) {
+        const grupo = primerCheckbox.dataset.grupo;
+        const labelId = `filtro-${grupo}-label`;
+        actualizarLabelChecklist(labelId, containerId, grupo + 's');
+    }
+}
+
+function obtenerValoresChecklist(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return [];
+    
+    return Array.from(container.querySelectorAll('.filtro-checkbox:checked'))
+        .map(cb => cb.value);
+}
+
+function obtenerValoresChecklistConSinProveedor(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return { proveedores: [], incluirSinProveedor: false };
+    
+    const proveedores = [];
+    let incluirSinProveedor = false;
+    
+    container.querySelectorAll('.filtro-checkbox:checked').forEach(cb => {
+        if (cb.value === '__sin_proveedor__') {
+            incluirSinProveedor = true;
+        } else {
+            proveedores.push(cb.value);
+        }
+    });
+    
+    return { proveedores, incluirSinProveedor };
+}
 function cargarSelectorColumnasUI() {
     const container = document.getElementById('selector-columnas-avanzado');
     if (!container) return;
@@ -295,7 +523,7 @@ function generarReporteRapido() {
 function generarReporteAvanzado() {
     console.log('📊 generarReporteAvanzado - INICIO');
     
-    // 1. Obtener filtros
+    // 1. Obtener período
     const esDia = document.getElementById('avanzado-periodo-dia')?.checked || false;
     const esSemana = document.getElementById('avanzado-periodo-semana')?.checked || false;
     const esMes = document.getElementById('avanzado-periodo-mes')?.checked || false;
@@ -323,12 +551,13 @@ function generarReporteAvanzado() {
         return;
     }
 
-    // 2. Obtener valores de filtros
-    const filtroOperador = document.getElementById('filtro-operador')?.value?.trim().toLowerCase() || '';
-    const filtroDestino = document.getElementById('filtro-destino')?.value?.trim().toLowerCase() || '';
+    // 2. Obtener valores de checklists
+    const operadoresSeleccionados = obtenerValoresChecklist('filtro-operador-checkboxes');
+    const destinosSeleccionados = obtenerValoresChecklist('filtro-destino-checkboxes');
+    const contratosSeleccionados = obtenerValoresChecklist('filtro-contrato-checkboxes');
+    const proveedorData = obtenerValoresChecklistConSinProveedor('filtro-proveedor-checkboxes');
+    
     const filtroOrigen = document.getElementById('filtro-origen')?.value?.trim().toLowerCase() || '';
-    const filtroProveedor = document.getElementById('filtro-proveedor')?.value?.trim().toLowerCase() || '';
-    const filtroContrato = document.getElementById('filtro-contrato')?.value?.trim().toLowerCase() || '';
     const filtroM3Min = parseFloat(document.getElementById('filtro-m3-min')?.value || 0);
     const incluirCancelados = document.getElementById('avanzado-incluir-cancelados')?.checked ?? true;
     const soloConObs = document.getElementById('avanzado-solo-con-obs')?.checked ?? false;
@@ -342,10 +571,9 @@ function generarReporteAvanzado() {
     if (estadoDescargada) estadosSeleccionados.push('Descargada');
     if (estadoCancelada) estadosSeleccionados.push('Cancelada');
 
-    // 3. Obtener columnas seleccionadas
     const columnas = obtenerColumnasSeleccionadasDOM();
 
-    // 4. Filtrar cargas
+    // 3. Filtrar cargas
     const cargas = window.todasLasCargas || [];
     console.log(`📦 Total de cargas disponibles: ${cargas.length}`);
     
@@ -356,16 +584,15 @@ function generarReporteAvanzado() {
         if (fechaCarga < fechaInicio || fechaCarga > fechaFin) return false;
         
         // Filtro de operador
-        if (filtroOperador) {
-            const nombre = (c.nombre_operador || '').toLowerCase();
-            const id = String(c.id_operador || '');
-            if (!nombre.includes(filtroOperador) && !id.includes(filtroOperador)) return false;
+        if (operadoresSeleccionados.length > 0) {
+            const nombreOperador = (c.nombre_operador || '').trim();
+            if (!operadoresSeleccionados.includes(nombreOperador)) return false;
         }
         
         // Filtro de destino
-        if (filtroDestino) {
-            const destino = (c.destino_nombre || c.destino || '').toLowerCase();
-            if (!destino.includes(filtroDestino)) return false;
+        if (destinosSeleccionados.length > 0) {
+            const destino = (c.destino_nombre || '').trim();
+            if (!destinosSeleccionados.includes(destino)) return false;
         }
         
         // Filtro de origen
@@ -375,15 +602,21 @@ function generarReporteAvanzado() {
         }
         
         // Filtro de proveedor
-        if (filtroProveedor) {
-            const proveedor = (c.proveedor_carga || '').toLowerCase();
-            if (!proveedor.includes(filtroProveedor)) return false;
+        const proveedorCarga = (c.proveedor_carga || '').trim();
+        const tieneProveedor = proveedorCarga !== '';
+        
+        if (proveedorData.proveedores.length > 0 || proveedorData.incluirSinProveedor) {
+            if (tieneProveedor) {
+                if (!proveedorData.proveedores.includes(proveedorCarga)) return false;
+            } else {
+                if (!proveedorData.incluirSinProveedor) return false;
+            }
         }
         
         // Filtro de contrato
-        if (filtroContrato) {
-            const contrato = (c.contrato_nombre || '').toLowerCase();
-            if (!contrato.includes(filtroContrato)) return false;
+        if (contratosSeleccionados.length > 0) {
+            const contrato = (c.contrato_nombre || '').trim();
+            if (!contratosSeleccionados.includes(contrato)) return false;
         }
         
         // Filtro de m³ mínimo
@@ -413,14 +646,22 @@ function generarReporteAvanzado() {
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
     let titulo = '';
-    if (esDia) titulo = `Reporte de la fecha - ${formatearFechaReporte(fechaInicio)}`;
-    else if (esSemana) titulo = `Reporte del periodo de - ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
-    else if (esMes) titulo = `Reporte del Mes ${fechaInicio.substring(0, 7)}`;
+    if (esDia) titulo = `Reporte Diario - ${formatearFechaReporte(fechaInicio)}`;
+    else if (esSemana) titulo = `Reporte Del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+    else if (esMes) titulo = `Reporte del Mes${fechaInicio.substring(0, 7)}`;
     
     // Agregar filtros al título
     const filtrosActivos = [];
-    if (filtroOperador) filtrosActivos.push(`Operador: ${filtroOperador}`);
-    if (filtroDestino) filtrosActivos.push(`Destino: ${filtroDestino}`);
+    if (operadoresSeleccionados.length > 0 && operadoresSeleccionados.length <= 3) {
+        filtrosActivos.push(`Operador: ${operadoresSeleccionados.join(', ')}`);
+    } else if (operadoresSeleccionados.length > 3) {
+        filtrosActivos.push(`Operador: ${operadoresSeleccionados.length} seleccionados`);
+    }
+    if (destinosSeleccionados.length > 0 && destinosSeleccionados.length <= 3) {
+        filtrosActivos.push(`Destino: ${destinosSeleccionados.join(', ')}`);
+    } else if (destinosSeleccionados.length > 3) {
+        filtrosActivos.push(`Destino: ${destinosSeleccionados.length} seleccionados`);
+    }
     if (filtroOrigen) filtrosActivos.push(`Origen: ${filtroOrigen}`);
     if (filtrosActivos.length > 0) {
         titulo += ` (${filtrosActivos.join(', ')})`;
@@ -601,22 +842,37 @@ function limpiarReporteAvanzado() {
     if (semanaInicio) semanaInicio.value = semana.inicio;
     if (semanaFin) semanaFin.value = semana.fin;
     
-    // Resetear filtros
-    const filtros = [
-        'filtro-operador', 'filtro-destino', 'filtro-origen', 
-        'filtro-proveedor', 'filtro-contrato'
+    // Resetear checklists - seleccionar todos
+    const containers = [
+        'filtro-operador-checkboxes',
+        'filtro-destino-checkboxes',
+        'filtro-proveedor-checkboxes',
+        'filtro-contrato-checkboxes'
     ];
-    filtros.forEach(id => {
-        const input = document.getElementById(id);
-        if (input) input.value = '';
+    containers.forEach(id => {
+        const container = document.getElementById(id);
+        if (container) {
+            container.querySelectorAll('.filtro-checkbox').forEach(cb => cb.checked = true);
+        }
     });
     
+    // Actualizar labels
+    ['operador', 'destino', 'proveedor', 'contrato'].forEach(grupo => {
+        const labelId = `filtro-${grupo}-label`;
+        const containerId = `filtro-${grupo}-checkboxes`;
+        actualizarLabelChecklist(labelId, containerId, grupo + 's');
+    });
+    
+    // Resetear origen
+    const filtroOrigen = document.getElementById('filtro-origen');
+    if (filtroOrigen) filtroOrigen.value = '';
+    
+    // Resetear m³ min
     const m3Min = document.getElementById('filtro-m3-min');
     if (m3Min) m3Min.value = '';
     
     // Resetear checkboxes de estado
-    const estados = ['pendiente', 'descargada', 'cancelada'];
-    estados.forEach(estado => {
+    ['pendiente', 'descargada', 'cancelada'].forEach(estado => {
         const cb = document.getElementById(`filtro-estado-${estado}`);
         if (cb) cb.checked = true;
     });
@@ -647,6 +903,7 @@ function limpiarReporteAvanzado() {
     
     console.log('🧹 Reporte avanzado limpiado');
 }
+
 
 function exportarExcelReporte() {
     const tabla = document.getElementById('tabla-reporte');
@@ -720,7 +977,6 @@ function imprimirReporte() {
         </head>
         <body>
             <h2>ANFERMEX - ${titulo}</h2>
-            <p class="fecha">Generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}</p>
             ${tabla.outerHTML}
             <div class="footer">Reporte generado por ANFERMEX</div>
         </body>
