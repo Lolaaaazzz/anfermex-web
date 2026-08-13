@@ -230,22 +230,23 @@ function cargarChecklistOperadores() {
     }
     
     container.innerHTML = operadoresUnicos.map(op => `
-        <div class="form-check">
-            <input class="form-check-input filtro-checkbox" 
+        <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+            <label class="form-check-label small me-2 flex-grow-1" for="filtro-op-${escapeHtml(op).replace(/\s/g, '_')}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(op)}
+            </label>
+            <input class="form-check-input filtro-checkbox flex-shrink-0" 
                    type="checkbox" 
                    value="${escapeHtml(op)}"
                    data-grupo="operador"
                    id="filtro-op-${escapeHtml(op).replace(/\s/g, '_')}"
                    checked
-                   onchange="actualizarLabelChecklist('filtro-operador-label', 'filtro-operador-checkboxes', 'operadores')">
-            <label class="form-check-label small" for="filtro-op-${escapeHtml(op).replace(/\s/g, '_')}">
-                ${escapeHtml(op)}
-            </label>
+                   onchange="window.actualizarLabelChecklist('filtro-operador-label', 'filtro-operador-checkboxes', 'operadores')">
         </div>
     `).join('');
     
     actualizarLabelChecklist('filtro-operador-label', 'filtro-operador-checkboxes', 'operadores');
 }
+
 
 function cargarChecklistDestinos() {
     const container = document.getElementById('filtro-destino-checkboxes');
@@ -263,22 +264,23 @@ function cargarChecklistDestinos() {
     }
     
     container.innerHTML = destinosUnicos.map(dest => `
-        <div class="form-check">
-            <input class="form-check-input filtro-checkbox" 
+        <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+            <label class="form-check-label small me-2 flex-grow-1" for="filtro-dest-${escapeHtml(dest).replace(/\s/g, '_')}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(dest)}
+            </label>
+            <input class="form-check-input filtro-checkbox flex-shrink-0" 
                    type="checkbox" 
                    value="${escapeHtml(dest)}"
                    data-grupo="destino"
                    id="filtro-dest-${escapeHtml(dest).replace(/\s/g, '_')}"
                    checked
-                   onchange="actualizarLabelChecklist('filtro-destino-label', 'filtro-destino-checkboxes', 'destinos')">
-            <label class="form-check-label small" for="filtro-dest-${escapeHtml(dest).replace(/\s/g, '_')}">
-                ${escapeHtml(dest)}
-            </label>
+                   onchange="window.actualizarLabelChecklist('filtro-destino-label', 'filtro-destino-checkboxes', 'destinos')">
         </div>
     `).join('');
     
     actualizarLabelChecklist('filtro-destino-label', 'filtro-destino-checkboxes', 'destinos');
 }
+
 
 function cargarChecklistProveedores() {
     const container = document.getElementById('filtro-proveedor-checkboxes');
@@ -292,19 +294,18 @@ function cargarChecklistProveedores() {
     
     let html = '';
     
-    // Opción "Sin proveedor"
     html += `
-        <div class="form-check border-bottom pb-1 mb-1">
-            <input class="form-check-input filtro-checkbox" 
+        <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #e0e0e0; background-color: #f8f9fa;">
+            <label class="form-check-label small fw-semibold text-muted me-2 flex-grow-1" for="filtro-prov-sin" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                <i class="fas fa-times-circle me-1"></i> Sin proveedor
+            </label>
+            <input class="form-check-input filtro-checkbox flex-shrink-0" 
                    type="checkbox" 
                    value="__sin_proveedor__"
                    data-grupo="proveedor"
                    id="filtro-prov-sin"
                    checked
-                   onchange="actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
-            <label class="form-check-label small fw-semibold text-muted" for="filtro-prov-sin">
-                <i class="fas fa-times-circle me-1"></i> Sin proveedor
-            </label>
+                   onchange="window.actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
         </div>
     `;
     
@@ -313,17 +314,17 @@ function cargarChecklistProveedores() {
     } else {
         proveedoresUnicos.forEach(prov => {
             html += `
-                <div class="form-check">
-                    <input class="form-check-input filtro-checkbox" 
+                <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+                    <label class="form-check-label small me-2 flex-grow-1" for="filtro-prov-${escapeHtml(prov).replace(/\s/g, '_')}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                        ${escapeHtml(prov)}
+                    </label>
+                    <input class="form-check-input filtro-checkbox flex-shrink-0" 
                            type="checkbox" 
                            value="${escapeHtml(prov)}"
                            data-grupo="proveedor"
                            id="filtro-prov-${escapeHtml(prov).replace(/\s/g, '_')}"
                            checked
-                           onchange="actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
-                    <label class="form-check-label small" for="filtro-prov-${escapeHtml(prov).replace(/\s/g, '_')}">
-                        ${escapeHtml(prov)}
-                    </label>
+                           onchange="window.actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores')">
                 </div>
             `;
         });
@@ -349,17 +350,17 @@ function cargarChecklistContratos() {
     }
     
     container.innerHTML = contratosUnicos.map(cont => `
-        <div class="form-check">
-            <input class="form-check-input filtro-checkbox" 
+        <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+            <label class="form-check-label small me-2 flex-grow-1" for="filtro-cont-${escapeHtml(cont).replace(/\s/g, '_')}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(cont)}
+            </label>
+            <input class="form-check-input filtro-checkbox flex-shrink-0" 
                    type="checkbox" 
                    value="${escapeHtml(cont)}"
                    data-grupo="contrato"
                    id="filtro-cont-${escapeHtml(cont).replace(/\s/g, '_')}"
                    checked
-                   onchange="actualizarLabelChecklist('filtro-contrato-label', 'filtro-contrato-checkboxes', 'contratos')">
-            <label class="form-check-label small" for="filtro-cont-${escapeHtml(cont).replace(/\s/g, '_')}">
-                ${escapeHtml(cont)}
-            </label>
+                   onchange="window.actualizarLabelChecklist('filtro-contrato-label', 'filtro-contrato-checkboxes', 'contratos')">
         </div>
     `).join('');
     
@@ -384,11 +385,14 @@ function actualizarLabelChecklist(labelId, containerId, nombre) {
             if (valor === '__sin_proveedor__') return 'Sin proveedor';
             return valor;
         });
-        label.textContent = nombres.join(', ');
+        // ✅ Truncar si es muy largo
+        let texto = nombres.join(', ');
+        label.textContent = texto;
     } else {
         label.textContent = `${checkboxes.length} ${nombre} seleccionados`;
     }
 }
+
 
 function seleccionarTodosChecklist(containerId, seleccionar) {
     const container = document.getElementById(containerId);
