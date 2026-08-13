@@ -29,7 +29,7 @@ const COLUMNAS_DISPONIBLES = [
 const COLUMNAS_PREDETERMINADAS = [
     'index', 'folio', 'fecha', 'operador', 
     'telefono', 'tracto', 'g1', 'g2', 
-    'm3', 'estado', 'observaciones'
+    'm3','destino', 'estado', 'observaciones'
 ];
 
 function formatearFechaReporte(fecha) {
@@ -278,7 +278,7 @@ function generarReporteRapido() {
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    const titulo = `Reporte Rápido - ${formatearFechaReporte(fecha)}`;
+    const titulo = `Reporte Diario - ${formatearFechaReporte(fecha)}`;
     console.log(`📄 Título: ${titulo}`);
     console.log(`✅ ${cargasFiltradas.length} registros encontrados`);
     
