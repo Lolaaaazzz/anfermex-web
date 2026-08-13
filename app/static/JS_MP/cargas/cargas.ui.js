@@ -786,7 +786,7 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
                         celda += `<td>${escapeHtml(carga.placas_gondola2 || '')}</td>`;
                         break;
                     case 'm3':
-                        celda += `<td class="fw-bold text-center">${formatearNumero(m3)}</td>`;
+                        celda += `<td class="fw-bold text-center m3-col">${formatearNumero(m3)}</td>`;
                         break;
                     case 'origen':
                         celda += `<td>${escapeHtml(carga.origen_nombre || 'N/A')}</td>`;
@@ -817,14 +817,82 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     if (totalM3Reporte) totalM3Reporte.textContent = formatearNumero(totalM3);
     if (reporteFooter) reporteFooter.style.display = 'table-footer-group';
 
-    const totalColspan = columnasAMostrar.length - 1;
     if (reporteFooter) {
         const totalCells = reporteFooter.querySelectorAll('td');
         if (totalCells.length > 0) {
-            totalCells[0].colSpan = totalColspan > 0 ? totalColspan : 1;
+            // Encontrar la posición de la columna m³
+            const m3Index = columnasAMostrar.indexOf('m3');
+            if (m3Index !== -1) {
+                // Colocar el total en la celda correcta
+                const cells = reporteFooter.querySelectorAll('td');
+                // Resetear todas las celdas
+                cells.forEach(cell => {
+                    cell.textContent = '';
+                    cell.colSpan = 1;
+                });
+                // Poner "TOTALES:" en la primera celda
+                if (cells[0]) {
+                    cells[0].textContent = 'TOTALES:';
+                    cells[0].colSpan = m3Index > 0 ? m3Index : 1;
+                    cells[0].className = 'text-end fw-bold';
+                }
+                // Poner el total en la columna m³
+                if (cells[m3Index]) {
+                    cells[m3Index].textContent = formatearNumero(totalM3);
+                    cells[m3Index].className = 'fw-bold text-center';
+                    cells[m3Index].colSpan = 1;
+                }
+                // Si hay celdas después, limpiarlas
+                for (let i = m3Index + 1; i < cells.length; i++) {
+                    cells[i].textContent = '';
+                    cells[i].colSpan = 1;
+                }
+            }
         }
     }
-
+    function alinearTotalConM3(columnasAMostrar, totalM3) {
+        const reporteFooter = document.getElementById('reporte-footer');
+        if (!reporteFooter) return;
+        
+        const m3Index = columnasAMostrar.indexOf('m3');
+        if (m3Index === -1) {
+            // Si no hay columna m³, mostrar total en la última columna
+            const cells = reporteFooter.querySelectorAll('td');
+            if (cells.length > 0) {
+                const lastIndex = cells.length - 1;
+                cells.forEach((cell, i) => {
+                    if (i === 0) {
+                        cell.textContent = 'TOTALES:';
+                        cell.colSpan = lastIndex;
+                        cell.className = 'text-end fw-bold';
+                    } else if (i === lastIndex) {
+                        cell.textContent = formatearNumero(totalM3);
+                        cell.className = 'fw-bold text-center';
+                    } else {
+                        cell.textContent = '';
+                        cell.colSpan = 1;
+                    }
+                });
+            }
+            return;
+        }
+        
+        const cells = reporteFooter.querySelectorAll('td');
+        cells.forEach((cell, i) => {
+            if (i === 0) {
+                cell.textContent = 'TOTALES:';
+                cell.colSpan = m3Index > 0 ? m3Index : 1;
+                cell.className = 'text-end fw-bold';
+            } else if (i === m3Index) {
+                cell.textContent = formatearNumero(totalM3);
+                cell.className = 'fw-bold text-center';
+                cell.colSpan = 1;
+            } else {
+                cell.textContent = '';
+                cell.colSpan = 1;
+            }
+        });
+    }
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
     console.log('✅ Reporte mostrado correctamente');
 }
@@ -953,11 +1021,15 @@ function imprimirReporte() {
     const container = document.querySelector('#mainContentArea');
     const tabla = container.querySelector('#tabla-reporte');
     const titulo = container.querySelector('#titulo-reporte')?.textContent || 'Reporte de Cargas';
+    const fechaReporte = titulo.replace('Reporte de Cargas - ', '');
     
     if (!tabla) {
         mostrarAlertaReporte('No hay reporte para imprimir', 'warning');
         return;
     }
+
+    // Obtener el total de m³
+    const totalM3 = container.querySelector('#total-m3-reporte')?.textContent || '0.00';
 
     const ventana = window.open('', '_blank');
     ventana.document.write(`
@@ -966,30 +1038,230 @@ function imprimirReporte() {
         <head>
             <title>${titulo}</title>
             <style>
-                * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                body { font-family: Arial, sans-serif; font-size: 11px; padding: 20px; }
-                h2 { text-align: center; color: #063649; }
-                .fecha { text-align: center; color: #666; margin-bottom: 15px; }
-                table { width: 100%; border-collapse: collapse; font-size: 10px; }
-                th { background-color: #063649; color: white; padding: 6px; text-align: center; }
-                td { padding: 4px; border: 1px solid #ddd; text-align: center; }
-                tr:nth-child(even) { background-color: #f8f9fa; }
-                .total-row { background-color: #e8f0f3 !important; font-weight: bold; }
-                .footer { text-align: center; font-size: 9px; color: #999; margin-top: 15px; border-top: 1px solid #ddd; padding-top: 8px; }
-                @media print { @page { margin: 0.5cm; size: landscape; } }
+                * { 
+                    -webkit-print-color-adjust: exact !important; 
+                    print-color-adjust: exact !important; 
+                    color-adjust: exact !important;
+                }
+                body { 
+                    font-family: Arial, sans-serif; 
+                    font-size: 11px; 
+                    margin: 0;
+                    padding: 0;
+                    background: white;
+                }
+                
+                .reporte-container {
+                    padding: 10px 20px 20px 20px;
+                }
+                
+                /* ✅ ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA */
+                .header-reporte {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte img {
+                    width: 100%;
+                    height: 100px;
+                    object-fit: cover;
+                    display: block;
+                }
+                
+                .header-reporte h2 {
+                    color: #063649;
+                    margin: 8px 0 0 0;
+                    font-size: 16px;
+                }
+                
+                .header-reporte .fecha {
+                    color: #666;
+                    margin: 3px 0 0 0;
+                    font-size: 12px;
+                }
+                
+                /* ✅ ENCABEZADO PARA PÁGINAS SIGUIENTES (SIN IMAGEN) */
+                .header-reporte-siguiente {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte-siguiente h2 {
+                    color: #063649;
+                    margin: 5px 0 0 0;
+                    font-size: 16px;
+                }
+                
+                .header-reporte-siguiente .fecha {
+                    color: #666;
+                    margin: 3px 0 0 0;
+                    font-size: 12px;
+                }
+                
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    font-size: 10px;
+                }
+                
+                th { 
+                    background-color: #063649 !important; 
+                    color: white !important; 
+                    padding: 6px 4px; 
+                    text-align: center; 
+                    font-weight: bold;
+                }
+                
+                td { 
+                    padding: 4px; 
+                    border: 1px solid #ddd; 
+                    text-align: center;
+                    vertical-align: middle;
+                }
+                
+                td.text-left { text-align: left; }
+                td.text-right { text-align: right; }
+                
+                tr:nth-child(even) { 
+                    background-color: #f8f9fa; 
+                }
+                
+                /* ✅ FILA DE TOTALES */
+                .total-row { 
+                    background-color: #e8f0f3 !important; 
+                    font-weight: bold; 
+                    border-top: 2px solid #063649;
+                }
+                
+                .total-row td {
+                    padding: 6px 4px;
+                    border-top: 2px solid #063649;
+                }
+                
+                .total-row .total-label {
+                    text-align: right;
+                    font-weight: bold;
+                    color: #063649;
+                }
+                
+                .total-row .total-value {
+                    text-align: center;
+                    font-weight: bold;
+                    color: #063649;
+                }
+                
+                .badge-success { 
+                    background-color: #28a745; 
+                    color: white; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .badge-danger { 
+                    background-color: #dc3545; 
+                    color: white; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .badge-warning { 
+                    background-color: #ffc107; 
+                    color: black; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .footer-reporte {
+                    text-align: center;
+                    font-size: 9px;
+                    color: #999;
+                    margin-top: 15px;
+                    border-top: 1px solid #ddd;
+                    padding-top: 8px;
+                }
+                
+                /* ✅ LA IMAGEN SOLO APARECE EN LA PRIMERA PÁGINA */
+                .page-break {
+                    page-break-after: avoid;
+                }
+                
+                @media print {
+                    @page {
+                        margin: 0.5cm;
+                        size: landscape;
+                    }
+                    
+                    body { 
+                        margin: 0; 
+                        padding: 0; 
+                        font-size: 9px;
+                    }
+                    
+                    .reporte-container {
+                        padding: 5px 10px 10px 10px;
+                    }
+                    
+                    th { 
+                        background-color: #063649 !important; 
+                        color: white !important; 
+                    }
+                    
+                    .total-row { 
+                        background-color: #e8f0f3 !important; 
+                    }
+                    
+                    .header-reporte img {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                }
             </style>
         </head>
         <body>
-            <h2>ANFERMEX - ${titulo}</h2>
-            ${tabla.outerHTML}
-            <div class="footer">Reporte generado por ANFERMEX</div>
+            <div class="reporte-container">
+                <!-- ✅ ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA -->
+                <div class="header-reporte">
+                    <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
+                    <h2>ANFERMEX - ${titulo}</h2>
+                    <p class="fecha">${fechaReporte}</p>
+                </div>
+                
+                <!-- ✅ ENCABEZADO PARA PÁGINAS SIGUIENTES (se oculta en la primera) -->
+                <div class="header-reporte-siguiente" style="display: none;">
+                    <h2>ANFERMEX - ${titulo}</h2>
+                    <p class="fecha">${fechaReporte}</p>
+                </div>
+                
+                <!-- TABLA -->
+                ${tabla.outerHTML}
+                
+                <!-- PIE DE PÁGINA -->
+                <div class="footer-reporte">
+                    Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}
+                </div>
+            </div>
+            
+            <script>
+                // ✅ Mostrar encabezado con imagen solo en la primera página
+                // Esto se maneja con CSS usando @page y page-break
+                // No se necesita JavaScript adicional
+            <\/script>
         </body>
         </html>
     `);
     ventana.document.close();
-    setTimeout(() => ventana.print(), 500);
+    
+    setTimeout(() => {
+        ventana.print();
+    }, 800);
 }
-
 // ============================================
 // EXPONER FUNCIONES GLOBALMENTE
 // ============================================
