@@ -642,17 +642,24 @@ function generarReporteAvanzado() {
         return true;
     });
 
-    console.log(`📊 Cargas filtradas: ${cargasFiltradas.length}`);
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
     let titulo = '';
-    if (esDia) titulo = `Reporte Diario - ${formatearFechaReporte(fechaInicio)}`;
-    else if (esSemana) titulo = `Reporte Del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
-    else if (esMes) titulo = `Reporte del Mes${fechaInicio.substring(0, 7)}`;
+    if (esDia) {
+        titulo = `Reporte Del Día ${formatearFechaReporte(fechaInicio)}`;
+    } else if (esSemana) {
+        titulo = `Reporte Del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+    } else if (esMes) {
+        const [year, month] = fechaInicio.split('-');
+        const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        titulo = `Reporte Del Mes de ${meses[parseInt(month) - 1]} ${year}`;
+    }
+    
+    // ✅ SIEMPRE AGREGAR "ANFERMEX - " AL INICIO
+    titulo = `ANFERMEX - ${titulo}`;
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
-    console.log('🔍 generarReporteAvanzado - FIN');
 }
 
 function mostrarResultadosReporte(datos, titulo, columnas) {
