@@ -8,21 +8,21 @@ import {
 
 const COLUMNAS_DISPONIBLES = [
     { key: 'index', label: '#', default: true },
-    { key: 'id', label: 'ID', default: true },
+    { key: 'id', label: 'ID', default: false },        
     { key: 'folio', label: 'Folio', default: true },
     { key: 'folioMina', label: 'Folio Mina', default: false },
     { key: 'fecha', label: 'Fecha', default: true },
     { key: 'operador', label: 'Operador', default: true },
-    { key: 'telefono', label: 'Teléfono', default: false },
-    { key: 'tracto', label: 'Placas Tracto', default: false },
-    { key: 'g1', label: 'Placas G1', default: false },
-    { key: 'g2', label: 'Placas G2', default: false },
+    { key: 'telefono', label: 'Teléfono', default: true },
+    { key: 'tracto', label: 'Placas Tracto', default: true },
+    { key: 'g1', label: 'Placas G1', default: true },
+    { key: 'g2', label: 'Placas G2', default: true },
     { key: 'm3', label: 'm³', default: true },
-    { key: 'origen', label: 'Origen', default: true },
-    { key: 'destino', label: 'Destino', default: true },
-    { key: 'estado', label: 'Estado', default: true },
+    { key: 'origen', label: 'Origen', default: false },  
+    { key: 'destino', label: 'Destino', default: true }, 
+    { key: 'estado', label: 'Estado', default: false },
     { key: 'proveedor', label: 'Proveedor', default: false },
-    { key: 'contrato', label: 'Contrato', default: false },
+    { key: 'contrato', label: 'Contrato', default: false },  
     { key: 'observaciones', label: 'Observaciones', default: false }
 ];
 
@@ -239,7 +239,6 @@ function obtenerColumnasSeleccionadasDOM() {
 // ============================================
 // FUNCIONES DE GENERACIÓN DE REPORTES
 // ============================================
-
 function generarReporteRapido() {
     console.log('📊 generarReporteRapido - INICIO');
     
@@ -281,10 +280,16 @@ function generarReporteRapido() {
     console.log(`📄 Título: ${titulo}`);
     console.log(`✅ ${cargasFiltradas.length} registros encontrados`);
     
-    mostrarResultadosReporte(cargasFiltradas, titulo, 'todas');
+    // ✅ Cambiar 'todas' por un array específico de columnas
+    const columnasReporteRapido = [
+        'index', 'folio', 'fecha', 'operador', 
+        'telefono', 'tracto', 'g1', 'g2', 
+        'm3', 'estado', 'observaciones'
+    ];
+    
+    mostrarResultadosReporte(cargasFiltradas, titulo, columnasReporteRapido);
     console.log('🔍 generarReporteRapido - FIN');
 }
-
 function generarReporteAvanzado() {
     console.log('📊 generarReporteAvanzado - INICIO');
     
