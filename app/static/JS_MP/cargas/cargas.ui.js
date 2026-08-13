@@ -413,9 +413,9 @@ function generarReporteAvanzado() {
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
     let titulo = '';
-    if (esDia) titulo = `Reporte Avanzado - ${formatearFechaReporte(fechaInicio)}`;
-    else if (esSemana) titulo = `Reporte Avanzado - Semana ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
-    else if (esMes) titulo = `Reporte Avanzado - Mes ${fechaInicio.substring(0, 7)}`;
+    if (esDia) titulo = `Reporte de la fecha - ${formatearFechaReporte(fechaInicio)}`;
+    else if (esSemana) titulo = `Reporte del periodo de - ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+    else if (esMes) titulo = `Reporte del Mes ${fechaInicio.substring(0, 7)}`;
     
     // Agregar filtros al título
     const filtrosActivos = [];
