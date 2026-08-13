@@ -282,8 +282,7 @@ def actualizar_carga(
             update_fields.append("total_m3_cargados = :total_m3_cargados")
             params["total_m3_cargados"] = float(carga.total_m3_cargados)
             
-        # Origen
-        if carga.origen_id is not None:
+        if carga.origen_id is not None and carga.origen_id != 0:
             update_fields.append("origen_id = :origen_id")
             params["origen_id"] = carga.origen_id
             
