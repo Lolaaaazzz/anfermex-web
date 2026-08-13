@@ -818,36 +818,28 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     if (reporteFooter) reporteFooter.style.display = 'table-footer-group';
 
     if (reporteFooter) {
-        const totalCells = reporteFooter.querySelectorAll('td');
-        if (totalCells.length > 0) {
-            // Encontrar la posición de la columna m³
-            const m3Index = columnasAMostrar.indexOf('m3');
-            if (m3Index !== -1) {
-                // Colocar el total en la celda correcta
-                const cells = reporteFooter.querySelectorAll('td');
-                // Resetear todas las celdas
-                cells.forEach(cell => {
-                    cell.textContent = '';
-                    cell.colSpan = 1;
-                });
-                // Poner "TOTALES:" en la primera celda
-                if (cells[0]) {
-                    cells[0].textContent = 'TOTALES:';
-                    cells[0].colSpan = m3Index > 0 ? m3Index : 1;
-                    cells[0].className = 'text-end fw-bold';
-                }
-                // Poner el total en la columna m³
-                if (cells[m3Index]) {
-                    cells[m3Index].textContent = formatearNumero(totalM3);
-                    cells[m3Index].className = 'fw-bold text-center';
-                    cells[m3Index].colSpan = 1;
-                }
-                // Si hay celdas después, limpiarlas
-                for (let i = m3Index + 1; i < cells.length; i++) {
-                    cells[i].textContent = '';
-                    cells[i].colSpan = 1;
-                }
+        reporteFooter.style.display = 'table-footer-group';
+        const m3Index = columnasAMostrar.indexOf('m3');
+        
+        if (m3Index !== -1) {
+            let footerHtml = '<tr class="total-row">';
+            
+            // 1. Celda de "TOTALES:" que abarca hasta antes de m3
+            if (m3Index > 0) {
+                footerHtml += `<td colspan="${m3Index}" class="text-end fw-bold">TOTALES:</td>`;
             }
+            
+            // 2. Celda exacta del valor de m3
+            footerHtml += `<td class="fw-bold text-center">${formatearNumero(totalM3)}</td>`;
+            
+            // 3. Celdas vacías para las columnas restantes después de m3
+            const celdasRestantes = columnasAMostrar.length - (m3Index + 1);
+            if (celdasRestantes > 0) {
+                footerHtml += `<td colspan="${celdasRestantes}"></td>`;
+            }
+            
+            footerHtml += '</tr>';
+            reporteFooter.innerHTML = footerHtml;
         }
     }
     function alinearTotalConM3(columnasAMostrar, totalM3) {
