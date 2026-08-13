@@ -26,9 +26,11 @@ const COLUMNAS_DISPONIBLES = [
     { key: 'observaciones', label: 'Observaciones', default: false }
 ];
 
-// ============================================
-// FUNCIONES AUXILIARES PARA REPORTES
-// ============================================
+const COLUMNAS_PREDETERMINADAS = [
+    'index', 'folio', 'fecha', 'operador', 
+    'telefono', 'tracto', 'g1', 'g2', 
+    'm3', 'estado', 'observaciones'
+];
 
 function formatearFechaReporte(fecha) {
     if (!fecha) return '';
@@ -293,6 +295,7 @@ function generarReporteRapido() {
 function generarReporteAvanzado() {
     console.log('📊 generarReporteAvanzado - INICIO');
     
+    // 1. Obtener filtros
     const esDia = document.getElementById('avanzado-periodo-dia')?.checked || false;
     const esSemana = document.getElementById('avanzado-periodo-semana')?.checked || false;
     const esMes = document.getElementById('avanzado-periodo-mes')?.checked || false;
@@ -320,29 +323,92 @@ function generarReporteAvanzado() {
         return;
     }
 
+    // 2. Obtener valores de filtros
+    const filtroOperador = document.getElementById('filtro-operador')?.value?.trim().toLowerCase() || '';
+    const filtroDestino = document.getElementById('filtro-destino')?.value?.trim().toLowerCase() || '';
+    const filtroOrigen = document.getElementById('filtro-origen')?.value?.trim().toLowerCase() || '';
+    const filtroProveedor = document.getElementById('filtro-proveedor')?.value?.trim().toLowerCase() || '';
+    const filtroContrato = document.getElementById('filtro-contrato')?.value?.trim().toLowerCase() || '';
+    const filtroM3Min = parseFloat(document.getElementById('filtro-m3-min')?.value || 0);
     const incluirCancelados = document.getElementById('avanzado-incluir-cancelados')?.checked ?? true;
     const soloConObs = document.getElementById('avanzado-solo-con-obs')?.checked ?? false;
+    
+    const estadoPendiente = document.getElementById('filtro-estado-pendiente')?.checked ?? true;
+    const estadoDescargada = document.getElementById('filtro-estado-descargada')?.checked ?? true;
+    const estadoCancelada = document.getElementById('filtro-estado-cancelada')?.checked ?? true;
+    
+    const estadosSeleccionados = [];
+    if (estadoPendiente) estadosSeleccionados.push('Pendiente');
+    if (estadoDescargada) estadosSeleccionados.push('Descargada');
+    if (estadoCancelada) estadosSeleccionados.push('Cancelada');
+
+    // 3. Obtener columnas seleccionadas
     const columnas = obtenerColumnasSeleccionadasDOM();
 
+    // 4. Filtrar cargas
     const cargas = window.todasLasCargas || [];
     console.log(`📦 Total de cargas disponibles: ${cargas.length}`);
     
     let cargasFiltradas = cargas.filter(c => {
         const fechaCarga = c.fecha_carga?.split('T')[0] || '';
-        return fechaCarga >= fechaInicio && fechaCarga <= fechaFin;
+        
+        // Filtro de fecha
+        if (fechaCarga < fechaInicio || fechaCarga > fechaFin) return false;
+        
+        // Filtro de operador
+        if (filtroOperador) {
+            const nombre = (c.nombre_operador || '').toLowerCase();
+            const id = String(c.id_operador || '');
+            if (!nombre.includes(filtroOperador) && !id.includes(filtroOperador)) return false;
+        }
+        
+        // Filtro de destino
+        if (filtroDestino) {
+            const destino = (c.destino_nombre || c.destino || '').toLowerCase();
+            if (!destino.includes(filtroDestino)) return false;
+        }
+        
+        // Filtro de origen
+        if (filtroOrigen) {
+            const origen = (c.origen_nombre || '').toLowerCase();
+            if (!origen.includes(filtroOrigen)) return false;
+        }
+        
+        // Filtro de proveedor
+        if (filtroProveedor) {
+            const proveedor = (c.proveedor_carga || '').toLowerCase();
+            if (!proveedor.includes(filtroProveedor)) return false;
+        }
+        
+        // Filtro de contrato
+        if (filtroContrato) {
+            const contrato = (c.contrato_nombre || '').toLowerCase();
+            if (!contrato.includes(filtroContrato)) return false;
+        }
+        
+        // Filtro de m³ mínimo
+        if (filtroM3Min > 0 && (c.total_m3_cargados || 0) < filtroM3Min) return false;
+        
+        // Filtro de estados
+        if (estadosSeleccionados.length > 0) {
+            const estado = c.estado_carga || 'Pendiente';
+            if (!estadosSeleccionados.includes(estado)) return false;
+        }
+        
+        // Filtro de cancelados
+        if (!incluirCancelados) {
+            if (c.estado_carga === 'Cancelada') return false;
+        }
+        
+        // Filtro solo con observaciones
+        if (soloConObs) {
+            if (!c.observaciones || c.observaciones.trim() === '') return false;
+        }
+        
+        return true;
     });
 
-    console.log(`📊 Cargas filtradas por fecha: ${cargasFiltradas.length}`);
-
-    if (!incluirCancelados) {
-        cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
-        console.log(`📊 Después de filtrar cancelados: ${cargasFiltradas.length}`);
-    }
-
-    if (soloConObs) {
-        cargasFiltradas = cargasFiltradas.filter(c => c.observaciones && c.observaciones.trim() !== '');
-        console.log(`📊 Después de filtrar solo con obs: ${cargasFiltradas.length}`);
-    }
+    console.log(`📊 Cargas filtradas: ${cargasFiltradas.length}`);
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
@@ -350,6 +416,15 @@ function generarReporteAvanzado() {
     if (esDia) titulo = `Reporte Avanzado - ${formatearFechaReporte(fechaInicio)}`;
     else if (esSemana) titulo = `Reporte Avanzado - Semana ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
     else if (esMes) titulo = `Reporte Avanzado - Mes ${fechaInicio.substring(0, 7)}`;
+    
+    // Agregar filtros al título
+    const filtrosActivos = [];
+    if (filtroOperador) filtrosActivos.push(`Operador: ${filtroOperador}`);
+    if (filtroDestino) filtrosActivos.push(`Destino: ${filtroDestino}`);
+    if (filtroOrigen) filtrosActivos.push(`Origen: ${filtroOrigen}`);
+    if (filtrosActivos.length > 0) {
+        titulo += ` (${filtrosActivos.join(', ')})`;
+    }
     
     console.log(`📄 Título: ${titulo}`);
     console.log(`📊 Columnas seleccionadas: ${columnas.length}`);
@@ -513,6 +588,7 @@ function limpiarReporteAvanzado() {
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
     
+    // Resetear fechas
     const fechaInput = document.getElementById('avanzado-fecha');
     const mesInput = document.getElementById('avanzado-mes');
     const semanaInicio = document.getElementById('avanzado-semana-inicio');
@@ -525,21 +601,45 @@ function limpiarReporteAvanzado() {
     if (semanaInicio) semanaInicio.value = semana.inicio;
     if (semanaFin) semanaFin.value = semana.fin;
     
+    // Resetear filtros
+    const filtros = [
+        'filtro-operador', 'filtro-destino', 'filtro-origen', 
+        'filtro-proveedor', 'filtro-contrato'
+    ];
+    filtros.forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.value = '';
+    });
+    
+    const m3Min = document.getElementById('filtro-m3-min');
+    if (m3Min) m3Min.value = '';
+    
+    // Resetear checkboxes de estado
+    const estados = ['pendiente', 'descargada', 'cancelada'];
+    estados.forEach(estado => {
+        const cb = document.getElementById(`filtro-estado-${estado}`);
+        if (cb) cb.checked = true;
+    });
+    
+    // Resetear checkboxes de opciones
     const incluirCancelados = document.getElementById('avanzado-incluir-cancelados');
     const soloConObs = document.getElementById('avanzado-solo-con-obs');
     if (incluirCancelados) incluirCancelados.checked = true;
     if (soloConObs) soloConObs.checked = false;
     
+    // Resetear columnas a predeterminadas
     document.querySelectorAll('.col-check-avanzado').forEach(cb => {
         const col = COLUMNAS_DISPONIBLES.find(c => c.key === cb.value);
         cb.checked = col ? col.default : false;
     });
     
+    // Ocultar resultados
     const areaReporte = document.getElementById('area-reporte');
     const spinner = document.getElementById('spinner-reporte');
     if (areaReporte) areaReporte.style.display = 'none';
     if (spinner) spinner.style.display = 'none';
     
+    // Limpiar alertas
     const alertaError = document.getElementById('alertaErrorReporte');
     const alertaExito = document.getElementById('alertaExitoReporte');
     if (alertaError) alertaError.classList.add('d-none');
@@ -645,13 +745,18 @@ window.seleccionarTodasColumnas = function(seleccionar) {
         cb.checked = seleccionar;
     });
 };
+window.seleccionarColumnasPredeterminadas = seleccionarColumnasPredeterminadas;
 
 console.log('✅ Funciones de reportes expuestas globalmente');
 
 // ============================================
 // FUNCIONES DE UI PARA FORMULARIOS (EXISTENTES)
 // ============================================
-
+function seleccionarColumnasPredeterminadas() {
+    document.querySelectorAll('.col-check-avanzado').forEach(cb => {
+        cb.checked = COLUMNAS_PREDETERMINADAS.includes(cb.value);
+    });
+}
 export function inicializarFormularioNuevo(container) {
     const hoy = new Date();
     const fechaLocal = hoy.toISOString().split('T')[0];
