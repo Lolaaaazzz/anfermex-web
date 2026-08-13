@@ -7,9 +7,7 @@
         <div id="alertaErrorReporte" class="alert alert-danger d-none"></div>
         <div id="alertaExitoReporte" class="alert alert-success d-none"></div>
 
-        <!-- ============================================ -->
-        <!-- TABS: REPORTE RÁPIDO / REPORTE AVANZADO -->
-        <!-- ============================================ -->
+        <!-- TABS -->
         <ul class="nav nav-tabs nav-fill mb-3" id="reporteTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-rapido" data-bs-toggle="tab" data-bs-target="#panel-rapido" type="button" role="tab" aria-controls="panel-rapido" aria-selected="true" style="color: #063649; font-weight: 600;">
@@ -25,14 +23,9 @@
             </li>
         </ul>
 
-        <!-- ============================================ -->
-        <!-- CONTENIDO DE TABS -->
-        <!-- ============================================ -->
         <div class="tab-content" id="reporteTabsContent">
 
-            <!-- ============================================ -->
             <!-- PANEL 1: REPORTE RÁPIDO -->
-            <!-- ============================================ -->
             <div class="tab-pane fade show active" id="panel-rapido" role="tabpanel" aria-labelledby="tab-rapido">
                 <div class="card border-primary">
                     <div class="card-header" style="background-color: #063649; color: white;">
@@ -71,9 +64,7 @@
                 </div>
             </div>
 
-            <!-- ============================================ -->
             <!-- PANEL 2: REPORTE AVANZADO -->
-            <!-- ============================================ -->
             <div class="tab-pane fade" id="panel-avanzado" role="tabpanel" aria-labelledby="tab-avanzado">
                 <div class="card border-secondary">
                     <div class="card-header" style="background-color: #4a5568; color: white;">
@@ -82,9 +73,7 @@
                     </div>
                     <div class="card-body">
 
-                        <!-- ============================================ -->
                         <!-- FILTROS -->
-                        <!-- ============================================ -->
                         <div class="row">
                             <!-- Período -->
                             <div class="col-md-3 mb-3">
@@ -143,23 +132,57 @@
                                 <input type="month" class="form-control" id="avanzado-mes">
                             </div>
 
-                            <!-- Operador -->
+                            <!-- OPERADOR - Checklist -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-user me-1"></i> Operador
                                 </label>
-                                <input type="text" class="form-control form-control-sm" id="filtro-operador" placeholder="Nombre o ID...">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary w-100 text-start dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false"
+                                            style="font-size: 0.85rem; padding: 6px 12px;">
+                                        <span id="filtro-operador-label">Todos los operadores</span>
+                                    </button>
+                                    <div class="dropdown-menu p-2 shadow-sm" style="min-width: 250px; max-height: 250px; overflow-y: auto;">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <button class="btn btn-xs btn-outline-primary" onclick="seleccionarTodosChecklist('filtro-operador-checkboxes', true)">Todos</button>
+                                            <button class="btn btn-xs btn-outline-secondary" onclick="seleccionarTodosChecklist('filtro-operador-checkboxes', false)">Ninguno</button>
+                                        </div>
+                                        <div id="filtro-operador-checkboxes">
+                                            <div class="text-muted small p-1">Cargando operadores...</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Destino -->
+                            <!-- DESTINO - Checklist -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-map-marker-alt me-1"></i> Destino
                                 </label>
-                                <input type="text" class="form-control form-control-sm" id="filtro-destino" placeholder="Destino...">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary w-100 text-start dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false"
+                                            style="font-size: 0.85rem; padding: 6px 12px;">
+                                        <span id="filtro-destino-label">Todos los destinos</span>
+                                    </button>
+                                    <div class="dropdown-menu p-2 shadow-sm" style="min-width: 250px; max-height: 250px; overflow-y: auto;">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <button class="btn btn-xs btn-outline-primary" onclick="seleccionarTodosChecklist('filtro-destino-checkboxes', true)">Todos</button>
+                                            <button class="btn btn-xs btn-outline-secondary" onclick="seleccionarTodosChecklist('filtro-destino-checkboxes', false)">Ninguno</button>
+                                        </div>
+                                        <div id="filtro-destino-checkboxes">
+                                            <div class="text-muted small p-1">Cargando destinos...</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Origen -->
+                            <!-- ORIGEN - Texto -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-mine me-1"></i> Origen
@@ -167,20 +190,54 @@
                                 <input type="text" class="form-control form-control-sm" id="filtro-origen" placeholder="Origen...">
                             </div>
 
-                            <!-- Proveedor -->
+                            <!-- PROVEEDOR - Checklist con "Sin proveedor" -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-building me-1"></i> Proveedor
                                 </label>
-                                <input type="text" class="form-control form-control-sm" id="filtro-proveedor" placeholder="Proveedor...">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary w-100 text-start dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false"
+                                            style="font-size: 0.85rem; padding: 6px 12px;">
+                                        <span id="filtro-proveedor-label">Todos los proveedores</span>
+                                    </button>
+                                    <div class="dropdown-menu p-2 shadow-sm" style="min-width: 250px; max-height: 250px; overflow-y: auto;">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <button class="btn btn-xs btn-outline-primary" onclick="seleccionarTodosChecklist('filtro-proveedor-checkboxes', true)">Todos</button>
+                                            <button class="btn btn-xs btn-outline-secondary" onclick="seleccionarTodosChecklist('filtro-proveedor-checkboxes', false)">Ninguno</button>
+                                        </div>
+                                        <div id="filtro-proveedor-checkboxes">
+                                            <div class="text-muted small p-1">Cargando proveedores...</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Contrato -->
+                            <!-- CONTRATO - Checklist -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-file-signature me-1"></i> Contrato
                                 </label>
-                                <input type="text" class="form-control form-control-sm" id="filtro-contrato" placeholder="Contrato...">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary w-100 text-start dropdown-toggle" 
+                                            type="button" 
+                                            data-bs-toggle="dropdown" 
+                                            aria-expanded="false"
+                                            style="font-size: 0.85rem; padding: 6px 12px;">
+                                        <span id="filtro-contrato-label">Todos los contratos</span>
+                                    </button>
+                                    <div class="dropdown-menu p-2 shadow-sm" style="min-width: 250px; max-height: 250px; overflow-y: auto;">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <button class="btn btn-xs btn-outline-primary" onclick="seleccionarTodosChecklist('filtro-contrato-checkboxes', true)">Todos</button>
+                                            <button class="btn btn-xs btn-outline-secondary" onclick="seleccionarTodosChecklist('filtro-contrato-checkboxes', false)">Ninguno</button>
+                                        </div>
+                                        <div id="filtro-contrato-checkboxes">
+                                            <div class="text-muted small p-1">Cargando contratos...</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Estado -->
@@ -212,7 +269,7 @@
                                 <input type="number" class="form-control form-control-sm" id="filtro-m3-min" placeholder="0" step="0.01" min="0">
                             </div>
 
-                            <!-- Incluir cancelados -->
+                            <!-- Opciones -->
                             <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-filter me-1"></i> Opciones
@@ -232,9 +289,7 @@
                             </div>
                         </div>
 
-                        <!-- ============================================ -->
                         <!-- SELECTOR DE COLUMNAS -->
-                        <!-- ============================================ -->
                         <div class="card bg-light mt-2">
                             <div class="card-header py-2">
                                 <h6 class="mb-0">
@@ -252,14 +307,12 @@
                             </div>
                             <div class="card-body py-2">
                                 <div class="row" id="selector-columnas-avanzado">
-                                    <!-- Las columnas se generan dinámicamente desde cargas.ui.js -->
+                                    <!-- Las columnas se generan dinámicamente -->
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ============================================ -->
                         <!-- BOTONES -->
-                        <!-- ============================================ -->
                         <div class="row mt-3">
                             <div class="col-12 text-center">
                                 <button class="btn btn-lg px-5" id="btn-reporte-avanzado" style="background-color: #4a5568; color: white; border-color: #4a5568;">
@@ -275,9 +328,7 @@
             </div>
         </div>
 
-        <!-- ============================================ -->
-        <!-- ÁREA DE RESULTADOS DEL REPORTE -->
-        <!-- ============================================ -->
+        <!-- ÁREA DE RESULTADOS -->
         <div id="area-reporte" style="display: none; margin-top: 15px;">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #063649; color: white;">
@@ -324,7 +375,7 @@
             </div>
         </div>
 
-        <!-- SPINNER DE CARGA -->
+        <!-- SPINNER -->
         <div id="spinner-reporte" class="text-center py-5" style="display: none;">
             <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #063649;">
                 <span class="visually-hidden">Cargando...</span>
