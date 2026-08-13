@@ -1,83 +1,121 @@
+<!-- ESTILOS CSS RECOMENDADOS -->
 <style>
-    .reports-card {
+    .report-wrapper {
         background: #ffffff;
-        border: none;
-        border-radius: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+        border: 1px solid #edf2f7;
     }
-    
-    /* Segmented Control / Modern Tabs */
-    .nav-pills-custom {
-        background-color: #f1f5f9;
-        padding: 4px;
-        border-radius: 10px;
-        display: inline-flex;
+
+    /* Tabs Minimalistas */
+    .nav-tabs-clean {
+        border-bottom: 2px solid #edf2f7;
+        gap: 1.5rem;
     }
-    .nav-pills-custom .nav-link {
-        color: #64748b;
+    .nav-tabs-clean .nav-link {
+        border: none !important;
+        background: transparent !important;
+        color: #718096;
         font-weight: 500;
+        padding: 0.75rem 0.25rem;
+        position: relative;
+        transition: color 0.2s ease;
+    }
+    .nav-tabs-clean .nav-link:hover {
+        color: #2d3748;
+    }
+    .nav-tabs-clean .nav-link.active {
+        color: #0f172a;
+        font-weight: 600;
+    }
+    .nav-tabs-clean .nav-link.active::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #0f172a;
+        border-radius: 2px;
+    }
+
+    /* Form Design */
+    .form-label-subtle {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 0.5rem;
+    }
+    .form-control-custom {
+        border: 1px solid #cbd5e1;
         border-radius: 8px;
-        padding: 8px 16px;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.9rem;
+        color: #1e293b;
         transition: all 0.2s ease;
     }
-    .nav-pills-custom .nav-link.active {
-        background-color: #ffffff;
-        color: #0f172a;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    }
-
-    /* Form Controls Refinement */
-    .form-control-modern {
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 0.5rem 0.75rem;
-        font-size: 0.9rem;
-    }
-    .form-control-modern:focus {
+    .form-control-custom:focus {
         border-color: #0f172a;
-        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
     }
 
-    /* Column Selector Grid Card */
-    .columns-selector-box {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
+    /* Group Selector */
+    .btn-period {
+        border: 1px solid #cbd5e1;
+        color: #475569;
+        font-size: 0.85rem;
+        font-weight: 500;
     }
-
-    .btn-brand {
+    .btn-check:checked + .btn-period {
         background-color: #0f172a;
         color: #ffffff;
-        border-radius: 8px;
-        font-weight: 500;
-        transition: background-color 0.2s;
+        border-color: #0f172a;
     }
-    .btn-brand:hover {
+
+    /* Columns Container */
+    .column-box {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+    }
+
+    .btn-main {
+        background-color: #0f172a;
+        color: #ffffff;
+        font-weight: 500;
+        border-radius: 8px;
+        padding: 0.6rem 1.25rem;
+    }
+    .btn-main:hover {
         background-color: #1e293b;
         color: #ffffff;
     }
 </style>
 
-<div class="card reports-card p-4">
+<div class="report-wrapper p-4">
+
     <!-- ALERTAS -->
     <div id="alertaErrorReporte" class="alert alert-danger d-none rounded-3 mb-3"></div>
     <div id="alertaExitoReporte" class="alert alert-success d-none rounded-3 mb-3"></div>
 
-    <!-- PESTAÑAS (SEGMENTED CONTROL STYLE) -->
-    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <!-- ENCABEZADO Y PESTAÑAS -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4">
         <div>
-            <h5 class="fw-bold mb-1" style="color: #0f172a;">Módulo de Reportes</h5>
-            <p class="text-muted small mb-0">Consulta y exporta la información de cargas</p>
+            <h4 class="fw-bold mb-1" style="color: #0f172a;">Generador de Reportes</h4>
+            <p class="text-muted small mb-0">Selecciona la modalidad para consultar las cargas del sistema</p>
         </div>
-        <ul class="nav nav-pills nav-pills-custom" id="reporteTabs" role="tablist">
+        
+        <ul class="nav nav-tabs nav-tabs-clean mt-3 mt-md-0" id="reporteTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-rapido" data-bs-toggle="tab" data-bs-target="#panel-rapido" type="button" role="tab">
-                    Reporte Rápido
+                    Reporte Diarios
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="tab-avanzado" data-bs-toggle="tab" data-bs-target="#panel-avanzado" type="button" role="tab">
-                    Reporte Avanzado
+                    Reporte Personalizado
                 </button>
             </li>
         </ul>
@@ -85,101 +123,91 @@
 
     <div class="tab-content" id="reporteTabsContent">
 
-        <!-- PANEL 1: REPORTE RÁPIDO -->
+        <!-- PANEL 1: REPORTE RÁPIDO / DIARIO -->
         <div class="tab-pane fade show active" id="panel-rapido" role="tabpanel">
             <div class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">
-                        <i class="far fa-calendar me-1"></i> FECHA DEL REPORTE
-                    </label>
-                    <input type="date" class="form-control form-control-modern" id="reporte-rapido-fecha">
+                    <label class="form-label form-label-subtle">Fecha de consulta</label>
+                    <input type="date" class="form-control form-control-custom" id="reporte-rapido-fecha">
                 </div>
-                
+
                 <div class="col-md-4">
                     <div class="form-check form-switch pt-2">
                         <input class="form-check-input" type="checkbox" id="rapido-incluir-cancelados" checked>
-                        <label class="form-check-label small fw-medium" for="rapido-incluir-cancelados">
-                            Incluir registros cancelados
+                        <label class="form-check-label text-secondary small fw-medium" for="rapido-incluir-cancelados">
+                            Incluir folios cancelados
                         </label>
                     </div>
                 </div>
 
                 <div class="col-md-4 text-end">
-                    <button class="btn btn-brand w-100 py-2" id="btn-reporte-rapido">
-                        <i class="fas fa-file-pdf me-2"></i> Generar Reporte
+                    <button class="btn btn-main w-100" id="btn-reporte-rapido">
+                        <i class="fas fa-file-pdf me-2"></i> Descargar Reporte
                     </button>
                 </div>
             </div>
-            <div class="mt-3 text-muted small d-flex align-items-center">
-                <i class="fas fa-info-circle me-2 text-primary"></i>
-                <span>Genera un resumen diario predeterminado con todas las columnas incluidas.</span>
-            </div>
         </div>
 
-        <!-- PANEL 2: REPORTE AVANZADO -->
+        <!-- PANEL 2: REPORTE AVANZADO / PERSONALIZADO -->
         <div class="tab-pane fade" id="panel-avanzado" role="tabpanel">
             <div class="row g-3 mb-4">
                 <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">PERÍODO</label>
+                    <label class="form-label form-label-subtle">Rango de Período</label>
                     <div class="btn-group w-100" role="group" id="grupo-periodo-avanzado">
                         <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-dia" value="dia" checked>
-                        <label class="btn btn-outline-secondary btn-sm" for="avanzado-periodo-dia">Día</label>
-                        
+                        <label class="btn btn-period" for="avanzado-periodo-dia">Día</label>
+
                         <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-semana" value="semana">
-                        <label class="btn btn-outline-secondary btn-sm" for="avanzado-periodo-semana">Semana</label>
-                        
+                        <label class="btn btn-period" for="avanzado-periodo-semana">Semana</label>
+
                         <input type="radio" class="btn-check" name="periodo-avanzado" id="avanzado-periodo-mes" value="mes">
-                        <label class="btn btn-outline-secondary btn-sm" for="avanzado-periodo-mes">Mes</label>
+                        <label class="btn btn-period" for="avanzado-periodo-mes">Mes</label>
                     </div>
                 </div>
 
                 <div class="col-md-4" id="campo-avanzado-fecha-dia">
-                    <label class="form-label text-secondary small fw-semibold">FECHA</label>
-                    <input type="date" class="form-control form-control-modern" id="avanzado-fecha">
+                    <label class="form-label form-label-subtle">Fecha Específica</label>
+                    <input type="date" class="form-control form-control-custom" id="avanzado-fecha">
                 </div>
 
                 <div class="col-md-4 d-none" id="campo-avanzado-fecha-semana">
-                    <label class="form-label text-secondary small fw-semibold">RANGO DE FECHAS</label>
-                    <div class="input-group input-group-sm">
-                        <input type="date" class="form-control form-control-modern" id="avanzado-semana-inicio">
-                        <span class="input-group-text bg-transparent border-0">a</span>
-                        <input type="date" class="form-control form-control-modern" id="avanzado-semana-fin">
+                    <label class="form-label form-label-subtle">Rango semanal</label>
+                    <div class="input-group">
+                        <input type="date" class="form-control form-control-custom" id="avanzado-semana-inicio">
+                        <span class="input-group-text bg-light border-0 text-muted">a</span>
+                        <input type="date" class="form-control form-control-custom" id="avanzado-semana-fin">
                     </div>
                 </div>
 
                 <div class="col-md-4 d-none" id="campo-avanzado-fecha-mes">
-                    <label class="form-label text-secondary small fw-semibold">MES</label>
-                    <input type="month" class="form-control form-control-modern" id="avanzado-mes">
+                    <label class="form-label form-label-subtle">Mes seleccionado</label>
+                    <input type="month" class="form-control form-control-custom" id="avanzado-mes">
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label text-secondary small fw-semibold">OPCIONES</label>
-                    <div class="d-flex gap-3">
+                    <label class="form-label form-label-subtle">Filtros de estado</label>
+                    <div class="d-flex gap-3 pt-1">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="avanzado-incluir-cancelados" checked>
-                            <label class="form-check-label small" for="avanzado-incluir-cancelados">Cancelados</label>
+                            <label class="form-check-label small text-secondary" for="avanzado-incluir-cancelados">Cancelados</label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="avanzado-solo-con-obs">
-                            <label class="form-check-label small" for="avanzado-solo-con-obs">Con Observaciones</label>
+                            <label class="form-check-label small text-secondary" for="avanzado-solo-con-obs">Con Observaciones</label>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- SELECTOR DE COLUMNAS -->
-            <div class="columns-selector-box p-3 mb-4">
+            <div class="column-box p-3 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="small fw-semibold text-uppercase text-secondary">
-                        <i class="fas fa-columns me-1"></i> Columnas visibles
+                    <span class="form-label-subtle mb-0">
+                        Campos a incluir en el reporte
                     </span>
-                    <div>
-                        <button class="btn btn-link btn-sm text-decoration-none p-0 me-3 text-secondary" onclick="seleccionarTodasColumnas(true)">
-                            <i class="far fa-check-square me-1"></i> Seleccionar todas
-                        </button>
-                        <button class="btn btn-link btn-sm text-decoration-none p-0 text-secondary" onclick="seleccionarTodasColumnas(false)">
-                            <i class="far fa-square me-1"></i> Desmarcar todas
-                        </button>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary py-0" onclick="seleccionarTodasColumnas(true)">Marcar todas</button>
+                        <button type="button" class="btn btn-outline-secondary py-0" onclick="seleccionarTodasColumnas(false)">Desmarcar todas</button>
                     </div>
                 </div>
                 <div class="row g-2" id="selector-columnas-avanzado">
@@ -188,28 +216,28 @@
             </div>
 
             <div class="d-flex justify-content-end gap-2">
-                <button class="btn btn-light border px-4" id="btn-limpiar-reporte-avanzado">
-                    Limpiar
+                <button class="btn btn-link text-secondary text-decoration-none px-3" id="btn-limpiar-reporte-avanzado">
+                    Restablecer
                 </button>
-                <button class="btn btn-brand px-4" id="btn-reporte-avanzado">
-                    <i class="fas fa-filter me-2"></i> Aplicar Filtros
+                <button class="btn btn-main px-4" id="btn-reporte-avanzado">
+                    Generar Consulta
                 </button>
             </div>
         </div>
     </div>
 
     <!-- RESULTADOS Y TABLA -->
-    <div id="area-reporte" style="display: none;" class="mt-4 pt-3 border-top">
+    <div id="area-reporte" style="display: none;" class="mt-4 pt-4 border-top">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div class="d-flex align-items-center gap-2">
-                <h6 class="mb-0 fw-bold" id="titulo-reporte">Reporte de Cargas</h6>
-                <span class="badge bg-secondary-subtle text-secondary rounded-pill" id="contador-reporte">0 registros</span>
+                <h6 class="mb-0 fw-bold" id="titulo-reporte" style="color: #0f172a;">Vista previa de datos</h6>
+                <span class="badge bg-light text-dark border fw-normal" id="contador-reporte">0 registros</span>
             </div>
-            <div class="btn-group">
-                <button class="btn btn-outline-secondary btn-sm" onclick="window.imprimirReporte()">
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="window.imprimirReporte()">
                     <i class="fas fa-print me-1"></i> Imprimir
                 </button>
-                <button class="btn btn-outline-success btn-sm" onclick="window.exportarExcelReporte()">
+                <button class="btn btn-sm btn-outline-success" onclick="window.exportarExcelReporte()">
                     <i class="fas fa-file-excel me-1"></i> Excel
                 </button>
             </div>
@@ -217,7 +245,7 @@
 
         <div class="table-responsive rounded-3 border" id="tabla-reporte-container">
             <table class="table table-hover align-middle mb-0" id="tabla-reporte">
-                <thead class="table-light">
+                <thead style="background-color: #f8fafc; color: #475569;">
                     <tr id="reporte-headers">
                         <!-- Headers dinámicos -->
                     </tr>
@@ -225,8 +253,7 @@
                 <tbody id="reporte-body">
                     <tr>
                         <td colspan="20" class="text-center text-muted py-5">
-                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-50"></i>
-                            No hay registros para mostrar
+                            <p class="mb-0 small">No hay registros para mostrar</p>
                         </td>
                     </tr>
                 </tbody>
@@ -243,9 +270,9 @@
 
     <!-- SPINNER -->
     <div id="spinner-reporte" class="text-center py-5" style="display: none;">
-        <div class="spinner-border text-primary" role="status" style="width: 2.5rem; height: 2.5rem;">
+        <div class="spinner-border text-dark" role="status" style="width: 2rem; height: 2rem;">
             <span class="visually-hidden">Cargando...</span>
         </div>
-        <p class="mt-2 text-muted small">Generando reporte...</p>
+        <p class="mt-2 text-muted small">Cargando información...</p>
     </div>
 </div>
