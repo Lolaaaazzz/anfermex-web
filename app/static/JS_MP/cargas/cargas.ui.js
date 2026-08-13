@@ -510,9 +510,6 @@ function generarReporteRapido() {
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    const titulo = `Reporte Diario - ${formatearFechaReporte(fecha)}`;
-    console.log(`📄 Título: ${titulo}`);
-    console.log(`✅ ${cargasFiltradas.length} registros encontrados`);
     
     // ✅ Cambiar 'todas' por un array específico de columnas
     const columnasReporteRapido = [
@@ -653,27 +650,6 @@ function generarReporteAvanzado() {
     if (esDia) titulo = `Reporte Diario - ${formatearFechaReporte(fechaInicio)}`;
     else if (esSemana) titulo = `Reporte Del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
     else if (esMes) titulo = `Reporte del Mes${fechaInicio.substring(0, 7)}`;
-    
-    // Agregar filtros al título
-    const filtrosActivos = [];
-    if (operadoresSeleccionados.length > 0 && operadoresSeleccionados.length <= 3) {
-        filtrosActivos.push(`Operador: ${operadoresSeleccionados.join(', ')}`);
-    } else if (operadoresSeleccionados.length > 3) {
-        filtrosActivos.push(`Operador: ${operadoresSeleccionados.length} seleccionados`);
-    }
-    if (destinosSeleccionados.length > 0 && destinosSeleccionados.length <= 3) {
-        filtrosActivos.push(`Destino: ${destinosSeleccionados.join(', ')}`);
-    } else if (destinosSeleccionados.length > 3) {
-        filtrosActivos.push(`Destino: ${destinosSeleccionados.length} seleccionados`);
-    }
-    if (filtroOrigen) filtrosActivos.push(`Origen: ${filtroOrigen}`);
-    if (filtrosActivos.length > 0) {
-        titulo += ` (${filtrosActivos.join(', ')})`;
-    }
-    
-    console.log(`📄 Título: ${titulo}`);
-    console.log(`📊 Columnas seleccionadas: ${columnas.length}`);
-    console.log(`✅ ${cargasFiltradas.length} registros encontrados`);
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
     console.log('🔍 generarReporteAvanzado - FIN');
