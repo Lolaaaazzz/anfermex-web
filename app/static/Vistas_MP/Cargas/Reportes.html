@@ -7,7 +7,9 @@
         <div id="alertaErrorReporte" class="alert alert-danger d-none"></div>
         <div id="alertaExitoReporte" class="alert alert-success d-none"></div>
 
-        <!-- TABS -->
+        <!-- ============================================ -->
+        <!-- TABS: REPORTE RÁPIDO / REPORTE AVANZADO -->
+        <!-- ============================================ -->
         <ul class="nav nav-tabs nav-fill mb-3" id="reporteTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-rapido" data-bs-toggle="tab" data-bs-target="#panel-rapido" type="button" role="tab" aria-controls="panel-rapido" aria-selected="true" style="color: #063649; font-weight: 600;">
@@ -23,9 +25,14 @@
             </li>
         </ul>
 
+        <!-- ============================================ -->
+        <!-- CONTENIDO DE TABS -->
+        <!-- ============================================ -->
         <div class="tab-content" id="reporteTabsContent">
 
+            <!-- ============================================ -->
             <!-- PANEL 1: REPORTE RÁPIDO -->
+            <!-- ============================================ -->
             <div class="tab-pane fade show active" id="panel-rapido" role="tabpanel" aria-labelledby="tab-rapido">
                 <div class="card border-primary">
                     <div class="card-header" style="background-color: #063649; color: white;">
@@ -34,13 +41,13 @@
                     </div>
                     <div class="card-body">
                         <div class="row align-items-end">
-                            <div class="col-md-5 mb-2">
+                            <div class="col-md-4 mb-2">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-calendar-day me-1"></i> Seleccionar Día
                                 </label>
                                 <input type="date" class="form-control" id="reporte-rapido-fecha" value="">
                             </div>
-                            <div class="col-md-4 mb-2">
+                            <div class="col-md-3 mb-2">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-filter me-1"></i> Incluir cancelados
                                 </label>
@@ -51,20 +58,22 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="col-md-3 mb-2 text-end">
+                            <div class="col-md-5 mb-2 text-end">
                                 <button class="btn w-100" id="btn-reporte-rapido" style="background-color: #063649; color: white; border-color: #063649;">
-                                    <i class="fas fa-file-pdf me-2"></i> Generar
+                                    <i class="fas fa-file-pdf me-2"></i> Generar Reporte Rápido
                                 </button>
                             </div>
                         </div>
                         <small class="text-muted">
-                            <i class="fas fa-info-circle"></i> Genera un reporte completo del día seleccionado.
+                            <i class="fas fa-info-circle"></i> Genera un reporte con las columnas esenciales: Folio, Fecha, Operador, Teléfono, Placas, m³, Estado y Observaciones.
                         </small>
                     </div>
                 </div>
             </div>
 
+            <!-- ============================================ -->
             <!-- PANEL 2: REPORTE AVANZADO -->
+            <!-- ============================================ -->
             <div class="tab-pane fade" id="panel-avanzado" role="tabpanel" aria-labelledby="tab-avanzado">
                 <div class="card border-secondary">
                     <div class="card-header" style="background-color: #4a5568; color: white;">
@@ -72,8 +81,13 @@
                         <span class="badge bg-light text-dark ms-2">Personalizado</span>
                     </div>
                     <div class="card-body">
+
+                        <!-- ============================================ -->
+                        <!-- FILTROS -->
+                        <!-- ============================================ -->
                         <div class="row">
-                            <div class="col-md-4 mb-3">
+                            <!-- Período -->
+                            <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-calendar-alt me-1"></i> Período
                                 </label>
@@ -91,16 +105,27 @@
                                         <i class="fas fa-calendar-alt me-1"></i> Mes
                                     </label>
                                 </div>
+                                <style>
+                                    #grupo-periodo-avanzado .btn-check:checked + .btn {
+                                        background-color: #4a5568;
+                                        color: white !important;
+                                        border-color: #4a5568;
+                                    }
+                                    #grupo-periodo-avanzado .btn:hover:not(.btn-check:checked + .btn) {
+                                        background-color: #e8edf2;
+                                    }
+                                </style>
                             </div>
 
-                            <div class="col-md-4 mb-3" id="campo-avanzado-fecha-dia">
+                            <!-- Fechas -->
+                            <div class="col-md-3 mb-3" id="campo-avanzado-fecha-dia">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-calendar-day me-1"></i> Fecha
                                 </label>
                                 <input type="date" class="form-control" id="avanzado-fecha">
                             </div>
 
-                            <div class="col-md-4 mb-3 d-none" id="campo-avanzado-fecha-semana">
+                            <div class="col-md-3 mb-3 d-none" id="campo-avanzado-fecha-semana">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-calendar-week me-1"></i> Semana
                                 </label>
@@ -111,16 +136,86 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-4 mb-3 d-none" id="campo-avanzado-fecha-mes">
+                            <div class="col-md-3 mb-3 d-none" id="campo-avanzado-fecha-mes">
                                 <label class="form-label fw-semibold">
                                     <i class="fas fa-calendar-alt me-1"></i> Mes
                                 </label>
                                 <input type="month" class="form-control" id="avanzado-mes">
                             </div>
 
-                            <div class="col-md-4 mb-3">
+                            <!-- Operador -->
+                            <div class="col-md-3 mb-3">
                                 <label class="form-label fw-semibold">
-                                    <i class="fas fa-filter me-1"></i> Filtros
+                                    <i class="fas fa-user me-1"></i> Operador
+                                </label>
+                                <input type="text" class="form-control form-control-sm" id="filtro-operador" placeholder="Nombre o ID...">
+                            </div>
+
+                            <!-- Destino -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-map-marker-alt me-1"></i> Destino
+                                </label>
+                                <input type="text" class="form-control form-control-sm" id="filtro-destino" placeholder="Destino...">
+                            </div>
+
+                            <!-- Origen -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-mine me-1"></i> Origen
+                                </label>
+                                <input type="text" class="form-control form-control-sm" id="filtro-origen" placeholder="Origen...">
+                            </div>
+
+                            <!-- Proveedor -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-building me-1"></i> Proveedor
+                                </label>
+                                <input type="text" class="form-control form-control-sm" id="filtro-proveedor" placeholder="Proveedor...">
+                            </div>
+
+                            <!-- Contrato -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-file-signature me-1"></i> Contrato
+                                </label>
+                                <input type="text" class="form-control form-control-sm" id="filtro-contrato" placeholder="Contrato...">
+                            </div>
+
+                            <!-- Estado -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-check-circle me-1"></i> Estado
+                                </label>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="filtro-estado-pendiente" checked>
+                                        <label class="form-check-label" for="filtro-estado-pendiente">Pendiente</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="filtro-estado-descargada" checked>
+                                        <label class="form-check-label" for="filtro-estado-descargada">Descargada</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="filtro-estado-cancelada" checked>
+                                        <label class="form-check-label" for="filtro-estado-cancelada">Cancelada</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- m³ min -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-cube me-1"></i> m³ mínimos
+                                </label>
+                                <input type="number" class="form-control form-control-sm" id="filtro-m3-min" placeholder="0" step="0.01" min="0">
+                            </div>
+
+                            <!-- Incluir cancelados -->
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="fas fa-filter me-1"></i> Opciones
                                 </label>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="avanzado-incluir-cancelados" checked>
@@ -137,16 +232,21 @@
                             </div>
                         </div>
 
+                        <!-- ============================================ -->
                         <!-- SELECTOR DE COLUMNAS -->
-                        <div class="card bg-light">
+                        <!-- ============================================ -->
+                        <div class="card bg-light mt-2">
                             <div class="card-header py-2">
                                 <h6 class="mb-0">
                                     <i class="fas fa-columns me-2"></i> Seleccionar Columnas a Mostrar
-                                    <button class="btn btn-xs btn-outline-secondary ms-2" onclick="seleccionarTodasColumnas(true)">
+                                    <button class="btn btn-xs btn-outline-secondary ms-2" onclick="window.seleccionarTodasColumnas(true)">
                                         <i class="fas fa-check-square"></i> Todas
                                     </button>
-                                    <button class="btn btn-xs btn-outline-secondary ms-1" onclick="seleccionarTodasColumnas(false)">
+                                    <button class="btn btn-xs btn-outline-secondary ms-1" onclick="window.seleccionarTodasColumnas(false)">
                                         <i class="fas fa-square"></i> Ninguna
+                                    </button>
+                                    <button class="btn btn-xs btn-outline-secondary ms-1" onclick="window.seleccionarColumnasPredeterminadas()">
+                                        <i class="fas fa-undo"></i> Predeterminadas
                                     </button>
                                 </h6>
                             </div>
@@ -157,13 +257,16 @@
                             </div>
                         </div>
 
+                        <!-- ============================================ -->
+                        <!-- BOTONES -->
+                        <!-- ============================================ -->
                         <div class="row mt-3">
                             <div class="col-12 text-center">
                                 <button class="btn btn-lg px-5" id="btn-reporte-avanzado" style="background-color: #4a5568; color: white; border-color: #4a5568;">
-                                    <i class="fas fa-file-pdf me-2"></i> Generar Reporte
+                                    <i class="fas fa-file-pdf me-2"></i> Generar Reporte Avanzado
                                 </button>
                                 <button class="btn btn-outline-secondary btn-lg px-4 ms-2" id="btn-limpiar-reporte-avanzado">
-                                    <i class="fas fa-undo me-1"></i> Limpiar
+                                    <i class="fas fa-undo me-1"></i> Limpiar Filtros
                                 </button>
                             </div>
                         </div>
@@ -172,7 +275,9 @@
             </div>
         </div>
 
-        <!-- ÁREA DE RESULTADOS -->
+        <!-- ============================================ -->
+        <!-- ÁREA DE RESULTADOS DEL REPORTE -->
+        <!-- ============================================ -->
         <div id="area-reporte" style="display: none; margin-top: 15px;">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #063649; color: white;">
@@ -219,7 +324,7 @@
             </div>
         </div>
 
-        <!-- SPINNER -->
+        <!-- SPINNER DE CARGA -->
         <div id="spinner-reporte" class="text-center py-5" style="display: none;">
             <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #063649;">
                 <span class="visually-hidden">Cargando...</span>
