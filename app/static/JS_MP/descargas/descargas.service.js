@@ -1,5 +1,3 @@
-// app/static/JS_MP/descargas/descargas.service.js
-
 const API_BASE = '';
 let todasLasDescargas = [];
 let listaCargasDisponibles = [];
