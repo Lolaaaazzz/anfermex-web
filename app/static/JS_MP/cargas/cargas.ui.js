@@ -1437,6 +1437,9 @@ async function manejarCreacionCarga(container) {
     }
 }
 
+// app/static/JS_MP/cargas/cargas.ui.js
+
+// Modificar la función obtenerDatosFormulario
 function obtenerDatosFormulario(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
     const getSelectValor = (id) => {
@@ -1475,9 +1478,10 @@ function obtenerDatosFormulario(container, prefijo) {
         placas_gondola2: getValor(`${prefijo}-placas-gondola2`),
         destino: getSelectTexto(`${prefijo}-destino`),
         total_m3_cargados: parseFloat(getValor(`${prefijo}-m3-cargados`)) || 0,
-        origen_id: parseInt(getSelectValor(`${prefijo}-origen`)) || 0,
+        origen_id: 6, // ✅ HARCODEADO: siempre 6
         destino_id: parseInt(getSelectValor(`${prefijo}-destino`)) || 0,
-        proveedor_id: parseInt(getSelectValor(`${prefijo}-proveedor`)) || null,
+        proveedor_id: null, // ✅ HARCODEADO: siempre null (sin proveedor)
+        proveedor_carga: null, // ✅ HARCODEADO: siempre null
         contrato_id: parseInt(getSelectValor(`${prefijo}-contrato`)) || null,
         observaciones: getValor(`${prefijo}-observaciones`) || null
     };
@@ -1492,10 +1496,6 @@ function obtenerDatosFormulario(container, prefijo) {
 
     return formData;
 }
-
-// ============================================
-// CONFIGURACIÓN DE OPERADORES
-// ============================================
 
 function configurarBusquedaOperadores(container) {
     const inputNuevo = container.querySelector('#nuevo-operador');
