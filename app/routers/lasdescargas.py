@@ -658,11 +658,15 @@ def listar_cargas_sin_descarga(
                 c.total_m3_cargados,
                 c.fecha_carga,
                 c.destino,
+                c.destino_id,  -- ✅ AGREGADO: ID del destino
+                c.origen_id,
                 COALESCE(ov.placas_tractocamion, c.placas_tractocamion) AS placas_tracto,
                 COALESCE(ov.placas_gondola1, c.placas_gondola1) AS placas_g1,
                 COALESCE(ov.placas_gondola2, c.placas_gondola2) AS placas_g2,
                 p.proveedor_nombre as proveedor,
-                c.observaciones
+                c.observaciones,
+                -- ✅ AGREGADO: Nombre del destino desde la tabla destinos
+                dest.nombre as nombre_destino
             FROM cargasdescargas c
             LEFT JOIN operador_versiones ov 
                 ON c.id_operador_version = ov.id_operador_version
@@ -670,6 +674,7 @@ def listar_cargas_sin_descarga(
                 ON ov.id_operador = op.id_operador
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
+            LEFT JOIN destinos dest ON c.destino_id = dest.destino_id  -- ✅ AGREGADO
             WHERE d.id_descarga IS NULL 
               AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
@@ -691,13 +696,16 @@ def listar_cargas_sin_descarga(
                     "placas_g1": carga.placas_g1 or "",
                     "placas_g2": carga.placas_g2 or "",
                     "proveedor": carga.proveedor or "",
-                    "observaciones": carga.observaciones or ""
+                    "observaciones": carga.observaciones or "",
+                    "destino": carga.destino or carga.nombre_destino or "Sin destino",
+                    "id_destino": carga.destino_id,
+                    "nombre_destino": carga.nombre_destino or carga.destino or "Sin destino"
                 }
                 for carga in cargas
             ]
         }
     except Exception as e:
-        print(f"Error en cargas-disponibles: {str(e)}") # Log para debug
+        print(f"Error en cargas-disponibles: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.get("/operadores")
