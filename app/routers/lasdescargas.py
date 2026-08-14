@@ -643,7 +643,10 @@ def listar_contratos(
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 @router.get("/cargas-disponibles")
-def listar_cargas_sin_descarga(...):
+def listar_cargas_sin_descarga(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
     try:
         query = text("""
             SELECT 
