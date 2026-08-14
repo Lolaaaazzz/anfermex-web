@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menú Principal - ANFERMEX</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app/static/Estilos/MenuPrincipal.css">
+</head>
+<body>
+
+    <!-- NAVBAR PRINCIPAL -->
+    <nav class="navbar navbar-expand-lg shadow-sm" id="navbarPrincipal">
+        <div class="container-fluid px-4"> 
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <img src="/app/static/assets/logotipo anfermex solo blanco.png" alt="ANFERMEX" height="40" class="me-2" onerror="this.src=''">
+                <span class="fw-bold">ANFERMEX</span>
+            </a>
+            
+            <!-- Título dinámico de la vista -->
+            <div class="navbar-vista-titulo d-none d-md-block" id="navbarVistaTitulo">
+                <i class="fas fa-chevron-right text-white-50 mx-2" style="font-size: 0.8rem;"></i>
+                <span id="vistaNombreActual" class="text-white-50">Menú Principal</span>
+            </div>
+
+            <div class="d-flex align-items-center ms-auto">
+                <!-- Contador de registros (se muestra cuando hay vista) -->
+                <span class="badge bg-light text-dark me-3 d-none" id="navbarContadorRegistros">
+                    <i class="fas fa-database me-1"></i> <span id="navbarNumRegistros">0</span> registros
+                </span>
+                
+                <span class="text-white me-3 d-none d-md-inline">
+                    <i class="fas fa-user-circle me-1"></i>
+                    <strong id="userNameDisplay">Usuario</strong>
+                </span>
+                <button id="btnSalirMenu" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> Salir
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- WRAPPER -->
+    <div class="app-body">
+        
+        <!-- MENÚ CONTAINER -->
+        <div class="menu-container" id="mainMenuContainer">
+            <div class="text-center mb-4 menu-header-text">
+                <h2 class="fw-bold text-anfermex" style="color:#063649;">Menú Principal</h2>
+                <p class="text-muted small">Selecciona un módulo para acceder a sus funciones</p>
+            </div>
+
+            <!-- GRID DE MÓDULOS -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3" id="gridMenu">
+
+                <!-- 1. Cargas -->
+                <div class="col" id="modulo-cargas">
+                    <div class="menu-card" onclick="toggleCollapse('collapseCargas')">
+                        <div class="menu-header">
+                            <i class="fas fa-truck-loading menu-icon"></i>
+                            <h3 class="menu-title">Cargas</h3>
+                        </div>
+                        <div class="collapse" id="collapseCargas" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/VisualizarCargas" data-nombre-vista="Visualizar Cargas">
+                                    <i class="fas fa-eye me-2"></i> Ver Cargas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Consulta" data-nombre-vista="Consulta de Carga">
+                                    <i class="fas fa-search me-2"></i> Consultas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Altas" id="hijo-crear-cargas" data-nombre-vista="Alta de Carga">
+                                    <i class="fas fa-plus me-2"></i> Altas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Bajas" data-nombre-vista="Baja de Carga">
+                                    <i class="fas fa-minus me-2"></i> Bajas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Cargas/Cambios" data-nombre-vista="Cambios de Carga">
+                                    <i class="fas fa-exchange-alt me-2"></i> Cambios
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Reportes" data-nombre-vista="Reportes">
+                                    <i class="fas fa-file-alt me-2"></i> Reportes
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Descargas -->
+                <div class="col" id="modulo-descargas">
+                    <div class="menu-card" onclick="toggleCollapse('collapseDescargas')">
+                        <div class="menu-header">
+                            <i class="fas fa-truck-moving menu-icon"></i>
+                            <h3 class="menu-title">Descargas</h3>
+                        </div>
+                        <div class="collapse" id="collapseDescargas" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Descargas/AltasDescarga" data-nombre-vista="Alta de Descarga">
+                                    <i class="fas fa-plus me-2"></i> Altas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Descargas/CambiosDescarga" data-nombre-vista="Cambios de Descarga">
+                                    <i class="fas fa-exchange-alt me-2"></i> Cambios
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Descargas/ConsultaDescarga" data-nombre-vista="Consulta de Descarga">
+                                    <i class="fas fa-search me-2"></i> Consultas
+                                </a>
+                                <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Descargas/ReporteDescarga" data-nombre-vista="Reportes de Descarga">
+                                    <i class="fas fa-file-alt me-2"></i> Reportes
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Contratos -->
+                <div class="col" id="modulo-contratos">
+                    <div class="menu-card" onclick="toggleCollapse('collapseContratos')">
+                        <div class="menu-header">
+                            <i class="fas fa-file-signature menu-icon"></i>
+                            <h3 class="menu-title">Contratos</h3>
+                        </div>
+                        <div class="collapse" id="collapseContratos" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/Contratos.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Contratos">
+                                    <i class="fas fa-eye me-2"></i> Ver Contratos
+                                </a>
+                                <a href="/app/static/Contratos.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-contratos" data-nombre-vista="Nuevo Contrato">
+                                    <i class="fas fa-plus me-2"></i> Nuevo Contrato
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Concilios -->
+                <div class="col" id="modulo-concilios">
+                    <div class="menu-card" onclick="toggleCollapse('collapseConcilios')">
+                        <div class="menu-header">
+                            <i class="fas fa-folder menu-icon"></i>
+                            <h3 class="menu-title">Concilios</h3>
+                        </div>
+                        <div class="collapse" id="collapseConcilios" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/Concilios.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Concilios">
+                                    <i class="fas fa-eye me-2"></i> Ver Concilios
+                                </a>
+                                <a href="/app/static/Concilios.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-concilios" data-nombre-vista="Nuevo Concilio">
+                                    <i class="fas fa-plus me-2"></i> Nuevo Concilio
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Pagos -->
+                <div class="col" id="modulo-pagos">
+                    <div class="menu-card" onclick="toggleCollapse('collapsePagos')">
+                        <div class="menu-header">
+                            <i class="fas fa-hand-holding-usd menu-icon"></i>
+                            <h3 class="menu-title">Pagos</h3>
+                        </div>
+                        <div class="collapse" id="collapsePagos" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/pagos.html" class="btn btn-child btn-child-view" data-nombre-vista="Gestionar Pagos">
+                                    <i class="fas fa-exchange-alt me-2"></i> Gestionar Pagos
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Operadores -->
+                <div class="col" id="modulo-operadores">
+                    <div class="menu-card" onclick="toggleCollapse('collapseOperadores')">
+                        <div class="menu-header">
+                            <i class="fas fa-user-tie menu-icon"></i>
+                            <h3 class="menu-title">Operadores</h3>
+                        </div>
+                        <div class="collapse" id="collapseOperadores" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/operadores.html" class="btn btn-child btn-child-view" data-nombre-vista="Directorio Operadores">
+                                    <i class="fas fa-users me-2"></i> Directorio Operadores
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Empresas -->
+                <div class="col" id="modulo-empresas">
+                    <div class="menu-card" onclick="toggleCollapse('collapseEmpresas')">
+                        <div class="menu-header">
+                            <i class="fas fa-building menu-icon"></i>
+                            <h3 class="menu-title">Empresas</h3>
+                        </div>
+                        <div class="collapse" id="collapseEmpresas" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/empresas.html" class="btn btn-child btn-child-view" data-nombre-vista="Lista de Empresas">
+                                    <i class="fas fa-address-book me-2"></i> Lista de Empresas
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. Tarifas -->
+                <div class="col" id="modulo-tarifas">
+                    <div class="menu-card" onclick="toggleCollapse('collapseTarifas')">
+                        <div class="menu-header">
+                            <i class="fas fa-file-invoice-dollar menu-icon"></i>
+                            <h3 class="menu-title">Tarifas</h3>
+                        </div>
+                        <div class="collapse" id="collapseTarifas" data-bs-parent="#gridMenu">
+                            <div class="menu-children">
+                                <a href="/app/static/Tarifas.html" class="btn btn-child btn-child-view" data-nombre-vista="Tabulador de Tarifas">
+                                    <i class="fas fa-tags me-2"></i> Tabulador de Tarifas
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- BOTÓN SIDEBAR -->
+        <button id="btnToggleSidebar" class="sidebar-toggle-btn" title="Regresar al menú principal">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+
+        <!-- CONTENIDO -->
+        <main class="content-area" id="mainContentArea">
+            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                <div class="text-center">
+                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
+                    <p>Selecciona una opción del menú para comenzar</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script type="module">
+        import { cargarVista, limpiarVista } from '/app/static/JS_MP/app.js';
+
+        window.cargarVista = cargarVista;
+        window.limpiarVista = limpiarVista;
+
+        // ============================================
+        // FUNCIÓN PARA ACTUALIZAR EL NAVBAR
+        // ============================================
+        function actualizarNavbar(nombreVista, numRegistros = null) {
+            const vistaNombre = document.getElementById('vistaNombreActual');
+            const contadorRegistros = document.getElementById('navbarContadorRegistros');
+            const numRegistrosSpan = document.getElementById('navbarNumRegistros');
+            
+            if (vistaNombre) {
+                vistaNombre.textContent = nombreVista || 'Menú Principal';
+            }
+            
+            // Mostrar/ocultar contador
+            if (contadorRegistros) {
+                if (nombreVista && nombreVista !== 'Menú Principal') {
+                    contadorRegistros.classList.remove('d-none');
+                    if (numRegistros !== null) {
+                        numRegistrosSpan.textContent = numRegistros;
+                    }
+                } else {
+                    contadorRegistros.classList.add('d-none');
+                }
+            }
+        }
+
+        // Exponer la función globalmente
+        window.actualizarNavbar = actualizarNavbar;
+
+        // ============================================
+        // TOGGLE COLLAPSE
+        // ============================================
+        window.toggleCollapse = function(collapseId) {
+            const element = document.getElementById(collapseId);
+            if (element) {
+                let collapseInstance = bootstrap.Collapse.getInstance(element);
+                if (!collapseInstance) {
+                    collapseInstance = new bootstrap.Collapse(element, { toggle: false });
+                }
+                collapseInstance.toggle();
+            }
+        };
+
+        // ============================================
+        // DOM CONTENT LOADED
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            verificarSesionYAplicarPermisos();
+
+            const menuContainer = document.getElementById('mainMenuContainer');
+            const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+
+            // Lógica de inyección de vistas
+            document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
+                elemento.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    menuContainer.classList.add('sidebar-mode');
+
+                    const vista = this.getAttribute('data-view');
+                    const nombreVista = this.getAttribute('data-nombre-vista') || 'Vista';
+                    
+                    if (vista) {
+                        console.log(`📂 Cargando vista: ${vista}`);
+                        // Actualizar navbar con el nombre de la vista
+                        actualizarNavbar(nombreVista);
+                        cargarVista(vista);
+                    } else {
+                        limpiarVista();
+                        actualizarNavbar('Menú Principal');
+                    }
+                });
+            });
+
+            // Regresar al menú principal
+            if (btnToggleSidebar) {
+                btnToggleSidebar.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    menuContainer.classList.remove('sidebar-mode');
+                    limpiarVista();
+                    actualizarNavbar('Menú Principal');
+                    
+                    const contentArea = document.getElementById('mainContentArea');
+                    if (contentArea) {
+                        contentArea.innerHTML = `
+                            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                                <div class="text-center">
+                                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
+                                    <p>Selecciona una opción del menú para comenzar</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+            }
+
+            document.getElementById('btnSalirMenu').addEventListener('click', function() {
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+                location.href = "/app/static/index.html";
+            });
+        });
+
+        // ============================================
+        // VERIFICACIÓN DE SESIÓN
+        // ============================================
+        async function verificarSesionYAplicarPermisos() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                location.href = "/app/static/index.html";
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) throw new Error('Sesión inválida');
+
+                const userData = await response.json();
+                document.getElementById('userNameDisplay').textContent = userData.nombre_usuario;
+                const permisos = userData.permisos || {};
+                
+                // Aplicar permisos (código existente)
+                if (permisos.ver_cargas) {
+                    const card = document.getElementById('modulo-cargas').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
+                    if (!permisos.crear_cargas) {
+                        const hijo = document.getElementById('hijo-crear-cargas');
+                        if (hijo) hijo.style.display = 'none';
+                    }
+                }
+
+                if (permisos.ver_descargas) {
+                    const card = document.getElementById('modulo-descargas').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
+                    if (!permisos.crear_descargas) {
+                        const hijo = document.getElementById('hijo-crear-descargas');
+                        if (hijo) hijo.style.display = 'none';
+                    }
+                }
+
+                if (permisos.ver_contratos) {
+                    const card = document.getElementById('modulo-contratos').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
+                    if (!permisos.crear_contratos) {
+                        const hijo = document.getElementById('hijo-crear-contratos');
+                        if (hijo) hijo.style.display = 'none';
+                    }
+                }
+
+                if (permisos.ver_concilios) {
+                    const card = document.getElementById('modulo-concilios').querySelector('.menu-card');
+                    if (card) card.style.display = 'block';
+                    if (!permisos.crear_concilios) {
+                        const hijo = document.getElementById('hijo-crear-concilios');
+                        if (hijo) hijo.style.display = 'none';
+                    }
+                }
+
+                if (permisos.ver_dashboard) {
+                    const modulos = ['modulo-pagos', 'modulo-operadores', 'modulo-empresas', 'modulo-tarifas'];
+                    modulos.forEach(id => {
+                        const card = document.getElementById(id)?.querySelector('.menu-card');
+                        if (card) card.style.display = 'block';
+                    });
+                }
+
+            } catch (error) {
+                console.error("Error validando sesión:", error);
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+                location.href = "/app/static/index.html";
+            }
+        }
+    </script>
+</body>
+</html>
