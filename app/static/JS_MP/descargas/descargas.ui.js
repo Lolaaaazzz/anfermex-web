@@ -66,7 +66,10 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
     }
 
     const carga = getCargaById(parseInt(cargaId));
-    if (!carga) return;
+    if (!carga) {
+        console.error('Carga no encontrada:', cargaId);
+        return;
+    }
 
     // Autocompletar campos
     const inputOperador = container.querySelector('#nuevo-operador-descarga');
@@ -95,18 +98,31 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
         inputM3Cargados.value = carga.total_m3_cargados || 0;
     }
 
+    const inputDestino = container.querySelector('#nuevo-destino-descarga');
+    if (inputDestino) {
+        // El backend devuelve nombre_destino desde el JOIN con lugares
+        const destinoNombre = carga.nombre_destino || carga.destino || '';
+        inputDestino.value = destinoNombre;
+    }
+
+    // ✅ NUEVO: Asignar el ID del Destino (campo oculto)
+    const inputDestinoId = container.querySelector('#nuevo-destino-id');
+    if (inputDestinoId) {
+        const destinoId = carga.id_destino || '';
+        inputDestinoId.value = destinoId;
+        console.log('🆔 ID Destino asignado:', destinoId);
+    }
+
     const inputObservaciones = container.querySelector('#nuevo-observaciones-descarga');
     if (inputObservaciones && carga.observaciones) {
         inputObservaciones.value = carga.observaciones;
     }
 
-    // Establecer el m3 cargado como referencia
     const inputM3Ref = container.querySelector('#nuevo-m3-cargados-ref');
     if (inputM3Ref) {
         inputM3Ref.value = carga.total_m3_cargados || 0;
     }
 
-    console.log('Datos de carga cargados:', carga);
 }
 
 function limpiarCamposAutomaticos(container) {
@@ -116,7 +132,9 @@ function limpiarCamposAutomaticos(container) {
         'nuevo-placas-gondola1',
         'nuevo-placas-gondola2',
         'nuevo-m3-cargados-mostrar',
-        'nuevo-m3-cargados-ref'
+        'nuevo-m3-cargados-ref',
+        'nuevo-destino-descarga', 
+        'nuevo-destino-id'       
     ];
     inputs.forEach(id => {
         const input = container.querySelector(`#${id}`);
@@ -175,6 +193,15 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
         ticket_g2: getValor(`${prefijo}-ticket-g2`) || null,
         observaciones: getValor(`${prefijo}-observaciones-descarga`) || null
     };
+
+    // ✅ NUEVO: Incluir destino_id si existe
+    if (prefijo === 'nuevo') {
+        const destinoId = container.querySelector('#nuevo-destino-id')?.value;
+        if (destinoId) {
+            formData.destino_id = parseInt(destinoId);
+            console.log('✅ ID Destino agregado al formData:', formData.destino_id);
+        }
+    }
 
     return formData;
 }
