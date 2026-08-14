@@ -665,7 +665,7 @@ def listar_cargas_sin_descarga(
                 COALESCE(ov.placas_gondola2, c.placas_gondola2) AS placas_g2,
                 p.proveedor_nombre as proveedor,
                 c.observaciones,
-                dest.nombre as nombre_destino
+                lug.lugares_nombre as nombre_destino
             FROM cargasdescargas c
             LEFT JOIN operador_versiones ov 
                 ON c.id_operador_version = ov.id_operador_version
@@ -673,7 +673,7 @@ def listar_cargas_sin_descarga(
                 ON ov.id_operador = op.id_operador
             LEFT JOIN descargas d ON c.id_carga = d.id_carga
             LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
-            LEFT JOIN destinos dest ON c.destino_id = dest.destino_id
+            LEFT JOIN lugares lug ON c.destino_id = lug.lugares_id
             WHERE d.id_descarga IS NULL 
               AND c.estado_carga != 'Cancelada'
             ORDER BY c.fecha_carga DESC, c.id_carga DESC
@@ -696,7 +696,7 @@ def listar_cargas_sin_descarga(
                     "placas_g2": carga.placas_g2 or "",
                     "proveedor": carga.proveedor or "",
                     "observaciones": carga.observaciones or "",
-                    "destino": carga.destino or carga.nombre_destino or "Sin destino",
+                    "destino": carga.destino or "Sin destino",
                     "id_destino": carga.destino_id,
                     "nombre_destino": carga.nombre_destino or carga.destino or "Sin destino"
                 }
@@ -705,6 +705,8 @@ def listar_cargas_sin_descarga(
         }
     except Exception as e:
         print(f"Error en cargas-disponibles: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
 @router.get("/operadores")
