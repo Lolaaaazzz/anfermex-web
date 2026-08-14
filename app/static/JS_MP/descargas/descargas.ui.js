@@ -1,5 +1,3 @@
-// app/static/JS_MP/descargas/descargas.ui.js
-
 import {
     getCargasDisponibles,
     getOperadoresDescargas,
