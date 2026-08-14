@@ -510,8 +510,7 @@ function generarReporteRapido() {
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    
-    // ✅ Cambiar 'todas' por un array específico de columnas
+    const titulo = `Reporte Rápido de Cargas - ${fecha}`;
     const columnasReporteRapido = [
         'index', 'folio', 'fecha', 'operador', 
         'telefono', 'tracto', 'g1', 'g2', 
