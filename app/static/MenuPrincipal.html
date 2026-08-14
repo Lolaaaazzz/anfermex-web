@@ -15,7 +15,8 @@
     <!-- NAVBAR PRINCIPAL -->
     <nav class="navbar navbar-expand-lg shadow-sm" id="navbarPrincipal">
         <div class="container-fluid px-4"> 
-            <a class="navbar-brand d-flex align-items-center" href="#">
+            <!-- LOGO ANFERMEX - AHORA CON CLICK PARA REGRESAR AL MENÚ -->
+            <a class="navbar-brand d-flex align-items-center" href="#" id="logoAnfermex" style="cursor: pointer;">
                 <img src="/app/static/assets/logotipo anfermex solo blanco.png" alt="ANFERMEX" height="40" class="me-2" onerror="this.src=''">
                 <span class="fw-bold">ANFERMEX</span>
             </a>
@@ -278,6 +279,39 @@
         window.actualizarNavbar = actualizarNavbar;
 
         // ============================================
+        // FUNCIÓN PARA REGRESAR AL MENÚ PRINCIPAL
+        // ============================================
+        function regresarAlMenuPrincipal() {
+            const menuContainer = document.getElementById('mainMenuContainer');
+            const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+            
+            // Remover clase sidebar-mode para que el menú vuelva a su posición original
+            menuContainer.classList.remove('sidebar-mode');
+            
+            // Limpiar la vista
+            limpiarVista();
+            
+            // Actualizar navbar
+            actualizarNavbar('Menú Principal');
+            
+            // Restaurar el contenido del área principal
+            const contentArea = document.getElementById('mainContentArea');
+            if (contentArea) {
+                contentArea.innerHTML = `
+                    <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+                        <div class="text-center">
+                            <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
+                            <p>Selecciona una opción del menú para comenzar</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Exponer la función globalmente
+        window.regresarAlMenuPrincipal = regresarAlMenuPrincipal;
+
+        // ============================================
         // TOGGLE COLLAPSE
         // ============================================
         window.toggleCollapse = function(collapseId) {
@@ -299,6 +333,18 @@
 
             const menuContainer = document.getElementById('mainMenuContainer');
             const btnToggleSidebar = document.getElementById('btnToggleSidebar');
+
+            // ============================================
+            // CLICK EN LOGO ANFERMEX - REGRESAR AL MENÚ
+            // ============================================
+            const logoAnfermex = document.getElementById('logoAnfermex');
+            if (logoAnfermex) {
+                logoAnfermex.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    regresarAlMenuPrincipal();
+                });
+            }
 
             // Lógica de inyección de vistas
             document.querySelectorAll('.menu-children a, .menu-children .btn-child').forEach(elemento => {
@@ -323,25 +369,11 @@
                 });
             });
 
-            // Regresar al menú principal
+            // Regresar al menú principal (botón toggle sidebar)
             if (btnToggleSidebar) {
                 btnToggleSidebar.addEventListener('click', function(e) {
                     e.stopPropagation();
-                    menuContainer.classList.remove('sidebar-mode');
-                    limpiarVista();
-                    actualizarNavbar('Menú Principal');
-                    
-                    const contentArea = document.getElementById('mainContentArea');
-                    if (contentArea) {
-                        contentArea.innerHTML = `
-                            <div class="d-flex justify-content-center align-items-center h-100 text-muted">
-                                <div class="text-center">
-                                    <i class="fas fa-arrow-left fa-2x mb-3 d-block"></i>
-                                    <p>Selecciona una opción del menú para comenzar</p>
-                                </div>
-                            </div>
-                        `;
-                    }
+                    regresarAlMenuPrincipal();
                 });
             }
 
