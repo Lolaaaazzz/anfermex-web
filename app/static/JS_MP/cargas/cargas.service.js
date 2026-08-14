@@ -253,12 +253,9 @@ export function llenarSelects(container, tipo) {
     selects.forEach(select => {
         const id = select.id;
         
-        if (id === 'nuevo-origen' || id === 'editar-origen') {
-            llenarSelectPorTipo(select, 'Mina');
-        } else if (id === 'nuevo-destino' || id === 'editar-destino') {
+
+        if (id === 'nuevo-destino' || id === 'editar-destino') {
             llenarSelectPorTipo(select, 'Tiro');
-        } else if (id === 'nuevo-proveedor' || id === 'editar-proveedor') {
-            llenarSelectProveedores(select);
         } else if (id === 'nuevo-contrato' || id === 'editar-contrato') {
             llenarSelectContratos(select);
         }
