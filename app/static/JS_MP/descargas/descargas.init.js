@@ -1,4 +1,3 @@
-// app/static/JS_MP/descargas/descargas.init.js
 
 import {
     cargarDatosInicialesDescargas,
