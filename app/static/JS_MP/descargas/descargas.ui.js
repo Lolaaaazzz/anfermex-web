@@ -45,11 +45,22 @@ export function inicializarFormularioNuevoDescarga(container) {
 }
 
 function llenarSelectCargas(container) {
-    const select = container.querySelector('#nueva-carga');
-    if (!select) return;
+    const select = container.querySelector('#nuevo-carga');
+    if (!select) {
+        console.error('❌ Select #nuevo-carga no encontrado en container');
+        return;
+    }
 
     const cargas = getCargasDisponibles();
+    console.log('📦 Cargas disponibles para llenar select:', cargas.length);
+    
     select.innerHTML = '<option value="">Seleccionar carga...</option>';
+
+    if (cargas.length === 0) {
+        console.warn('⚠️ No hay cargas disponibles');
+        select.innerHTML = '<option value="">No hay cargas disponibles</option>';
+        return;
+    }
 
     cargas.forEach(carga => {
         const option = document.createElement('option');
@@ -57,8 +68,9 @@ function llenarSelectCargas(container) {
         option.textContent = `${carga.folio} - ${carga.nombre_operador} - ${carga.total_m3_cargados} m³`;
         select.appendChild(option);
     });
+    
+    console.log('✅ Select llenado con', cargas.length, 'cargas');
 }
-
 function cargarDatosCargaSeleccionada(container, cargaId) {
     if (!cargaId) {
         limpiarCamposAutomaticos(container);
@@ -183,41 +195,38 @@ async function manejarCreacionDescarga(container) {
     }
 }
 function obtenerDatosFormularioDescarga(container, prefijo) {
-    console.log('🔍 Container recibido:', container);
+    const selectCarga = container.querySelector('#nuevo-carga');
+    console.log('🔍 Select en container:', selectCarga);
+    console.log('🔍 Valor del select:', selectCarga ? selectCarga.value : 'NO ENCONTRADO');
     
     const getValor = (id) => {
         const el = container.querySelector(`#${id}`);
-        console.log(`🔍 Buscando #${id}:`, el ? '✅ ENCONTRADO' : '❌ NO ENCONTRADO');
         return el?.value || '';
     };
     
     const getSelectValor = (id) => {
         const select = container.querySelector(`#${id}`);
-        console.log(`🔍 Select #${id}:`, select ? `✅ ENCONTRADO (valor: ${select.value})` : '❌ NO ENCONTRADO');
         return select ? select.value : '';
     };
 
-    // ✅ USAR EL ID CORRECTO
-    const idCarga = parseInt(getSelectValor('nuevo-carga')) || 0;
+    const idCarga = parseInt(selectCarga ? selectCarga.value : '0') || 0;
     console.log('🔍 ID Carga seleccionado:', idCarga);
 
     const formData = {
         id_carga: idCarga,
-        fecha_descarga: getValor(`${prefijo}-fecha-descarga`),
-        hora_descarga: getValor(`${prefijo}-hora-descarga`) || null,
-        m3_descargados_g1: parseFloat(getValor(`${prefijo}-m3-descargados-g1`)) || 0,
-        m3_descargados_g2: parseFloat(getValor(`${prefijo}-m3-descargados-g2`)) || 0,
-        ticket_g1: getValor(`${prefijo}-ticket-g1`) || null,
-        ticket_g2: getValor(`${prefijo}-ticket-g2`) || null,
-        observaciones: getValor(`${prefijo}-observaciones-descarga`) || null
+        fecha_descarga: getValor('nueva-fecha-descarga'),
+        hora_descarga: getValor('nueva-hora-descarga') || null,
+        m3_descargados_g1: parseFloat(getValor('nuevo-m3-descargados-g1')) || 0,
+        m3_descargados_g2: parseFloat(getValor('nuevo-m3-descargados-g2')) || 0,
+        ticket_g1: getValor('nuevo-ticket-g1') || null,
+        ticket_g2: getValor('nuevo-ticket-g2') || null,
+        observaciones: getValor('nuevo-observaciones-descarga') || null
     };
 
-    if (prefijo === 'nuevo') {
-        const destinoId = container.querySelector('#nuevo-destino-id')?.value;
-        if (destinoId) {
-            formData.destino_id = parseInt(destinoId);
-            console.log('ID Destino agregado al formData:', formData.destino_id);
-        }
+    const destinoId = container.querySelector('#nuevo-destino-id')?.value;
+    if (destinoId) {
+        formData.destino_id = parseInt(destinoId);
+        console.log('ID Destino agregado al formData:', formData.destino_id);
     }
 
     console.log('📦 formData final:', formData);
