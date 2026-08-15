@@ -39,9 +39,14 @@ export async function initDescargas(contexto, container) {
 // ---------- ALTAS ----------
 function initVistaAltasDescarga(container) {
     console.log('📦 Container en initVistaAltasDescarga:', container);
-    console.log('📦 Buscando select en container:', container.querySelector('#nuevo-carga'));
     
-    inicializarFormularioNuevoDescarga(container);
+    // ✅ PRIMERO CARGAR DATOS, LUEGO INICIALIZAR
+    cargarDatosInicialesDescargas().then(() => {
+        console.log('✅ Datos iniciales cargados, inicializando formulario...');
+        inicializarFormularioNuevoDescarga(container);
+    }).catch(error => {
+        console.error('❌ Error cargando datos:', error);
+    });
 
     window.crearDescargaDesdeVista = async function() {
         console.log('Creando descarga desde vista...');
