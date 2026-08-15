@@ -510,7 +510,7 @@ function generarReporteRapido() {
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    const titulo = ``;
+    const titulo = `Reporte Diario de Cargas - ${fecha}`;
     const columnasReporteRapido = [
         'index', 'folio', 'fecha', 'operador', 
         'telefono', 'tracto', 'g1', 'g2', 
@@ -518,10 +518,8 @@ function generarReporteRapido() {
     ];
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnasReporteRapido);
-    console.log(' generarReporteRapido - FIN');
 }
 function generarReporteAvanzado() {
-    console.log('📊 generarReporteAvanzado - INICIO');
     
     // 1. Obtener período
     const esDia = document.getElementById('avanzado-periodo-dia')?.checked || false;
@@ -655,7 +653,6 @@ function generarReporteAvanzado() {
         titulo = `Reporte Del Mes de ${meses[parseInt(month) - 1]} ${year}`;
     }
     
-    // ✅ SIEMPRE AGREGAR "ANFERMEX - " AL INICIO
     titulo = `ANFERMEX - ${titulo}`;
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
@@ -868,7 +865,6 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
         });
     }
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
-    console.log('✅ Reporte mostrado correctamente');
 }
 
 function limpiarReporteAvanzado() {
