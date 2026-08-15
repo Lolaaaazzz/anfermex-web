@@ -510,7 +510,7 @@ function generarReporteRapido() {
 
     cargasFiltradas.sort((a, b) => new Date(b.fecha_carga) - new Date(a.fecha_carga));
 
-    const titulo = `Reporte Diario de Cargas - ${fecha}`;
+    const titulo = ``;
     const columnasReporteRapido = [
         'index', 'folio', 'fecha', 'operador', 
         'telefono', 'tracto', 'g1', 'g2', 
@@ -518,7 +518,7 @@ function generarReporteRapido() {
     ];
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnasReporteRapido);
-    console.log('🔍 generarReporteRapido - FIN');
+    console.log(' generarReporteRapido - FIN');
 }
 function generarReporteAvanzado() {
     console.log('📊 generarReporteAvanzado - INICIO');
