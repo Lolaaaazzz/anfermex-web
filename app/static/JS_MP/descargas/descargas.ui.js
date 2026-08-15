@@ -183,16 +183,26 @@ async function manejarCreacionDescarga(container) {
     }
 }
 function obtenerDatosFormularioDescarga(container, prefijo) {
-    const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
+    console.log('🔍 Container recibido:', container);
+    
+    const getValor = (id) => {
+        const el = container.querySelector(`#${id}`);
+        console.log(`🔍 Buscando #${id}:`, el ? '✅ ENCONTRADO' : '❌ NO ENCONTRADO');
+        return el?.value || '';
+    };
+    
     const getSelectValor = (id) => {
         const select = container.querySelector(`#${id}`);
-        console.log(`🔍 Select #${id} encontrado:`, select ? 'SÍ' : 'NO');
-        console.log(`🔍 Valor del select:`, select ? select.value : 'N/A');
+        console.log(`🔍 Select #${id}:`, select ? `✅ ENCONTRADO (valor: ${select.value})` : '❌ NO ENCONTRADO');
         return select ? select.value : '';
     };
 
+    // ✅ USAR EL ID CORRECTO
+    const idCarga = parseInt(getSelectValor('nuevo-carga')) || 0;
+    console.log('🔍 ID Carga seleccionado:', idCarga);
+
     const formData = {
-        id_carga: parseInt(getSelectValor(`${prefijo}-carga`)) || 0,
+        id_carga: idCarga,
         fecha_descarga: getValor(`${prefijo}-fecha-descarga`),
         hora_descarga: getValor(`${prefijo}-hora-descarga`) || null,
         m3_descargados_g1: parseFloat(getValor(`${prefijo}-m3-descargados-g1`)) || 0,
@@ -202,7 +212,6 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
         observaciones: getValor(`${prefijo}-observaciones-descarga`) || null
     };
 
-    // ✅ NUEVO: Incluir destino_id si existe
     if (prefijo === 'nuevo') {
         const destinoId = container.querySelector('#nuevo-destino-id')?.value;
         if (destinoId) {
@@ -211,6 +220,7 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
         }
     }
 
+    console.log('📦 formData final:', formData);
     return formData;
 }
 
