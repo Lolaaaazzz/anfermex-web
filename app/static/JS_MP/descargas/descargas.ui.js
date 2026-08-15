@@ -148,21 +148,17 @@ async function manejarCreacionDescarga(container) {
     try {
         // 1. Obtener datos del formulario
         const formData = obtenerDatosFormularioDescarga(container, 'nuevo');        
-        // 2. Validar que haya una carga seleccionada
         if (!formData.id_carga || formData.id_carga === 0) {
             throw new Error('Por favor, selecciona una carga');
         }
         
-        // 3. Validar que haya m³ descargados
         if (formData.m3_descargados_g1 <= 0) {
             throw new Error('Los m³ descargados G1 deben ser mayores a 0');
         }
         
         const resultado = await crearDescarga(formData);
-        // 5. Mostrar éxito
         mostrarExito(container, 'Descarga creada exitosamente');
 
-        // 6. Resetear formulario
         const form = container.querySelector('#formNuevaDescarga');
         if (form) form.reset();
 
@@ -190,6 +186,8 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
     const getSelectValor = (id) => {
         const select = container.querySelector(`#${id}`);
+        console.log(`🔍 Select #${id} encontrado:`, select ? 'SÍ' : 'NO');
+        console.log(`🔍 Valor del select:`, select ? select.value : 'N/A');
         return select ? select.value : '';
     };
 
