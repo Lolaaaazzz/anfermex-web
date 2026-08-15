@@ -141,33 +141,44 @@ function limpiarCamposAutomaticos(container) {
         if (input) input.value = '';
     });
 }
-
-async function manejarCreacionDescarga(container) {
+async function manejarCreacionDescarga(container) {    
     const alerta = container.querySelector('#alertaErrorDescarga');
     if (alerta) alerta.classList.add('d-none');
 
     try {
-        const formData = obtenerDatosFormularioDescarga(container, 'nuevo');
-        await crearDescarga(formData);
-
+        // 1. Obtener datos del formulario
+        const formData = obtenerDatosFormularioDescarga(container, 'nuevo');        
+        // 2. Validar que haya una carga seleccionada
+        if (!formData.id_carga || formData.id_carga === 0) {
+            throw new Error('Por favor, selecciona una carga');
+        }
+        
+        // 3. Validar que haya m³ descargados
+        if (formData.m3_descargados_g1 <= 0) {
+            throw new Error('Los m³ descargados G1 deben ser mayores a 0');
+        }
+        
+        const resultado = await crearDescarga(formData);
+        // 5. Mostrar éxito
         mostrarExito(container, 'Descarga creada exitosamente');
 
+        // 6. Resetear formulario
         const form = container.querySelector('#formNuevaDescarga');
         if (form) form.reset();
 
-        // Resetear fecha y hora
+        // 7. Resetear fecha y hora
         const hoy = new Date();
         const fechaInput = container.querySelector('#nueva-fecha-descarga');
         const horaInput = container.querySelector('#nueva-hora-descarga');
         if (fechaInput) fechaInput.value = hoy.toISOString().split('T')[0];
         if (horaInput) horaInput.value = hoy.toTimeString().slice(0, 5);
 
-        // Recargar cargas disponibles
+        // 8. Recargar cargas disponibles
         await import('./descargas.service.js').then(module => {
             module.cargarDatosInicialesDescargas();
         });
 
-        // Recargar select
+        // 9. Recargar select
         llenarSelectCargas(container);
 
     } catch (error) {
@@ -175,7 +186,6 @@ async function manejarCreacionDescarga(container) {
         mostrarError(container, error.message);
     }
 }
-
 function obtenerDatosFormularioDescarga(container, prefijo) {
     const getValor = (id) => container.querySelector(`#${id}`)?.value || '';
     const getSelectValor = (id) => {
@@ -199,7 +209,7 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
         const destinoId = container.querySelector('#nuevo-destino-id')?.value;
         if (destinoId) {
             formData.destino_id = parseInt(destinoId);
-            console.log('✅ ID Destino agregado al formData:', formData.destino_id);
+            console.log('ID Destino agregado al formData:', formData.destino_id);
         }
     }
 
@@ -697,3 +707,4 @@ function mostrarExito(container, mensaje) {
         toast.style.display = 'none';
     }, 5000);
 }
+export { manejarCreacionDescarga };
