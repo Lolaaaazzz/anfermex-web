@@ -37,8 +37,12 @@ export async function initDescargas(contexto, container) {
 
 // ---------- ALTAS ----------
 function initVistaAltasDescarga(container) {
-    console.log('Inicializando vista de Altas Descargas');
     inicializarFormularioNuevoDescarga(container);
+
+    window.crearDescargaDesdeVista = async function() {
+        console.log('Creando descarga desde vista...');
+        await manejarCreacionDescarga(container);
+    };
 }
 
 // ---------- CAMBIOS ----------
