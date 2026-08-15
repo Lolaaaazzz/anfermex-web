@@ -9,7 +9,8 @@ import {
     inicializarFormularioNuevoDescarga,
     configurarBuscadorFoliosDescarga,
     manejarActualizacionDescarga,
-    configurarBuscadorFoliosConsultaDescarga
+    configurarBuscadorFoliosConsultaDescarga,
+    manejarCreacionDescarga
 } from './descargas.ui.js';
 
 export async function initDescargas(contexto, container) {
