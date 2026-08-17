@@ -1199,16 +1199,12 @@ function imprimirReporte() {
                 <div class="header-reporte">
                     <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
                     <h2>ANFERMEX - ${titulo}</h2>
-                    <p class="fecha">${fechaReporte}</p>
+                    <p class="Mina"><strong>Origen / Mina:</strong> Santa Fe</p>
                 </div>
                 
                 <!-- TABLA -->
                 ${tabla.outerHTML}
                 
-                <!-- PIE DE PÁGINA -->
-                <div class="footer-reporte">
-                    Reporte generado el: ${new Date().toLocaleDateString('es-MX')} a las ${new Date().toLocaleTimeString('es-MX')}
-                </div>
             </div>
             
             <script>
