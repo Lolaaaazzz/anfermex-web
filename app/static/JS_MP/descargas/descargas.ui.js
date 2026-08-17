@@ -45,9 +45,9 @@ export function inicializarFormularioNuevoDescarga(container) {
 }
 
 function llenarSelectCargas(container) {
-    const select = container.querySelector('#nuevo-carga');
+    const select = container.querySelector('#nueva-carga');
     if (!select) {
-        console.error('❌ Select #nuevo-carga no encontrado en container');
+        console.error('❌ Select #nueva-carga no encontrado en container');
         return;
     }
 
@@ -242,7 +242,7 @@ export async function manejarCreacionDescarga(container) {
     }
 }
 function obtenerDatosFormularioDescarga(container, prefijo) {
-    const selectCarga = container.querySelector('#nuevo-carga');
+    const selectCarga = container.querySelector('#nueva-carga');
     console.log('🔍 Select en container:', selectCarga);
     console.log('🔍 Valor del select:', selectCarga ? selectCarga.value : 'NO ENCONTRADO');
     
