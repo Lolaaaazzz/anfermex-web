@@ -1089,6 +1089,7 @@ function imprimirReporte() {
     const container = document.querySelector('#mainContentArea');
     const tabla = container.querySelector('#tabla-reporte');
     const titulo = container.querySelector('#titulo-reporte')?.textContent || 'Reporte de Cargas';
+    const fechaReporte = titulo.replace('Reporte de Cargas - ', '');
     
     // ✅ Obtener el subtítulo de origen
     const subtituloOrigen = document.getElementById('subtitulo-origen-reporte');
@@ -1103,6 +1104,7 @@ function imprimirReporte() {
         return;
     }
 
+    // Obtener el total de m³
     const totalM3 = container.querySelector('#total-m3-reporte')?.textContent || '0.00';
 
     const ventana = window.open('', '_blank');
@@ -1112,13 +1114,197 @@ function imprimirReporte() {
         <head>
             <title>${titulo}</title>
             <style>
-                /* ... estilos existentes ... */
-                .origen {
+                * { 
+                    -webkit-print-color-adjust: exact !important; 
+                    print-color-adjust: exact !important; 
+                    color-adjust: exact !important;
+                }
+                body { 
+                    font-family: Arial, sans-serif; 
+                    font-size: 11px; 
+                    margin: 0;
+                    padding: 0;
+                    background: white;
+                }
+                
+                .reporte-container {
+                    padding: 10px 20px 20px 20px;
+                }
+                
+                /* ✅ ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA */
+                .header-reporte {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte img {
+                    width: 100%;
+                    height: 100px;
+                    object-fit: cover;
+                    display: block;
+                }
+                
+                .header-reporte h2 {
+                    color: #063649;
+                    margin: 8px 0 0 0;
+                    font-size: 16px;
+                }
+                
+                .header-reporte .fecha {
+                    color: #666;
+                    margin: 3px 0 0 0;
+                    font-size: 12px;
+                }
+
+                /* ✅ NUEVO: Estilo para el subtítulo de origen */
+                .header-reporte .origen {
                     color: #063649;
                     margin: 5px 0 0 0;
                     font-size: 13px;
                 }
-                /* ... resto de estilos ... */
+                
+                /* ✅ ENCABEZADO PARA PÁGINAS SIGUIENTES (SIN IMAGEN) */
+                .header-reporte-siguiente {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte-siguiente h2 {
+                    color: #063649;
+                    margin: 5px 0 0 0;
+                    font-size: 16px;
+                }
+                
+                .header-reporte-siguiente .fecha {
+                    color: #666;
+                    margin: 3px 0 0 0;
+                    font-size: 12px;
+                }
+                
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    font-size: 10px;
+                }
+                
+                th { 
+                    background-color: #063649 !important; 
+                    color: white !important; 
+                    padding: 6px 4px; 
+                    text-align: center; 
+                    font-weight: bold;
+                }
+                
+                td { 
+                    padding: 4px; 
+                    border: 1px solid #ddd; 
+                    text-align: center;
+                    vertical-align: middle;
+                }
+                
+                td.text-left { text-align: left; }
+                td.text-right { text-align: right; }
+                
+                tr:nth-child(even) { 
+                    background-color: #f8f9fa; 
+                }
+                
+                /* ✅ FILA DE TOTALES */
+                .total-row { 
+                    background-color: #e8f0f3 !important; 
+                    font-weight: bold; 
+                    border-top: 2px solid #063649;
+                }
+                
+                .total-row td {
+                    padding: 6px 4px;
+                    border-top: 2px solid #063649;
+                }
+                
+                .total-row .total-label {
+                    text-align: right;
+                    font-weight: bold;
+                    color: #063649;
+                }
+                
+                .total-row .total-value {
+                    text-align: center;
+                    font-weight: bold;
+                    color: #063649;
+                }
+                
+                .badge-success { 
+                    background-color: #28a745; 
+                    color: white; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .badge-danger { 
+                    background-color: #dc3545; 
+                    color: white; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .badge-warning { 
+                    background-color: #ffc107; 
+                    color: black; 
+                    padding: 2px 8px; 
+                    border-radius: 4px; 
+                    font-size: 9px;
+                }
+                
+                .footer-reporte {
+                    text-align: center;
+                    font-size: 9px;
+                    color: #999;
+                    margin-top: 15px;
+                    border-top: 1px solid #ddd;
+                    padding-top: 8px;
+                }
+                
+                /* ✅ LA IMAGEN SOLO APARECE EN LA PRIMERA PÁGINA */
+                .page-break {
+                    page-break-after: avoid;
+                }
+                
+                @media print {
+                    @page {
+                        margin: 0.5cm;
+                        size: landscape;
+                    }
+                    
+                    body { 
+                        margin: 0; 
+                        padding: 0; 
+                        font-size: 9px;
+                    }
+                    
+                    .reporte-container {
+                        padding: 5px 10px 10px 10px;
+                    }
+                    
+                    th { 
+                        background-color: #063649 !important; 
+                        color: white !important; 
+                    }
+                    
+                    .total-row { 
+                        background-color: #e8f0f3 !important; 
+                    }
+                    
+                    .header-reporte img {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                }
             </style>
         </head>
         <body>
@@ -1126,11 +1312,17 @@ function imprimirReporte() {
                 <div class="header-reporte">
                     <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
                     <h2>ANFERMEX - ${titulo}</h2>
+                    <h3 class="Mina"><strong>Origen: Mina Santa Fé</strong></h3>
                     ${origenSubtitle}
                 </div>
+                
+                <!-- TABLA -->
                 ${tabla.outerHTML}
+                
             </div>
+            
             <script>
+                // Esto se maneja con CSS usando @page y page-break
                 // No se necesita JavaScript adicional
             <\/script>
         </body>
