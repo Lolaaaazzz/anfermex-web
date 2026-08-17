@@ -789,5 +789,3 @@ function mostrarExito(container, mensaje) {
     }, 5000);
 }
 
-// Exportar funciones necesarias
-export { manejarCreacionDescarga };
