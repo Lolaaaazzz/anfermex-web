@@ -256,12 +256,12 @@ body {
     opacity: 0;
     width: 0;
     display: none;
-    padding: 30px;
+    padding: 15px !important;
     margin-left: 10px; 
-    height: 100%; 
-    overflow-y: auto; 
+    height: 100%;
+    overflow-y: auto !important; 
+    overflow-x: hidden;
 }
-
 .menu-container.sidebar-mode ~ .content-area {
     display: block;
     opacity: 1;
@@ -276,11 +276,10 @@ body {
 
 /* Estilos personalizados para los formularios inyectados */
 .form-view-card {
-    max-width: 900px;
+    max-width: 1100px;
     margin: 0 auto;
-    border: none;
-    border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    height: auto !important;
+    max-height: none !important;
 }
 .content-area {
     padding: 15px !important; /* Reducimos el padding general de 30px a 15px */
