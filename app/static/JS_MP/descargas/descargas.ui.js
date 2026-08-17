@@ -794,4 +794,3 @@ function mostrarExito(container, mensaje) {
         toast.style.display = 'none';
     }, 5000);
 }
-export { manejarCreacionDescarga };
