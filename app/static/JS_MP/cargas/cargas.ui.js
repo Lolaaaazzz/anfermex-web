@@ -501,7 +501,6 @@ function generarReporteRapido() {
         return fechaCarga === fecha;
     });
     
-    console.log(`📊 Cargas filtradas por fecha: ${cargasFiltradas.length}`);
 
     if (!incluirCanceladosValue) {
         cargasFiltradas = cargasFiltradas.filter(c => c.estado_carga !== 'Cancelada');
@@ -653,7 +652,7 @@ function generarReporteAvanzado() {
         titulo = `Reporte Del Mes de ${meses[parseInt(month) - 1]} ${year}`;
     }
     
-    titulo = `ANFERMEX - ${titulo}`;
+    titulo = `${titulo}`;
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnas);
 }
@@ -1199,12 +1198,6 @@ function imprimirReporte() {
                 <!-- ✅ ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA -->
                 <div class="header-reporte">
                     <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
-                    <h2>ANFERMEX - ${titulo}</h2>
-                    <p class="fecha">${fechaReporte}</p>
-                </div>
-                
-                <!-- ✅ ENCABEZADO PARA PÁGINAS SIGUIENTES (se oculta en la primera) -->
-                <div class="header-reporte-siguiente" style="display: none;">
                     <h2>ANFERMEX - ${titulo}</h2>
                     <p class="fecha">${fechaReporte}</p>
                 </div>
