@@ -51,12 +51,16 @@ function llenarSelectCargas(container) {
         return;
     }
 
+    // Obtener cargas disponibles del servicio
     const cargas = getCargasDisponibles();
     console.log('📦 Cargas disponibles para llenar select:', cargas.length);
     
+    // Guardar valor seleccionado actual para mantenerlo si es posible
+    const valorActual = select.value;
+    
     select.innerHTML = '<option value="">Seleccionar carga...</option>';
 
-    if (cargas.length === 0) {
+    if (!cargas || cargas.length === 0) {
         console.warn('⚠️ No hay cargas disponibles');
         select.innerHTML = '<option value="">No hay cargas disponibles</option>';
         return;
@@ -65,9 +69,21 @@ function llenarSelectCargas(container) {
     cargas.forEach(carga => {
         const option = document.createElement('option');
         option.value = carga.id_carga;
-        option.textContent = `${carga.folio} - ${carga.nombre_operador} - ${carga.total_m3_cargados} m³`;
+        // Mostrar información útil en el select
+        const folio = carga.folio || 'SF';
+        const operador = carga.nombre_operador || 'Sin operador';
+        const m3 = carga.total_m3_cargados || 0;
+        option.textContent = `${folio} - ${operador} - ${m3} m³`;
         select.appendChild(option);
     });
+    
+    // Restaurar valor seleccionado si aún existe
+    if (valorActual && [...select.options].some(opt => opt.value === valorActual)) {
+        select.value = valorActual;
+        // Disparar evento change para cargar datos
+        const event = new Event('change', { bubbles: true });
+        select.dispatchEvent(event);
+    }
     
     console.log('✅ Select llenado con', cargas.length, 'cargas');
 }
@@ -79,9 +95,11 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
 
     const carga = getCargaById(parseInt(cargaId));
     if (!carga) {
-        console.error('Carga no encontrada:', cargaId);
+        console.error('❌ Carga no encontrada:', cargaId);
         return;
     }
+
+    console.log('📋 Datos de la carga seleccionada:', carga);
 
     // Autocompletar campos
     const inputOperador = container.querySelector('#nuevo-operador-descarga');
@@ -112,17 +130,25 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
 
     const inputDestino = container.querySelector('#nuevo-destino-descarga');
     if (inputDestino) {
-        // El backend devuelve nombre_destino desde el JOIN con lugares
         const destinoNombre = carga.nombre_destino || carga.destino || '';
         inputDestino.value = destinoNombre;
     }
 
-    // ✅ NUEVO: Asignar el ID del Destino (campo oculto)
+    // ✅ ASIGNAR EL ID DEL DESTINO (campo oculto)
     const inputDestinoId = container.querySelector('#nuevo-destino-id');
     if (inputDestinoId) {
-        const destinoId = carga.id_destino || '';
-        inputDestinoId.value = destinoId;
+        // Buscar destino_id en varios lugares posibles
+        const destinoId = carga.destino_id || carga.id_destino || null;
+        inputDestinoId.value = destinoId || '';
         console.log('🆔 ID Destino asignado:', destinoId);
+    }
+
+    // ✅ ASIGNAR EL ORIGEN_ID (campo oculto)
+    const inputOrigenId = container.querySelector('#nuevo-origen-id');
+    if (inputOrigenId) {
+        const origenId = carga.origen_id || null;
+        inputOrigenId.value = origenId || '';
+        console.log('🆔 ID Origen asignado:', origenId);
     }
 
     const inputObservaciones = container.querySelector('#nuevo-observaciones-descarga');
@@ -134,7 +160,6 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
     if (inputM3Ref) {
         inputM3Ref.value = carga.total_m3_cargados || 0;
     }
-
 }
 
 function limpiarCamposAutomaticos(container) {
@@ -153,13 +178,22 @@ function limpiarCamposAutomaticos(container) {
         if (input) input.value = '';
     });
 }
-async function manejarCreacionDescarga(container) {    
+export async function manejarCreacionDescarga(container) {    
     const alerta = container.querySelector('#alertaErrorDescarga');
     if (alerta) alerta.classList.add('d-none');
 
     try {
-        // 1. Obtener datos del formulario
-        const formData = obtenerDatosFormularioDescarga(container, 'nuevo');        
+        // 1. Validar que el formulario sea válido
+        const form = container.querySelector('#formNuevaDescarga');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            throw new Error('Por favor, completa todos los campos requeridos');
+        }
+
+        // 2. Obtener datos del formulario
+        const formData = obtenerDatosFormularioDescarga(container, 'nuevo');
+        
+        // 3. Validaciones adicionales
         if (!formData.id_carga || formData.id_carga === 0) {
             throw new Error('Por favor, selecciona una carga');
         }
@@ -167,11 +201,21 @@ async function manejarCreacionDescarga(container) {
         if (formData.m3_descargados_g1 <= 0) {
             throw new Error('Los m³ descargados G1 deben ser mayores a 0');
         }
-        
-        const resultado = await crearDescarga(formData);
-        mostrarExito(container, 'Descarga creada exitosamente');
 
-        const form = container.querySelector('#formNuevaDescarga');
+        if (!formData.destino_id) {
+            console.warn('⚠️ No se encontró destino_id, se enviará null');
+        }
+
+        console.log('📤 Enviando datos al servidor:', formData);
+
+        // 4. Enviar al backend
+        const resultado = await crearDescarga(formData);
+        console.log('✅ Resultado del servidor:', resultado);
+
+        // 5. Mostrar mensaje de éxito
+        mostrarExito(container, `✅ Descarga creada exitosamente. Viaje #${resultado.viaje_id} - Monto: $${resultado.monto_pago?.toFixed(2) || '0.00'}`);
+
+        // 6. Resetear formulario
         if (form) form.reset();
 
         // 7. Resetear fecha y hora
@@ -182,16 +226,19 @@ async function manejarCreacionDescarga(container) {
         if (horaInput) horaInput.value = hoy.toTimeString().slice(0, 5);
 
         // 8. Recargar cargas disponibles
-        await import('./descargas.service.js').then(module => {
-            module.cargarDatosInicialesDescargas();
-        });
+        const { cargarDatosInicialesDescargas } = await import('./descargas.service.js');
+        await cargarDatosInicialesDescargas();
 
         // 9. Recargar select
         llenarSelectCargas(container);
 
+        // 10. Limpiar campos de la carga seleccionada
+        limpiarCamposAutomaticos(container);
+
     } catch (error) {
-        console.error('Error creando descarga:', error);
-        mostrarError(container, error.message);
+        console.error('❌ Error creando descarga:', error);
+        mostrarError(container, error.message || 'Error al crear la descarga');
+        throw error; // Para que el calling code pueda manejar el error
     }
 }
 function obtenerDatosFormularioDescarga(container, prefijo) {
@@ -204,29 +251,52 @@ function obtenerDatosFormularioDescarga(container, prefijo) {
         return el?.value || '';
     };
     
-    const getSelectValor = (id) => {
-        const select = container.querySelector(`#${id}`);
-        return select ? select.value : '';
+    const getValorNumerico = (id, defaultValue = 0) => {
+        const el = container.querySelector(`#${id}`);
+        const valor = el?.value || '';
+        const num = parseFloat(valor.replace(',', '.'));
+        return isNaN(num) ? defaultValue : num;
     };
 
     const idCarga = parseInt(selectCarga ? selectCarga.value : '0') || 0;
     console.log('🔍 ID Carga seleccionado:', idCarga);
 
+    // Obtener los m³ descargados
+    const m3_g1 = getValorNumerico('nuevo-m3-descargados-g1');
+    const m3_g2 = getValorNumerico('nuevo-m3-descargados-g2');
+    const total_m3_descargados = m3_g1 + m3_g2;
+
+    // Obtener destino_id del campo oculto
+    const destinoIdInput = container.querySelector('#nuevo-destino-id');
+    const destinoId = destinoIdInput ? parseInt(destinoIdInput.value) : null;
+    
+    // Obtener origen_id de la carga seleccionada
+    const carga = getCargaById(idCarga);
+    const origenId = carga?.origen_id || null;
+
     const formData = {
         id_carga: idCarga,
         fecha_descarga: getValor('nueva-fecha-descarga'),
         hora_descarga: getValor('nueva-hora-descarga') || null,
-        m3_descargados_g1: parseFloat(getValor('nuevo-m3-descargados-g1')) || 0,
-        m3_descargados_g2: parseFloat(getValor('nuevo-m3-descargados-g2')) || 0,
+        m3_descargados_g1: m3_g1,
+        m3_descargados_g2: m3_g2,
         ticket_g1: getValor('nuevo-ticket-g1') || null,
         ticket_g2: getValor('nuevo-ticket-g2') || null,
-        observaciones: getValor('nuevo-observaciones-descarga') || null
+        observaciones: getValor('nuevo-observaciones-descarga') || null,
+        // Campos adicionales que espera el backend
+        destino_id: destinoId,
+        origen_id: origenId
     };
 
-    const destinoId = container.querySelector('#nuevo-destino-id')?.value;
-    if (destinoId) {
-        formData.destino_id = parseInt(destinoId);
-        console.log('ID Destino agregado al formData:', formData.destino_id);
+    // ✅ Validar campos obligatorios
+    if (!formData.id_carga) {
+        throw new Error('Por favor, selecciona una carga');
+    }
+    if (!formData.fecha_descarga) {
+        throw new Error('La fecha de descarga es obligatoria');
+    }
+    if (formData.m3_descargados_g1 <= 0) {
+        throw new Error('Los m³ descargados G1 deben ser mayores a 0');
     }
 
     console.log('📦 formData final:', formData);
