@@ -16,9 +16,7 @@ import {
 export async function initDescargas(contexto, container) {
 
     if (getCargasDisponibles().length === 0) {
-        console.log('Cargando datos iniciales de descargas...');
         await cargarDatosInicialesDescargas();
-        console.log('Datos iniciales de descargas cargados');
     }
 
     switch (contexto) {
@@ -32,7 +30,6 @@ export async function initDescargas(contexto, container) {
             initVistaConsultaDescarga(container);
             break;
         default:
-            console.warn('Contexto no reconocido para descargas:', contexto);
     }
 }
 
@@ -55,22 +52,15 @@ function initVistaAltasDescarga(container) {
 }
 // ---------- CAMBIOS ----------
 function initVistaCambiosDescarga(container) {
-    console.log('Inicializando vista de Cambios Descargas');
+    console.log('📦 Inicializando vista de CAMBIOS DESCARGAS');
 
     obtenerTodasLasDescargas().then(descargas => {
-        console.log('Descargas obtenidas:', descargas.length);
+        console.log('📊 Descargas obtenidas:', descargas.length);
 
         if (descargas && descargas.length > 0) {
             configurarBuscadorFoliosDescarga(container, descargas);
-            configurarBotonActualizarDescarga(container);
-
-            window.actualizarDescargaDesdeVista = async function() {
-                await manejarActualizacionDescarga(container);
-            };
-
-            console.log('Vista de Cambios Descargas inicializada correctamente');
         } else {
-            console.warn('No hay descargas disponibles');
+            console.warn('⚠️ No hay descargas disponibles');
             const mensaje = container.querySelector('#mensajeSeleccionDescarga');
             if (mensaje) {
                 mensaje.innerHTML = `
@@ -83,7 +73,7 @@ function initVistaCambiosDescarga(container) {
             }
         }
     }).catch(error => {
-        console.error('Error cargando descargas:', error);
+        console.error('❌ Error cargando descargas:', error);
         const mensaje = container.querySelector('#mensajeSeleccionDescarga');
         if (mensaje) {
             mensaje.innerHTML = `
@@ -95,22 +85,32 @@ function initVistaCambiosDescarga(container) {
             mensaje.className = '';
         }
     });
+
+    // Configurar botón de actualizar
+    configurarBotonActualizarDescarga(container);
+
+    // Exponer función global
+    window.actualizarDescargaDesdeVista = async function() {
+        console.log('📤 Actualizando descarga desde vista...');
+        await manejarActualizacionDescarga(container);
+    };
 }
 
 function configurarBotonActualizarDescarga(container) {
-    console.log('Configurando botón de actualizar descarga...');
+    console.log('🔧 Configurando botón de actualizar descarga...');
 
     const btnActualizar = container.querySelector('#btn-actualizar-descarga');
     if (!btnActualizar) {
-        console.error('No se encontró el botón #btn-actualizar-descarga');
+        console.error('❌ No se encontró el botón #btn-actualizar-descarga');
         return;
     }
 
+    // Clonar para eliminar event listeners previos
     const nuevoBtn = btnActualizar.cloneNode(true);
     btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
 
     nuevoBtn.addEventListener('click', async function(event) {
-        console.log('Botón "Actualizar Descarga" clickeado');
+        console.log('🔄 Botón "Actualizar Descarga" clickeado');
 
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Actualizando...';
@@ -118,11 +118,12 @@ function configurarBotonActualizarDescarga(container) {
         try {
             await manejarActualizacionDescarga(container);
         } catch (error) {
-            console.error('Error al actualizar:', error);
+            console.error('❌ Error al actualizar:', error);
         } finally {
             this.disabled = false;
             this.innerHTML = '<i class="fas fa-save me-1"></i> Actualizar Descarga';
 
+            // Deshabilitar si no hay descarga seleccionada
             const idDescarga = container.querySelector('#editar-id-descarga')?.value;
             if (!idDescarga) {
                 this.disabled = true;
@@ -130,7 +131,7 @@ function configurarBotonActualizarDescarga(container) {
         }
     });
 
-    console.log('Botón de actualizar descarga configurado correctamente');
+    console.log('✅ Botón de actualizar descarga configurado correctamente');
 }
 
 // ---------- CONSULTA ----------
