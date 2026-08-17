@@ -1,3 +1,5 @@
+// descargas.ui.js - Versión corregida para edición
+
 import {
     getCargasDisponibles,
     getOperadoresDescargas,
@@ -26,8 +28,10 @@ export function inicializarFormularioNuevoDescarga(container) {
     if (fechaInput) fechaInput.value = fechaLocal;
     if (horaInput) horaInput.value = horaLocal;
 
+    // Llenar select de cargas disponibles
     llenarSelectCargas(container);
 
+    // Configurar evento de submit
     const form = container.querySelector('#formNuevaDescarga');
     if (form) {
         form.addEventListener('submit', async (e) => {
@@ -49,7 +53,7 @@ export function inicializarFormularioNuevoDescarga(container) {
 function llenarSelectCargas(container) {
     const select = container.querySelector('#nueva-carga');
     if (!select) {
-        console.error('Select #nueva-carga no encontrado en container');
+        console.error('❌ Select #nueva-carga no encontrado en container');
         return;
     }
 
@@ -132,7 +136,6 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
         inputDestino.value = destinoNombre;
     }
 
-    // ✅ Asignar destino_id
     const inputDestinoId = container.querySelector('#nuevo-destino-id');
     if (inputDestinoId) {
         const destinoId = carga.destino_id || carga.id_destino || null;
@@ -140,7 +143,6 @@ function cargarDatosCargaSeleccionada(container, cargaId) {
         console.log('🆔 ID Destino asignado:', destinoId);
     }
 
-    // ✅ Asignar origen_id
     const inputOrigenId = container.querySelector('#nuevo-origen-id');
     if (inputOrigenId) {
         const origenId = carga.origen_id || null;
@@ -177,7 +179,7 @@ function limpiarCamposAutomaticos(container) {
     });
 }
 
-function obtenerDatosFormularioDescarga(container, prefijo) {
+function obtenerDatosFormularioDescarga(container) {
     const selectCarga = container.querySelector('#nueva-carga');
     console.log('🔍 Select en container:', selectCarga);
     console.log('🔍 Valor del select:', selectCarga ? selectCarga.value : 'NO ENCONTRADO');
@@ -244,7 +246,7 @@ export async function manejarCreacionDescarga(container) {
             throw new Error('Por favor, completa todos los campos requeridos');
         }
 
-        const formData = obtenerDatosFormularioDescarga(container, 'nuevo');
+        const formData = obtenerDatosFormularioDescarga(container);
         
         if (!formData.id_carga || formData.id_carga === 0) {
             throw new Error('Por favor, selecciona una carga');
@@ -280,7 +282,45 @@ export async function manejarCreacionDescarga(container) {
     }
 }
 
-// ---------- CAMBIOS (EDICIÓN) ----------
+// ============================================
+// FUNCIONES DE EDICIÓN (CAMBIOS)
+// ============================================
+
+/**
+ * Obtiene los datos del formulario de EDICIÓN de descargas
+ * Usa los IDs con prefijo 'editar-'
+ */
+function obtenerDatosFormularioEdicion(container) {
+    const getValor = (id) => {
+        const el = container.querySelector(`#${id}`);
+        return el?.value || '';
+    };
+    
+    const getValorNumerico = (id, defaultValue = 0) => {
+        const el = container.querySelector(`#${id}`);
+        const valor = el?.value || '';
+        const num = parseFloat(valor.replace(',', '.'));
+        return isNaN(num) ? defaultValue : num;
+    };
+
+    const formData = {
+        fecha_descarga: getValor('editar-fecha-descarga'),
+        hora_descarga: getValor('editar-hora-descarga') || null,
+        m3_descargados_g1: getValorNumerico('editar-m3-descargados-g1'),
+        m3_descargados_g2: getValorNumerico('editar-m3-descargados-g2'),
+        ticket_g1: getValor('editar-ticket-g1') || null,
+        ticket_g2: getValor('editar-ticket-g2') || null,
+        observaciones: getValor('editar-observaciones-descarga') || null
+    };
+
+    if (!formData.fecha_descarga) {
+        throw new Error('La fecha de descarga es obligatoria');
+    }
+
+    console.log('📦 formData edición:', formData);
+    return formData;
+}
+
 export function configurarBuscadorFoliosDescarga(container, descargas) {
     console.log('🔍 Configurando buscador de folios para CAMBIOS DESCARGAS con', descargas?.length || 0, 'descargas');
 
@@ -342,7 +382,7 @@ export function configurarBuscadorFoliosDescarga(container, descargas) {
         if (formEditar) formEditar.style.display = 'block';
         if (btnActualizar) btnActualizar.disabled = false;
 
-        // Mapeo de campos del formulario
+        // Llenar campos del formulario de edición
         const campos = {
             'editar-id-descarga': descarga.id_descarga,
             'editar-folio': descarga.folio || '',
@@ -376,7 +416,7 @@ export function configurarBuscadorFoliosDescarga(container, descargas) {
             inputM3Ref.value = descarga.m3_cargados || 0;
         }
 
-        // Calcular y mostrar total y diferencia
+        // Recalcular total y diferencia
         recalcularTotalesEdicion(container);
 
         console.log('✅ Formulario llenado completamente');
@@ -447,6 +487,9 @@ export function configurarBuscadorFoliosDescarga(container, descargas) {
     console.log('✅ Buscador de folios para descargas configurado correctamente');
 }
 
+/**
+ * Recalcula el total descargado y la diferencia en el formulario de edición
+ */
 function recalcularTotalesEdicion(container) {
     const g1Input = container.querySelector('#editar-m3-descargados-g1');
     const g2Input = container.querySelector('#editar-m3-descargados-g2');
@@ -492,9 +535,9 @@ export async function manejarActualizacionDescarga(container) {
             throw new Error('Por favor, completa todos los campos requeridos');
         }
 
-        // Obtener datos del formulario de edición
+        // ✅ Usar la función específica para edición
         const formData = obtenerDatosFormularioEdicion(container);
-        console.log('📤 Datos a enviar:', formData);
+        console.log('📤 Datos a enviar al servidor:', formData);
 
         const resultado = await actualizarDescarga(id, formData);
         console.log('✅ Descarga actualizada:', resultado);
@@ -514,38 +557,10 @@ export async function manejarActualizacionDescarga(container) {
     }
 }
 
-function obtenerDatosFormularioEdicion(container) {
-    const getValor = (id) => {
-        const el = container.querySelector(`#${id}`);
-        return el?.value || '';
-    };
-    
-    const getValorNumerico = (id, defaultValue = 0) => {
-        const el = container.querySelector(`#${id}`);
-        const valor = el?.value || '';
-        const num = parseFloat(valor.replace(',', '.'));
-        return isNaN(num) ? defaultValue : num;
-    };
+// ============================================
+// FUNCIONES DE CONSULTA
+// ============================================
 
-    const formData = {
-        fecha_descarga: getValor('editar-fecha-descarga'),
-        hora_descarga: getValor('editar-hora-descarga') || null,
-        m3_descargados_g1: getValorNumerico('editar-m3-descargados-g1'),
-        m3_descargados_g2: getValorNumerico('editar-m3-descargados-g2'),
-        ticket_g1: getValor('editar-ticket-g1') || null,
-        ticket_g2: getValor('editar-ticket-g2') || null,
-        observaciones: getValor('editar-observaciones-descarga') || null
-    };
-
-    if (!formData.fecha_descarga) {
-        throw new Error('La fecha de descarga es obligatoria');
-    }
-
-    console.log('📦 formData edición:', formData);
-    return formData;
-}
-
-// ---------- CONSULTA ----------
 export function configurarBuscadorFoliosConsultaDescarga(container, descargas) {
     console.log('🔍 Configurando buscador de folios para CONSULTA DESCARGAS con', descargas?.length || 0, 'descargas');
 
@@ -773,3 +788,6 @@ function mostrarExito(container, mensaje) {
         toast.style.display = 'none';
     }, 5000);
 }
+
+// Exportar funciones necesarias
+export { manejarCreacionDescarga };
