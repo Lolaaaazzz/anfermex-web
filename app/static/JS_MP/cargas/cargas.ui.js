@@ -1199,7 +1199,7 @@ function imprimirReporte() {
                 <div class="header-reporte">
                     <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
                     <h2>ANFERMEX - ${titulo}</h2>
-                    <p class="Mina"><strong>Origen: Mina Santa Fe</strong> </p>
+                    <p class="Mina"><strong>Origen: Mina Santa Fé</strong> </p>
                 </div>
                 
                 <!-- TABLA -->
