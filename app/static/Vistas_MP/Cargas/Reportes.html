@@ -366,18 +366,14 @@
                     </div>
                 </div>
                 <div class="card-body p-0">
+                    <!-- Contenedor de la tabla con scroll vertical y horizontal propio -->
                     <div class="table-responsive w-100" id="tabla-reporte-container" style="max-height: calc(100vh - 250px); overflow-y: auto;">
                         <table class="table table-hover table-striped mb-0 w-100" id="tabla-reporte">
                             <thead style="background-color: #063649; color: white; position: sticky; top: 0; z-index: 10;">
                                 <tr id="reporte-headers">
+                                    <!-- Encabezados dinámicos -->
                                 </tr>
                             </thead>
-                            <thead id="reporte-totales-head" 
-                                style="display: none; background-color: #e8f0f3; border-top: 2px solid #063649;">
-                                <tr>
-                                </tr>
-                            </thead>
-                            
                             <tbody id="reporte-body">
                                 <tr>
                                     <td colspan="20" class="text-center text-muted py-4">
@@ -386,9 +382,6 @@
                                     </td>
                                 </tr>
                             </tbody>
-                            
-                            <tfoot id="reporte-footer" style="display: none;">
-                            </tfoot>
                         </table>
                     </div>
                 </div>
