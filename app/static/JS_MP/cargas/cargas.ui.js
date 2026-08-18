@@ -770,6 +770,9 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     const reporteFooter = document.getElementById('reporte-footer');
     const headersRow = document.getElementById('reporte-headers');
 
+    // ✅ NUEVO: Referencia a THEAD de totales
+    const totalesHead = document.getElementById('reporte-totales-head');
+
     if (!areaReporte) {
         console.error('❌ área de reporte no encontrada');
         return;
@@ -793,6 +796,7 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
             `;
         }
         if (reporteFooter) reporteFooter.style.display = 'none';
+        if (totalesHead) totalesHead.style.display = 'none';
         if (headersRow) headersRow.innerHTML = '';
         mostrarAlertaReporte('No se encontraron registros para el período seleccionado', 'warning');
         return;
@@ -890,44 +894,46 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     }
 
     if (totalM3Reporte) totalM3Reporte.textContent = formatearNumero(totalM3);
-    if (reporteFooter) reporteFooter.style.display = 'table-footer-group';
-
-    if (reporteFooter) {
-            reporteFooter.style.display = 'table-footer-group';
-            const m3Index = columnasAMostrar.indexOf('m3');
-            
-            let footerHtml = '<tr class="total-row">';
-            
-            if (m3Index !== -1) {
-                // 1. Celda label que abarca todas las columnas previas a m3
-                if (m3Index > 0) {
-                    footerHtml += `<td colspan="${m3Index}" class="text-end fw-bold total-label">TOTALES:</td>`;
-                } else {
-                    footerHtml += `<td class="text-end fw-bold total-label">TOTALES:</td>`;
-                }
-                
-                // 2. Celda con el valor exacto formateado
-                footerHtml += `<td class="fw-bold text-center total-value">${formatearNumero(totalM3)}</td>`;
-                
-                // 3. Celda(s) para completar las columnas posteriores a m3
-                const celdasRestantes = columnasAMostrar.length - (m3Index + 1);
-                if (celdasRestantes > 0) {
-                    footerHtml += `<td colspan="${celdasRestantes}"></td>`;
-                }
+    
+    if (totalesHead) {
+        const m3Index = columnasAMostrar.indexOf('m3');
+        let totalesHtml = '';
+        
+        if (m3Index !== -1) {
+            // 1. Celda label que abarca todas las columnas previas a m3
+            if (m3Index > 0) {
+                totalesHtml += `<td colspan="${m3Index}" class="text-end fw-bold total-label" style="background-color: #e8f0f3; border-top: 2px solid #063649;">TOTALES:</td>`;
             } else {
-                // Si no existe la columna m3 en la vista
-                const totalCols = columnasAMostrar.length;
-                if (totalCols > 1) {
-                    footerHtml += `<td colspan="${totalCols - 1}" class="text-end fw-bold total-label">TOTALES:</td>`;
-                    footerHtml += `<td class="fw-bold text-center total-value">${formatearNumero(totalM3)}</td>`;
-                } else {
-                    footerHtml += `<td class="fw-bold text-center total-value">TOTALES: ${formatearNumero(totalM3)}</td>`;
-                }
+                totalesHtml += `<td class="text-end fw-bold total-label" style="background-color: #e8f0f3; border-top: 2px solid #063649;">TOTALES:</td>`;
             }
             
-            footerHtml += '</tr>';
-            reporteFooter.innerHTML = footerHtml;
+            // 2. Celda con el valor exacto formateado
+            totalesHtml += `<td class="fw-bold text-center total-value" style="background-color: #e8f0f3; border-top: 2px solid #063649;">${formatearNumero(totalM3)}</td>`;
+            
+            // 3. Celda(s) para completar las columnas posteriores a m3
+            const celdasRestantes = columnasAMostrar.length - (m3Index + 1);
+            if (celdasRestantes > 0) {
+                totalesHtml += `<td colspan="${celdasRestantes}" style="background-color: #e8f0f3; border-top: 2px solid #063649;"></td>`;
+            }
+        } else {
+            const totalCols = columnasAMostrar.length;
+            if (totalCols > 1) {
+                totalesHtml += `<td colspan="${totalCols - 1}" class="text-end fw-bold total-label" style="background-color: #e8f0f3; border-top: 2px solid #063649;">TOTALES:</td>`;
+                totalesHtml += `<td class="fw-bold text-center total-value" style="background-color: #e8f0f3; border-top: 2px solid #063649;">${formatearNumero(totalM3)}</td>`;
+            } else {
+                totalesHtml += `<td class="fw-bold text-center total-value" style="background-color: #e8f0f3; border-top: 2px solid #063649;">TOTALES: ${formatearNumero(totalM3)}</td>`;
+            }
+        }
+        
+        totalesHead.innerHTML = `<tr>${totalesHtml}</tr>`;
+        totalesHead.style.display = 'table-header-group';
     }
+
+    // Ocultar el footer normal (ya no lo usamos para impresión)
+    if (reporteFooter) {
+        reporteFooter.style.display = 'none';
+    }
+
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
 }
 
@@ -1059,7 +1065,6 @@ function imprimirReporte() {
     const titulo = container.querySelector('#titulo-reporte')?.textContent || 'Reporte de Cargas';
     const fechaReporte = titulo.replace('Reporte de Cargas - ', '');
     
-    // ✅ Obtener el subtítulo de origen
     const subtituloOrigen = document.getElementById('subtitulo-origen-reporte');
     const origenTexto = document.getElementById('origen-seleccionado-texto');
     let origenSubtitle = '';
@@ -1099,7 +1104,6 @@ function imprimirReporte() {
                     padding: 10px 20px 20px 20px;
                 }
                 
-                /* ✅ ENCABEZADO CON IMAGEN - SOLO PRIMERA PÁGINA */
                 .header-reporte {
                     text-align: center;
                     margin-bottom: 15px;
@@ -1126,14 +1130,12 @@ function imprimirReporte() {
                     font-size: 12px;
                 }
 
-                /* ✅ NUEVO: Estilo para el subtítulo de origen */
                 .header-reporte .origen {
                     color: #063649;
                     margin: 5px 0 0 0;
                     font-size: 13px;
                 }
                 
-                /* ✅ ENCABEZADO PARA PÁGINAS SIGUIENTES (SIN IMAGEN) */
                 .header-reporte-siguiente {
                     text-align: center;
                     margin-bottom: 15px;
@@ -1181,25 +1183,26 @@ function imprimirReporte() {
                     background-color: #f8f9fa; 
                 }
                 
-                /* ✅ FILA DE TOTALES */
-                .total-row { 
-                    background-color: #e8f0f3 !important; 
-                    font-weight: bold; 
+                /* ✅ ESTILO PARA LA FILA DE TOTALES (en el THEAD) */
+                #reporte-totales-head tr {
+                    background-color: #e8f0f3 !important;
+                    font-weight: bold;
                     border-top: 2px solid #063649;
                 }
                 
-                .total-row td {
+                #reporte-totales-head td {
                     padding: 6px 4px;
                     border-top: 2px solid #063649;
+                    background-color: #e8f0f3 !important;
                 }
                 
-                .total-row .total-label {
+                #reporte-totales-head .total-label {
                     text-align: right;
                     font-weight: bold;
                     color: #063649;
                 }
                 
-                .total-row .total-value {
+                #reporte-totales-head .total-value {
                     text-align: center;
                     font-weight: bold;
                     color: #063649;
@@ -1238,11 +1241,6 @@ function imprimirReporte() {
                     padding-top: 8px;
                 }
                 
-                /* ✅ LA IMAGEN SOLO APARECE EN LA PRIMERA PÁGINA */
-                .page-break {
-                    page-break-after: avoid;
-                }
-                
                 @media print {
                     @page {
                         margin: 0.5cm;
@@ -1264,8 +1262,14 @@ function imprimirReporte() {
                         color: white !important; 
                     }
                     
-                    .total-row { 
-                        background-color: #e8f0f3 !important; 
+                    #reporte-totales-head tr {
+                        background-color: #e8f0f3 !important;
+                        border-top: 2px solid #063649;
+                    }
+                    
+                    #reporte-totales-head td {
+                        background-color: #e8f0f3 !important;
+                        border-top: 2px solid #063649;
                     }
                     
                     .header-reporte img {
@@ -1289,7 +1293,6 @@ function imprimirReporte() {
             </div>
             
             <script>
-                // Esto se maneja con CSS usando @page y page-break
                 // No se necesita JavaScript adicional
             <\/script>
         </body>
