@@ -180,11 +180,19 @@ export async function crearCarga(formData) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al crear carga');
+            // ✅ Cambio: Verificar si es error de folio duplicado
+            const mensajeError = errorData.detail || 'Error al crear carga';
+            
+            // Si el error contiene "Duplicate entry" o "folio", mostrar mensaje amigable
+            if (mensajeError.toLowerCase().includes('duplicate') || 
+                mensajeError.toLowerCase().includes('folio')) {
+                throw new Error('Folio ya ingresado');
+            }
+            
+            throw new Error(mensajeError);
         }
 
         const result = await response.json();
-        // Refrescar cache
         await obtenerTodasLasCargas(true);
         return result;
     } catch (error) {
@@ -206,11 +214,18 @@ export async function actualizarCarga(id, formData) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            throw new Error(errorData.detail || 'Error al actualizar carga');
+            // ✅ Cambio: Verificar si es error de folio duplicado
+            const mensajeError = errorData.detail || 'Error al actualizar carga';
+            
+            if (mensajeError.toLowerCase().includes('duplicate') || 
+                mensajeError.toLowerCase().includes('folio')) {
+                throw new Error('Folio ya ingresado');
+            }
+            
+            throw new Error(mensajeError);
         }
 
         const result = await response.json();
-        // Refrescar cache
         await obtenerTodasLasCargas(true);
         return result;
     } catch (error) {
