@@ -719,13 +719,13 @@ function generarReporteAvanzado() {
 
     let titulo = '';
     if (esDia) {
-        titulo = `Reporte Del Día ${formatearFechaReporte(fechaInicio)}`;
+        titulo = `Reporte De Cargas Del Día ${formatearFechaReporte(fechaInicio)}`;
     } else if (esSemana) {
-        titulo = `Reporte Del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
+        titulo = `Reporte De Cargas del Periodo ${formatearFechaReporte(fechaInicio)} al ${formatearFechaReporte(fechaFin)}`;
     } else if (esMes) {
         const [year, month] = fechaInicio.split('-');
         const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-        titulo = `Reporte Del Mes de ${meses[parseInt(month) - 1]} ${year}`;
+        titulo = `Reporte De Cargas Del Mes De ${meses[parseInt(month) - 1]} ${year}`;
     }
     
     // ✅ NUEVO: Mostrar subtítulo con el origen seleccionado
