@@ -893,72 +893,40 @@ function mostrarResultadosReporte(datos, titulo, columnas) {
     if (reporteFooter) reporteFooter.style.display = 'table-footer-group';
 
     if (reporteFooter) {
-        reporteFooter.style.display = 'table-footer-group';
-        const m3Index = columnasAMostrar.indexOf('m3');
-        
-        if (m3Index !== -1) {
+            reporteFooter.style.display = 'table-footer-group';
+            const m3Index = columnasAMostrar.indexOf('m3');
+            
             let footerHtml = '<tr class="total-row">';
             
-            // 1. Celda de "TOTALES:" que abarca hasta antes de m3
-            if (m3Index > 0) {
-                footerHtml += `<td colspan="${m3Index}" class="text-end fw-bold">TOTALES:</td>`;
-            }
-            
-            // 2. Celda exacta del valor de m3
-            footerHtml += `<td class="fw-bold text-center">${formatearNumero(totalM3)}</td>`;
-            
-            // 3. Celdas vacías para las columnas restantes después de m3
-            const celdasRestantes = columnasAMostrar.length - (m3Index + 1);
-            if (celdasRestantes > 0) {
-                footerHtml += `<td colspan="${celdasRestantes}"></td>`;
+            if (m3Index !== -1) {
+                // 1. Celda label que abarca todas las columnas previas a m3
+                if (m3Index > 0) {
+                    footerHtml += `<td colspan="${m3Index}" class="text-end fw-bold total-label">TOTALES:</td>`;
+                } else {
+                    footerHtml += `<td class="text-end fw-bold total-label">TOTALES:</td>`;
+                }
+                
+                // 2. Celda con el valor exacto formateado
+                footerHtml += `<td class="fw-bold text-center total-value">${formatearNumero(totalM3)}</td>`;
+                
+                // 3. Celda(s) para completar las columnas posteriores a m3
+                const celdasRestantes = columnasAMostrar.length - (m3Index + 1);
+                if (celdasRestantes > 0) {
+                    footerHtml += `<td colspan="${celdasRestantes}"></td>`;
+                }
+            } else {
+                // Si no existe la columna m3 en la vista
+                const totalCols = columnasAMostrar.length;
+                if (totalCols > 1) {
+                    footerHtml += `<td colspan="${totalCols - 1}" class="text-end fw-bold total-label">TOTALES:</td>`;
+                    footerHtml += `<td class="fw-bold text-center total-value">${formatearNumero(totalM3)}</td>`;
+                } else {
+                    footerHtml += `<td class="fw-bold text-center total-value">TOTALES: ${formatearNumero(totalM3)}</td>`;
+                }
             }
             
             footerHtml += '</tr>';
             reporteFooter.innerHTML = footerHtml;
-        }
-    }
-    function alinearTotalConM3(columnasAMostrar, totalM3) {
-        const reporteFooter = document.getElementById('reporte-footer');
-        if (!reporteFooter) return;
-        
-        const m3Index = columnasAMostrar.indexOf('m3');
-        if (m3Index === -1) {
-            // Si no hay columna m³, mostrar total en la última columna
-            const cells = reporteFooter.querySelectorAll('td');
-            if (cells.length > 0) {
-                const lastIndex = cells.length - 1;
-                cells.forEach((cell, i) => {
-                    if (i === 0) {
-                        cell.textContent = 'TOTALES:';
-                        cell.colSpan = lastIndex;
-                        cell.className = 'text-end fw-bold';
-                    } else if (i === lastIndex) {
-                        cell.textContent = formatearNumero(totalM3);
-                        cell.className = 'fw-bold text-center';
-                    } else {
-                        cell.textContent = '';
-                        cell.colSpan = 1;
-                    }
-                });
-            }
-            return;
-        }
-        
-        const cells = reporteFooter.querySelectorAll('td');
-        cells.forEach((cell, i) => {
-            if (i === 0) {
-                cell.textContent = 'TOTALES:';
-                cell.colSpan = m3Index > 0 ? m3Index : 1;
-                cell.className = 'text-end fw-bold';
-            } else if (i === m3Index) {
-                cell.textContent = formatearNumero(totalM3);
-                cell.className = 'fw-bold text-center';
-                cell.colSpan = 1;
-            } else {
-                cell.textContent = '';
-                cell.colSpan = 1;
-            }
-        });
     }
     mostrarAlertaReporte(`Reporte generado con ${datos.length} registros`, 'success');
 }
