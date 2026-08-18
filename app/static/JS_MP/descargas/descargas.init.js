@@ -1,4 +1,3 @@
-
 import {
     cargarDatosInicialesDescargas,
     getCargasDisponibles,
@@ -12,6 +11,8 @@ import {
     configurarBuscadorFoliosConsultaDescarga,
     manejarCreacionDescarga
 } from './descargas.ui.js';
+
+import { inicializarReportesDescargas } from './descargas.reportes.ui.js';
 
 export async function initDescargas(contexto, container) {
 
@@ -29,7 +30,11 @@ export async function initDescargas(contexto, container) {
         case 'vista-consulta-descarga':
             initVistaConsultaDescarga(container);
             break;
+        case 'vista-reportes-descarga':
+            initVistaReportesDescarga(container);
+            break;
         default:
+            console.warn('Contexto no reconocido:', contexto);
     }
 }
 
@@ -37,7 +42,6 @@ export async function initDescargas(contexto, container) {
 function initVistaAltasDescarga(container) {
     console.log('📦 Container en initVistaAltasDescarga:', container);
     
-    // ✅ PRIMERO CARGAR DATOS, LUEGO INICIALIZAR
     cargarDatosInicialesDescargas().then(() => {
         console.log('✅ Datos iniciales cargados, inicializando formulario...');
         inicializarFormularioNuevoDescarga(container);
@@ -50,6 +54,7 @@ function initVistaAltasDescarga(container) {
         await manejarCreacionDescarga(container);
     };
 }
+
 // ---------- CAMBIOS ----------
 function initVistaCambiosDescarga(container) {
     console.log('📦 Inicializando vista de CAMBIOS DESCARGAS');
@@ -86,10 +91,8 @@ function initVistaCambiosDescarga(container) {
         }
     });
 
-    // Configurar botón de actualizar
     configurarBotonActualizarDescarga(container);
 
-    // Exponer función global
     window.actualizarDescargaDesdeVista = async function() {
         console.log('📤 Actualizando descarga desde vista...');
         await manejarActualizacionDescarga(container);
@@ -105,7 +108,6 @@ function configurarBotonActualizarDescarga(container) {
         return;
     }
 
-    // Clonar para eliminar event listeners previos
     const nuevoBtn = btnActualizar.cloneNode(true);
     btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
 
@@ -123,7 +125,6 @@ function configurarBotonActualizarDescarga(container) {
             this.disabled = false;
             this.innerHTML = '<i class="fas fa-save me-1"></i> Actualizar Descarga';
 
-            // Deshabilitar si no hay descarga seleccionada
             const idDescarga = container.querySelector('#editar-id-descarga')?.value;
             if (!idDescarga) {
                 this.disabled = true;
@@ -167,6 +168,57 @@ function initVistaConsultaDescarga(container) {
                 </div>
             `;
             mensaje.className = '';
+        }
+    });
+}
+
+// ---------- REPORTES ----------
+function initVistaReportesDescarga(container) {
+    console.log('📊 Inicializando vista de Reportes de Descargas');
+    
+    // Cargar descargas
+    obtenerTodasLasDescargas(true).then(descargas => {
+        console.log(`📊 Descargas obtenidas para REPORTES: ${descargas.length}`);
+        
+        // Guardar en variable global para los reportes
+        window.todasLasDescargasReporte = descargas;
+        
+        if (descargas && descargas.length > 0) {
+            // Inicializar los reportes
+            if (typeof window.inicializarReportesDescargas === 'function') {
+                window.inicializarReportesDescargas();
+                console.log('✅ Reportes de descargas inicializados correctamente');
+            } else {
+                console.warn('⚠️ window.inicializarReportesDescargas no está disponible');
+                // Intentar cargar el módulo
+                import('./descargas.reportes.ui.js').then(module => {
+                    module.inicializarReportesDescargas();
+                }).catch(err => {
+                    console.error('❌ Error cargando módulo de reportes:', err);
+                });
+            }
+        } else {
+            console.warn('⚠️ No hay descargas disponibles para reportes');
+            const mensaje = container.querySelector('#alertaErrorReporteDescargas');
+            if (mensaje) {
+                mensaje.innerHTML = `
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    No hay descargas disponibles para generar reportes.
+                `;
+                mensaje.className = 'alert alert-warning';
+                mensaje.classList.remove('d-none');
+            }
+        }
+    }).catch(error => {
+        console.error('❌ Error cargando descargas para reportes:', error);
+        const mensaje = container.querySelector('#alertaErrorReporteDescargas');
+        if (mensaje) {
+            mensaje.innerHTML = `
+                <i class="fas fa-exclamation-circle"></i> 
+                Error al cargar las descargas: ${error.message}
+            `;
+            mensaje.className = 'alert alert-danger';
+            mensaje.classList.remove('d-none');
         }
     });
 }
