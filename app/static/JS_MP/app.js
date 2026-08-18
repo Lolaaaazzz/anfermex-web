@@ -1,20 +1,3 @@
-// app/static/JS_MP/app.js
-
-// ============================================
-// IMPORTAR EL ORQUESTADOR Y LAS FUNCIONES DE CARGA
-// ============================================
-
-import { initCargas } from './cargas/cargas.init.js';
-import { cargarDatosIniciales } from './cargas/cargas.service.js';
-import { llenarSelects } from './cargas/cargas.service.js';
-import { initDescargas } from './descargas/descargas.init.js';
-
-console.log('app.js cargado correctamente');
-
-// ============================================
-// FUNCIÓN PRINCIPAL PARA CARGAR VISTAS
-// ============================================
-
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
@@ -28,12 +11,14 @@ export async function cargarVista(ruta) {
         let modulo = null;
         let carpeta = null;
         
-        // Detectar si la ruta ya tiene carpeta
+        // ✅ PRIMERO: Detectar si es una ruta con carpeta
         if (ruta.includes('/')) {
             const partes = ruta.split('/');
             const nombreArchivo = partes[partes.length - 1];
             carpeta = partes[0];
             rutaNormalizada = ruta;
+            
+            console.log(`📁 Detectada ruta con carpeta: ${carpeta}, archivo: ${nombreArchivo}`);
             
             // Asignar módulo según el nombre del archivo - CARGAS
             if (nombreArchivo === 'Altas') modulo = 'vista-altas';
@@ -43,31 +28,49 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
             
-            // Asignar módulo según el nombre del archivo - DESCARGAS
+            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
             else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
+            
+            // ✅ Si no se detectó ningún módulo, intentar detectar por carpeta
+            else {
+                if (carpeta === 'Descargas') {
+                    if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
+                    else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios-descarga';
+                    else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
+                    else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
+                }
+            }
         } else {
-            // Sin carpeta, buscar en las carpetas conocidas
+            // ✅ Sin carpeta, buscar en las carpetas conocidas
+            console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
+            
             const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
-                const response = await fetch(url, { method: 'HEAD' });
-                if (response.ok) {
-                    rutaNormalizada = `${carp}/${ruta}`;
-                    carpeta = carp;
-                    encontrado = true;
-                    break;
+                try {
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok) {
+                        rutaNormalizada = `${carp}/${ruta}`;
+                        carpeta = carp;
+                        encontrado = true;
+                        console.log(`✅ Vista encontrada en: ${carp}/${ruta}`);
+                        break;
+                    }
+                } catch (e) {
+                    // Ignorar errores de fetch
                 }
             }
             
             if (!encontrado) {
                 rutaNormalizada = ruta;
+                console.warn(`⚠️ No se encontró la vista en ninguna carpeta: ${ruta}`);
             }
             
-            // Asignar módulo - CARGAS
+            // ✅ Asignar módulo - CARGAS (CORREGIDO)
             if (ruta === 'Altas') modulo = 'vista-altas';
             else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
@@ -75,15 +78,24 @@ export async function cargarVista(ruta) {
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
             
-            // Asignar módulo - DESCARGAS
+            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
             else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
+            
+            // ✅ Si no se detectó, intentar por carpeta
+            else if (carpeta === 'Descargas') {
+                if (ruta === 'Altas') modulo = 'vista-altas-descarga';
+                else if (ruta === 'Cambios') modulo = 'vista-cambios-descarga';
+                else if (ruta === 'Consulta') modulo = 'vista-consulta-descarga';
+                else if (ruta === 'Reportes') modulo = 'vista-reportes-descarga';
+            }
         }
         
-        console.log(`Cargando vista: ${rutaNormalizada}`);
-        console.log(`Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`📋 Ruta: ${rutaNormalizada}`);
+        console.log(`📋 Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`📋 Carpeta: ${carpeta || 'ninguna'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
@@ -99,11 +111,12 @@ export async function cargarVista(ruta) {
         contentArea.innerHTML = html;
         console.log('✅ HTML cargado correctamente');
 
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // Esperar a que el DOM se actualice
+        await new Promise(resolve => setTimeout(resolve, 150));
         
         // ✅ INICIALIZAR EL MÓDULO CORRECTO
         if (modulo) {
-            console.log(`Inicializando módulo: ${modulo}`);
+            console.log(`🚀 Inicializando módulo: ${modulo}`);
             
             // Determinar si es de descargas
             const esDescarga = modulo.includes('descarga');
@@ -114,7 +127,29 @@ export async function cargarVista(ruta) {
                 await initCargas(modulo, contentArea);
             }
         } else {
-            console.log('⚠️ Vista sin inicialización específica');
+            console.warn('⚠️ Vista sin inicialización específica');
+            
+            // ✅ INTENTAR DETECTAR POR CARPETA COMO FALLBACK
+            if (carpeta === 'Descargas') {
+                console.log('🔄 Intentando inicializar como descargas por fallback...');
+                try {
+                    const { initDescargas } = await import('./descargas/descargas.init.js');
+                    // Determinar el módulo por el nombre del archivo
+                    const nombreArchivo = rutaNormalizada.split('/').pop();
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'AltasDescarga' || nombreArchivo === 'Altas') moduloFallback = 'vista-altas-descarga';
+                    else if (nombreArchivo === 'CambiosDescarga' || nombreArchivo === 'Cambios') moduloFallback = 'vista-cambios-descarga';
+                    else if (nombreArchivo === 'ConsultaDescarga' || nombreArchivo === 'Consulta') moduloFallback = 'vista-consulta-descarga';
+                    else if (nombreArchivo === 'ReportesDescarga' || nombreArchivo === 'Reportes') moduloFallback = 'vista-reportes-descarga';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initDescargas(moduloFallback, contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de descargas:', error);
+                }
+            }
         }
 
     } catch (error) {
@@ -127,23 +162,3 @@ export async function cargarVista(ruta) {
             </div>`;
     }
 }
-
-// ============================================
-// FUNCIÓN PARA LIMPIAR LA VISTA
-// ============================================
-
-export function limpiarVista() {
-    const contentArea = document.getElementById('mainContentArea');
-    if (contentArea) {
-        contentArea.innerHTML = '';
-        console.log('🧹 Vista limpiada');
-    }
-}
-
-// ============================================
-// EXPONER FUNCIONES GLOBALMENTE
-// ============================================
-
-window.cargarVista = cargarVista;
-window.limpiarVista = limpiarVista;
-window.initCargas = initCargas;
