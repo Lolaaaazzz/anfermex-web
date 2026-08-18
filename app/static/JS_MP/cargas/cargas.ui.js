@@ -1445,7 +1445,9 @@ window.crearCargaDesdeVista = async function() {
         
     } catch (error) {
         console.error('Error al crear carga:', error);
-        mostrarError(container, error.message || 'Error al crear la carga');
+        // ✅ Mostrar mensaje amigable
+        const mensaje = error.message || 'Error al crear la carga';
+        mostrarError(container, mensaje);
     }
 };
 
@@ -2504,7 +2506,9 @@ export async function manejarActualizacionCarga(container) {
         
     } catch (error) {
         console.error('❌ Error al actualizar carga:', error);
-        mostrarError(container, error.message || 'Error al actualizar la carga');
+        // ✅ Mostrar mensaje amigable
+        const mensaje = error.message || 'Error al actualizar la carga';
+        mostrarError(container, mensaje);
         throw error;
     }
 }
