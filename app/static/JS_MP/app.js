@@ -47,6 +47,7 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
+            else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
         } else {
             // Sin carpeta, buscar en las carpetas conocidas
             const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
@@ -78,6 +79,7 @@ export async function cargarVista(ruta) {
             else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
+            else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
         }
         
         console.log(`Cargando vista: ${rutaNormalizada}`);
