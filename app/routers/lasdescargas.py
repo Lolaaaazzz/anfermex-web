@@ -385,6 +385,7 @@ def listar_descargas(
             (d.m3_descargados - c.total_m3_cargados) AS diferencia,
             d.codigo_barras_ticket_descarga as ticket_g1,
             d.codigo_barras_ticket_descarga_1 as ticket_g2,
+            COALESCE(d.origen, c.origen) as origen,
             COALESCE(d.destino, c.destino) as destino,
             d.conciliado,
             d.concilio_numero,
