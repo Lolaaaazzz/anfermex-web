@@ -1,6 +1,6 @@
+import { initCargas } from './cargas/cargas.init.js';
+import { initDescargas } from './descargas/descargas.init.js';
 export async function cargarVista(ruta) {
-    import { initCargas } from './cargas/cargas.init.js';
-    import { initDescargas } from './descargas/descargas.init.js';
     const contentArea = document.getElementById('mainContentArea');
     
     if (!contentArea) {
