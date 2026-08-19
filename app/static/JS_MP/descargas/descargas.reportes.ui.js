@@ -621,10 +621,6 @@ function generarReporteRapidoDescargas() {
     mostrarResultadosReporteDescargas(descargasFiltradas, titulo, columnasReporteRapido);
 }
 
-// ============================================
-// GENERAR REPORTE AVANZADO - CON ORIGEN
-// ============================================
-
 function generarReporteAvanzadoDescargas() {
     console.log('📊 generarReporteAvanzadoDescargas - INICIO');
     
@@ -657,7 +653,7 @@ function generarReporteAvanzadoDescargas() {
     }
 
     // 2. Obtener valores de checklists
-    const origenesSeleccionados = obtenerOrigenesSeleccionadosDescargas();  // ✅ NUEVO
+    const origenesSeleccionados = obtenerOrigenesSeleccionadosDescargas();
     const operadoresSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-operador-checkboxes');
     const destinosSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-destino-checkboxes');
     const contratosSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-contrato-checkboxes');
@@ -886,10 +882,10 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
             let diffClass = '';
             let diffText = formatearNumero(diferencia);
             if (diferencia > 0) {
-                diffClass = 'text-danger';
+                diffClass = 'text-success';
                 diffText = '+' + diffText;
             } else if (diferencia < 0) {
-                diffClass = 'text-success';
+                diffClass = 'text-danger';
             } else {
                 diffClass = 'text-secondary';
             }
@@ -1005,7 +1001,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
                 } else if (key === 'total_m3_descargados') {
                     totalRow += `<td class="fw-bold text-center total-value" style="padding: 6px 4px; color: #063649;">${formatearNumero(totalM3Descargados)}</td>`;
                 } else if (key === 'diferencia') {
-                    const diffClase = totalDiferencia > 0 ? 'text-danger' : totalDiferencia < 0 ? 'text-success' : 'text-secondary';
+                    const diffClase = totalDiferencia > 0 ? 'text-success' : totalDiferencia < 0 ? 'text-danger' : 'text-secondary';
                     totalRow += `<td class="fw-bold text-center ${diffClase}" style="padding: 6px 4px;">${formatearNumero(totalDiferencia)}</td>`;
                 } else {
                     totalRow += `<td style="padding: 6px 4px;"></td>`;
