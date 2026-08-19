@@ -36,6 +36,8 @@ class DescargaOut(BaseModel):
     observaciones: Optional[str] = None
     contrato: Optional[str] = None
     contrato_id: Optional[int] = None
+    origen_id: Optional[int] = None
+    origen_nombre: Optional[str] = None
 
 class DescargaCreate(BaseModel):
     id_carga: int
@@ -385,20 +387,26 @@ def listar_descargas(
             (d.m3_descargados - c.total_m3_cargados) AS diferencia,
             d.codigo_barras_ticket_descarga as ticket_g1,
             d.codigo_barras_ticket_descarga_1 as ticket_g2,
-            COALESCE(d.origen, c.origen) as origen,
             COALESCE(d.destino, c.destino) as destino,
             d.conciliado,
             d.concilio_numero,
             p.proveedor_nombre as proveedor,
             c.observaciones,
             cont.nombre as contrato_nombre,
-            cont.contrato_id as contrato_id
+            cont.contrato_id as contrato_id,
+            
+            -- ✅ OBTENER ORIGEN DIRECTAMENTE DESDE LA CARGA
+            c.origen_id,
+            lug_origen.lugares_nombre as origen_nombre
+            
         FROM descargas d
         INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
         LEFT JOIN operador_versiones ov ON c.id_operador_version = ov.id_operador_version
         LEFT JOIN operadores_nuevo on_nuevo ON ov.id_operador = on_nuevo.id_operador
         LEFT JOIN proveedores p ON c.proveedor_id = p.proveedor_id
         LEFT JOIN contratos cont ON c.contrato_id = cont.contrato_id
+        -- ✅ JOIN CON LUGARES PARA OBTENER NOMBRE DEL ORIGEN
+        LEFT JOIN lugares lug_origen ON c.origen_id = lug_origen.lugares_id
         ORDER BY d.fecha_descarga DESC, d.id_descarga DESC
         """)
         
@@ -425,13 +433,14 @@ def listar_descargas(
             if '|' in nombre_operador_limpio:
                 nombre_operador_limpio = nombre_operador_limpio.split('|')[0].strip()
             
-            # Manejar el campo conciliado
             conciliado_val = bool(descarga.conciliado) if descarga.conciliado is not None else False
             concilio_numero_val = descarga.concilio_numero if descarga.concilio_numero is not None else None
 
-            # Obtener contrato
             contrato_nombre = descarga.contrato_nombre if hasattr(descarga, 'contrato_nombre') and descarga.contrato_nombre is not None else None
             contrato_id = descarga.contrato_id if hasattr(descarga, 'contrato_id') and descarga.contrato_id is not None else None
+
+            origen_id = descarga.origen_id if hasattr(descarga, 'origen_id') else None
+            origen_nombre = descarga.origen_nombre if hasattr(descarga, 'origen_nombre') else None
 
             items.append({
                 "id_descarga": descarga.id_descarga,
@@ -457,7 +466,9 @@ def listar_descargas(
                 "proveedor": descarga.proveedor or "",
                 "observaciones": descarga.observaciones or "",
                 "contrato": contrato_nombre or "Sin contrato",
-                "contrato_id": contrato_id
+                "contrato_id": contrato_id,
+                "origen_id": origen_id,
+                "origen_nombre": origen_nombre or "Sin origen"
             })
             
             # Acumular totales
