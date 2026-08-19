@@ -726,7 +726,6 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
     const tituloReporte = document.getElementById('titulo-reporte-descargas');
     const contadorReporte = document.getElementById('contador-reporte-descargas');
     const headersRow = document.getElementById('reporte-descargas-headers');
-    const reporteFooter = document.getElementById('reporte-descargas-footer');
 
     if (!areaReporte) {
         console.error('❌ área de reporte no encontrada');
