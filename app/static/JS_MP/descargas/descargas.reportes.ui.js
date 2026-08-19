@@ -1,5 +1,5 @@
 // descargas.reportes.ui.js
-// UI para reportes de descargas
+// UI para reportes de descargas - CON ORIGEN
 
 const COLUMNAS_DISPONIBLES_DESCARGAS = [
     { key: 'index', label: '#', default: true },
@@ -9,6 +9,7 @@ const COLUMNAS_DISPONIBLES_DESCARGAS = [
     { key: 'fecha_carga', label: 'Fecha Carga', default: false },
     { key: 'hora_descarga', label: 'Hora', default: false },
     { key: 'operador', label: 'Operador', default: true },
+    { key: 'origen', label: 'Origen (Mina)', default: false },  // ✅ NUEVO
     { key: 'placas_tracto', label: 'Placas Tracto', default: true },
     { key: 'placas_g1', label: 'Placas G1', default: true },
     { key: 'placas_g2', label: 'Placas G2', default: true },
@@ -166,10 +167,64 @@ function cargarChecklistDescargas() {
     // Primero obtener los datos
     const descargas = window.todasLasDescargasReporte || [];
     
+    cargarChecklistOrigenesDescargas();  // ✅ NUEVO - Primero cargar orígenes
     cargarChecklistOperadoresDescargas(descargas);
     cargarChecklistDestinosDescargas(descargas);
     cargarChecklistProveedoresDescargas(descargas);
     cargarChecklistContratosDescargas(descargas);
+}
+
+// ✅ NUEVA FUNCIÓN: Cargar checklist de orígenes (Minas)
+function cargarChecklistOrigenesDescargas() {
+    const container = document.getElementById('filtro-descargas-origen-checkboxes');
+    if (!container) return;
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+        container.innerHTML = '<div class="text-muted small p-1">Error: No autenticado</div>';
+        return;
+    }
+    
+    fetch('/api/lascargas/lugares', {
+        headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Filtrar solo lugares tipo "Mina"
+        const minas = data.lugares.filter(lug => 
+            lug.lugares_tipoLugar && lug.lugares_tipoLugar.toLowerCase() === 'mina'
+        );
+        
+        if (minas.length === 0) {
+            container.innerHTML = '<div class="text-muted small p-1">No hay minas disponibles</div>';
+            return;
+        }
+        
+        container.innerHTML = minas.map(mina => `
+            <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+                <label class="form-check-label small me-2 flex-grow-1" for="filtro-desc-origen-${mina.lugares_id}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                    ${escapeHtml(mina.lugares_nombre)}
+                </label>
+                <input class="form-check-input filtro-checkbox-descargas flex-shrink-0" 
+                       type="checkbox" 
+                       value="${mina.lugares_id}"
+                       data-grupo="descargas-origen"
+                       data-nombre="${escapeHtml(mina.lugares_nombre)}"
+                       id="filtro-desc-origen-${mina.lugares_id}"
+                       checked
+                       onchange="window.actualizarLabelChecklistDescargas('filtro-descargas-origen-label', 'filtro-descargas-origen-checkboxes', 'minas')">
+            </div>
+        `).join('');
+        
+        actualizarLabelChecklistDescargas('filtro-descargas-origen-label', 'filtro-descargas-origen-checkboxes', 'minas');
+    })
+    .catch(error => {
+        console.error('Error cargando minas:', error);
+        container.innerHTML = '<div class="text-muted small p-1">Error al cargar minas</div>';
+    });
 }
 
 function cargarChecklistOperadoresDescargas(descargas) {
@@ -335,7 +390,7 @@ function actualizarLabelChecklistDescargas(labelId, containerId, nombre) {
         const nombres = Array.from(checkboxes).map(cb => {
             const valor = cb.value;
             if (valor === '__sin_proveedor__') return 'Sin proveedor';
-            return valor;
+            return cb.getAttribute('data-nombre') || valor;
         });
         let texto = nombres.join(', ');
         if (texto.length > 30) texto = texto.substring(0, 27) + '...';
@@ -355,6 +410,7 @@ function seleccionarTodosChecklistDescargas(containerId, seleccionar) {
     
     // Actualizar labels
     const labelsMap = {
+        'filtro-descargas-origen-checkboxes': { labelId: 'filtro-descargas-origen-label', nombre: 'minas' },
         'filtro-descargas-operador-checkboxes': { labelId: 'filtro-descargas-operador-label', nombre: 'operadores' },
         'filtro-descargas-destino-checkboxes': { labelId: 'filtro-descargas-destino-label', nombre: 'destinos' },
         'filtro-descargas-proveedor-checkboxes': { labelId: 'filtro-descargas-proveedor-label', nombre: 'proveedores' },
@@ -365,6 +421,18 @@ function seleccionarTodosChecklistDescargas(containerId, seleccionar) {
     if (info) {
         actualizarLabelChecklistDescargas(info.labelId, containerId, info.nombre);
     }
+}
+
+// ✅ NUEVA FUNCIÓN: Obtener orígenes seleccionados
+function obtenerOrigenesSeleccionadosDescargas() {
+    const container = document.getElementById('filtro-descargas-origen-checkboxes');
+    if (!container) return [];
+    
+    const checkboxes = container.querySelectorAll('.filtro-checkbox-descargas:checked');
+    return Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),
+        nombre: cb.getAttribute('data-nombre') || cb.value
+    }));
 }
 
 function obtenerValoresChecklistDescargas(containerId) {
@@ -533,12 +601,8 @@ function generarReporteRapidoDescargas() {
         return fechaDescarga === fecha;
     });
     
-    // Filtrar cargas canceladas (las descargas no tienen estado, pero podemos verificar la carga)
-    // Las descargas de cargas canceladas no deberían existir, pero por seguridad
     if (!incluirCanceladosValue) {
-        // Si hay un campo que indique si la carga está cancelada, filtrar
         descargasFiltradas = descargasFiltradas.filter(d => {
-            // Asumimos que si la carga está cancelada, no tendrá descarga
             return true;
         });
         console.log(`📊 Descargas después de filtrar: ${descargasFiltradas.length}`);
@@ -558,7 +622,7 @@ function generarReporteRapidoDescargas() {
 }
 
 // ============================================
-// GENERAR REPORTE AVANZADO
+// GENERAR REPORTE AVANZADO - CON ORIGEN
 // ============================================
 
 function generarReporteAvanzadoDescargas() {
@@ -593,6 +657,7 @@ function generarReporteAvanzadoDescargas() {
     }
 
     // 2. Obtener valores de checklists
+    const origenesSeleccionados = obtenerOrigenesSeleccionadosDescargas();  // ✅ NUEVO
     const operadoresSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-operador-checkboxes');
     const destinosSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-destino-checkboxes');
     const contratosSeleccionados = obtenerValoresChecklistDescargas('filtro-descargas-contrato-checkboxes');
@@ -617,11 +682,20 @@ function generarReporteAvanzadoDescargas() {
     const descargas = window.todasLasDescargasReporte || [];
     console.log(`📦 Total de descargas disponibles: ${descargas.length}`);
     
+    // Obtener IDs de orígenes seleccionados
+    const origenIds = origenesSeleccionados.map(o => o.id);
+    
     let descargasFiltradas = descargas.filter(d => {
         const fechaDescarga = d.fecha_descarga?.split('T')[0] || '';
         
         // Filtro de fecha
         if (fechaDescarga < fechaInicio || fechaDescarga > fechaFin) return false;
+        
+        // ✅ NUEVO: Filtro de origen (por ID)
+        if (origenIds.length > 0) {
+            const origenId = d.origen_id || 0;
+            if (!origenIds.includes(origenId)) return false;
+        }
         
         // Filtro de operador
         if (operadoresSeleccionados.length > 0) {
@@ -706,6 +780,26 @@ function generarReporteAvanzadoDescargas() {
         titulo = `Reporte De Descargas Del Mes De ${meses[parseInt(month) - 1]} ${year}`;
     }
     
+    // ✅ NUEVO: Mostrar subtítulo con el origen seleccionado
+    const subtituloOrigen = document.getElementById('subtitulo-origen-reporte-descargas');
+    const origenTexto = document.getElementById('origen-seleccionado-texto-descargas');
+    
+    if (origenesSeleccionados.length === 1) {
+        if (subtituloOrigen && origenTexto) {
+            origenTexto.textContent = origenesSeleccionados[0].nombre;
+            subtituloOrigen.style.display = 'inline';
+        }
+    } else if (origenesSeleccionados.length > 1) {
+        if (subtituloOrigen && origenTexto) {
+            origenTexto.textContent = 'Múltiples orígenes';
+            subtituloOrigen.style.display = 'inline';
+        }
+    } else {
+        if (subtituloOrigen) {
+            subtituloOrigen.style.display = 'none';
+        }
+    }
+    
     mostrarResultadosReporteDescargas(descargasFiltradas, titulo, columnas);
 }
 
@@ -726,6 +820,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
     const tituloReporte = document.getElementById('titulo-reporte-descargas');
     const contadorReporte = document.getElementById('contador-reporte-descargas');
     const headersRow = document.getElementById('reporte-descargas-headers');
+    const reporteFooter = document.getElementById('reporte-descargas-footer');
 
     if (!areaReporte) {
         console.error('❌ área de reporte no encontrada');
@@ -828,6 +923,9 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
                     case 'operador':
                         celda += `<td>${escapeHtml(descarga.nombre_operador || '')}</td>`;
                         break;
+                    case 'origen':  // ✅ NUEVO
+                        celda += `<td>${escapeHtml(descarga.origen_nombre || 'N/A')}</td>`;
+                        break;
                     case 'placas_tracto':
                         celda += `<td>${escapeHtml(descarga.placas_tractocamion || '')}</td>`;
                         break;
@@ -891,18 +989,15 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
         if (m3CargadosIndex !== -1 || m3DescIndex !== -1 || diffIndex !== -1) {
             let totalRow = '<tr class="total-row" style="background-color: #e8f0f3; font-weight: bold; border-top: 2px solid #063649;">';
             
-            // Encontrar el índice más pequeño de los tres
             const indices = [m3CargadosIndex, m3DescIndex, diffIndex].filter(i => i !== -1);
             const primerIndice = Math.min(...indices);
             
-            // Columna(s) antes del primer total
             if (primerIndice > 0) {
                 totalRow += `<td colspan="${primerIndice}" class="text-end fw-bold total-label" style="padding: 6px 4px; color: #063649;">TOTALES:</td>`;
             } else {
                 totalRow += `<td class="text-end fw-bold total-label" style="padding: 6px 4px; color: #063649;">TOTALES:</td>`;
             }
             
-            // Recorrer columnas desde el primer índice
             for (let i = primerIndice; i < columnasAMostrar.length; i++) {
                 const key = columnasAMostrar[i];
                 if (key === 'm3_cargados') {
@@ -966,6 +1061,7 @@ function limpiarReporteAvanzadoDescargas() {
     
     // Resetear checklists
     const containers = [
+        'filtro-descargas-origen-checkboxes',  // ✅ NUEVO
         'filtro-descargas-operador-checkboxes',
         'filtro-descargas-destino-checkboxes',
         'filtro-descargas-proveedor-checkboxes',
@@ -979,10 +1075,10 @@ function limpiarReporteAvanzadoDescargas() {
     });
     
     // Actualizar labels
-    ['operador', 'destino', 'proveedor', 'contrato'].forEach(grupo => {
+    ['origen', 'operador', 'destino', 'proveedor', 'contrato'].forEach(grupo => {
         const labelId = `filtro-descargas-${grupo}-label`;
         const containerId = `filtro-descargas-${grupo}-checkboxes`;
-        actualizarLabelChecklistDescargas(labelId, containerId, grupo + 's');
+        actualizarLabelChecklistDescargas(labelId, containerId, grupo + (grupo === 'origen' ? 's' : 's'));
     });
     
     // Resetear m³ min
@@ -1018,6 +1114,10 @@ function limpiarReporteAvanzadoDescargas() {
     const spinner = document.getElementById('spinner-reporte-descargas');
     if (areaReporte) areaReporte.style.display = 'none';
     if (spinner) spinner.style.display = 'none';
+    
+    // Limpiar subtítulo de origen
+    const subtituloOrigen = document.getElementById('subtitulo-origen-reporte-descargas');
+    if (subtituloOrigen) subtituloOrigen.style.display = 'none';
     
     // Limpiar alertas
     const alertaError = document.getElementById('alertaErrorReporteDescargas');
@@ -1077,6 +1177,13 @@ function imprimirReporteDescargas() {
     const tabla = container.querySelector('#tabla-reporte-descargas');
     const titulo = container.querySelector('#titulo-reporte-descargas')?.textContent || 'Reporte de Descargas';
     
+    const subtituloOrigen = document.getElementById('subtitulo-origen-reporte-descargas');
+    const origenTexto = document.getElementById('origen-seleccionado-texto-descargas');
+    let origenSubtitle = '';
+    if (subtituloOrigen && subtituloOrigen.style.display !== 'none' && origenTexto) {
+        origenSubtitle = `<h3 class="origen"><strong>Origen: ${origenTexto.textContent}</strong></h3>`;
+    }
+    
     if (!tabla) {
         mostrarAlertaReporteDescargas('No hay reporte para imprimir', 'warning');
         return;
@@ -1121,6 +1228,8 @@ function imprimirReporteDescargas() {
                     margin: 8px 0 0 0;
                     font-size: 14px;
                 }
+                
+                ${origenSubtitle ? `.header-reporte .origen { color: #063649; margin: 5px 0 0 0; font-size: 13px; }` : ''}
                 
                 table { 
                     width: 100%; 
@@ -1205,6 +1314,7 @@ function imprimirReporteDescargas() {
             <div class="header-reporte">
                 <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
                 <h2>ANFERMEX - ${titulo}</h2>
+                ${origenSubtitle}
             </div>
             ${tabla.outerHTML}
         </body>
