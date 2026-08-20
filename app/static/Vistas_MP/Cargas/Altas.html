@@ -60,8 +60,22 @@
                                 <input type="number" class="form-control form-control-sm" id="nuevo-m3-cargados" step="0.01" min="0" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label form-label-sm mb-1 fw-semibold">Placas Tractocamión</label>
-                                <input type="text" class="form-control form-control-sm" id="nuevas-placas-tracto">
+                                <label class="form-label form-label-sm mb-1 fw-semibold">
+                                    <i class="fas fa-truck me-1"></i> Placas Tractocamión
+                                    <span class="text-muted fw-normal small">(Buscar operador)</span>
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" class="form-control form-control-sm" 
+                                        id="nuevas-placas-tracto" 
+                                        placeholder="Ingresa las placas para buscar operador..."
+                                        autocomplete="off">
+                                    <button type="button" class="btn btn-outline-primary" 
+                                            onclick="document.getElementById('nuevas-placas-tracto').dispatchEvent(new Event('blur'))"
+                                            title="Buscar operador por placa">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Ingresa las placas y presiona Enter o haz clic en la lupa</small>
                             </div>
                             <div class="mb-2">
                                 <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 1</label>
