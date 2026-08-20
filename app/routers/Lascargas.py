@@ -736,7 +736,7 @@ def listar_cargas(
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
+        
 @router.get("/operadores")
 def listar_operadores(
     db: Session = Depends(get_db),
@@ -744,6 +744,7 @@ def listar_operadores(
 ):
     """Obtener lista de operadores con información de empresa y estado"""
     try:
+        # ✅ Usar la tabla "operadores" directamente (sistema viejo)
         query = text("""
             SELECT 
                 o.numero_operador,
@@ -761,7 +762,7 @@ def listar_operadores(
                 END as orden_estado
             FROM operadores o
             LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            WHERE o.estado_operador != "OBSOLETO"
+            WHERE o.estado_operador != 'OBSOLETO'
             ORDER BY orden_estado, o.nombre_operador
         """)
         
@@ -772,12 +773,11 @@ def listar_operadores(
                 {
                     "numero_operador": op.numero_operador,
                     "nombre_operador": op.nombre_operador,
-                    "numero_telefono": op.numero_telefono,
-                    "placas_tractocamion": op.placas_tractocamion,
-                    "placas_gondola1": op.placas_gondola1,
-                    "placas_gondola2": op.placas_gondola2,
+                    "placas_tractocamion": op.placas_tractocamion or "",
+                    "placas_gondola1": op.placas_gondola1 or "",
+                    "placas_gondola2": op.placas_gondola2 or "",
                     "id_empresa": op.id_empresa,
-                    "nombre_empresa": op.nombre_empresa,
+                    "nombre_empresa": op.nombre_empresa or "",
                     "estado": op.estado_operador or "ACTIVO",
                 }
                 for op in operadores
