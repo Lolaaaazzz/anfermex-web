@@ -75,7 +75,7 @@ export async function cargarVista(ruta) {
                 console.warn(`⚠️ No se encontró la vista en ninguna carpeta: ${ruta}`);
             }
             
-            // ✅ Asignar módulo - CARGAS
+            // ✅ Asignar módulo - CARGAS (CORREGIDO)
             if (ruta === 'Altas') modulo = 'vista-altas';
             else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
@@ -83,16 +83,13 @@ export async function cargarVista(ruta) {
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
             
-            // ✅ Asignar módulo - DESCARGAS
+            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
             else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
             
-            //moduo Pagos
-            else if (ruta === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
-
-
+            
             // ✅ Si no se detectó, intentar por carpeta
             else if (carpeta === 'Descargas') {
                 if (ruta === 'Altas') modulo = 'vista-altas-descarga';
@@ -102,6 +99,9 @@ export async function cargarVista(ruta) {
             }
         }
         
+        console.log(`📋 Ruta: ${rutaNormalizada}`);
+        console.log(`📋 Módulo detectado: ${modulo || 'ninguno'}`);
+        console.log(`📋 Carpeta: ${carpeta || 'ninguna'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
@@ -121,11 +121,13 @@ export async function cargarVista(ruta) {
         await new Promise(resolve => setTimeout(resolve, 150));
         
         // ✅ INICIALIZAR EL MÓDULO CORRECTO
-        if (modulo) {            
-            const esPagos = modulo.includes('pagos');
-            if (esPagos) {
-                await initPagos(modulo, contentArea);
-            } else if (esDescarga) {
+        if (modulo) {
+            console.log(`🚀 Inicializando módulo: ${modulo}`);
+            
+            // Determinar si es de descargas
+            const esDescarga = modulo.includes('descarga');
+            
+            if (esDescarga) {
                 await initDescargas(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
