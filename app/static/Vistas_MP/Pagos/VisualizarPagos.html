@@ -1,0 +1,400 @@
+<!-- app/static/Vistas_MP/Pagos/VisualizarPagos.html -->
+
+<div class="card form-view-card border-primary shadow-sm w-100 rounded-0 border-0 mb-4" 
+     style="height: 100%; overflow-y: auto; overflow-x: hidden;">
+    <div class="card-body p-3 p-md-4">
+        
+        <!-- ALERTAS (flotantes) -->
+        <div id="alertaErrorPagos" class="alert alert-danger d-none"></div>
+        <div id="alertaExitoPagos" class="alert alert-success d-none"></div>
+
+        <!-- CONTROLES SUPERIORES -->
+        <div class="row mb-3 no-print align-items-center">
+            <!-- Columna izquierda: Botones de acción -->
+            <div class="col-md-4">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button class="btn btn-success btn-sm" id="btn-marcar-pagados" disabled>
+                        <i class="fas fa-check-circle"></i> Pagados
+                    </button>
+                    <button class="btn btn-warning btn-sm" id="btn-marcar-no-pagados" disabled>
+                        <i class="fas fa-times-circle"></i> No Pagados
+                    </button>
+                </div>
+            </div>
+
+            <!-- Columna central: Elementos a mostrar y contador -->
+            <div class="col-md-4">
+                <div class="d-flex justify-content-center align-items-center gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="mb-0 fw-semibold text-nowrap">Elementos:</label>
+                        <input 
+                            type="number" 
+                            id="input-limit" 
+                            class="form-control form-control-sm" 
+                            style="width: 80px"
+                            placeholder="1000"
+                            value="1000"
+                            min="1">
+                    </div>
+                    
+                    <span class="text-muted" id="contador-registros">
+                        <i class="fas fa-database"></i> Cargando...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Columna derecha: Selección masiva -->
+            <div class="col-md-4">
+                <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                    <button class="btn btn-sm btn-outline-primary" id="btn-seleccionar-todos">
+                        <i class="fas fa-check-square"></i> Todos
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="btn-seleccionar-ninguno">
+                        <i class="fas fa-times-circle"></i> Ninguno
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" id="btn-limpiar-filtros">
+                        <i class="fas fa-undo"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLA DE PAGOS -->
+        <div class="card" style="display: flex; flex-direction: column; flex: 1; min-height: 0; margin-bottom: 0;">
+            <div class="card-header no-print">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> Historial de Pagos
+                </h5>
+            </div>
+            <div class="card-body p-0" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+                <div class="scroll-wrapper" style="flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+                    <div class="table-scroll-container" style="flex: 1; overflow-x: auto; overflow-y: visible;">
+                        <table class="table table-hover table-striped mb-0" id="tablaPagos">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th style="min-width: 40px;">#</th>
+                                    <th style="min-width: 80px;">
+                                        Folio
+                                        <button class="sort-btn text-light" data-campo="folio" title="Ordenar por Folio">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 120px;">
+                                        Operador
+                                        <button class="sort-btn text-light" data-campo="operador" title="Ordenar por Operador">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Empresa
+                                        <button class="sort-btn text-light" data-campo="empresa" title="Ordenar por Empresa">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Destino
+                                        <button class="sort-btn text-light" data-campo="destino" title="Ordenar por Destino">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        m³ Descargados
+                                        <button class="sort-btn text-light" data-campo="m3_descargados" title="Ordenar por m³">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Fecha Carga
+                                        <button class="sort-btn text-light" data-campo="fecha_carga" title="Ordenar por Fecha Carga">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Fecha Descarga
+                                        <button class="sort-btn text-light" data-campo="fecha_creacion" title="Ordenar por Fecha Registro">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Fecha Pago
+                                        <button class="sort-btn text-light" data-campo="fecha_pago" title="Ordenar por Fecha Pago">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Monto
+                                        <button class="sort-btn text-light" data-campo="monto" title="Ordenar por Monto">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Proveedor
+                                        <button class="sort-btn text-light" data-campo="proveedor" title="Ordenar por Proveedor">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th style="min-width: 100px;">
+                                        Estado
+                                        <button class="sort-btn text-light" data-campo="estado" title="Ordenar por Estado">
+                                            <i class="fas fa-sort"></i>
+                                        </button>
+                                    </th>
+                                    <th class="no-print" style="min-width: 60px;">
+                                        Pagar
+                                    </th>
+                                </tr>
+                            </thead>
+                            <!-- FILA DE FILTROS -->
+                            <tbody class="filter-row no-print">
+                                <tr>
+                                    <td></td>
+                                    <td>
+                                        <div style="display:flex; flex-direction:column; gap:4px; min-width:140px;">
+                                            <input type="number" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-folio-desde">
+                                            <input type="number" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-folio-hasta">
+                                        </div>
+                                        <small class="text-muted">Rango de folios</small>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown-filter">
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar operador..." 
+                                                id="filter-operador"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                readonly>
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-operadores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 class="mb-0">Seleccionar Operadores</h6>
+                                                    <div>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" data-checklist-select-all data-target="filtro-operadores-checkboxes">Todos</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-checklist-select-none data-target="filtro-operadores-checkboxes">Ninguno</button>
+                                                    </div>
+                                                </div>
+                                                <div id="filtro-operadores-checkboxes">
+                                                    <div class="text-muted small p-1">Cargando operadores...</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown-filter">
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar empresa..." 
+                                                id="filter-empresa"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                readonly>
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-empresas" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 class="mb-0">Seleccionar Empresas</h6>
+                                                    <div>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" data-checklist-select-all data-target="filtro-empresas-checkboxes">Todos</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-checklist-select-none data-target="filtro-empresas-checkboxes">Ninguno</button>
+                                                    </div>
+                                                </div>
+                                                <div id="filtro-empresas-checkboxes">
+                                                    <div class="text-muted small p-1">Cargando empresas...</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm filter-input" placeholder="Filtrar destino..." id="filter-destino">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" placeholder="m³ min" id="filter-m3-min" step="0.01">
+                                    </td>
+                                    <td>
+                                        <div class="row g-1">
+                                            <div class="col-6">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-carga-desde">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-carga-hasta">
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">Fecha Carga</small>
+                                    </td>
+                                    <td>
+                                        <div class="row g-1">
+                                            <div class="col-6">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Desde" id="filter-fecha-creacion-desde">
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="date" class="form-control form-control-sm filter-input" placeholder="Hasta" id="filter-fecha-creacion-hasta">
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">Fecha Descarga</small>
+                                    </td>
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm filter-input" id="filter-fecha-pago">
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm filter-input" placeholder="Monto min" id="filter-monto-min" step="1000">
+                                    </td>
+                                    <td>
+                                        <div class="dropdown-filter">
+                                            <input type="text" 
+                                                class="form-control form-control-sm filter-input" 
+                                                placeholder="Filtrar proveedor..." 
+                                                id="filter-proveedor"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                readonly>
+                                            <div class="dropdown-menu dropdown-menu-filter p-2" id="dropdown-proveedores" style="min-width: 300px; max-height: 300px; overflow-y: auto;">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 class="mb-0">Seleccionar Proveedores</h6>
+                                                    <div>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary" data-checklist-select-all data-target="filtro-proveedores-checkboxes">Todos</button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-checklist-select-none data-target="filtro-proveedores-checkboxes">Ninguno</button>
+                                                    </div>
+                                                </div>
+                                                <div id="filtro-proveedores-checkboxes">
+                                                    <div class="text-muted small p-1">Cargando proveedores...</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle filter-input" type="button" data-bs-toggle="dropdown" style="width: 100%; text-align: left; font-size: 0.85rem;">
+                                                Estados...
+                                            </button>
+                                            <div class="dropdown-menu p-2" style="min-width: 200px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pendiente" id="estado-pendiente" checked>
+                                                    <label class="form-check-label" for="estado-pendiente">Pendiente</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Pagado" id="estado-pagado" checked>
+                                                    <label class="form-check-label" for="estado-pagado">Pagado</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Próximo a pagar" id="estado-proximo" checked>
+                                                    <label class="form-check-label" for="estado-proximo">Próximo a pagar</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input estado-checkbox" type="checkbox" value="Expirado" id="estado-expirado" checked>
+                                                    <label class="form-check-label" for="estado-expirado">Expirado</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="filter-estados-seleccionados" value="Pendiente,Pagado,Próximo a pagar,Expirado">
+                                    </td>
+                                    <td class="no-print">
+                                        <button class="btn btn-sm btn-primary w-100 mb-2" onclick="window.aplicarFiltrosPagosDesdeUI()">
+                                            <i class="fas fa-search"></i> Buscar
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <!-- CUERPO DE LA TABLA -->
+                            <tbody id="pagos-body">
+                                <tr>
+                                    <td colspan="13" class="text-center">Cargando...</td>
+                                </tr>
+                            </tbody>
+                            <!-- PIE DE TABLA CON TOTALES -->
+                            <tfoot id="tabla-total" style="display: none;">
+                                <tr class="total-general">
+                                    <td colspan="10" class="text-end fw-bold fs-6">TOTAL GENERAL:</td>
+                                    <td class="fw-bold fs-6" id="total-general">$0.00</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                                <tr class="total-pagado">
+                                    <td colspan="10" class="text-end fw-bold fs-6">TOTAL PAGADO:</td>
+                                    <td class="fw-bold fs-6" id="total-pagado">$0.00</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                                <tr class="total-a-pagar">
+                                    <td colspan="10" class="text-end fw-bold fs-6">TOTAL POR PAGAR:</td>
+                                    <td class="fw-bold fs-6" id="total-pendiente">$0.00</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGINACIÓN -->
+        <div class="d-flex justify-content-between align-items-center p-2">
+            <div id="info-paginacion" class="text-muted small"></div>
+            <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
+        </div>
+
+        <!-- MODAL: EDITAR M³ -->
+        <div class="modal fade no-print" id="modalEditarM3" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-cube"></i> Editar m³</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="alertaErrorM3" class="alert alert-danger d-none"></div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Folio del Viaje</label>
+                                    <input type="text" class="form-control" id="folioEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Operador</label>
+                                    <input type="text" class="form-control" id="operadorEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destino</label>
+                                    <input type="text" class="form-control" id="destinoEditarM3" readonly>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">m³ Descargados Actuales</label>
+                                    <input type="number" class="form-control" id="m3ActualEditarM3" readonly step="0.01">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Monto Actual</label>
+                                    <input type="text" class="form-control" id="montoActualEditarM3" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevos m³ Descargados G1*</label>
+                                    <input type="number" class="form-control" id="nuevoM3G1" step="0.01" min="0">
+                                    <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevos m³ Descargados G2*</label>
+                                    <input type="number" class="form-control" id="nuevoM3G2" step="0.01" min="0">
+                                    <div class="form-text">Ingrese la nueva cantidad de metros cúbicos descargados</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nuevo Monto Estimado</label>
+                                    <input type="text" class="form-control" id="nuevoMontoEstimado" readonly>
+                                    <div class="form-text">El monto se recalculará automáticamente basado en los nuevos m³</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="btn-actualizar-m3" onclick="window.confirmarActualizacionM3()">
+                            <i class="fas fa-save"></i> Actualizar m³ y Monto
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SPINNER DE CARGA -->
+        <div id="spinner-pagos" class="text-center py-5" style="display: none;">
+            <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #063649;">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2 text-muted">Cargando pagos...</p>
+        </div>
+    </div>
+</div>
