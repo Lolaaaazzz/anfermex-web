@@ -115,12 +115,9 @@ async function initVistaVer(container) {
 
         // ✅ FORZAR LIMPIEZA DE FILTROS DESPUÉS DE CARGAR
         setTimeout(function() {
-            console.log('🧹 Forzando limpieza de filtros para mostrar TODAS las cargas...');
-            // Primero asegurar que todos los checkboxes estén marcados
             const checkboxes = container.querySelectorAll('.filter-check-contrato, .filter-check-destino, .filter-check-proveedor, .filter-check');
             checkboxes.forEach(cb => cb.checked = true);
             
-            // Actualizar labels
             ['destino', 'proveedor', 'contrato', 'estado'].forEach(tipo => {
                 if (typeof actualizarLabelFiltro === 'function') {
                     actualizarLabelFiltro(tipo, container);
@@ -189,9 +186,7 @@ function initVistaReportes(container) {
         }
     });
 }
-function initVistaConsulta(container) {
-    console.log('Inicializando vista de Consulta');
-    
+function initVistaConsulta(container) {    
     obtenerTodasLasCargas().then(cargas => {
         console.log('Cargas obtenidas para CONSULTA:', cargas.length);
         
@@ -293,7 +288,6 @@ function configurarBusquedaOperadoresEdicion(container) {
     }
     
     const operadores = getOperadores();
-    console.log('👷 Operadores disponibles:', operadores.length);
     
     function llenarDatalistOperadores(filtro = '') {
         const filtroLower = filtro.toLowerCase().trim();
@@ -329,9 +323,7 @@ function configurarBusquedaOperadoresEdicion(container) {
             option.setAttribute('data-nombre-empresa', operador.nombre_empresa || '');
             
             datalist.appendChild(option);
-        });
-        
-        console.log(`📋 Datalist actualizado: ${datalist.options.length} opciones`);
+        });        
     }
     
     inputEditar.addEventListener('input', function() {
@@ -364,9 +356,7 @@ function configurarBusquedaOperadoresEdicion(container) {
     llenarDatalistOperadores('');
 }
 
-function configurarBotonActualizar(container) {
-    console.log('Configurando botón de actualizar...');
-    
+function configurarBotonActualizar(container) {    
     const btnActualizar = container.querySelector('#btn-actualizar-carga');
     if (!btnActualizar) {
         console.error('No se encontró el botón #btn-actualizar-carga');
@@ -377,7 +367,6 @@ function configurarBotonActualizar(container) {
     btnActualizar.parentNode.replaceChild(nuevoBtn, btnActualizar);
     
     nuevoBtn.addEventListener('click', async function(event) {
-        console.log('🖱️ Botón "Actualizar Carga" clickeado');
         
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Actualizando...';
@@ -399,10 +388,6 @@ function configurarBotonActualizar(container) {
     
     console.log('Botón de actualizar configurado correctamente');
 }
-
-// ============================================
-// VISTA DE BAJAS
-// ============================================
 
 function initVistaBajas(container) {
     console.log('Inicializando vista de Bajas');
