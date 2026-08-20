@@ -1,5 +1,7 @@
 import { initCargas } from './cargas/cargas.init.js';
 import { initDescargas } from './descargas/descargas.init.js';
+import { initPagos } from './pagos/pagos.init.js';
+
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
     
@@ -13,16 +15,14 @@ export async function cargarVista(ruta) {
         let modulo = null;
         let carpeta = null;
         
-        // ✅ PRIMERO: Detectar si es una ruta con carpeta
         if (ruta.includes('/')) {
             const partes = ruta.split('/');
             const nombreArchivo = partes[partes.length - 1];
             carpeta = partes[0];
             rutaNormalizada = ruta;
             
-            console.log(`📁 Detectada ruta con carpeta: ${carpeta}, archivo: ${nombreArchivo}`);
             
-            // Asignar módulo según el nombre del archivo - CARGAS
+            //módulo según el nombre del archivo - CARGAS
             if (nombreArchivo === 'Altas') modulo = 'vista-altas';
             else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
             else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
@@ -30,13 +30,16 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
             
-            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
+            // módulo - DESCARGAS
             else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
-            
-            // ✅ Si no se detectó ningún módulo, intentar detectar por carpeta
+
+            //modulo - PAGOS
+            else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
+
+            // Si no se detectó ningún módulo, intentar detectar por carpeta
             else {
                 if (carpeta === 'Descargas') {
                     if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
@@ -72,7 +75,7 @@ export async function cargarVista(ruta) {
                 console.warn(`⚠️ No se encontró la vista en ninguna carpeta: ${ruta}`);
             }
             
-            // ✅ Asignar módulo - CARGAS (CORREGIDO)
+            // ✅ Asignar módulo - CARGAS
             if (ruta === 'Altas') modulo = 'vista-altas';
             else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
@@ -80,12 +83,16 @@ export async function cargarVista(ruta) {
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
             
-            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
+            // ✅ Asignar módulo - DESCARGAS
             else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
             
+            //moduo Pagos
+            else if (ruta === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
+
+
             // ✅ Si no se detectó, intentar por carpeta
             else if (carpeta === 'Descargas') {
                 if (ruta === 'Altas') modulo = 'vista-altas-descarga';
@@ -95,9 +102,6 @@ export async function cargarVista(ruta) {
             }
         }
         
-        console.log(`📋 Ruta: ${rutaNormalizada}`);
-        console.log(`📋 Módulo detectado: ${modulo || 'ninguno'}`);
-        console.log(`📋 Carpeta: ${carpeta || 'ninguna'}`);
 
         // 2. Cargar el HTML
         const cacheBuster = `?v=${Date.now()}`;
@@ -117,13 +121,11 @@ export async function cargarVista(ruta) {
         await new Promise(resolve => setTimeout(resolve, 150));
         
         // ✅ INICIALIZAR EL MÓDULO CORRECTO
-        if (modulo) {
-            console.log(`🚀 Inicializando módulo: ${modulo}`);
-            
-            // Determinar si es de descargas
-            const esDescarga = modulo.includes('descarga');
-            
-            if (esDescarga) {
+        if (modulo) {            
+            const esPagos = modulo.includes('pagos');
+            if (esPagos) {
+                await initPagos(modulo, contentArea);
+            } else if (esDescarga) {
                 await initDescargas(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
