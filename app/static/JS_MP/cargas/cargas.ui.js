@@ -2090,58 +2090,6 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
     }
 
 
-function mostrarMensajeTemporal(mensaje, tipo = 'info') {
-    const container = document.querySelector('#mainContentArea');
-    if (!container) return;
-    
-    let toast = container.querySelector('.toast-temporal');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.className = 'toast-temporal';
-        toast.style.cssText = `
-            position: fixed;
-            top: 80px;
-            right: 20px;
-            padding: 12px 20px;
-            border-radius: 8px;
-            z-index: 9999;
-            font-size: 14px;
-            font-weight: 500;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            transition: all 0.3s ease;
-            max-width: 400px;
-        `;
-        container.appendChild(toast);
-    }
-    
-    const colores = {
-        success: '#d4edda',
-        danger: '#f8d7da',
-        warning: '#fff3cd',
-        info: '#d1ecf1'
-    };
-    
-    const textoColor = {
-        success: '#155724',
-        danger: '#721c24',
-        warning: '#856404',
-        info: '#0c5460'
-    };
-    
-    toast.style.backgroundColor = colores[tipo] || colores.info;
-    toast.style.color = textoColor[tipo] || textoColor.info;
-    toast.textContent = mensaje;
-    toast.style.display = 'block';
-    toast.style.opacity = '1';
-    
-    clearTimeout(toast._timeout);
-    toast._timeout = setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => {
-            toast.style.display = 'none';
-        }, 300);
-    }, 3000);
-}
     
     function llenarFormularioVisualizacion(datos) {
         console.log('Llenando formulario de visualización BAJAS con datos:', datos);
@@ -2564,9 +2512,59 @@ export function configurarBuscadorFolios(container, cargas) {
     console.log('Buscador de folios por número configurado correctamente');
 }
 
-// ============================================
-// MANEJO DE ACTUALIZACIÓN DE CARGA
-// ============================================
+function mostrarMensajeTemporal(mensaje, tipo = 'info') {
+    const container = document.querySelector('#mainContentArea');
+    if (!container) return;
+    
+    let toast = container.querySelector('.toast-temporal');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'toast-temporal';
+        toast.style.cssText = `
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 9999;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            max-width: 400px;
+        `;
+        container.appendChild(toast);
+    }
+    
+    const colores = {
+        success: '#d4edda',
+        danger: '#f8d7da',
+        warning: '#fff3cd',
+        info: '#d1ecf1'
+    };
+    
+    const textoColor = {
+        success: '#155724',
+        danger: '#721c24',
+        warning: '#856404',
+        info: '#0c5460'
+    };
+    
+    toast.style.backgroundColor = colores[tipo] || colores.info;
+    toast.style.color = textoColor[tipo] || textoColor.info;
+    toast.textContent = mensaje;
+    toast.style.display = 'block';
+    toast.style.opacity = '1';
+    
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 300);
+    }, 3000);
+}
+
 function limpiarCamposOperador(tipo) {
     const prefijo = tipo === 'nuevo' ? 'nuevo' : 'editar';
     const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
