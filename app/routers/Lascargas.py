@@ -149,6 +149,126 @@ def _coalesce_id_empresa(db: Session, id_operador: int, id_empresa: Optional[int
     
     raise HTTPException(status_code=400, detail="No se pudo determinar la empresa")
 
+@router.get("/operadores/buscar-por-placa")
+def buscar_operador_por_placa(
+    placas: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Buscar un operador por su placa del tractocamión.
+    Retorna la información del operador y su versión vigente.
+    """
+    try:
+        query = text("""
+            SELECT 
+                ov.id_operador_version,
+                ov.id_operador,
+                ov.id_empresa,
+                ov.placas_tractocamion,
+                ov.placas_gondola1,
+                ov.placas_gondola2,
+                ov.capacidad_carga_m3,
+                ov.estado,
+                op.nombre_operador,
+                op.numero_telefono,
+                emp.nombre_empresa,
+                emp.id_empresa as empresa_id
+            FROM operador_versiones ov
+            INNER JOIN operadores_nuevo op ON ov.id_operador = op.id_operador
+            LEFT JOIN empresas emp ON ov.id_empresa = emp.id_empresa
+            WHERE ov.placas_tractocamion = :placas
+              AND ov.estado = 'ACTIVO'
+              AND ov.es_vigente = 1
+            ORDER BY ov.fecha_inicio DESC
+            LIMIT 1
+        """)
+        
+        result = db.execute(query, {"placas": placas}).fetchone()
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="No se encontró un operador con esa placa")
+        
+        return {
+            "id_operador": result.id_operador,
+            "id_operador_version": result.id_operador_version,
+            "nombre_operador": result.nombre_operador,
+            "numero_telefono": result.numero_telefono,
+            "placas_tractocamion": result.placas_tractocamion,
+            "placas_gondola1": result.placas_gondola1 or "",
+            "placas_gondola2": result.placas_gondola2 or "",
+            "id_empresa": result.id_empresa,
+            "nombre_empresa": result.nombre_empresa or "",
+            "capacidad_carga_m3": float(result.capacidad_carga_m3) if result.capacidad_carga_m3 else 0,
+            "estado": result.estado
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error buscando operador por placa: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+@router.get("/operadores/buscar-por-placa-con-version")
+def buscar_operador_por_placa_con_version(
+    placas: str,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Buscar un operador por su placa del tractocamión.
+    Similar al anterior pero con más detalles para edición.
+    """
+    try:
+        query = text("""
+            SELECT 
+                ov.id_operador_version,
+                ov.id_operador,
+                ov.id_empresa,
+                ov.placas_tractocamion,
+                ov.placas_gondola1,
+                ov.placas_gondola2,
+                ov.capacidad_carga_m3,
+                ov.estado,
+                ov.es_vigente,
+                op.nombre_operador,
+                op.numero_telefono,
+                emp.nombre_empresa
+            FROM operador_versiones ov
+            INNER JOIN operadores_nuevo op ON ov.id_operador = op.id_operador
+            LEFT JOIN empresas emp ON ov.id_empresa = emp.id_empresa
+            WHERE ov.placas_tractocamion = :placas
+              AND ov.estado = 'ACTIVO'
+            ORDER BY ov.es_vigente DESC, ov.fecha_inicio DESC
+            LIMIT 1
+        """)
+        
+        result = db.execute(query, {"placas": placas}).fetchone()
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="No se encontró un operador con esa placa")
+        
+        return {
+            "id_operador": result.id_operador,
+            "id_operador_version": result.id_operador_version,
+            "nombre_operador": result.nombre_operador,
+            "numero_telefono": result.numero_telefono,
+            "placas_tractocamion": result.placas_tractocamion,
+            "placas_gondola1": result.placas_gondola1 or "",
+            "placas_gondola2": result.placas_gondola2 or "",
+            "id_empresa": result.id_empresa,
+            "nombre_empresa": result.nombre_empresa or "",
+            "capacidad_carga_m3": float(result.capacidad_carga_m3) if result.capacidad_carga_m3 else 0,
+            "estado": result.estado,
+            "es_vigente": bool(result.es_vigente)
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error buscando operador por placa con versión: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 def _to_time_hhmmss(hora: Optional[str]) -> Optional[str]:
     """Convertir hora a formato HH:MM:SS"""
     if not hora:
@@ -652,12 +772,13 @@ def listar_operadores(
                 {
                     "numero_operador": op.numero_operador,
                     "nombre_operador": op.nombre_operador,
+                    "numero_telefono": op.numero_telefono,
                     "placas_tractocamion": op.placas_tractocamion,
                     "placas_gondola1": op.placas_gondola1,
                     "placas_gondola2": op.placas_gondola2,
                     "id_empresa": op.id_empresa,
                     "nombre_empresa": op.nombre_empresa,
-                    "estado": op.estado_operador or "ACTIVO" 
+                    "estado": op.estado_operador or "ACTIVO",
                 }
                 for op in operadores
             ]
