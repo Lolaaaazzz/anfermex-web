@@ -77,11 +77,8 @@ export function getContratos() { return contratosLista; }
 // ============================================
 
 export async function obtenerTodasLasCargas(forceRefresh = false) {
-    console.log(`🔍 obtenerTodasLasCargas llamado con forceRefresh=${forceRefresh}`);
-    console.log(`📦 Caché actual: ${todasLasCargas.length} cargas`);
-    
     if (!forceRefresh && todasLasCargas.length > 0) {
-        console.log(`📦 Usando caché: ${todasLasCargas.length} cargas`);
+        console.log(`Usando caché: ${todasLasCargas.length} cargas`);
         return todasLasCargas;
     }
 
@@ -113,7 +110,7 @@ export async function obtenerTodasLasCargas(forceRefresh = false) {
         window.todasLasCargas = todasLasCargas;
         
         if (data.total && data.total !== todasLasCargas.length) {
-            console.warn(`⚠️ Discrepancia: BD dice ${data.total} pero solo se recibieron ${todasLasCargas.length}`);
+            console.warn(`Discrepancia: BD dice ${data.total} pero solo se recibieron ${todasLasCargas.length}`);
         }
         
         return todasLasCargas;
@@ -146,7 +143,58 @@ export async function obtenerCarga(id) {
 export function getOperadorPorId(id) {
     return listaOperadores.find(op => op.numero_operador == id);
 }
+export async function buscarOperadorPorPlaca(placas) {
+    if (!placas || placas.trim() === '') return null;
+    
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/operadores/buscar-por-placa?placas=${encodeURIComponent(placas.trim())}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
 
+        if (!response.ok) {
+            if (response.status === 404) {
+                return null;
+            }
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Error buscando operador por placa:', error);
+        return null;
+    }
+}
+export async function buscarOperadorPorPlacaYVersion(placas) {
+    if (!placas || placas.trim() === '') return null;
+    
+    try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${API_BASE}/api/lascargas/operadores/buscar-por-placa-con-version?placas=${encodeURIComponent(placas.trim())}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return null;
+            }
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Error buscando operador por placa con versión:', error);
+        return null;
+    }
+}
 export async function obtenerVersionVigenteOperador(operadorId) {
     if (!operadorId) return null;
     try {
@@ -180,7 +228,6 @@ export async function crearCarga(formData) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            // ✅ Cambio: Verificar si es error de folio duplicado
             const mensajeError = errorData.detail || 'Error al crear carga';
             
             // Si el error contiene "Duplicate entry" o "folio", mostrar mensaje amigable
@@ -214,7 +261,6 @@ export async function actualizarCarga(id, formData) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            // ✅ Cambio: Verificar si es error de folio duplicado
             const mensajeError = errorData.detail || 'Error al actualizar carga';
             
             if (mensajeError.toLowerCase().includes('duplicate') || 
