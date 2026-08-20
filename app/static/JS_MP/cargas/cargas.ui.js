@@ -2088,33 +2088,7 @@ export function configurarBuscadorFoliosBajas(container, cargas) {
         
         if (formVer) formVer.style.display = 'none';
     }
-    function limpiarCamposOperador(tipo) {
-    const prefijo = tipo === 'nuevo' ? 'nuevo' : 'editar';
-    const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
-    
-    const campos = [
-        `#${prefijo}-operador`,
-        `#${prefijo}-empresa`,
-        `#${prefijoPlacas}-placas-gondola1`,
-        `#${prefijoPlacas}-placas-gondola2`
-    ];
-    
-    campos.forEach(selector => {
-        const input = document.querySelector(selector);
-        if (input) {
-            if (selector.includes('operador')) {
-                input.value = '';
-                input.removeAttribute('data-operador-id');
-                input.removeAttribute('data-operador-version-id');
-            } else if (selector.includes('empresa')) {
-                input.value = '';
-                input.removeAttribute('data-empresa-id');
-            } else {
-                input.value = '';
-            }
-        }
-    });
-}
+
 
 function mostrarMensajeTemporal(mensaje, tipo = 'info') {
     const container = document.querySelector('#mainContentArea');
@@ -2593,7 +2567,33 @@ export function configurarBuscadorFolios(container, cargas) {
 // ============================================
 // MANEJO DE ACTUALIZACIÓN DE CARGA
 // ============================================
-
+function limpiarCamposOperador(tipo) {
+    const prefijo = tipo === 'nuevo' ? 'nuevo' : 'editar';
+    const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
+    
+    const campos = [
+        `#${prefijo}-operador`,
+        `#${prefijo}-empresa`,
+        `#${prefijoPlacas}-placas-gondola1`,
+        `#${prefijoPlacas}-placas-gondola2`
+    ];
+    
+    campos.forEach(selector => {
+        const input = document.querySelector(selector);
+        if (input) {
+            if (selector.includes('operador')) {
+                input.value = '';
+                input.removeAttribute('data-operador-id');
+                input.removeAttribute('data-operador-version-id');
+            } else if (selector.includes('empresa')) {
+                input.value = '';
+                input.removeAttribute('data-empresa-id');
+            } else {
+                input.value = '';
+            }
+        }
+    });
+}
 export async function manejarActualizacionCarga(container) {
     console.log('🔄 Iniciando actualización de carga...');
     
