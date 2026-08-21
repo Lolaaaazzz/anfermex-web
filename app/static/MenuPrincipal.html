@@ -222,13 +222,13 @@
                         </div>
                     </div>
                 </div>
-                <div class="col" id="modulo-tarifas">
-                    <div class="menu-card" onclick="toggleCollapse('collapseTarifas')">
+                <div class="col" id="modulo-control">
+                    <div class="menu-card" onclick="toggleCollapse('collapseControl')">
                         <div class="menu-header">
                             <i class="fas fa-sliders-h menu-icon"></i>
                             <h3 class="menu-title">Control</h3>
                         </div>
-                        <div class="collapse" id="collapseTarifas" data-bs-parent="#gridMenu">
+                        <div class="collapse" id="collapseControl" data-bs-parent="#gridMenu">
                             <div class="menu-children">
                                 <a href="/app/static/ControlGeneral.html" class="btn btn-child btn-child-view" data-nombre-vista="Control General">
                                     <i class="fas fa-chess-queen me-2"></i> General
@@ -245,6 +245,8 @@
 
             </div>
         </div>
+
+        <!-- BOTÓN SIDEBAR -->
         <button id="btnToggleSidebar" class="sidebar-toggle-btn" title="Regresar al menú principal">
             <i class="fas fa-chevron-right"></i>
         </button>
@@ -458,7 +460,7 @@
                 }
 
                 if (permisos.ver_dashboard) {
-                    const modulos = ['modulo-pagos', 'modulo-operadores', 'modulo-empresas', 'modulo-tarifas'];
+                    const modulos = ['modulo-pagos', 'modulo-operadores', 'modulo-empresas', 'modulo-tarifas', 'modulo-control'];
                     modulos.forEach(id => {
                         const card = document.getElementById(id)?.querySelector('.menu-card');
                         if (card) card.style.display = 'block';
