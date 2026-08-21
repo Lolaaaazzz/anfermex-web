@@ -401,7 +401,76 @@ function cargarChecklistProveedores() {
     container.innerHTML = html;
     actualizarLabelChecklist('filtro-proveedor-label', 'filtro-proveedor-checkboxes', 'proveedores');
 }
+export function configurarBusquedaOperadoresEdicion(container) {
+    console.log('🔧 Configurando búsqueda de operadores por placa para EDICIÓN');
+    
+    const inputPlacaEditar = container.querySelector('#editar-placas-tracto');
+    
+    if (!inputPlacaEditar) {
+        console.warn('⚠️ No se encontró el campo #editar-placas-tracto');
+        return;
+    }
 
+    let ultimoValorPlaca = '';
+
+    inputPlacaEditar.addEventListener('change', function() {
+        const valorActual = this.value.trim();
+        if (valorActual !== ultimoValorPlaca && valorActual) {
+            ultimoValorPlaca = valorActual;
+            autorrellenarPorPlaca(this, 'editar');
+        } else if (valorActual === '') {
+            ultimoValorPlaca = '';
+            limpiarCamposOperador('editar');
+        }
+    });
+
+    inputPlacaEditar.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const valorActual = this.value.trim();
+            if (valorActual) {
+                ultimoValorPlaca = valorActual;
+                autorrellenarPorPlaca(this, 'editar');
+            }
+        }
+    });
+
+    const wrapper = inputPlacaEditar.closest('.mb-2') || inputPlacaEditar.parentElement;
+    if (wrapper) {
+        // Verificar si ya existe un botón de búsqueda
+        let btnBuscar = wrapper.querySelector('.btn-buscar-placa-editar');
+        
+        if (!btnBuscar) {
+            btnBuscar = document.createElement('button');
+            btnBuscar.type = 'button';
+            btnBuscar.className = 'btn btn-sm btn-outline-primary ms-1 btn-buscar-placa-editar';
+            btnBuscar.innerHTML = '<i class="fas fa-search"></i>';
+            btnBuscar.title = 'Buscar operador por placa';
+            btnBuscar.style.flexShrink = '0';
+            
+            btnBuscar.onclick = function() {
+                const valorActual = inputPlacaEditar.value.trim();
+                if (valorActual) {
+                    ultimoValorPlaca = valorActual;
+                    autorrellenarPorPlaca(inputPlacaEditar, 'editar');
+                }
+            };
+            
+            // Envolver el input en un input-group si no lo está
+            const parent = inputPlacaEditar.parentElement;
+            if (!parent.classList.contains('input-group')) {
+                const inputGroup = document.createElement('div');
+                inputGroup.className = 'input-group input-group-sm';
+                parent.replaceChild(inputGroup, inputPlacaEditar);
+                inputGroup.appendChild(inputPlacaEditar);
+                inputGroup.appendChild(btnBuscar);
+            } else {
+                parent.appendChild(btnBuscar);
+            }
+        }
+    }
+
+}
 function cargarChecklistContratos() {
     const container = document.getElementById('filtro-contrato-checkboxes');
     if (!container) return;
