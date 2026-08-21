@@ -1635,7 +1635,7 @@ export function procesarSeleccionOperador(input, tipo) {
     let operadorEncontrado = null;
     
     operadorEncontrado = operadores.find(op => {
-        const textoBase = `${op.numero_operador}.- ${op.nombre_operador} - ${op.placas_tractocamion || 'Sin placas'}`;
+        const textoBase = op.nombre_operador;
         const textoCompleto = op.estado === 'INACTIVO' ? `${textoBase} [INACTIVO]` : textoBase;
         return textoCompleto === valor || textoBase === valor;
     });
@@ -1660,7 +1660,7 @@ export function procesarSeleccionOperador(input, tipo) {
     if (operadorEncontrado) {
         console.log('Operador encontrado:', operadorEncontrado);
 
-        const textoBase = `${operadorEncontrado.numero_operador}.- ${operadorEncontrado.nombre_operador} - ${operadorEncontrado.placas_tractocamion || 'Sin placas'}`;
+        const textoBase =operadorEncontrado.nombre_operador;
         input.value = textoBase;
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
