@@ -1518,12 +1518,6 @@ function configurarBusquedaOperadores(container) {
 
     // ✅ CONFIGURAR BÚSQUEDA POR PLACA PARA NUEVO
     if (inputPlacaNuevo) {
-        // Evento para buscar automáticamente al perder el foco o presionar Enter
-        inputPlacaNuevo.addEventListener('blur', function() {
-            if (this.value.trim()) {
-                autorrellenarPorPlaca(this, 'nuevo');
-            }
-        });
         
         inputPlacaNuevo.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
@@ -1559,12 +1553,6 @@ function configurarBusquedaOperadores(container) {
 
     // ✅ CONFIGURAR BÚSQUEDA POR PLACA PARA EDICIÓN
     if (inputPlacaEditar) {
-        inputPlacaEditar.addEventListener('blur', function() {
-            if (this.value.trim()) {
-                autorrellenarPorPlaca(this, 'editar');
-            }
-        });
-        
         inputPlacaEditar.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -1616,14 +1604,6 @@ function configurarBusquedaOperadores(container) {
                 datalist.appendChild(option);
             });
         }
-
-        input.addEventListener('blur', function() {
-            setTimeout(() => {
-                if (this.value.trim()) {
-                    procesarSeleccionOperador(this, tipo);
-                }
-            }, 200);
-        });
 
         input.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
