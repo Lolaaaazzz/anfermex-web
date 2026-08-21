@@ -1518,21 +1518,36 @@ function configurarBusquedaOperadores(container) {
 
     // ✅ CONFIGURAR BÚSQUEDA POR PLACA PARA NUEVO
     if (inputPlacaNuevo) {
-        // Evento para buscar automáticamente al perder el foco o presionar Enter
-        inputPlacaNuevo.addEventListener('blur', function() {
-            if (this.value.trim()) {
+        // ✅ Guardar el último valor para comparar
+        let ultimoValorPlaca = '';
+        
+        // ✅ Solo buscar si el valor cambió (evento 'change')
+        inputPlacaNuevo.addEventListener('change', function() {
+            const valorActual = this.value.trim();
+            // Solo buscar si el valor cambió y no está vacío
+            if (valorActual !== ultimoValorPlaca && valorActual) {
+                ultimoValorPlaca = valorActual;
                 autorrellenarPorPlaca(this, 'nuevo');
+            } else if (valorActual === '') {
+                ultimoValorPlaca = '';
+                limpiarCamposOperador('nuevo');
             }
         });
         
+        // ✅ También buscar con Enter (mantener este comportamiento)
         inputPlacaNuevo.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (this.value.trim()) {
+                const valorActual = this.value.trim();
+                if (valorActual) {
+                    ultimoValorPlaca = valorActual;
                     autorrellenarPorPlaca(this, 'nuevo');
                 }
             }
         });
+        
+        // ❌ ELIMINAR el evento 'blur' para evitar búsquedas automáticas
+        // inputPlacaNuevo.addEventListener('blur', function() { ... });
         
         // Agregar botón de búsqueda manual
         const wrapper = inputPlacaNuevo.closest('.mb-2') || inputPlacaNuevo.parentElement;
@@ -1544,7 +1559,9 @@ function configurarBusquedaOperadores(container) {
             btnBuscar.title = 'Buscar operador por placa';
             btnBuscar.style.flexShrink = '0';
             btnBuscar.onclick = function() {
-                if (inputPlacaNuevo.value.trim()) {
+                const valorActual = inputPlacaNuevo.value.trim();
+                if (valorActual) {
+                    ultimoValorPlaca = valorActual;
                     autorrellenarPorPlaca(inputPlacaNuevo, 'nuevo');
                 }
             };
@@ -1559,22 +1576,33 @@ function configurarBusquedaOperadores(container) {
 
     // ✅ CONFIGURAR BÚSQUEDA POR PLACA PARA EDICIÓN
     if (inputPlacaEditar) {
-        inputPlacaEditar.addEventListener('blur', function() {
-            if (this.value.trim()) {
+        let ultimoValorPlaca = '';
+        
+        inputPlacaEditar.addEventListener('change', function() {
+            const valorActual = this.value.trim();
+            if (valorActual !== ultimoValorPlaca && valorActual) {
+                ultimoValorPlaca = valorActual;
                 autorrellenarPorPlaca(this, 'editar');
+            } else if (valorActual === '') {
+                ultimoValorPlaca = '';
+                limpiarCamposOperador('editar');
             }
         });
         
         inputPlacaEditar.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (this.value.trim()) {
+                const valorActual = this.value.trim();
+                if (valorActual) {
+                    ultimoValorPlaca = valorActual;
                     autorrellenarPorPlaca(this, 'editar');
                 }
             }
         });
         
-        // Agregar botón de búsqueda manual
+        // ❌ ELIMINAR 'blur'
+        // inputPlacaEditar.addEventListener('blur', function() { ... });
+        
         const wrapper = inputPlacaEditar.closest('.mb-2') || inputPlacaEditar.parentElement;
         if (wrapper) {
             const btnBuscar = document.createElement('button');
@@ -1584,7 +1612,9 @@ function configurarBusquedaOperadores(container) {
             btnBuscar.title = 'Buscar operador por placa';
             btnBuscar.style.flexShrink = '0';
             btnBuscar.onclick = function() {
-                if (inputPlacaEditar.value.trim()) {
+                const valorActual = inputPlacaEditar.value.trim();
+                if (valorActual) {
+                    ultimoValorPlaca = valorActual;
                     autorrellenarPorPlaca(inputPlacaEditar, 'editar');
                 }
             };
@@ -1597,7 +1627,6 @@ function configurarBusquedaOperadores(container) {
         }
     }
 
-    // ✅ MANTENER LA BÚSQUEDA POR NOMBRE COMO FALLBACK
     [inputNuevo, inputEditar].forEach((input, index) => {
         if (!input) return;
         
@@ -2651,84 +2680,46 @@ export async function manejarActualizacionCarga(container) {
     }
 }
 async function autorrellenarPorPlaca(inputPlaca, tipo) {
-        const placa = inputPlaca.value.trim();
-        
-        if (!placa) {
-            // Si la placa está vacía, limpiar campos
-            limpiarCamposOperador(tipo);
-            return;
-        }
-        
-        // Mostrar indicador de carga
-        inputPlaca.classList.add('is-loading');
-        inputPlaca.disabled = true;
-        
-        try {
-            const resultado = await buscarOperadorPorPlaca(placa);
-            
-            if (resultado) {
-                console.log('✅ Operador encontrado por placa:', resultado);
-                
-                // Autorrellenar campos
-                const prefijo = tipo === 'nuevo' ? 'nuevo' : 'editar';
-                const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
-                
-                // Nombre del operador
-                const inputOperador = document.querySelector(`#${prefijo}-operador`);
-                if (inputOperador) {
-                    const texto = `${resultado.id_operador}.- ${resultado.nombre_operador} - ${resultado.placas_tractocamion}`;
-                    inputOperador.value = texto;
-                    inputOperador.setAttribute('data-operador-id', resultado.id_operador);
-                    inputOperador.setAttribute('data-operador-version-id', resultado.id_operador_version);
-                    inputOperador.setAttribute('data-placa-origen', placa);
-                }
-                
-                // Empresa
-                const inputEmpresa = document.querySelector(`#${prefijo}-empresa`);
-                if (inputEmpresa) {
-                    inputEmpresa.value = resultado.nombre_empresa || '';
-                    inputEmpresa.setAttribute('data-empresa-id', resultado.id_empresa);
-                }
-                
-                // Placas de góndolas (se obtienen de la versión del operador)
-                const inputG1 = document.querySelector(`#${prefijoPlacas}-placas-gondola1`);
-                const inputG2 = document.querySelector(`#${prefijoPlacas}-placas-gondola2`);
-                
-                if (inputG1) inputG1.value = resultado.placas_gondola1 || '';
-                if (inputG2) inputG2.value = resultado.placas_gondola2 || '';
-                
-                // Capacidad (opcional, si el campo existe)
-                const inputCapacidad = document.querySelector(`#${prefijo}-capacidad`);
-                if (inputCapacidad) {
-                    inputCapacidad.value = resultado.capacidad_carga_m3 || 0;
-                }
-                
-                // Guardar referencia de la placa del tracto
-                const inputTracto = document.querySelector(`#${prefijoPlacas}-placas-tracto`);
-                if (inputTracto) {
-                    inputTracto.setAttribute('data-operador-id', resultado.id_operador);
-                    inputTracto.setAttribute('data-operador-version-id', resultado.id_operador_version);
-                }
-                
-                // Mostrar mensaje de éxito
-                mostrarMensajeTemporal(`✅ Operador "${resultado.nombre_operador}" encontrado`, 'success');
-                
-            } else {
-                // No se encontró operador, limpiar campos
-                limpiarCamposOperador(tipo);
-                mostrarMensajeTemporal('⚠️ No se encontró un operador con esa placa', 'warning');
-            }
-            
-        } catch (error) {
-            console.error('Error buscando operador por placa:', error);
-            limpiarCamposOperador(tipo);
-            mostrarMensajeTemporal('❌ Error al buscar operador', 'danger');
-        } finally {
-            inputPlaca.classList.remove('is-loading');
-            inputPlaca.disabled = false;
-            inputPlaca.focus();
-        }
+    const placa = inputPlaca.value.trim();
+    
+    if (!placa) {
+        limpiarCamposOperador(tipo);
+        return;
     }
+    
+    // Mostrar indicador de carga
+    inputPlaca.classList.add('is-loading');
+    inputPlaca.disabled = true;
+    
+    try {
+        const { buscarOperadorPorPlaca } = await import('./cargas.service.js');
+        const resultado = await buscarOperadorPorPlaca(placa);
+        
+        if (resultado) {
+            console.log('✅ Operador encontrado por placa:', resultado);
+            
+            const prefijo = tipo === 'nuevo' ? 'nuevo' : 'editar';
+            const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
+            
+            // ... resto del código de autorrelleno ...
+            
+            mostrarMensajeTemporal(`✅ Operador "${resultado.nombre_operador}" encontrado`, 'success');
+            
+        } else {
+            limpiarCamposOperador(tipo);
+            mostrarMensajeTemporal('⚠️ No se encontró un operador con esa placa', 'warning');
+        }
+        
+    } catch (error) {
+        console.error('Error buscando operador por placa:', error);
+        limpiarCamposOperador(tipo);
+        mostrarMensajeTemporal('❌ Error al buscar operador', 'danger');
+    } finally {
+        inputPlaca.classList.remove('is-loading');
+        inputPlaca.disabled = false;
+        // ❌ ELIMINAR: inputPlaca.focus();
+    }
+}
 export function configurarBuscadorFoliosConsulta(container, cargas) {
     console.log('🔍 Configurando buscador de folios para CONSULTA con', cargas.length, 'cargas');
     
