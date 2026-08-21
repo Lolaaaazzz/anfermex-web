@@ -1665,8 +1665,8 @@ export function procesarSeleccionOperador(input, tipo) {
         input.setAttribute('data-operador-id', operadorEncontrado.numero_operador);
         input.setAttribute('data-empresa-id', operadorEncontrado.id_empresa);
 
-        const prefijoEmpresa = tipo === 'nuevo' ? 'nueva' : 'editar';
-        const prefijoPlacas = tipo === 'nuevo' ? 'nuevas' : 'editar';
+        const prefijoEmpresa = tipo === 'nuevo' ? 'nuevo' : 'editar';
+        const prefijoPlacas = tipo === 'nuevo' ? 'nuevo' : 'editar';
 
         const empresaInput = document.querySelector(`#${prefijoEmpresa}-empresa`);
         if (empresaInput) {
