@@ -117,7 +117,7 @@
                                    placeholder="Ingresa las placas para buscar operador..."
                                    autocomplete="off">
                                     <button type="button" class="btn btn-outline-primary" 
-                                            onclick="const input = document.getElementById('editar-placas-tracto'); const event = new KeyboardEvent('keydown', { key: 'Enter' }); input.dispatchEvent(event);"
+                                            onclick="document.getElementById('editar-placas-tracto').dispatchEvent(new Event('change'))"
                                             title="Buscar operador por placa">
                                         <i class="fas fa-search"></i>
                                     </button>
