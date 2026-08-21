@@ -1351,7 +1351,7 @@ async function cargarDatosEdicion(container, cargaId) {
             if (operador) {
                 const inputOperador = container.querySelector('#editar-operador');
                 if (inputOperador) {
-                    const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                    const textoCompleto = operador.nombre_operador;
                     inputOperador.value = textoCompleto;
                     inputOperador.setAttribute('data-operador-id', operador.numero_operador);
                     
@@ -2358,7 +2358,7 @@ export function configurarBuscadorFolios(container, cargas) {
             const operador = operadores.find(op => op.numero_operador == carga.id_operador);
             
             if (operador) {
-                const textoCompleto = `${operador.numero_operador}.- ${operador.nombre_operador} - ${operador.placas_tractocamion || 'Sin placas'}`;
+                const textoCompleto = operador.nombre_operador;
                 if (inputOperador) {
                     inputOperador.value = textoCompleto;
                     inputOperador.setAttribute('data-operador-id', operador.numero_operador);
@@ -2656,7 +2656,7 @@ async function autorrellenarPorPlaca(inputPlaca, tipo) {
                 // Nombre del operador
                 const inputOperador = document.querySelector(`#${prefijo}-operador`);
                 if (inputOperador) {
-                    const texto = `${resultado.id_operador}.- ${resultado.nombre_operador} - ${resultado.placas_tractocamion}`;
+                    const texto = resultado.nombre_operador;
                     inputOperador.value = texto;
                     inputOperador.setAttribute('data-operador-id', resultado.id_operador);
                     inputOperador.setAttribute('data-operador-version-id', resultado.id_operador_version);
