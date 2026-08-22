@@ -81,7 +81,7 @@
     </div>
 </div>
 
- <style>
+<style>
     /* Desplegable de Filtros */
     .filtros-desplegables summary {
         cursor: pointer;
@@ -102,7 +102,15 @@
         content: " ▲";
     }
 
-    /* Resaltados de Cambios (Difs) Suaves / Apagados */
+    /* Estilo oscuro y limpio para el Folio */
+    .folio-tag {
+        color: #0f172a;
+        font-weight: 700;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: -0.2px;
+    }
+
+    /* Resaltados de Cambios (Difs) Sobrios y Suaves */
     .text-diff-old {
         text-decoration: line-through;
         color: #991b1b;
@@ -120,31 +128,44 @@
         font-weight: 500;
     }
 
-    /* Badges de Entidades y Acciones (Colores Neutros / Pasteles) */
-    .badge-soft-primary {
+    /* ETIQUETAS UNIFORMES Y NEUTRAS (Sin colores variados) */
+    
+    /* 1. Etiqueta de Entidad: Estilo solido neutro pero estructurado */
+    .badge-entidad {
         background-color: #f1f5f9;
-        color: #334155;
+        color: #1e293b;
         border: 1px solid #cbd5e1;
+        font-weight: 600;
+        font-size: 0.72rem;
+        letter-spacing: 0.5px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        display: inline-block;
     }
-    .badge-soft-success {
-        background-color: #f0fdf4;
-        color: #166534;
-        border: 1px solid #bbf7d0;
+
+    /* 2. Etiqueta de Acción: Estilo contorneado/sutil para diferenciarlo visualmente de la Entidad */
+    .badge-accion {
+        background-color: transparent;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        font-weight: 500;
+        font-size: 0.7rem;
+        padding: 2px 7px;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
     }
-    .badge-soft-warning {
-        background-color: #fffbeb;
-        color: #92400e;
-        border: 1px solid #fef3c7;
-    }
-    .badge-soft-danger {
-        background-color: #fef2f2;
-        color: #991b1b;
-        border: 1px solid #fecaca;
-    }
-    .badge-soft-info {
-        background-color: #f0f9ff;
-        color: #075985;
-        border: 1px solid #bae6fd;
+
+    /* Punto indicador neutro para dar jerarquía clara sin usar parches de color */
+    .badge-accion::before {
+        content: "";
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background-color: #64748b;
     }
 
     .table-hover tbody tr:hover {
