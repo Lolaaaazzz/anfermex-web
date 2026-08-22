@@ -1,5 +1,3 @@
-// app/static/JS_MP/control/control.ui.js
-
 import {
     obtenerAuditoria,
     formatearFechaAuditoria,
@@ -24,18 +22,17 @@ let datosAuditoria = [];
 
 export function renderizarCambio(registro) {
     if (registro.accion === 'CREACION') {
-        return `<div><i class="bi bi-plus-circle text-success me-1"></i> Creación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
+        return `<div>Creación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
     }
     
     if (registro.accion === 'ELIMINACION') {
-        return `<div><i class="bi bi-trash text-danger me-1"></i> Eliminación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
+        return `<div>Eliminación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
     }
     
     if (registro.accion === 'CAMBIO_ESTADO') {
         return `<div>
-            <i class="bi bi-arrow-repeat text-info me-1"></i>
             Estado: <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
-            <i class="bi bi-arrow-right mx-1"></i>
+            →
             <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
         </div>`;
     }
@@ -43,10 +40,9 @@ export function renderizarCambio(registro) {
     // EDICION
     if (registro.campo_modificado) {
         return `<div>
-            <i class="bi bi-pencil-square text-warning me-1"></i>
             <strong>${escapeHtml(registro.campo_modificado)}:</strong>
             <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
-            <i class="bi bi-arrow-right mx-1"></i>
+            →
             <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
         </div>`;
     }
@@ -79,7 +75,6 @@ export function mostrarAuditoria(container, data) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="text-center text-muted py-4">
-                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                     No hay registros de auditoría
                 </td>
             </tr>
@@ -118,7 +113,134 @@ export function mostrarAuditoria(container, data) {
 }
 
 // ============================================
-// FUNCIONES DE PAGINACIÓN
+// FUNCIONES DE IMPRESIÓN
+// ============================================
+
+export function imprimirReporteAuditoria(container) {
+    const tabla = container.querySelector('#tabla-auditoria');
+
+    if (!tabla || datosAuditoria.length === 0) {
+        alert('No hay registros en la tabla para imprimir');
+        return;
+    }
+
+    const ventana = window.open('', '_blank');
+    ventana.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>ANFERMEX - REPORTE DE AUDITORÍA</title>
+            <style>
+                * { 
+                    -webkit-print-color-adjust: exact !important; 
+                    print-color-adjust: exact !important; 
+                    color-adjust: exact !important;
+                }
+                body { 
+                    font-family: Arial, sans-serif; 
+                    font-size: 10px; 
+                    margin: 0;
+                    padding: 10px 20px 20px 20px;
+                    background: white;
+                }
+                
+                .header-reporte {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte img {
+                    width: 100%;
+                    height: 80px;
+                    object-fit: cover;
+                    display: block;
+                }
+                
+                .header-reporte h2 {
+                    color: #063649;
+                    margin: 8px 0 0 0;
+                    font-size: 14px;
+                }
+                
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    font-size: 9px;
+                }
+                
+                th { 
+                    background-color: #063649 !important; 
+                    color: white !important; 
+                    padding: 5px 3px; 
+                    text-align: center; 
+                    font-weight: bold;
+                }
+                
+                td { 
+                    padding: 4px 3px; 
+                    border: 1px solid #ddd; 
+                    text-align: center;
+                    vertical-align: middle;
+                }
+                
+                tr:nth-child(even) { 
+                    background-color: #f8f9fa; 
+                }
+                
+                .text-diff-old {
+                    text-decoration: line-through;
+                    color: #dc2626 !important;
+                    background-color: #fee2e2 !important;
+                    padding: 1px 4px;
+                    border-radius: 3px;
+                }
+                .text-diff-new {
+                    color: #166534 !important;
+                    background-color: #dcfce7 !important;
+                    padding: 1px 4px;
+                    border-radius: 3px;
+                    font-weight: 600;
+                }
+                
+                @media print {
+                    @page {
+                        margin: 0.5cm;
+                        size: landscape;
+                    }
+                    
+                    body { 
+                        margin: 0; 
+                        padding: 5px 10px 10px 10px; 
+                        font-size: 8px;
+                    }
+                    
+                    th { 
+                        background-color: #063649 !important; 
+                        color: white !important; 
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header-reporte">
+                <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
+                <h2>ANFERMEX - REPORTE DE AUDITORÍA</h2>
+            </div>
+            ${tabla.outerHTML}
+        </body>
+        </html>
+    `);
+    ventana.document.close();
+    
+    setTimeout(() => {
+        ventana.print();
+    }, 800);
+}
+
+// ============================================
+// PAGINACIÓN Y EVENTOS
 // ============================================
 
 function renderizarPaginacion(container) {
@@ -136,13 +258,13 @@ function renderizarPaginacion(container) {
         <button class="btn btn-outline-secondary btn-sm" 
                 ${paginaActual === 1 ? 'disabled' : ''} 
                 onclick="window.cambiarPaginaControl(${paginaActual - 1})">
-            «
+            Anterior
         </button>
-        <span class="px-2 py-1">${paginaActual} / ${totalPaginas}</span>
+        <span class="px-2 py-1 small text-muted">${paginaActual} / ${totalPaginas}</span>
         <button class="btn btn-outline-secondary btn-sm" 
                 ${paginaActual === totalPaginas ? 'disabled' : ''} 
                 onclick="window.cambiarPaginaControl(${paginaActual + 1})">
-            »
+            Siguiente
         </button>
     `;
     
@@ -156,18 +278,13 @@ export function cambiarPaginaControl(container, nuevaPagina) {
     cargarYMostrarAuditoria(container);
 }
 
-// ============================================
-// CARGA Y FILTRADO
-// ============================================
-
 export async function cargarYMostrarAuditoria(container) {
     const tbody = container.querySelector('#auditoria-body');
     if (tbody) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" class="text-center text-muted py-4">
-                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                    Cargando...
+                    Cargando registros...
                 </td>
             </tr>
         `;
@@ -221,31 +338,25 @@ export function limpiarFiltros(container) {
     cargarYMostrarAuditoria(container);
 }
 
-// ============================================
-// CONFIGURACIÓN DE EVENTOS
-// ============================================
-
 export function configurarEventosAuditoria(container) {
-    // Botón aplicar filtros
     const btnFiltrar = container.querySelector('#btn-aplicar-filtros');
     if (btnFiltrar) {
-        btnFiltrar.addEventListener('click', function() {
-            aplicarFiltros(container);
-        });
+        btnFiltrar.addEventListener('click', () => aplicarFiltros(container));
     }
 
-    // Botón limpiar filtros
     const btnLimpiar = container.querySelector('#btn-limpiar-filtros');
     if (btnLimpiar) {
-        btnLimpiar.addEventListener('click', function() {
-            limpiarFiltros(container);
-        });
+        btnLimpiar.addEventListener('click', () => limpiarFiltros(container));
     }
 
-    // Enter en búsqueda
+    const btnImprimir = container.querySelector('#btn-imprimir-auditoria');
+    if (btnImprimir) {
+        btnImprimir.addEventListener('click', () => imprimirReporteAuditoria(container));
+    }
+
     const busquedaInput = container.querySelector('#filtro-busqueda');
     if (busquedaInput) {
-        busquedaInput.addEventListener('keydown', function(e) {
+        busquedaInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
                 aplicarFiltros(container);
@@ -253,27 +364,19 @@ export function configurarEventosAuditoria(container) {
         });
     }
 
-    // Cambio en entidad
     const entidadSelect = container.querySelector('#filtro-entidad');
     if (entidadSelect) {
-        entidadSelect.addEventListener('change', function() {
-            aplicarFiltros(container);
-        });
+        entidadSelect.addEventListener('change', () => aplicarFiltros(container));
     }
 
-    // Cambio en fechas
     const fechaDesde = container.querySelector('#filtro-fecha-desde');
     const fechaHasta = container.querySelector('#filtro-fecha-hasta');
-    
     [fechaDesde, fechaHasta].forEach(input => {
         if (input) {
-            input.addEventListener('change', function() {
-                aplicarFiltros(container);
-            });
+            input.addEventListener('change', () => aplicarFiltros(container));
         }
     });
 
-    // Exponer funciones globales
     window.cambiarPaginaControl = function(nuevaPagina) {
         cambiarPaginaControl(container, nuevaPagina);
     };
