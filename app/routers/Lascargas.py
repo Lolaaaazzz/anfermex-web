@@ -1455,27 +1455,6 @@ def crear_carga(carga: CargaCreate, db: Session = Depends(get_db), user: dict = 
         result = db.execute(query_insert, params)
         carga_id = result.lastrowid
         
-        # ✅ REGISTRAR CREACIÓN EN AUDITORÍA
-        usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
-        usuario_id = user.get('id')
-        
-        registrar_auditoria(
-            db=db,
-            entidad="CARGA",
-            entidad_id=carga_id,
-            folio=carga.folio,
-            accion="CREACION",
-            usuario_id=usuario_id,
-            usuario_nombre=usuario_nombre,
-            usuario_rol=usuario_rol,
-            campo_modificado=None,
-            valor_anterior=None,
-            valor_nuevo=None,
-            detalles_adicionales={
-                "datos_creacion": carga.dict()
-            }
-        )
-        
         db.commit()
         
         return {
