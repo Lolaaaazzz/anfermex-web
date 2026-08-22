@@ -1,383 +1,153 @@
-import {
-    obtenerAuditoria,
-    formatearFechaAuditoria,
-    obtenerBadgeEntidad,
-    obtenerBadgeAccion,
-    escapeHtml
-} from './control.service.js';
+<div class="card form-view-card border-0 shadow-sm h-100">
+    <!-- Header Profesional -->
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0 fw-semibold">Control General - Historial de Cambios</h5>
+            <small class="text-white-50">Auditoría y registro de movimientos del sistema</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary font-monospace" id="contador-auditoria">0 registros</span>
+            <button class="btn btn-outline-light btn-sm" id="btn-imprimir-auditoria" title="Imprimir reporte completo">
+                Imprimir
+            </button>
+        </div>
+    </div>
 
-// ============================================
-// VARIABLES DE ESTADO
-// ============================================
-
-let paginaActual = 1;
-let elementosPorPagina = 50;
-let totalRegistros = 0;
-let filtrosActuales = {};
-let datosAuditoria = [];
-
-// ============================================
-// FUNCIONES DE RENDERIZADO
-// ============================================
-
-export function renderizarCambio(registro) {
-    if (registro.accion === 'CREACION') {
-        return `<div>Creación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
-    }
-    
-    if (registro.accion === 'ELIMINACION') {
-        return `<div>Eliminación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
-    }
-    
-    if (registro.accion === 'CAMBIO_ESTADO') {
-        return `<div>
-            Estado: <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
-            →
-            <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
-        </div>`;
-    }
-    
-    // EDICION
-    if (registro.campo_modificado) {
-        return `<div>
-            <strong>${escapeHtml(registro.campo_modificado)}:</strong>
-            <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
-            →
-            <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
-        </div>`;
-    }
-    
-    return `<div><span class="text-muted">Cambio registrado</span></div>`;
-}
-
-export function mostrarAuditoria(container, data) {
-    const tbody = container.querySelector('#auditoria-body');
-    const contador = container.querySelector('#contador-auditoria');
-    const infoPaginacion = container.querySelector('#info-paginacion');
-    
-    if (!tbody) return;
-
-    if (contador) {
-        contador.textContent = `${data.total || 0} registros`;
-    }
-
-    if (infoPaginacion) {
-        const inicio = (paginaActual - 1) * elementosPorPagina + 1;
-        const fin = Math.min(paginaActual * elementosPorPagina, data.total || 0);
-        if (data.total > 0) {
-            infoPaginacion.textContent = `Mostrando ${inicio} - ${fin} de ${data.total} registros`;
-        } else {
-            infoPaginacion.textContent = 'No hay registros';
-        }
-    }
-
-    if (!data.items || data.items.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5" class="text-center text-muted py-4">
-                    No hay registros de auditoría
-                </td>
-            </tr>
-        `;
-        renderizarPaginacion(container);
-        return;
-    }
-
-    let html = '';
-    data.items.forEach(reg => {
-        html += `
-            <tr>
-                <td>
-                    <div class="fw-semibold text-dark">${escapeHtml(reg.usuario_nombre || 'Desconocido')}</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">${escapeHtml(reg.usuario_rol || 'Usuario')}</div>
-                </td>
-                <td>
-                    <div class="fw-medium text-dark">${formatearFechaAuditoria(reg.fecha_hora)}</div>
-                </td>
-                <td>
-                    <div class="fw-semibold>${escapeHtml(reg.folio || 'N/A')}</div>
-                </td>
-                <td>
-                    ${obtenerBadgeEntidad(reg.entidad)}
-                    <div class="mt-1">${obtenerBadgeAccion(reg.accion)}</div>
-                </td>
-                <td>
-                    ${renderizarCambio(reg)}
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
-    renderizarPaginacion(container);
-}
-
-// ============================================
-// FUNCIONES DE IMPRESIÓN
-// ============================================
-
-export function imprimirReporteAuditoria(container) {
-    const tabla = container.querySelector('#tabla-auditoria');
-
-    if (!tabla || datosAuditoria.length === 0) {
-        alert('No hay registros en la tabla para imprimir');
-        return;
-    }
-
-    const ventana = window.open('', '_blank');
-    ventana.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>ANFERMEX - REPORTE DE AUDITORÍA</title>
-            <style>
-                * { 
-                    -webkit-print-color-adjust: exact !important; 
-                    print-color-adjust: exact !important; 
-                    color-adjust: exact !important;
-                }
-                body { 
-                    font-family: Arial, sans-serif; 
-                    font-size: 10px; 
-                    margin: 0;
-                    padding: 10px 20px 20px 20px;
-                    background: white;
-                }
-                
-                .header-reporte {
-                    text-align: center;
-                    margin-bottom: 15px;
-                    padding-bottom: 10px;
-                    border-bottom: 2px solid #063649;
-                }
-                
-                .header-reporte img {
-                    width: 100%;
-                    height: 80px;
-                    object-fit: cover;
-                    display: block;
-                }
-                
-                .header-reporte h2 {
-                    color: #063649;
-                    margin: 8px 0 0 0;
-                    font-size: 14px;
-                }
-                
-                table { 
-                    width: 100%; 
-                    border-collapse: collapse; 
-                    font-size: 9px;
-                }
-                
-                th { 
-                    background-color: #063649 !important; 
-                    color: white !important; 
-                    padding: 5px 3px; 
-                    text-align: center; 
-                    font-weight: bold;
-                }
-                
-                td { 
-                    padding: 4px 3px; 
-                    border: 1px solid #ddd; 
-                    text-align: center;
-                    vertical-align: middle;
-                }
-                
-                tr:nth-child(even) { 
-                    background-color: #f8f9fa; 
-                }
-                
-                .text-diff-old {
-                    text-decoration: line-through;
-                    color: #dc2626 !important;
-                    background-color: #fee2e2 !important;
-                    padding: 1px 4px;
-                    border-radius: 3px;
-                }
-                .text-diff-new {
-                    color: #166534 !important;
-                    background-color: #dcfce7 !important;
-                    padding: 1px 4px;
-                    border-radius: 3px;
-                    font-weight: 600;
-                }
-                
-                @media print {
-                    @page {
-                        margin: 0.5cm;
-                        size: landscape;
-                    }
-                    
-                    body { 
-                        margin: 0; 
-                        padding: 5px 10px 10px 10px; 
-                        font-size: 8px;
-                    }
-                    
-                    th { 
-                        background-color: #063649 !important; 
-                        color: white !important; 
-                    }
-                }
-            </style>
-        </head>
-        <body>
-            <div class="header-reporte">
-                <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
-                <h2>ANFERMEX - REPORTE DE AUDITORÍA</h2>
+    <div class="card-body p-3">
+        <!-- Panel Desplegable de Filtros -->
+        <details class="filtros-desplegables mb-3">
+            <summary class="btn btn-sm btn-light border fw-semibold text-secondary mb-2 select-none">
+                Filtros de Búsqueda
+            </summary>
+            <div class="p-3 bg-light rounded border mt-2">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-medium small text-muted mb-1">Buscar</label>
+                        <input type="text" class="form-control form-control-sm" id="filtro-busqueda" placeholder="Folio o usuario...">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-medium small text-muted mb-1">Entidad</label>
+                        <select class="form-select form-select-sm" id="filtro-entidad">
+                            <option value="">Todas</option>
+                            <option value="CARGA">Carga</option>
+                            <option value="DESCARGA">Descarga</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-medium small text-muted mb-1">Rango de fechas</label>
+                        <div class="input-group input-group-sm">
+                            <input type="date" class="form-control" id="filtro-fecha-desde">
+                            <span class="input-group-text bg-white">a</span>
+                            <input type="date" class="form-control" id="filtro-fecha-hasta">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-dark btn-sm w-100" id="btn-aplicar-filtros">Filtrar</button>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary btn-sm w-100" id="btn-limpiar-filtros">Limpiar</button>
+                    </div>
+                </div>
             </div>
-            ${tabla.outerHTML}
-        </body>
-        </html>
-    `);
-    ventana.document.close();
-    
-    setTimeout(() => {
-        ventana.print();
-    }, 800);
-}
+        </details>
 
-// ============================================
-// PAGINACIÓN Y EVENTOS
-// ============================================
+        <!-- Tabla Limpia y Profesional -->
+        <div class="table-responsive rounded border">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;" id="tabla-auditoria">
+                <thead class="bg-light border-bottom">
+                    <tr>
+                        <th style="width: 18%;" class="fw-bold text-secondary">Usuario</th>
+                        <th style="width: 17%;" class="fw-bold text-secondary">Fecha y Hora</th>
+                        <th style="width: 10%;" class="fw-bold text-secondary">Folio</th>
+                        <th style="width: 10%;" class="fw-bold text-secondary">Entidad</th>
+                        <th style="width: 45%;" class="fw-bold text-secondary">Cambio Realizado</th>
+                    </tr>
+                </thead>
+                <tbody id="auditoria-body">
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            No hay registros de auditoría
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-function renderizarPaginacion(container) {
-    const controles = container.querySelector('#controles-paginacion');
-    if (!controles) return;
+        <!-- Paginación -->
+        <div class="d-flex justify-content-between align-items-center pt-3 mt-2 border-top">
+            <div class="text-muted small" id="info-paginacion">Mostrando 0 registros</div>
+            <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
+        </div>
+    </div>
+</div>
 
-    const totalPaginas = Math.ceil(totalRegistros / elementosPorPagina);
-    
-    if (totalPaginas <= 1) {
-        controles.innerHTML = '';
-        return;
+ <style>
+    /* Desplegable de Filtros */
+    .filtros-desplegables summary {
+        cursor: pointer;
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+    }
+    .filtros-desplegables summary::-webkit-details-marker {
+        display: none;
+    }
+    .filtros-desplegables summary::after {
+        content: " ▼";
+        font-size: 0.65rem;
+        margin-left: 6px;
+        opacity: 0.7;
+    }
+    .filtros-desplegables[open] summary::after {
+        content: " ▲";
     }
 
-    let html = `
-        <button class="btn btn-outline-secondary btn-sm" 
-                ${paginaActual === 1 ? 'disabled' : ''} 
-                onclick="window.cambiarPaginaControl(${paginaActual - 1})">
-            Anterior
-        </button>
-        <span class="px-2 py-1 small text-muted">${paginaActual} / ${totalPaginas}</span>
-        <button class="btn btn-outline-secondary btn-sm" 
-                ${paginaActual === totalPaginas ? 'disabled' : ''} 
-                onclick="window.cambiarPaginaControl(${paginaActual + 1})">
-            Siguiente
-        </button>
-    `;
-    
-    controles.innerHTML = html;
-}
-
-export function cambiarPaginaControl(container, nuevaPagina) {
-    const totalPaginas = Math.ceil(totalRegistros / elementosPorPagina);
-    if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
-    paginaActual = nuevaPagina;
-    cargarYMostrarAuditoria(container);
-}
-
-export async function cargarYMostrarAuditoria(container) {
-    const tbody = container.querySelector('#auditoria-body');
-    if (tbody) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5" class="text-center text-muted py-4">
-                    Cargando registros...
-                </td>
-            </tr>
-        `;
+    /* Resaltados de Cambios (Difs) Suaves / Apagados */
+    .text-diff-old {
+        text-decoration: line-through;
+        color: #991b1b;
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        padding: 1px 6px;
+        border-radius: 4px;
+    }
+    .text-diff-new {
+        color: #166534;
+        background-color: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-weight: 500;
     }
 
-    const params = {
-        limit: elementosPorPagina,
-        offset: (paginaActual - 1) * elementosPorPagina,
-        ...filtrosActuales
-    };
-
-    const data = await obtenerAuditoria(params);
-    totalRegistros = data.total || 0;
-    datosAuditoria = data.items || [];
-    
-    mostrarAuditoria(container, data);
-}
-
-export function aplicarFiltros(container) {
-    const busqueda = container.querySelector('#filtro-busqueda')?.value?.trim() || '';
-    const entidad = container.querySelector('#filtro-entidad')?.value || '';
-    const fechaDesde = container.querySelector('#filtro-fecha-desde')?.value || '';
-    const fechaHasta = container.querySelector('#filtro-fecha-hasta')?.value || '';
-
-    filtrosActuales = {};
-    
-    if (busqueda) filtrosActuales.folio = busqueda;
-    if (entidad) filtrosActuales.entidad = entidad;
-    if (fechaDesde) filtrosActuales.fecha_desde = fechaDesde;
-    if (fechaHasta) filtrosActuales.fecha_hasta = fechaHasta;
-
-    paginaActual = 1;
-    cargarYMostrarAuditoria(container);
-}
-
-export function limpiarFiltros(container) {
-    const inputs = [
-        '#filtro-busqueda',
-        '#filtro-entidad',
-        '#filtro-fecha-desde',
-        '#filtro-fecha-hasta'
-    ];
-    
-    inputs.forEach(selector => {
-        const input = container.querySelector(selector);
-        if (input) input.value = '';
-    });
-
-    filtrosActuales = {};
-    paginaActual = 1;
-    cargarYMostrarAuditoria(container);
-}
-
-export function configurarEventosAuditoria(container) {
-    const btnFiltrar = container.querySelector('#btn-aplicar-filtros');
-    if (btnFiltrar) {
-        btnFiltrar.addEventListener('click', () => aplicarFiltros(container));
+    /* Badges de Entidades y Acciones (Colores Neutros / Pasteles) */
+    .badge-soft-primary {
+        background-color: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+    }
+    .badge-soft-success {
+        background-color: #f0fdf4;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+    .badge-soft-warning {
+        background-color: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fef3c7;
+    }
+    .badge-soft-danger {
+        background-color: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+    .badge-soft-info {
+        background-color: #f0f9ff;
+        color: #075985;
+        border: 1px solid #bae6fd;
     }
 
-    const btnLimpiar = container.querySelector('#btn-limpiar-filtros');
-    if (btnLimpiar) {
-        btnLimpiar.addEventListener('click', () => limpiarFiltros(container));
+    .table-hover tbody tr:hover {
+        background-color: #f8fafc;
     }
-
-    const btnImprimir = container.querySelector('#btn-imprimir-auditoria');
-    if (btnImprimir) {
-        btnImprimir.addEventListener('click', () => imprimirReporteAuditoria(container));
-    }
-
-    const busquedaInput = container.querySelector('#filtro-busqueda');
-    if (busquedaInput) {
-        busquedaInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                aplicarFiltros(container);
-            }
-        });
-    }
-
-    const entidadSelect = container.querySelector('#filtro-entidad');
-    if (entidadSelect) {
-        entidadSelect.addEventListener('change', () => aplicarFiltros(container));
-    }
-
-    const fechaDesde = container.querySelector('#filtro-fecha-desde');
-    const fechaHasta = container.querySelector('#filtro-fecha-hasta');
-    [fechaDesde, fechaHasta].forEach(input => {
-        if (input) {
-            input.addEventListener('change', () => aplicarFiltros(container));
-        }
-    });
-
-    window.cambiarPaginaControl = function(nuevaPagina) {
-        cambiarPaginaControl(container, nuevaPagina);
-    };
-}
+</style>
