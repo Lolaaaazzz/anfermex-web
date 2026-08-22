@@ -308,11 +308,30 @@ def comparar_y_registrar_cambios_carga(
 
 
 def obtener_nombre_usuario(user: dict) -> tuple:
-    """Obtener nombre de usuario y rol desde el diccionario de usuario"""
-    nombre = user.get('nombre_usuario') or user.get('email') or 'Usuario'
-    rol = user.get('rol') or user.get('role') or 'Usuario'
+    if not user:
+        return "Usuario Desconocido", "Usuario"
+    
+    # ✅ CORREGIDO: Usar 'username' en lugar de 'nombre_usuario'
+    nombre = (
+        user.get('username') or          # ✅ Esta es la clave correcta
+        user.get('nombre_usuario') or 
+        user.get('email') or 
+        user.get('sub')
+    )
+    
+    if not nombre and user.get('id'):
+        nombre = f"Usuario_{user.get('id')}"
+    elif not nombre:
+        nombre = "Usuario Desconocido"
+    
+    rol = (
+        user.get('role') or      # ✅ Esta es la clave correcta
+        user.get('rol') or 
+        user.get('tipo_usuario') or
+        'Usuario'
+    )
+    
     return nombre, rol
-
 
 # ====== Servicios Auxiliares ======
 def _buscar_id_lugar(db: Session, nombre_lugar: str, tipo_lugar: str = None) -> Optional[int]:
