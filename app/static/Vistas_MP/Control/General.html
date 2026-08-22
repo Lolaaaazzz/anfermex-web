@@ -1,221 +1,365 @@
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control de Cambios y Bitácora</title>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <style>
-        body { background-color: #f8f9fa; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-        .card-header-custom { background-color: #0f172a; color: #fff; }
-        .badge-carga { background-color: #3b82f6; color: #fff; }
-        .badge-descarga { background-color: #10b981; color: #fff; }
-        .table-hover tbody tr:hover { background-color: #f1f5f9; }
-        .text-diff-old { text-decoration: line-through; color: #dc2626; background-color: #fee2e2; padding: 1px 4px; border-radius: 3px; }
-        .text-diff-new { color: #166534; background-color: #dcfce7; padding: 1px 4px; border-radius: 3px; font-weight: 600; }
-    </style>
-    </head>
-    <body class="py-4">
-
-    <div class="container-fluid px-4">
-    
-    <!-- Encabezado de la Sección -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-        <h3 class="fw-bold text-dark mb-1">Control General</h3>
+<!-- app/static/Vistas_MP/Control/General.html -->
+<div class="card form-view-card border-0 shadow-sm h-100">
+    <div class="card-header" style="background-color: #0f172a; color: white;">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-columns-reverse me-2"></i> Control General - Historial de Cambios
+            </h5>
+            <span class="badge bg-light text-dark" id="contador-auditoria">0 registros</span>
         </div>
-        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-excel me-1"></i> Exportar Reporte</button>
     </div>
+    <div class="card-body p-0" style="overflow-y: auto;">
 
-    <!-- Barra de Filtros -->
-    <div class="card border-0 shadow-sm">
-    <div class="card-header card-header-custom py-3 d-flex justify-content-between align-items-center">
-      <div class="d-flex align-items-center gap-2">
-        <span class="fw-semibold"><i class="bi bi-list-columns-reverse me-2"></i>Historial de Ediciones</span>
-        <!-- Botón / Flecha para desplegar filtros -->
-        <button class="btn btn-sm btn-outline-light border-0 btn-toggle-filtros ms-2 d-flex align-items-center gap-1" 
-                type="button" 
-                data-bs-toggle="collapse" 
-                data-bs-target="#desplegableFiltros" 
-                aria-expanded="false" 
-                aria-controls="desplegableFiltros">
-          <small class="text-white-50">Filtros</small>
-          <i class="bi bi-chevron-down icon-arrow"></i>
-        </button>
-      </div>
-      <span class="badge bg-light text-dark">4 Registros encontrados</span>
-    </div>
-
-    <div class="collapse border-bottom bg-light" id="desplegableFiltros">
-      <div class="p-3">
-        <div class="row g-2">
-          <div class="col-md-3">
-            <label class="form-label fs-7 fw-semibold text-muted mb-1">Búsqueda por usuario o folio</label>
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-              <input type="text" class="form-control" placeholder="Ej: Juan Pérez o CARG-089">
+        <!-- Filtros -->
+        <div class="p-3 bg-light border-bottom">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small mb-1">Buscar</label>
+                    <input type="text" class="form-control form-control-sm" id="filtro-busqueda" placeholder="Folio o usuario...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold small mb-1">Entidad</label>
+                    <select class="form-select form-select-sm" id="filtro-entidad">
+                        <option value="">Todas</option>
+                        <option value="CARGA">Carga</option>
+                        <option value="DESCARGA">Descarga</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold small mb-1">Rango de fechas</label>
+                    <div class="input-group input-group-sm">
+                        <input type="date" class="form-control" id="filtro-fecha-desde">
+                        <span class="input-group-text">a</span>
+                        <input type="date" class="form-control" id="filtro-fecha-hasta">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary btn-sm w-100" id="btn-aplicar-filtros">
+                        <i class="bi bi-funnel me-1"></i> Filtrar
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary btn-sm w-100" id="btn-limpiar-filtros">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar
+                    </button>
+                </div>
             </div>
-          </div>
-          <div class="col-md-3">
-            <label class="form-label fs-7 fw-semibold text-muted mb-1">Tipo de viaje</label>
-            <select class="form-select form-select-sm">
-              <option value="">Todos los tipos</option>
-              <option value="CARGA">Carga</option>
-              <option value="DESCARGA">Descarga</option>
-            </select>
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fs-7 fw-semibold text-muted mb-1">Rango de fechas</label>
-            <div class="input-group input-group-sm">
-              <input type="date" class="form-control">
-              <span class="input-group-text">a</span>
-              <input type="date" class="form-control">
-            </div>
-          </div>
-          <div class="col-md-2 d-flex align-items-end">
-            <button class="btn btn-secondary btn-sm w-100"><i class="bi bi-funnel me-1"></i> Filtrar</button>
-          </div>
         </div>
-      </div>
-    </div>
-    <div class="card-body p-0">
+
+        <!-- Tabla -->
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
-            <thead class="table-light">
-                <tr>
-                <th scope="col" style="width: 18%;">Usuario</th>
-                <th scope="col" style="width: 18%;">Fecha y Hora</th>
-                <th scope="col" style="width: 14%;">Folio</th>
-                <th scope="col" style="width: 14%;">Tipo de Viaje</th>
-                <th scope="col" style="width: 50%;">Observación</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Registro 1 -->
-                <tr>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div>
-                            <div class="fw-semibold text-dark">Juan Pérez</div>
-                            <div class="text-muted" style="font-size: 0.75rem;">Operaciones</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <div class="fw-medium text-dark">21/Ago/2026</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">14:30:15 hrs</div>
-                </td>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div>
-                            <div class="fw-semibold text-dark">2000</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <span class="badge badge-descarga px-2 py-1"><i class="bi bi-arrow-down-circle me-1"></i>Descarga</span>
-                </td>
-                <td>
-                    <div>Cambio de estado del viaje: <span class="text-diff-old">Pendiente</span> ➔ <span class="text-diff-new">Descargada</span>. Se registró folio de mina <span class="fw-bold">#FM-4820</span>.</div>
-                </td>
-                </tr>
-
-                <!-- Registro 2 -->
-                <tr>
-                <td>
-                    <div class="d-flex align-items-center">
-                    <div>
-                        <div class="fw-semibold text-dark">María López</div>
-                    </div>
-                    </div>
-                </td>
-                <td>
-                    <div class="fw-medium text-dark">21/Ago/2026</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">11:15:02 hrs</div>
-                </td>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div>
-                            <div class="fw-semibold text-dark">2001</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <span class="badge badge-carga px-2 py-1"><i class="bi bi-arrow-up-circle me-1"></i>Carga</span>
-                </td>
-                <td>
-                    <div>Ajuste de volumen m³: <span class="text-diff-old">50.0 m³</span> ➔ <span class="text-diff-new">60.0 m³</span>. Placas de tracto corregidas: <span class="text-diff-old">16-FA-8G</span> ➔ <span class="text-diff-new">84-US-1C</span>.</div>
-                </td>
-                </tr>
-
-                <!-- Registro 3 -->
-                <tr>
-                <td>
-                    <div class="d-flex align-items-center">
-                    <div>
-                        <div class="fw-semibold text-dark">Abel González</div>
-                        <div class="text-muted" style="font-size: 0.75rem;">Capturista</div>
-                    </div>
-                    </div>
-                </td>
-                <td>
-                    <div class="fw-medium text-dark">20/Ago/2026</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">18:05:40 hrs</div>
-                </td>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div>
-                            <div class="fw-semibold text-dark">2002</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <span class="badge badge-descarga px-2 py-1"><i class="bi bi-arrow-down-circle me-1"></i>Descarga</span>
-                </td>
-                <td>
-                    <div>Actualización de peso descargado: <span class="text-diff-old">0.0 m³</span> ➔ <span class="text-diff-new">45.5 m³</span>. Destino asignado: <span class="fw-bold">Planta B</span>.</div>
-                </td>
-                </tr>
-
-                <!-- Registro 4 -->
-                <tr>
-                <td>
-                    <div class="d-flex align-items-center">
-                    <div>
-                        <div class="fw-semibold text-dark">María López</div>
-                        <div class="text-muted" style="font-size: 0.75rem;">Logística</div>
-                    </div>
-                    </div>
-                </td>
-                <td>
-                    <div class="fw-medium text-dark">20/Ago/2026</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">09:00:00 hrs</div>
-                </td>
-                <td>
-                    <div class="d-flex align-items-center">
-                        <div>
-                            <div class="fw-semibold text-dark">2003</div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <span class="badge badge-carga px-2 py-1"><i class="bi bi-arrow-up-circle me-1"></i>Carga</span>
-                </td>
-                <td>
-                    <div>Cambio de operador en el viaje de <span class="fw-bold">Abel González</span> (Transporte Aguilar). a <span class="fw-bold">Juan Gomez</span> (Lauritas)</div>
-                </td>
-                </tr>
-            </tbody>
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;" id="tabla-auditoria">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 15%;">Usuario</th>
+                        <th style="width: 15%;">Fecha y Hora</th>
+                        <th style="width: 10%;">Folio</th>
+                        <th style="width: 10%;">Entidad</th>
+                        <th style="width: 50%;">Cambio Realizado</th>
+                    </tr>
+                </thead>
+                <tbody id="auditoria-body">
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fa-2x d-block mb-2"></i>
+                            No hay registros de auditoría
+                        </td>
+                    </tr>
+                </tbody>
             </table>
         </div>
+
+        <!-- Paginación -->
+        <div class="d-flex justify-content-between align-items-center p-2 border-top">
+            <div class="text-muted small" id="info-paginacion">Mostrando 0 registros</div>
+            <div class="btn-group btn-group-sm" id="controles-paginacion"></div>
         </div>
     </div>
+</div>
 
-
+<script type="module">
+    // Script para cargar auditoría desde el backend
+    const API_BASE = '';
+    
+    let paginaActual = 1;
+    let elementosPorPagina = 50;
+    let totalRegistros = 0;
+    
+    // Función para obtener el token
+    function getToken() {
+        return localStorage.getItem('token');
+    }
+    
+    // Función para formatear fecha
+    function formatearFecha(fecha) {
+        if (!fecha) return '';
+        try {
+            const date = new Date(fecha);
+            return date.toLocaleDateString('es-MX') + ' ' + date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        } catch {
+            return fecha;
+        }
+    }
+    
+    // Función para obtener badge de entidad
+    function obtenerBadgeEntidad(entidad) {
+        const badges = {
+            'CARGA': 'bg-primary',
+            'DESCARGA': 'bg-success'
+        };
+        const clase = badges[entidad] || 'bg-secondary';
+        const iconos = {
+            'CARGA': 'bi-arrow-up-circle',
+            'DESCARGA': 'bi-arrow-down-circle'
+        };
+        const icono = iconos[entidad] || 'bi-circle';
+        return `<span class="badge ${clase}"><i class="bi ${icono} me-1"></i>${entidad}</span>`;
+    }
+    
+    // Función para obtener badge de acción
+    function obtenerBadgeAccion(accion) {
+        const badges = {
+            'CREACION': 'bg-success',
+            'EDICION': 'bg-warning',
+            'ELIMINACION': 'bg-danger',
+            'CAMBIO_ESTADO': 'bg-info'
+        };
+        const clase = badges[accion] || 'bg-secondary';
+        const iconos = {
+            'CREACION': 'bi-plus-circle',
+            'EDICION': 'bi-pencil-square',
+            'ELIMINACION': 'bi-trash',
+            'CAMBIO_ESTADO': 'bi-arrow-repeat'
+        };
+        const icono = iconos[accion] || 'bi-circle';
+        return `<span class="badge ${clase}"><i class="bi ${icono} me-1"></i>${accion}</span>`;
+    }
+    
+    // Función para renderizar el cambio en la celda de observación
+    function renderizarCambio(registro) {
+        if (registro.accion === 'CREACION') {
+            return `<div><i class="bi bi-plus-circle text-success me-1"></i> Creación de ${registro.entidad.toLowerCase()} <strong>${registro.folio || 'N/A'}</strong></div>`;
+        }
         
-    </div>
-</body>
-</html>
+        if (registro.accion === 'ELIMINACION') {
+            return `<div><i class="bi bi-trash text-danger me-1"></i> Eliminación de ${registro.entidad.toLowerCase()} <strong>${registro.folio || 'N/A'}</strong></div>`;
+        }
+        
+        if (registro.accion === 'CAMBIO_ESTADO') {
+            return `<div>
+                <i class="bi bi-arrow-repeat text-info me-1"></i>
+                Estado: <span class="text-diff-old">${registro.valor_anterior || 'N/A'}</span>
+                <i class="bi bi-arrow-right mx-1"></i>
+                <span class="text-diff-new">${registro.valor_nuevo || 'N/A'}</span>
+            </div>`;
+        }
+        
+        // EDICION
+        if (registro.campo_modificado) {
+            return `<div>
+                <i class="bi bi-pencil-square text-warning me-1"></i>
+                <strong>${registro.campo_modificado}:</strong>
+                <span class="text-diff-old">${registro.valor_anterior || 'N/A'}</span>
+                <i class="bi bi-arrow-right mx-1"></i>
+                <span class="text-diff-new">${registro.valor_nuevo || 'N/A'}</span>
+            </div>`;
+        }
+        
+        return `<div><span class="text-muted">Cambio registrado</span></div>`;
+    }
+    
+    // Cargar auditoría
+    async function cargarAuditoria() {
+        const token = getToken();
+        if (!token) {
+            console.warn('No hay token');
+            return;
+        }
+        
+        const tbody = document.getElementById('auditoria-body');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                    Cargando...
+                </td>
+            </tr>
+        `;
+        
+        try {
+            const params = new URLSearchParams();
+            params.append('limit', elementosPorPagina);
+            params.append('offset', (paginaActual - 1) * elementosPorPagina);
+            
+            const busqueda = document.getElementById('filtro-busqueda')?.value;
+            if (busqueda) params.append('folio', busqueda);
+            
+            const entidad = document.getElementById('filtro-entidad')?.value;
+            if (entidad) params.append('entidad', entidad);
+            
+            const fechaDesde = document.getElementById('filtro-fecha-desde')?.value;
+            if (fechaDesde) params.append('fecha_desde', fechaDesde);
+            
+            const fechaHasta = document.getElementById('filtro-fecha-hasta')?.value;
+            if (fechaHasta) params.append('fecha_hasta', fechaHasta);
+            
+            const url = `${API_BASE}/api/lascargas/auditoria?${params.toString()}`;
+            
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Error ${response.status}`);
+            }
+            
+            const data = await response.json();
+            totalRegistros = data.total || 0;
+            
+            // Actualizar contador
+            document.getElementById('contador-auditoria').textContent = `${totalRegistros} registros`;
+            document.getElementById('info-paginacion').textContent = `Mostrando ${data.items.length} de ${totalRegistros} registros`;
+            
+            if (data.items.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox fa-2x d-block mb-2"></i>
+                            No hay registros de auditoría
+                        </td>
+                    </tr>
+                `;
+                renderizarPaginacion();
+                return;
+            }
+            
+            let html = '';
+            data.items.forEach(reg => {
+                html += `
+                    <tr>
+                        <td>
+                            <div class="fw-semibold text-dark">${reg.usuario_nombre || 'Desconocido'}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">${reg.usuario_rol || 'Usuario'}</div>
+                        </td>
+                        <td>
+                            <div class="fw-medium text-dark">${formatearFecha(reg.fecha_hora)}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-primary">${reg.folio || 'N/A'}</div>
+                        </td>
+                        <td>
+                            ${obtenerBadgeEntidad(reg.entidad)}
+                            <div class="mt-1">${obtenerBadgeAccion(reg.accion)}</div>
+                        </td>
+                        <td>
+                            ${renderizarCambio(reg)}
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+            renderizarPaginacion();
+            
+        } catch (error) {
+            console.error('Error cargando auditoría:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center text-danger py-4">
+                        <i class="bi bi-exclamation-triangle fa-2x d-block mb-2"></i>
+                        Error al cargar los datos: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+    
+    // Renderizar paginación
+    function renderizarPaginacion() {
+        const controles = document.getElementById('controles-paginacion');
+        const totalPaginas = Math.ceil(totalRegistros / elementosPorPagina);
+        
+        if (totalPaginas <= 1) {
+            controles.innerHTML = '';
+            return;
+        }
+        
+        let html = `
+            <button class="btn btn-outline-secondary btn-sm" 
+                    ${paginaActual === 1 ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual - 1})">
+                «
+            </button>
+            <span class="px-2 py-1">${paginaActual} / ${totalPaginas}</span>
+            <button class="btn btn-outline-secondary btn-sm" 
+                    ${paginaActual === totalPaginas ? 'disabled' : ''} 
+                    onclick="cambiarPagina(${paginaActual + 1})">
+                »
+            </button>
+        `;
+        
+        controles.innerHTML = html;
+    }
+    
+    // Cambiar página
+    window.cambiarPagina = function(nuevaPagina) {
+        paginaActual = nuevaPagina;
+        cargarAuditoria();
+    };
+    
+    // Event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        cargarAuditoria();
+        
+        document.getElementById('btn-aplicar-filtros')?.addEventListener('click', function() {
+            paginaActual = 1;
+            cargarAuditoria();
+        });
+        
+        document.getElementById('btn-limpiar-filtros')?.addEventListener('click', function() {
+            document.getElementById('filtro-busqueda').value = '';
+            document.getElementById('filtro-entidad').value = '';
+            document.getElementById('filtro-fecha-desde').value = '';
+            document.getElementById('filtro-fecha-hasta').value = '';
+            paginaActual = 1;
+            cargarAuditoria();
+        });
+        
+        // Enter en búsqueda
+        document.getElementById('filtro-busqueda')?.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                paginaActual = 1;
+                cargarAuditoria();
+            }
+        });
+    });
+    
+    // Exponer funciones globalmente
+    window.cargarAuditoria = cargarAuditoria;
+</script>
+
+<style>
+    .text-diff-old {
+        text-decoration: line-through;
+        color: #dc2626;
+        background-color: #fee2e2;
+        padding: 1px 4px;
+        border-radius: 3px;
+    }
+    .text-diff-new {
+        color: #166534;
+        background-color: #dcfce7;
+        padding: 1px 4px;
+        border-radius: 3px;
+        font-weight: 600;
+    }
+    .badge {
+        font-weight: 500;
+    }
+    .table-hover tbody tr:hover {
+        background-color: #f1f5f9;
+    }
+</style>
