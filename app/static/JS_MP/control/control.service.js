@@ -94,41 +94,20 @@ export function formatearFechaAuditoria(fecha) {
 }
 
 export function obtenerBadgeEntidad(entidad) {
-    const badges = {
-        'CARGA': 'bg-primary',
-        'DESCARGA': 'bg-success',
-        'OPERADOR': 'bg-info',
-        'CONTRATO': 'bg-warning',
-        'EMPRESA': 'bg-secondary'
-    };
-    const clases = {
-        'CARGA': 'bi-arrow-up-circle',
-        'DESCARGA': 'bi-arrow-down-circle',
-        'OPERADOR': 'bi-person',
-        'CONTRATO': 'bi-file-earmark-text',
-        'EMPRESA': 'bi-building'
-    };
-    const clase = badges[entidad] || 'bg-secondary';
-    const icono = clases[entidad] || 'bi-circle';
-    return `<span class="badge ${clase}"><i class="bi ${icono} me-1"></i>${entidad}</span>`;
+    // Todas las entidades tienen un formato neutro uniforme, en mayúsculas y limpio
+    const texto = escapeHtml(entidad || 'GENERAL');
+    return `<span class="badge-entidad">${texto}</span>`;
 }
 
 export function obtenerBadgeAccion(accion) {
-    const badges = {
-        'CREACION': 'bg-success',
-        'EDICION': 'bg-warning',
-        'ELIMINACION': 'bg-danger',
-        'CAMBIO_ESTADO': 'bg-info'
-    };
-    const iconos = {
-        'CREACION': 'bi-plus-circle',
-        'EDICION': 'bi-pencil-square',
-        'ELIMINACION': 'bi-trash',
-        'CAMBIO_ESTADO': 'bi-arrow-repeat'
-    };
-    const clase = badges[accion] || 'bg-secondary';
-    const icono = iconos[accion] || 'bi-circle';
-    return `<span class="badge ${clase}"><i class="bi ${icono} me-1"></i>${accion}</span>`;
+    // La acción se diferencia por tipografía/borde, conservando tonos neutros
+    let textoAccion = 'Modificación';
+    
+    if (accion === 'CREACION') textoAccion = 'Creación';
+    if (accion === 'ELIMINACION') textoAccion = 'Eliminación';
+    if (accion === 'CAMBIO_ESTADO') textoAccion = 'Estado';
+
+    return `<span class="badge-accion">${textoAccion}</span>`;
 }
 
 export function escapeHtml(text) {
