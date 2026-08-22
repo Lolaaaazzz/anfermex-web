@@ -95,7 +95,8 @@ export function mostrarAuditoria(container, data) {
                     <div class="fw-medium text-dark">${formatearFechaAuditoria(reg.fecha_hora)}</div>
                 </td>
                 <td>
-                    <div class="fw-semibold text-primary">${escapeHtml(reg.folio || 'N/A')}</div>
+                    <!-- Folio en tono oscuro en lugar de azul -->
+                    <div class="fw-bold text-dark font-monospace">${escapeHtml(reg.folio || 'N/A')}</div>
                 </td>
                 <td>
                     ${obtenerBadgeEntidad(reg.entidad)}
