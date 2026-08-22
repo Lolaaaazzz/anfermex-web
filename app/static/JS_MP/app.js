@@ -1,6 +1,9 @@
+// app/static/JS_MP/app.js
+
 import { initCargas } from './cargas/cargas.init.js';
 import { initDescargas } from './descargas/descargas.init.js';
 import { initPagos } from './pagos/pagos.init.js';
+import { initControl } from './control/control.init.js';  // ✅ AGREGAR
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -21,8 +24,7 @@ export async function cargarVista(ruta) {
             carpeta = partes[0];
             rutaNormalizada = ruta;
             
-            
-            //módulo según el nombre del archivo - CARGAS
+            // Módulo según el nombre del archivo - CARGAS
             if (nombreArchivo === 'Altas') modulo = 'vista-altas';
             else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
             else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
@@ -30,14 +32,18 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
             
-            // módulo - DESCARGAS
+            // Módulo - DESCARGAS
             else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
 
-            //modulo - PAGOS
+            // Módulo - PAGOS
             else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
+
+            // ✅ Módulo - CONTROL
+            else if (nombreArchivo === 'General') modulo = 'vista-control-general';
+            else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
 
             // Si no se detectó ningún módulo, intentar detectar por carpeta
             else {
@@ -47,12 +53,17 @@ export async function cargarVista(ruta) {
                     else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
                 }
+                // ✅ CONTROL
+                if (carpeta === 'Control') {
+                    if (nombreArchivo === 'General') modulo = 'vista-control-general';
+                    else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
+                }
             }
         } else {
-            // ✅ Sin carpeta, buscar en las carpetas conocidas
+            // Sin carpeta, buscar en las carpetas conocidas
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios'];
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -75,7 +86,7 @@ export async function cargarVista(ruta) {
                 console.warn(`⚠️ No se encontró la vista en ninguna carpeta: ${ruta}`);
             }
             
-            // ✅ Asignar módulo - CARGAS (CORREGIDO)
+            // Asignar módulo - CARGAS
             if (ruta === 'Altas') modulo = 'vista-altas';
             else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (ruta === 'Cambios') modulo = 'vista-cambios';
@@ -83,12 +94,15 @@ export async function cargarVista(ruta) {
             else if (ruta === 'Reportes') modulo = 'vista-reportes';
             else if (ruta === 'Consulta') modulo = 'vista-consulta';
             
-            // ✅ Asignar módulo - DESCARGAS (CORREGIDO)
+            // Asignar módulo - DESCARGAS
             else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
             
+            // ✅ CONTROL
+            else if (ruta === 'General') modulo = 'vista-control-general';
+            else if (ruta === 'ReportesControl') modulo = 'vista-control-reportes';
             
             // ✅ Si no se detectó, intentar por carpeta
             else if (carpeta === 'Descargas') {
@@ -96,6 +110,11 @@ export async function cargarVista(ruta) {
                 else if (ruta === 'Cambios') modulo = 'vista-cambios-descarga';
                 else if (ruta === 'Consulta') modulo = 'vista-consulta-descarga';
                 else if (ruta === 'Reportes') modulo = 'vista-reportes-descarga';
+            }
+            // ✅ CONTROL
+            else if (carpeta === 'Control') {
+                if (ruta === 'General') modulo = 'vista-control-general';
+                else if (ruta === 'Reportes') modulo = 'vista-control-reportes';
             }
         }
         
@@ -124,11 +143,17 @@ export async function cargarVista(ruta) {
         if (modulo) {
             console.log(`🚀 Inicializando módulo: ${modulo}`);
             
-            // Determinar si es de descargas
+            // Determinar el tipo de módulo
             const esDescarga = modulo.includes('descarga');
+            const esControl = modulo.includes('control');
+            const esPagos = modulo.includes('pagos');
             
-            if (esDescarga) {
+            if (esControl) {
+                await initControl(modulo, contentArea);
+            } else if (esDescarga) {
                 await initDescargas(modulo, contentArea);
+            } else if (esPagos) {
+                await initPagos(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
@@ -136,24 +161,21 @@ export async function cargarVista(ruta) {
             console.warn('⚠️ Vista sin inicialización específica');
             
             // ✅ INTENTAR DETECTAR POR CARPETA COMO FALLBACK
-            if (carpeta === 'Descargas') {
-                console.log('🔄 Intentando inicializar como descargas por fallback...');
+            if (carpeta === 'Control') {
+                console.log('🔄 Intentando inicializar como control por fallback...');
                 try {
-                    const { initDescargas } = await import('./descargas/descargas.init.js');
-                    // Determinar el módulo por el nombre del archivo
+                    const { initControl } = await import('./control/control.init.js');
                     const nombreArchivo = rutaNormalizada.split('/').pop();
                     let moduloFallback = null;
-                    if (nombreArchivo === 'AltasDescarga' || nombreArchivo === 'Altas') moduloFallback = 'vista-altas-descarga';
-                    else if (nombreArchivo === 'CambiosDescarga' || nombreArchivo === 'Cambios') moduloFallback = 'vista-cambios-descarga';
-                    else if (nombreArchivo === 'ConsultaDescarga' || nombreArchivo === 'Consulta') moduloFallback = 'vista-consulta-descarga';
-                    else if (nombreArchivo === 'ReportesDescarga' || nombreArchivo === 'Reportes') moduloFallback = 'vista-reportes-descarga';
+                    if (nombreArchivo === 'General') moduloFallback = 'vista-control-general';
+                    else if (nombreArchivo === 'Reportes') moduloFallback = 'vista-control-reportes';
                     
                     if (moduloFallback) {
                         console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
-                        await initDescargas(moduloFallback, contentArea);
+                        await initControl(moduloFallback, contentArea);
                     }
                 } catch (error) {
-                    console.error('❌ Error en fallback de descargas:', error);
+                    console.error('❌ Error en fallback de control:', error);
                 }
             }
         }
