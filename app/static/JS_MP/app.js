@@ -25,7 +25,9 @@ export async function cargarVista(ruta) {
             carpeta = partes[0];
             rutaNormalizada = ruta;
             
-            // Módulo según el nombre del archivo - CARGAS
+            // ============================================
+            // Módulo - CARGAS
+            // ============================================
             if (nombreArchivo === 'Altas') modulo = 'vista-altas';
             else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
             else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
@@ -33,20 +35,33 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
             else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
             
+            // ============================================
             // Módulo - DESCARGAS
+            // ============================================
             else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
             else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
             else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
 
+            // ============================================
             // Módulo - PAGOS
+            // ============================================
             else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
 
-            // ✅ Módulo - CONTROL
+            // ============================================
+            // ✅ Módulo - OPERADORES
+            // ============================================
+            else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
+
+            // ============================================
+            // Módulo - CONTROL
+            // ============================================
             else if (nombreArchivo === 'General') modulo = 'vista-control-general';
             else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
 
-            // Si no se detectó ningún módulo, intentar detectar por carpeta
+            // ============================================
+            // Si no se detectó, intentar por carpeta
+            // ============================================
             else {
                 if (carpeta === 'Descargas') {
                     if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
@@ -54,7 +69,11 @@ export async function cargarVista(ruta) {
                     else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
                 }
-                // ✅ CONTROL
+                // ✅ OPERADORES por carpeta
+                if (carpeta === 'Operadores') {
+                    if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
+                }
+                // ✅ CONTROL por carpeta
                 if (carpeta === 'Control') {
                     if (nombreArchivo === 'General') modulo = 'vista-control-general';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
@@ -64,7 +83,7 @@ export async function cargarVista(ruta) {
             // Sin carpeta, buscar en las carpetas conocidas
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos'];
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -101,6 +120,9 @@ export async function cargarVista(ruta) {
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
             
+            // ✅ Asignar módulo - OPERADORES
+            else if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
+            
             // ✅ CONTROL
             else if (ruta === 'General') modulo = 'vista-control-general';
             else if (ruta === 'ReportesControl') modulo = 'vista-control-reportes';
@@ -111,6 +133,10 @@ export async function cargarVista(ruta) {
                 else if (ruta === 'Cambios') modulo = 'vista-cambios-descarga';
                 else if (ruta === 'Consulta') modulo = 'vista-consulta-descarga';
                 else if (ruta === 'Reportes') modulo = 'vista-reportes-descarga';
+            }
+            // ✅ OPERADORES por carpeta
+            else if (carpeta === 'Operadores') {
+                if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
             }
             // ✅ CONTROL
             else if (carpeta === 'Control') {
@@ -166,7 +192,18 @@ export async function cargarVista(ruta) {
             console.warn('⚠️ Vista sin inicialización específica');
             
             // ✅ INTENTAR DETECTAR POR CARPETA COMO FALLBACK
-            if (carpeta === 'Control') {
+            if (carpeta === 'Operadores') {
+                console.log('🔄 Intentando inicializar como operadores por fallback...');
+                try {
+                    const { initOperadores } = await import('./operadores/operadores.init.js');
+                    const nombreArchivo = rutaNormalizada.split('/').pop();
+                    if (nombreArchivo === 'AltasOperador') {
+                        await initOperadores('vista-altas-operador', contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de operadores:', error);
+                }
+            } else if (carpeta === 'Control') {
                 console.log('🔄 Intentando inicializar como control por fallback...');
                 try {
                     const { initControl } = await import('./control/control.init.js');
