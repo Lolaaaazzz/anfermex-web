@@ -4,7 +4,8 @@ import {
     cargarYMostrarAuditoria,
     configurarEventosAuditoria,
     aplicarFiltros,
-    limpiarFiltros
+    limpiarFiltros,
+    cargarYActualizarEntidades
 } from './control.ui.js';
 
 export async function initControl(contexto, container) {
@@ -12,7 +13,7 @@ export async function initControl(contexto, container) {
 
     switch (contexto) {
         case 'vista-control-general':
-            initVistaControlGeneral(container);
+            await initVistaControlGeneral(container);
             break;
         default:
             console.warn(`⚠️ Contexto no reconocido: ${contexto}`);
@@ -23,16 +24,14 @@ export async function initControl(contexto, container) {
 // VISTA: CONTROL GENERAL
 // ============================================
 
-function initVistaControlGeneral(container) {
-    console.log('📊 Inicializando vista de Control General');
+async function initVistaControlGeneral(container) {
 
-    // Configurar eventos
     configurarEventosAuditoria(container);
 
-    // Cargar datos iniciales
-    cargarYMostrarAuditoria(container);
+    await cargarYActualizarEntidades(container);
 
-    // Exponer funciones globales
+    await cargarYMostrarAuditoria(container); 
+
     window.aplicarFiltrosControl = function() {
         aplicarFiltros(container);
     };
