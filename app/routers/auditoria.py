@@ -40,7 +40,7 @@ class AuditoriaFiltros(BaseModel):
     usuario: Optional[str] = None
     fecha_desde: Optional[str] = None
     fecha_hasta: Optional[str] = None
-    accion: Optional[str] = None  # NUEVO: filtrar por acción
+    accion: Optional[str] = None
     limit: int = 100
     offset: int = 0
 
@@ -139,50 +139,38 @@ def obtener_auditoria(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """
-    Obtener historial de cambios con filtros avanzados.
-    
-    - **entidad**: Filtrar por tipo de entidad (CARGA, DESCARGA, etc.)
-    - **folio**: Búsqueda parcial por folio
-    - **usuario**: Búsqueda parcial por nombre de usuario
-    - **accion**: Filtrar por tipo de acción
-    - **fecha_desde**: Fecha de inicio
-    - **fecha_hasta**: Fecha de fin
-    - **limit**: Registros por página (máximo 500)
-    - **offset**: Desplazamiento para paginación
-    """
     try:
         # ============================================
-        # CONSTRUCCIÓN DE FILTROS
+        # CONSTRUCCIÓN DE FILTROS (CORREGIDA)
         # ============================================
         params = {}
         where_conditions = []
         
         if entidad:
-            where_conditions.append(" entidad = :entidad")
+            where_conditions.append(" AND entidad = :entidad")
             params["entidad"] = entidad
         
         if folio:
-            where_conditions.append(" folio LIKE :folio")
+            where_conditions.append(" AND folio LIKE :folio")
             params["folio"] = f"%{folio}%"
         
         if usuario:
-            where_conditions.append(" usuario_nombre LIKE :usuario")
+            where_conditions.append(" AND usuario_nombre LIKE :usuario")
             params["usuario"] = f"%{usuario}%"
         
         if accion:
-            where_conditions.append(" accion = :accion")
+            where_conditions.append(" AND accion = :accion")
             params["accion"] = accion
         
         if fecha_desde:
-            where_conditions.append(" DATE(fecha_hora) >= :fecha_desde")
+            where_conditions.append(" AND DATE(fecha_hora) >= :fecha_desde")
             params["fecha_desde"] = fecha_desde
         
         if fecha_hasta:
-            where_conditions.append(" DATE(fecha_hora) <= :fecha_hasta")
+            where_conditions.append(" AND DATE(fecha_hora) <= :fecha_hasta")
             params["fecha_hasta"] = fecha_hasta
         
-        where_clause = "".join(where_conditions) if where_conditions else ""
+        where_clause = "".join(where_conditions)
         
         # ============================================
         # CONSULTAS
