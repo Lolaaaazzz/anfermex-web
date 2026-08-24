@@ -820,18 +820,16 @@ def actualizar_carga(
         usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
         usuario_id = user.get('id')
         
-        registrar_auditoria(
+        # ✅ USAR LA FUNCIÓN CORRECTA PARA REGISTRAR CAMBIOS
+        cambios = comparar_y_registrar_cambios_carga(
             db=db,
-            entidad="CARGA",
-            entidad_id=carga_id,
+            carga_id=carga_id,
             folio=folio,
-            accion="EDICION",
+            datos_anteriores=datos_anteriores,
+            datos_nuevos=datos_nuevos,
             usuario_id=usuario_id,
             usuario_nombre=usuario_nombre,
-            usuario_rol=usuario_rol,
-            campo_modificado=nombre_legible,
-            valor_anterior=str_anterior,
-            valor_nuevo=str_nuevo
+            usuario_rol=usuario_rol
         )
         
         db.commit()
@@ -848,6 +846,8 @@ def actualizar_carga(
     except Exception as e:
         db.rollback()
         print(f"❌ Error en actualizar_carga: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 
