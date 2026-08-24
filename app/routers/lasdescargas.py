@@ -4,9 +4,11 @@ from typing import List, Optional, Dict
 from pydantic import BaseModel
 from sqlalchemy import text
 from datetime import datetime
+import json
 
 from ..db import get_db
 from ..auth import get_current_user
+from .auditoria import registrar_auditoria, obtener_nombre_usuario
 
 router = APIRouter(prefix="/api/lasdescargas", tags=["lasdescargas"])
 
@@ -254,7 +256,93 @@ def _crear_viaje_y_pago(db: Session, descarga_id: int, carga_id: int):
         print(f"Error en _crear_viaje_y_pago: {str(e)}")
         raise
 
-
+@router.put("/{descarga_id}/estado")
+def actualizar_estado_descarga(
+    descarga_id: int,
+    estado_update: dict,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """Actualizar el estado de una descarga con auditoría"""
+    try:
+        nuevo_estado = estado_update.get('estado_descarga')
+        
+        if not nuevo_estado:
+            raise HTTPException(status_code=400, detail="Estado requerido")
+        
+        # Verificar si la descarga existe
+        query_check = text("""
+            SELECT 
+                d.id_descarga,
+                d.estado_descarga,
+                d.id_carga,
+                c.folio
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            WHERE d.id_descarga = :descarga_id
+        """)
+        descarga_actual = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
+        
+        if not descarga_actual:
+            raise HTTPException(status_code=404, detail="Descarga no encontrada")
+        
+        estado_actual = descarga_actual.estado_descarga or "Pendiente"
+        
+        if estado_actual == nuevo_estado:
+            return {
+                "ok": True,
+                "message": f"La descarga ya está en estado '{nuevo_estado}'"
+            }
+        
+        # Actualizar estado
+        query_update = text("""
+            UPDATE descargas 
+            SET estado_descarga = :nuevo_estado
+            WHERE id_descarga = :descarga_id
+        """)
+        db.execute(query_update, {
+            "nuevo_estado": nuevo_estado,
+            "descarga_id": descarga_id
+        })
+        
+        # ✅ REGISTRAR EN AUDITORÍA
+        usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
+        usuario_id = user.get('id')
+        
+        registrar_auditoria(
+            db=db,
+            entidad="DESCARGA",
+            entidad_id=descarga_id,
+            folio=descarga_actual.folio,
+            accion="CAMBIO_ESTADO",
+            usuario_id=usuario_id,
+            usuario_nombre=usuario_nombre,
+            usuario_rol=usuario_rol,
+            campo_modificado="Estado de Descarga",
+            valor_anterior=estado_actual,
+            valor_nuevo=nuevo_estado,
+            detalles_adicionales={
+                "id_carga": descarga_actual.id_carga,
+                "tipo": "cambio_estado_descarga"
+            }
+        )
+        
+        db.commit()
+        
+        return {
+            "ok": True,
+            "message": f"Estado actualizado de '{estado_actual}' a '{nuevo_estado}'",
+            "estado_anterior": estado_actual,
+            "estado_nuevo": nuevo_estado
+        }
+        
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Error al actualizar estado: {str(e)}")
+        
 def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
     """Actualizar pagos_historial cuando cambian los m³ descargados"""
     try:
@@ -542,7 +630,129 @@ def conciliar_descarga_individual(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al conciliar: {str(e)}")
+        
+def obtener_datos_descarga_para_auditoria(db: Session, descarga_id: int) -> dict:
+    """Obtener datos actuales de una descarga para auditoría"""
+    query = text("""
+        SELECT 
+            d.id_carga,
+            c.folio,
+            c.folio_mina,
+            d.fecha_descarga,
+            d.hora_descarga,
+            d.m3_descargados_g1,
+            d.m3_descargados_g2,
+            d.m3_descargados AS total_m3_descargados,
+            d.codigo_barras_ticket_descarga AS ticket_g1,
+            d.codigo_barras_ticket_descarga_1 AS ticket_g2,
+            d.observaciones,
+            d.destino,
+            d.estado_descarga,
+            d.conciliado,
+            d.concilio_numero,
+            c.id_operador,
+            c.id_empresa,
+            c.origen_id,
+            c.destino_id,
+            c.contrato_id
+        FROM descargas d
+        INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+        WHERE d.id_descarga = :descarga_id
+    """)
     
+    result = db.execute(query, {"descarga_id": descarga_id}).fetchone()
+    
+    if not result:
+        return {}
+    
+    return {
+        "id_carga": result.id_carga,
+        "folio": result.folio,
+        "folio_mina": result.folio_mina,
+        "fecha_descarga": str(result.fecha_descarga) if result.fecha_descarga else None,
+        "hora_descarga": str(result.hora_descarga) if result.hora_descarga else None,
+        "m3_descargados_g1": float(result.m3_descargados_g1) if result.m3_descargados_g1 else 0,
+        "m3_descargados_g2": float(result.m3_descargados_g2) if result.m3_descargados_g2 else 0,
+        "total_m3_descargados": float(result.total_m3_descargados) if result.total_m3_descargados else 0,
+        "ticket_g1": result.ticket_g1,
+        "ticket_g2": result.ticket_g2,
+        "observaciones": result.observaciones,
+        "destino": result.destino,
+        "estado_descarga": result.estado_descarga,
+        "conciliado": bool(result.conciliado) if result.conciliado is not None else False,
+        "concilio_numero": result.concilio_numero,
+        "id_operador": result.id_operador,
+        "id_empresa": result.id_empresa,
+        "origen_id": result.origen_id,
+        "destino_id": result.destino_id,
+        "contrato_id": result.contrato_id
+    }
+
+
+def comparar_y_registrar_cambios_descarga(
+    db: Session,
+    descarga_id: int,
+    id_carga: int,
+    folio: str,
+    datos_anteriores: dict,
+    datos_nuevos: dict,
+    usuario_id: int,
+    usuario_nombre: str,
+    usuario_rol: str = None
+):
+    """Comparar dos versiones de una descarga y registrar cada cambio individual"""
+    
+    campos_a_comparar = {
+        "fecha_descarga": "Fecha de Descarga",
+        "hora_descarga": "Hora de Descarga",
+        "m3_descargados_g1": "m³ Descargados G1",
+        "m3_descargados_g2": "m³ Descargados G2",
+        "total_m3_descargados": "Total m³ Descargados",
+        "ticket_g1": "Ticket G1",
+        "ticket_g2": "Ticket G2",
+        "observaciones": "Observaciones",
+        "destino": "Destino",
+        "estado_descarga": "Estado de Descarga",
+        "conciliado": "Conciliado",
+        "concilio_numero": "Número de Concilio"
+    }
+    
+    cambios_registrados = []
+    
+    for campo, nombre_legible in campos_a_comparar.items():
+        valor_anterior = datos_anteriores.get(campo)
+        valor_nuevo = datos_nuevos.get(campo)
+        
+        str_anterior = str(valor_anterior) if valor_anterior is not None else ""
+        str_nuevo = str(valor_nuevo) if valor_nuevo is not None else ""
+        
+        if str_anterior != str_nuevo:
+            registrar_auditoria(
+                db=db,
+                entidad="DESCARGA",
+                entidad_id=descarga_id,
+                folio=folio,
+                accion="EDICION",
+                usuario_id=usuario_id,
+                usuario_nombre=usuario_nombre,
+                usuario_rol=usuario_rol,
+                campo_modificado=nombre_legible,
+                valor_anterior=str_anterior[:500] if str_anterior else None,
+                valor_nuevo=str_nuevo[:500] if str_nuevo else None,
+                detalles_adicionales={
+                    "campo_tecnico": campo,
+                    "id_carga": id_carga,
+                    "tipo": "cambio_descarga"
+                }
+            )
+            cambios_registrados.append({
+                "campo": nombre_legible,
+                "anterior": str_anterior,
+                "nuevo": str_nuevo
+            })
+    
+    return cambios_registrados
+
 @router.put("/{id_descarga}/desconciliar")
 def desconciliar_descarga(
     id_descarga: int,
@@ -906,12 +1116,28 @@ def actualizar_descarga(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Actualizar una descarga"""
+    """Actualizar una descarga con auditoría"""
     try:
-        # Verificar si la descarga existe y obtener datos relacionados
+        # 1. Verificar si la descarga existe y obtener datos actuales
         query_check = text("""
-            SELECT d.id_carga, d.m3_descargados_g1, d.m3_descargados_g2, d.m3_descargados
+            SELECT 
+                d.id_descarga,
+                d.id_carga,
+                d.m3_descargados_g1, 
+                d.m3_descargados_g2, 
+                d.m3_descargados,
+                d.fecha_descarga,
+                d.hora_descarga,
+                d.codigo_barras_ticket_descarga AS ticket_g1,
+                d.codigo_barras_ticket_descarga_1 AS ticket_g2,
+                d.observaciones,
+                d.destino,
+                d.estado_descarga,
+                d.conciliado,
+                d.concilio_numero,
+                c.folio
             FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
             WHERE d.id_descarga = :descarga_id
         """)
         descarga_actual = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
@@ -919,12 +1145,16 @@ def actualizar_descarga(
         if not descarga_actual:
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
-        id_carga = descarga_actual.id_carga  # ✅ Definir id_carga aquí
+        id_carga = descarga_actual.id_carga
+        folio = descarga_actual.folio
+        
+        # ✅ OBTENER DATOS ANTERIORES PARA AUDITORÍA
+        datos_anteriores = obtener_datos_descarga_para_auditoria(db, descarga_id)
         
         # Calcular los nuevos valores para m3_descargados
         m3_g1_final = descarga.m3_descargados_g1 if descarga.m3_descargados_g1 is not None else descarga_actual.m3_descargados_g1
         m3_g2_final = descarga.m3_descargados_g2 if descarga.m3_descargados_g2 is not None else descarga_actual.m3_descargados_g2
-        total_m3_descargados = m3_g1_final + m3_g2_final
+        total_m3_descargados = m3_g1_final + (m3_g2_final or 0)
         
         # Construir query de actualización dinámicamente
         update_fields = []
@@ -979,26 +1209,53 @@ def actualizar_descarga(
                 WHERE id_descarga = :descarga_id
             """)
             db.execute(query_update, params)
+            
+            # ✅ OBTENER DATOS NUEVOS PARA AUDITORÍA
+            datos_nuevos = obtener_datos_descarga_para_auditoria(db, descarga_id)
+            
+            # ✅ OBTENER USUARIO Y ROL
+            usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
+            usuario_id = user.get('id')
+            
+            # ✅ REGISTRAR CAMBIOS EN AUDITORÍA
+            cambios = comparar_y_registrar_cambios_descarga(
+                db=db,
+                descarga_id=descarga_id,
+                id_carga=id_carga,
+                folio=folio,
+                datos_anteriores=datos_anteriores,
+                datos_nuevos=datos_nuevos,
+                usuario_id=usuario_id,
+                usuario_nombre=usuario_nombre,
+                usuario_rol=usuario_rol
+            )
+            
             db.commit()
             
             # Si se modificaron los m³, actualizar pagos_historial
             if any(field in ['m3_descargados_g1', 'm3_descargados_g2'] for field in update_fields):
-                # Actualizar pagos_historial
                 _actualizar_pagos_historial(db, id_carga, total_m3_descargados)
         
         mensaje = "Descarga actualizada exitosamente"
         if observaciones_actualizadas:
             mensaje += " y observaciones de la carga actualizadas"
             
-        return {"ok": True, "message": mensaje}
+        return {
+            "ok": True, 
+            "message": mensaje,
+            "cambios_registrados": len(cambios) if 'cambios' in locals() else 0
+        }
         
     except HTTPException:
         db.rollback()
         raise
     except Exception as e:
         db.rollback()
+        print(f"❌ Error en actualizar_descarga: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
+
 @router.put("/{descarga_id}/actualizar-m3")
 def actualizar_m3_descargados(
     descarga_id: int,
@@ -1062,7 +1319,6 @@ def actualizar_m3_descargados(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-
 @router.delete("/{descarga_id}")
 def eliminar_descarga(
     descarga_id: int,
@@ -1070,19 +1326,18 @@ def eliminar_descarga(
     user: dict = Depends(get_current_user)
 ):
     """
-    Eliminar una descarga y sus relaciones.
-    Al eliminar la descarga:
-    1. Se elimina el pago historial asociado
-    2. Se elimina el viaje asociado
-    3. Se elimina la descarga
-    4. Se actualiza el estado de la carga a 'Pendiente'
+    Eliminar una descarga y sus relaciones con auditoría.
     """
     try:
-        # 1. Verificar si la descarga existe y obtener su id_carga
+        # 1. Verificar si la descarga existe y obtener sus datos
         query_check = text("""
-            SELECT id_descarga, id_carga 
-            FROM descargas 
-            WHERE id_descarga = :descarga_id
+            SELECT 
+                d.id_descarga, 
+                d.id_carga,
+                c.folio
+            FROM descargas d
+            INNER JOIN cargasdescargas c ON d.id_carga = c.id_carga
+            WHERE d.id_descarga = :descarga_id
         """)
         existing = db.execute(query_check, {"descarga_id": descarga_id}).fetchone()
         
@@ -1090,6 +1345,34 @@ def eliminar_descarga(
             raise HTTPException(status_code=404, detail="Descarga no encontrada")
         
         id_carga = existing.id_carga
+        folio = existing.folio
+        
+        # ✅ OBTENER DATOS COMPLETOS PARA AUDITORÍA
+        datos_completos = obtener_datos_descarga_para_auditoria(db, descarga_id)
+        
+        # ✅ OBTENER USUARIO Y ROL
+        usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
+        usuario_id = user.get('id')
+        
+        # ✅ REGISTRAR ELIMINACIÓN EN AUDITORÍA
+        registrar_auditoria(
+            db=db,
+            entidad="DESCARGA",
+            entidad_id=descarga_id,
+            folio=folio,
+            accion="ELIMINACION",
+            usuario_id=usuario_id,
+            usuario_nombre=usuario_nombre,
+            usuario_rol=usuario_rol,
+            campo_modificado=None,
+            valor_anterior=None,
+            valor_nuevo=None,
+            detalles_adicionales={
+                "datos_eliminados": datos_completos,
+                "id_carga": id_carga,
+                "motivo": "Eliminación de descarga"
+            }
+        )
         
         # 2. Obtener viaje relacionado
         query_viaje = text("""
@@ -1101,12 +1384,10 @@ def eliminar_descarga(
 
         # 3. Si existe viaje, eliminar su historial y el viaje
         if viaje:
-            # Eliminar pagos_historial asociados al viaje
             db.execute(
                 text("DELETE FROM pagos_historial WHERE viaje_id = :viaje_id"),
                 {"viaje_id": viaje[0]}
             )
-            # Eliminar el viaje
             db.execute(
                 text("DELETE FROM viajes WHERE descarga_id = :descarga_id"),
                 {"descarga_id": descarga_id}
@@ -1143,4 +1424,7 @@ def eliminar_descarga(
         raise
     except Exception as e:
         db.rollback()
+        print(f"❌ Error eliminando descarga: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error eliminando descarga: {str(e)}")
