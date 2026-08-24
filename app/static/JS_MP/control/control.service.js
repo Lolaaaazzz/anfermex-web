@@ -17,15 +17,18 @@ export async function obtenerAuditoria(params = {}) {
 
         const queryParams = new URLSearchParams();
         
+        // ✅ MAPEO CORRECTO DE PARÁMETROS
         if (params.entidad) queryParams.append('entidad', params.entidad);
         if (params.folio) queryParams.append('folio', params.folio);
         if (params.usuario) queryParams.append('usuario', params.usuario);
+        if (params.accion) queryParams.append('accion', params.accion);  // NUEVO
         if (params.fecha_desde) queryParams.append('fecha_desde', params.fecha_desde);
         if (params.fecha_hasta) queryParams.append('fecha_hasta', params.fecha_hasta);
         if (params.limit) queryParams.append('limit', params.limit);
         if (params.offset) queryParams.append('offset', params.offset);
 
-        const url = `${API_BASE}/api/lascargas/auditoria?${queryParams.toString()}`;
+        // ✅ NUEVO ENDPOINT
+        const url = `/api/auditoria?${queryParams.toString()}`;
         
         const response = await fetch(url, {
             headers: {
@@ -35,11 +38,11 @@ export async function obtenerAuditoria(params = {}) {
         });
 
         if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`);
+            const errorText = await response.text();
+            throw new Error(`Error ${response.status}: ${errorText}`);
         }
 
         const data = await response.json();
-        auditoriaCache = data.items || [];
         return data;
     } catch (error) {
         console.error('Error obteniendo auditoría:', error);
@@ -73,7 +76,25 @@ export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
         return [];
     }
 }
+export async function obtenerResumenAuditoria() {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) return null;
 
+        const response = await fetch('/api/auditoria/resumen', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) throw new Error('Error al obtener resumen');
+        return await response.json();
+    } catch (error) {
+        console.error('Error obteniendo resumen:', error);
+        return null;
+    }
+}
 export function getAuditoriaCache() {
     return auditoriaCache;
 }
