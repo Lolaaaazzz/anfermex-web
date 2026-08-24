@@ -130,6 +130,7 @@ def obtener_nombre_usuario(user: dict) -> tuple:
 @router.get("/", response_model=AuditoriaList)
 def obtener_auditoria(
     entidad: Optional[str] = Query(None, description="Filtrar por entidad: CARGA, DESCARGA, etc."),
+    entidades: Optional[str] = Query(None, description="Múltiples entidades separadas por coma: CARGA,DESCARGA"),
     folio: Optional[str] = Query(None, description="Filtrar por folio (búsqueda parcial)"),
     usuario: Optional[str] = Query(None, description="Filtrar por nombre de usuario (búsqueda parcial)"),
     accion: Optional[str] = Query(None, description="Filtrar por acción: CREACION, EDICION, ELIMINACION, CAMBIO_ESTADO"),
@@ -140,42 +141,59 @@ def obtener_auditoria(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
+    """
+    Obtener historial de cambios con filtros avanzados.
+    
+    - **entidad**: Filtrar por una entidad específica
+    - **entidades**: Múltiples entidades separadas por coma (ej: CARGA,DESCARGA)
+    - **folio**: Búsqueda parcial por folio
+    - **usuario**: Búsqueda parcial por nombre de usuario
+    - **accion**: Filtrar por tipo de acción
+    - **fecha_desde**: Fecha de inicio
+    - **fecha_hasta**: Fecha de fin
+    """
     try:
-        # ============================================
-        # CONSTRUCCIÓN DE FILTROS (CORREGIDA)
-        # ============================================
         params = {}
         where_conditions = []
         
-        if entidad:
-            where_conditions.append(" AND entidad = :entidad")
+        # ✅ MANEJAR ENTIDADES MÚLTIPLES
+        if entidades:
+            # Separar por coma y limpiar
+            lista_entidades = [e.strip().upper() for e in entidades.split(',') if e.strip()]
+            if lista_entidades:
+                # Construir IN clause con parámetros nombrados
+                entidad_placeholders = []
+                for i, ent in enumerate(lista_entidades):
+                    param_name = f"entidad_{i}"
+                    entidad_placeholders.append(f":{param_name}")
+                    params[param_name] = ent
+                where_conditions.append(f" entidad IN ({', '.join(entidad_placeholders)})")
+        elif entidad:
+            # ✅ BACKWARD COMPATIBILITY: Si solo se envía una entidad
+            where_conditions.append(" entidad = :entidad")
             params["entidad"] = entidad
         
         if folio:
-            where_conditions.append(" AND folio LIKE :folio")
+            where_conditions.append(" folio LIKE :folio")
             params["folio"] = f"%{folio}%"
         
         if usuario:
-            where_conditions.append(" AND usuario_nombre LIKE :usuario")
+            where_conditions.append(" usuario_nombre LIKE :usuario")
             params["usuario"] = f"%{usuario}%"
         
         if accion:
-            where_conditions.append(" AND accion = :accion")
+            where_conditions.append(" accion = :accion")
             params["accion"] = accion
         
         if fecha_desde:
-            where_conditions.append(" AND DATE(fecha_hora) >= :fecha_desde")
+            where_conditions.append(" DATE(fecha_hora) >= :fecha_desde")
             params["fecha_desde"] = fecha_desde
         
         if fecha_hasta:
-            where_conditions.append(" AND DATE(fecha_hora) <= :fecha_hasta")
+            where_conditions.append(" DATE(fecha_hora) <= :fecha_hasta")
             params["fecha_hasta"] = fecha_hasta
         
-        where_clause = "".join(where_conditions)
-        
-        # ============================================
-        # CONSULTAS
-        # ============================================
+        where_clause = "".join(where_conditions) if where_conditions else ""
         
         # Contar total
         count_sql = f"""
@@ -202,9 +220,6 @@ def obtener_auditoria(
         
         registros = db.execute(text(data_sql), params).fetchall()
         
-        # ============================================
-        # CONVERTIR RESULTADOS
-        # ============================================
         items = []
         for r in registros:
             items.append({
