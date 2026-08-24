@@ -54,7 +54,6 @@ export async function obtenerAuditoria(params = {}) {
         return { items: [], total: 0 };
     }
 }
-
 export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
     try {
         const token = localStorage.getItem('token');
