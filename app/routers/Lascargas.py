@@ -535,58 +535,52 @@ def obtener_auditoria(
     """Obtener historial de cambios con filtros"""
     try:
         # ============================================
-        # CONSTRUCCIÓN DE FILTROS
+        # CONSTRUCCIÓN DE FILTROS - VERSIÓN SIMPLIFICADA
         # ============================================
         params = {}
-        where_conditions = []
+        filters = []
         
         if entidad:
-            where_conditions.append(" entidad = :entidad")
+            filters.append(" entidad = :entidad")
             params["entidad"] = entidad
         
         if folio:
-            where_conditions.append(" folio LIKE :folio")
+            filters.append(" folio LIKE :folio")
             params["folio"] = f"%{folio}%"
         
         if usuario:
-            where_conditions.append(" usuario_nombre LIKE :usuario")
+            filters.append(" usuario_nombre LIKE :usuario")
             params["usuario"] = f"%{usuario}%"
         
         if fecha_desde:
-            where_conditions.append(" DATE(fecha_hora) >= :fecha_desde")
+            filters.append(" DATE(fecha_hora) >= :fecha_desde")
             params["fecha_desde"] = fecha_desde
         
         if fecha_hasta:
-            where_conditions.append(" DATE(fecha_hora) <= :fecha_hasta")
+            filters.append(" DATE(fecha_hora) <= :fecha_hasta")
             params["fecha_hasta"] = fecha_hasta
         
-        # Construir WHERE clause
-        where_clause = ""
-        if where_conditions:
-            where_clause = "".join(where_conditions)
+        # Construir WHERE clause como string
+        where_clause = "".join(filters) if filters else ""
         
         # ============================================
-        # QUERY PARA CONTAR TOTAL
+        # CONTAR TOTAL - CONSTRUCCIÓN DIRECTA
         # ============================================
-        count_query = f"""
-            SELECT COUNT(*) as total 
-            FROM auditoria_cambios 
-            WHERE 1=1 {where_clause}
-        """
-        
-        total = db.execute(text(count_query), params).scalar() or 0
+        count_sql = "SELECT COUNT(*) as total FROM auditoria_cambios WHERE 1=1" + where_clause
+        total = db.execute(text(count_sql), params).scalar() or 0
         
         # ============================================
-        # QUERY PARA DATOS CON PAGINACIÓN
+        # OBTENER DATOS - CONSTRUCCIÓN DIRECTA
         # ============================================
-        data_query = f"""
+        data_sql = """
             SELECT 
                 id_auditoria, entidad, entidad_id, folio, accion,
                 usuario_id, usuario_nombre, usuario_rol,
                 fecha_hora, campo_modificado, valor_anterior, valor_nuevo,
                 detalles_adicionales
             FROM auditoria_cambios
-            WHERE 1=1 {where_clause}
+            WHERE 1=1
+        """ + where_clause + """
             ORDER BY fecha_hora DESC, id_auditoria DESC
             LIMIT :limit OFFSET :offset
         """
@@ -594,7 +588,7 @@ def obtener_auditoria(
         params["limit"] = limit
         params["offset"] = offset
         
-        registros = db.execute(text(data_query), params).fetchall()
+        registros = db.execute(text(data_sql), params).fetchall()
         
         # ============================================
         # CONVERTIR RESULTADOS
@@ -627,7 +621,6 @@ def obtener_auditoria(
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error al obtener auditoría: {str(e)}")
-
 
 @router.get("/auditoria/{entidad_id}")
 def obtener_auditoria_por_entidad(
