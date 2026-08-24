@@ -44,7 +44,136 @@ class OperadoresList(BaseModel):
     total: int
 
 # ============================================
-# ✅ NUEVO ENDPOINT: BUSCAR OPERADOR POR PLACA
+# FUNCIONES DE AUDITORÍA PARA OPERADORES
+# ============================================
+
+def obtener_datos_operador_para_auditoria(db: Session, operador_id: int) -> dict:
+    """Obtener datos actuales de un operador para auditoría"""
+    query = text("""
+        SELECT 
+            m.id_operador,
+            m.nombre_operador,
+            m.numero_telefono,
+            v.id_operador_version,
+            v.id_empresa,
+            v.placas_tractocamion,
+            v.placas_gondola1,
+            v.placas_gondola2,
+            v.capacidad_carga_m3,
+            v.estado,
+            v.es_vigente,
+            v.fecha_inicio,
+            v.fecha_fin,
+            e.nombre_empresa
+        FROM operadores_nuevo m
+        JOIN operador_versiones v ON m.id_operador = v.id_operador
+        LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+        WHERE m.id_operador = :operador_id AND v.es_vigente = TRUE
+    """)
+    
+    result = db.execute(query, {"operador_id": operador_id}).fetchone()
+    
+    if not result:
+        return {}
+    
+    return {
+        "id_operador": result.id_operador,
+        "nombre_operador": result.nombre_operador,
+        "numero_telefono": result.numero_telefono,
+        "id_operador_version": result.id_operador_version,
+        "id_empresa": result.id_empresa,
+        "nombre_empresa": result.nombre_empresa,
+        "placas_tractocamion": result.placas_tractocamion,
+        "placas_gondola1": result.placas_gondola1,
+        "placas_gondola2": result.placas_gondola2,
+        "capacidad_carga_m3": float(result.capacidad_carga_m3) if result.capacidad_carga_m3 else None,
+        "estado": result.estado,
+        "es_vigente": bool(result.es_vigente),
+        "fecha_inicio": str(result.fecha_inicio) if result.fecha_inicio else None,
+        "fecha_fin": str(result.fecha_fin) if result.fecha_fin else None
+    }
+
+
+def comparar_y_registrar_cambios_operador(
+    db: Session,
+    operador_id: int,
+    datos_anteriores: dict,
+    datos_nuevos: dict,
+    usuario_id: int,
+    usuario_nombre: str,
+    usuario_rol: str = None
+):
+    """Comparar dos versiones de un operador y registrar cada cambio individual"""
+    
+    # OBTENER EL NOMBRE DEL OPERADOR PARA USAR COMO FOLIO
+    nombre_operador = datos_nuevos.get('nombre_operador') or datos_anteriores.get('nombre_operador') or f"ID: {operador_id}"
+    
+    campos_a_comparar = {
+        "nombre_operador": "Nombre del Operador",
+        "numero_telefono": "Teléfono",
+        "id_empresa": "Empresa",
+        "placas_tractocamion": "Placas Tractocamión",
+        "placas_gondola1": "Placas Góndola 1",
+        "placas_gondola2": "Placas Góndola 2",
+        "capacidad_carga_m3": "Capacidad de Carga (m³)",
+        "estado": "Estado"
+    }
+    
+    cambios_registrados = []
+    
+    for campo, nombre_legible in campos_a_comparar.items():
+        valor_anterior = datos_anteriores.get(campo)
+        valor_nuevo = datos_nuevos.get(campo)
+        
+        # Para id_empresa, obtener el nombre de la empresa
+        if campo == "id_empresa":
+            if valor_anterior:
+                query_empresa = text("SELECT nombre_empresa FROM empresas WHERE id_empresa = :id")
+                emp_anterior = db.execute(query_empresa, {"id": valor_anterior}).fetchone()
+                str_anterior = emp_anterior.nombre_empresa if emp_anterior else str(valor_anterior)
+            else:
+                str_anterior = ""
+            
+            if valor_nuevo:
+                query_empresa = text("SELECT nombre_empresa FROM empresas WHERE id_empresa = :id")
+                emp_nuevo = db.execute(query_empresa, {"id": valor_nuevo}).fetchone()
+                str_nuevo = emp_nuevo.nombre_empresa if emp_nuevo else str(valor_nuevo)
+            else:
+                str_nuevo = ""
+        else:
+            str_anterior = str(valor_anterior) if valor_anterior is not None else ""
+            str_nuevo = str(valor_nuevo) if valor_nuevo is not None else ""
+        
+        if str_anterior != str_nuevo:
+            registrar_auditoria(
+                db=db,
+                entidad="OPERADOR",
+                entidad_id=operador_id,
+                folio=nombre_operador,
+                accion="EDICION",
+                usuario_id=usuario_id,
+                usuario_nombre=usuario_nombre,
+                usuario_rol=usuario_rol,
+                campo_modificado=nombre_legible,
+                valor_anterior=str_anterior[:500] if str_anterior else None,
+                valor_nuevo=str_nuevo[:500] if str_nuevo else None,
+                detalles_adicionales={
+                    "campo_tecnico": campo,
+                    "tipo": "cambio_operador",
+                    "id_operador": operador_id
+                }
+            )
+            cambios_registrados.append({
+                "campo": nombre_legible,
+                "anterior": str_anterior,
+                "nuevo": str_nuevo
+            })
+    
+    return cambios_registrados
+
+
+# ============================================
+# ENDPOINT: BUSCAR OPERADOR POR PLACA
 # ============================================
 
 @router.get("/buscar-por-placa")
@@ -150,128 +279,10 @@ def buscar_operador_por_placa(
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error al buscar operador: {str(e)}")
 
-def obtener_datos_operador_para_auditoria(db: Session, operador_id: int) -> dict:
-    """Obtener datos actuales de un operador para auditoría"""
-    query = text("""
-        SELECT 
-            m.id_operador,
-            m.nombre_operador,
-            m.numero_telefono,
-            v.id_operador_version,
-            v.id_empresa,
-            v.placas_tractocamion,
-            v.placas_gondola1,
-            v.placas_gondola2,
-            v.capacidad_carga_m3,
-            v.estado,
-            v.es_vigente,
-            v.fecha_inicio,
-            v.fecha_fin,
-            e.nombre_empresa
-        FROM operadores_nuevo m
-        JOIN operador_versiones v ON m.id_operador = v.id_operador
-        LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
-        WHERE m.id_operador = :operador_id AND v.es_vigente = TRUE
-    """)
-    
-    result = db.execute(query, {"operador_id": operador_id}).fetchone()
-    
-    if not result:
-        return {}
-    
-    return {
-        "id_operador": result.id_operador,
-        "nombre_operador": result.nombre_operador,
-        "numero_telefono": result.numero_telefono,
-        "id_operador_version": result.id_operador_version,
-        "id_empresa": result.id_empresa,
-        "nombre_empresa": result.nombre_empresa,
-        "placas_tractocamion": result.placas_tractocamion,
-        "placas_gondola1": result.placas_gondola1,
-        "placas_gondola2": result.placas_gondola2,
-        "capacidad_carga_m3": float(result.capacidad_carga_m3) if result.capacidad_carga_m3 else None,
-        "estado": result.estado,
-        "es_vigente": bool(result.es_vigente),
-        "fecha_inicio": str(result.fecha_inicio) if result.fecha_inicio else None,
-        "fecha_fin": str(result.fecha_fin) if result.fecha_fin else None
-    }
 
-def comparar_y_registrar_cambios_operador(
-    db: Session,
-    operador_id: int,
-    datos_anteriores: dict,
-    datos_nuevos: dict,
-    usuario_id: int,
-    usuario_nombre: str,
-    usuario_rol: str = None
-):
-    """Comparar dos versiones de un operador y registrar cada cambio individual"""
-    
-    # ✅ OBTENER EL NOMBRE DEL OPERADOR PARA USAR COMO FOLIO
-    nombre_operador = datos_nuevos.get('nombre_operador') or datos_anteriores.get('nombre_operador') or f"ID: {operador_id}"
-    
-    campos_a_comparar = {
-        "nombre_operador": "Nombre del Operador",
-        "numero_telefono": "Teléfono",
-        "id_empresa": "Empresa",
-        "placas_tractocamion": "Placas Tractocamión",
-        "placas_gondola1": "Placas Góndola 1",
-        "placas_gondola2": "Placas Góndola 2",
-        "capacidad_carga_m3": "Capacidad de Carga (m³)",
-        "estado": "Estado"
-    }
-    
-    cambios_registrados = []
-    
-    for campo, nombre_legible in campos_a_comparar.items():
-        valor_anterior = datos_anteriores.get(campo)
-        valor_nuevo = datos_nuevos.get(campo)
-        
-        # Para id_empresa, obtener el nombre de la empresa
-        if campo == "id_empresa":
-            if valor_anterior:
-                query_empresa = text("SELECT nombre_empresa FROM empresas WHERE id_empresa = :id")
-                emp_anterior = db.execute(query_empresa, {"id": valor_anterior}).fetchone()
-                str_anterior = emp_anterior.nombre_empresa if emp_anterior else str(valor_anterior)
-            else:
-                str_anterior = ""
-            
-            if valor_nuevo:
-                query_empresa = text("SELECT nombre_empresa FROM empresas WHERE id_empresa = :id")
-                emp_nuevo = db.execute(query_empresa, {"id": valor_nuevo}).fetchone()
-                str_nuevo = emp_nuevo.nombre_empresa if emp_nuevo else str(valor_nuevo)
-            else:
-                str_nuevo = ""
-        else:
-            str_anterior = str(valor_anterior) if valor_anterior is not None else ""
-            str_nuevo = str(valor_nuevo) if valor_nuevo is not None else ""
-        
-        if str_anterior != str_nuevo:
-            registrar_auditoria(
-                db=db,
-                entidad="OPERADOR",
-                entidad_id=operador_id,
-                folio=nombre_operador,  # ✅ USAR EL NOMBRE DEL OPERADOR
-                accion="EDICION",
-                usuario_id=usuario_id,
-                usuario_nombre=usuario_nombre,
-                usuario_rol=usuario_rol,
-                campo_modificado=nombre_legible,
-                valor_anterior=str_anterior[:500] if str_anterior else None,
-                valor_nuevo=str_nuevo[:500] if str_nuevo else None,
-                detalles_adicionales={
-                    "campo_tecnico": campo,
-                    "tipo": "cambio_operador",
-                    "id_operador": operador_id
-                }
-            )
-            cambios_registrados.append({
-                "campo": nombre_legible,
-                "anterior": str_anterior,
-                "nuevo": str_nuevo
-            })
-    
-    return cambios_registrados
+# ============================================
+# ENDPOINTS DE LISTADO
+# ============================================
 
 @router.get("/", response_model=OperadoresList)
 def listar_operadores(
@@ -328,6 +339,7 @@ def listar_operadores(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
+
 @router.get("/empresas")
 def listar_empresas(
     db: Session = Depends(get_db),
@@ -355,78 +367,11 @@ def listar_empresas(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
     
-@router.post("/")
-def crear_operador(
-    operador: OperadorCreate,
-    db: Session = Depends(get_db),
-    user: dict = Depends(get_current_user)
-):
-    try:
-        # 1. Insertar Maestro
-        query_maestro = text("""
-            INSERT INTO operadores_nuevo (nombre_operador, numero_telefono) 
-            VALUES (:nombre, :tel)
-        """)
-        result = db.execute(query_maestro, {
-            "nombre": operador.nombre_operador, "tel": operador.numero_telefono
-        })
-        nuevo_id = result.lastrowid
 
-        # 2. Insertar Versión (VIGENTE = TRUE, FECHA_INICIO = HOY)
-        query_version = text("""
-            INSERT INTO operador_versiones (
-                id_operador, id_empresa, placas_tractocamion, 
-                placas_gondola1, placas_gondola2, capacidad_carga_m3, 
-                fecha_inicio, estado, es_vigente
-            ) VALUES (
-                :id, :emp, :pt, :pg1, :pg2, :cap, CURDATE(), 'ACTIVO', TRUE
-            )
-        """)
-        
-        db.execute(query_version, {
-            "id": nuevo_id,
-            "emp": operador.id_empresa,
-            "pt": operador.placas_tractocamion,
-            "pg1": operador.placas_gondola1,
-            "pg2": operador.placas_gondola2,
-            "cap": operador.capacidad_carga_m3
-        })
-        
-        db.commit()
-        
-        # ✅ REGISTRAR CREACIÓN EN AUDITORÍA
-        usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
-        usuario_id = user.get('id')
-        
-        # Obtener datos completos del operador creado
-        datos_operador = obtener_datos_operador_para_auditoria(db, nuevo_id)
-        
-        registrar_auditoria(
-            db=db,
-            entidad="OPERADOR",
-            entidad_id=nuevo_id,
-            folio=str(nuevo_id),
-            accion="CREACION",
-            usuario_id=usuario_id,
-            usuario_nombre=usuario_nombre,
-            usuario_rol=usuario_rol,
-            campo_modificado=None,
-            valor_anterior=None,
-            valor_nuevo=None,
-            detalles_adicionales={
-                "datos_creados": datos_operador,
-                "tipo": "creacion_operador"
-            }
-        )
-        
-        db.commit()
-        
-        return {"ok": True, "message": "Operador creado exitosamente", "id_operador": nuevo_id}
-        
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    
+# ============================================
+# ENDPOINT: CREAR OPERADOR (CON AUDITORÍA)
+# ============================================
+
 @router.post("/")
 def crear_operador(
     operador: OperadorCreate,
@@ -440,7 +385,8 @@ def crear_operador(
             VALUES (:nombre, :tel)
         """)
         result = db.execute(query_maestro, {
-            "nombre": operador.nombre_operador, "tel": operador.numero_telefono
+            "nombre": operador.nombre_operador, 
+            "tel": operador.numero_telefono
         })
         nuevo_id = result.lastrowid
 
@@ -499,58 +445,138 @@ def crear_operador(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-        
-@router.put("/{operador_id}/nueva-version")
-def nueva_version_operador(
+
+
+# ============================================
+# ENDPOINT: ACTUALIZAR OPERADOR (CON AUDITORÍA)
+# ============================================
+
+@router.put("/{operador_id}")
+def actualizar_operador(
     operador_id: int,
-    data: OperadorUpdate,
+    operador: OperadorUpdate,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
     try:
-        # 1. Cerrar versión activa
-        db.execute(text("""
-            UPDATE operadores_versiones
-            SET fecha_fin = CURDATE(), activo = FALSE
-            WHERE numero_operador = :id AND activo = TRUE
-        """), {"id": operador_id})
+        # Buscamos la fila que es VIGENTE actualmente en la tabla de versiones
+        query_actual = text("""
+            SELECT id_empresa, placas_tractocamion, placas_gondola1, 
+                   placas_gondola2, capacidad_carga_m3, estado
+            FROM operador_versiones 
+            WHERE id_operador = :id AND es_vigente = TRUE 
+            LIMIT 1
+        """)
+        actual = db.execute(query_actual, {"id": operador_id}).fetchone()
 
-        # 2. Crear nueva versión
-        db.execute(text("""
-            INSERT INTO operadores_versiones (
-                numero_operador,
-                id_empresa,
-                placas_tractocamion,
-                placas_gondola1,
-                placas_gondola2,
-                capacidad_carga_m3,
-                fecha_inicio,
-                activo
-            ) VALUES (
-                :id,
-                :empresa,
-                :tracto,
-                :g1,
-                :g2,
-                :capacidad,
-                CURDATE(),
-                TRUE
-            )
-        """), {
-            "id": operador_id,
-            "empresa": data.id_empresa,
-            "tracto": data.placas_tractocamion,
-            "g1": data.placas_gondola1,
-            "g2": data.placas_gondola2,
-            "capacidad": data.capacidad_carga_m3
-        })
+        if not actual:
+            raise HTTPException(status_code=404, detail="No hay una versión vigente para este operador")
+
+        # ✅ OBTENER DATOS ANTERIORES PARA AUDITORÍA
+        datos_anteriores = obtener_datos_operador_para_auditoria(db, operador_id)
+
+        # 1. Actualizar Nombre o Teléfono en la tabla MAESTRA (operadores_nuevo)
+        if operador.nombre_operador is not None or operador.numero_telefono is not None:
+            campos_maestra = []
+            params_maestra = {"id": operador_id}
+            
+            if operador.nombre_operador is not None:
+                campos_maestra.append("nombre_operador = :nombre")
+                params_maestra["nombre"] = operador.nombre_operador
+            
+            if operador.numero_telefono is not None:
+                campos_maestra.append("numero_telefono = :tel")
+                params_maestra["tel"] = operador.numero_telefono
+            
+            if campos_maestra:
+                sql_maestra = f"UPDATE operadores_nuevo SET {', '.join(campos_maestra)} WHERE id_operador = :id"
+                db.execute(text(sql_maestra), params_maestra)
+
+        # 2. Detectar cambios en datos sensibles para generar HISTORIAL en operador_versiones
+        hubo_cambio_datos = (
+            (operador.id_empresa is not None and operador.id_empresa != actual.id_empresa) or
+            (operador.placas_tractocamion is not None and operador.placas_tractocamion != actual.placas_tractocamion) or
+            (operador.placas_gondola1 is not None and operador.placas_gondola1 != actual.placas_gondola1) or
+            (operador.placas_gondola2 is not None and operador.placas_gondola2 != actual.placas_gondola2) or
+            (operador.capacidad_carga_m3 is not None and operador.capacidad_carga_m3 != actual.capacidad_carga_m3)
+        )
+
+        if hubo_cambio_datos:
+            # Finalizar versión anterior
+            db.execute(text("""
+                UPDATE operador_versiones 
+                SET es_vigente = FALSE, fecha_fin = CURDATE() 
+                WHERE id_operador = :id AND es_vigente = TRUE
+            """), {"id": operador_id})
+
+            nuevo_estado = operador.estado if operador.estado is not None else actual.estado
+
+            # Insertar nueva versión vigente
+            db.execute(text("""
+                INSERT INTO operador_versiones (
+                    id_operador, id_empresa, placas_tractocamion, 
+                    placas_gondola1, placas_gondola2, capacidad_carga_m3, 
+                    fecha_inicio, estado, es_vigente
+                ) VALUES (
+                    :id, :id_e, :pl_t, :pl_g1, :pl_g2, :cap, CURDATE(), :est, TRUE
+                )
+            """), {
+                "id": operador_id,
+                "id_e": operador.id_empresa if operador.id_empresa is not None else actual.id_empresa,
+                "pl_t": operador.placas_tractocamion if operador.placas_tractocamion is not None else actual.placas_tractocamion,
+                "pl_g1": operador.placas_gondola1 if operador.placas_gondola1 is not None else actual.placas_gondola1,
+                "pl_g2": operador.placas_gondola2 if operador.placas_gondola2 is not None else actual.placas_gondola2,
+                "cap": operador.capacidad_carga_m3 if operador.capacidad_carga_m3 is not None else actual.capacidad_carga_m3,
+                "est": nuevo_estado
+            })
+
+        # 3. Cambio solo de ESTADO (sin generar nueva versión)
+        elif operador.estado is not None and operador.estado != actual.estado:
+            db.execute(text("""
+                UPDATE operador_versiones 
+                SET estado = :est 
+                WHERE id_operador = :id AND es_vigente = TRUE
+            """), {"est": operador.estado, "id": operador_id})
 
         db.commit()
-        return {"ok": True, "message": "Nueva versión de operador creada"}
+
+        # ✅ OBTENER DATOS NUEVOS PARA AUDITORÍA
+        datos_nuevos = obtener_datos_operador_para_auditoria(db, operador_id)
+
+        # ✅ OBTENER USUARIO Y ROL
+        usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
+        usuario_id = user.get('id')
+
+        # ✅ REGISTRAR CAMBIOS EN AUDITORÍA
+        cambios = comparar_y_registrar_cambios_operador(
+            db=db,
+            operador_id=operador_id,
+            datos_anteriores=datos_anteriores,
+            datos_nuevos=datos_nuevos,
+            usuario_id=usuario_id,
+            usuario_nombre=usuario_nombre,
+            usuario_rol=usuario_rol
+        )
+
+        db.commit()
+
+        return {
+            "ok": True, 
+            "message": "Operador actualizado correctamente",
+            "cambios_registrados": len(cambios)
+        }
 
     except Exception as e:
         db.rollback()
-        raise HTTPException(500, str(e))
+        print(f"❌ Error en actualizar_operador: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ============================================
+# ENDPOINT: ELIMINAR OPERADOR (CON AUDITORÍA)
+# ============================================
 
 @router.delete("/{operador_id}")
 def eliminar_operador(
@@ -609,29 +635,38 @@ def eliminar_operador(
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
+
+# ============================================
+# ENDPOINT: OBTENER OPERADOR POR ID
+# ============================================
+
 @router.get("/{operador_id}")
 def obtener_operador(
     operador_id: int,
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """Obtener un operador específico"""
+    """Obtener un operador específico con su versión vigente"""
     try:
         query = text("""
             SELECT 
-                o.numero_operador,
-                o.nombre_operador,
-                o.numero_telefono,
-                o.id_empresa,
-                o.placas_tractocamion,
-                o.placas_gondola1,
-                o.placas_gondola2,
-                o.capacidad_carga_m3,
+                m.id_operador AS numero_operador,
+                m.nombre_operador,
+                m.numero_telefono,
+                v.id_empresa,
+                v.placas_tractocamion,
+                v.placas_gondola1,
+                v.placas_gondola2,
+                v.capacidad_carga_m3,
+                v.estado AS estado_operador,
                 e.nombre_empresa,
-                o.estado_operador
-            FROM operadores o
-            LEFT JOIN empresas e ON o.id_empresa = e.id_empresa
-            WHERE o.numero_operador = :operador_id
+                v.es_vigente,
+                v.fecha_inicio,
+                v.fecha_fin
+            FROM operadores_nuevo m
+            JOIN operador_versiones v ON m.id_operador = v.id_operador
+            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+            WHERE m.id_operador = :operador_id AND v.es_vigente = TRUE
         """)
         
         operador = db.execute(query, {"operador_id": operador_id}).fetchone()
@@ -648,7 +683,11 @@ def obtener_operador(
             "placas_gondola1": operador.placas_gondola1,
             "placas_gondola2": operador.placas_gondola2,
             "capacidad_carga_m3": float(operador.capacidad_carga_m3) if operador.capacidad_carga_m3 else None,
-            "nombre_empresa": operador.nombre_empresa
+            "nombre_empresa": operador.nombre_empresa,
+            "estado": operador.estado_operador,
+            "es_vigente": bool(operador.es_vigente),
+            "fecha_inicio": str(operador.fecha_inicio) if operador.fecha_inicio else None,
+            "fecha_fin": str(operador.fecha_fin) if operador.fecha_fin else None
         }
         
     except HTTPException:
