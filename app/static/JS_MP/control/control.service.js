@@ -1,11 +1,11 @@
 // app/static/JS_MP/control/control.service.js
 
-const API_BASE = '';
 let auditoriaCache = [];
 
 // ============================================
 // FUNCIONES DE OBTENCIÓN DE AUDITORÍA
 // ============================================
+
 export async function obtenerAuditoria(params = {}) {
     try {
         const token = localStorage.getItem('token');
@@ -25,14 +25,14 @@ export async function obtenerAuditoria(params = {}) {
         if (params.limit) queryParams.append('limit', params.limit);
         if (params.offset) queryParams.append('offset', params.offset);
 
-        // ✅ FORZAR HTTPS EXPLÍCITAMENTE
-        const baseUrl = 'https://anfermex-web-production.up.railway.app';
-        const url = `${baseUrl}/api/auditoria?${queryParams.toString()}`;
+        // ✅ EXACTAMENTE IGUAL QUE cargas.service.js
+        // USAR URL RELATIVA DIRECTAMENTE, SIN API_BASE
+        const url = `/api/auditoria?${queryParams.toString()}`;
         console.log('🔍 URL:', url);
         
         const response = await fetch(url, {
             headers: {
-                'Authorization': `Bearer ${token}`,
+                'Authorization': 'Bearer ' + token,
                 'Content-Type': 'application/json'
             }
         });
@@ -54,6 +54,7 @@ export async function obtenerAuditoria(params = {}) {
         return { items: [], total: 0 };
     }
 }
+
 export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
     try {
         const token = localStorage.getItem('token');
@@ -62,7 +63,9 @@ export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
             return [];
         }
 
-        const response = await fetch(`${API_BASE}/api/lascargas/auditoria/${entidadId}?entidad=${entidad}`, {
+        // ✅ EXACTAMENTE IGUAL QUE cargas.service.js
+        // USAR URL RELATIVA DIRECTAMENTE, SIN API_BASE
+        const response = await fetch(`/api/auditoria/entidad/${entidadId}?entidad=${entidad}`, {
             headers: {
                 'Authorization': 'Bearer ' + token,
                 'Content-Type': 'application/json'
@@ -80,11 +83,13 @@ export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
         return [];
     }
 }
+
 export async function obtenerResumenAuditoria() {
     try {
         const token = localStorage.getItem('token');
         if (!token) return null;
 
+        // ✅ EXACTAMENTE IGUAL QUE cargas.service.js
         const response = await fetch('/api/auditoria/resumen', {
             headers: {
                 'Authorization': 'Bearer ' + token,
@@ -99,6 +104,7 @@ export async function obtenerResumenAuditoria() {
         return null;
     }
 }
+
 export function getAuditoriaCache() {
     return auditoriaCache;
 }
@@ -119,13 +125,11 @@ export function formatearFechaAuditoria(fecha) {
 }
 
 export function obtenerBadgeEntidad(entidad) {
-    // Todas las entidades tienen un formato neutro uniforme, en mayúsculas y limpio
     const texto = escapeHtml(entidad || 'GENERAL');
     return `<span class="badge-entidad">${texto}</span>`;
 }
 
 export function obtenerBadgeAccion(accion) {
-    // La acción se diferencia por tipografía/borde, conservando tonos neutros
     let textoAccion = 'Modificación';
     
     if (accion === 'CREACION') textoAccion = 'Creación';
