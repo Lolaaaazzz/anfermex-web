@@ -1,3 +1,5 @@
+// app/static/JS_MP/operadores/operadores.init.js
+
 import {
     cargarEmpresas,
     getEmpresasCache
@@ -9,7 +11,10 @@ import {
     configurarEventos,
     limpiarFormulario,
     ocultarMensaje,
-    mostrarMensaje
+    mostrarMensaje,
+    configurarEventosEdicion,
+    mostrarFormularioEdicion,
+    llenarSelectEmpresas as llenarSelectEmpresasEdicion
 } from './operadores.ui.js';
 
 // ============================================
@@ -22,6 +27,9 @@ export async function initOperadores(contexto, container) {
     switch (contexto) {
         case 'vista-altas-operador':
             await initAltasOperador(container);
+            break;
+        case 'vista-cambios-operador':
+            await initCambiosOperador(container);
             break;
         default:
             console.warn(`⚠️ Contexto no reconocido: ${contexto}`);
@@ -36,10 +44,8 @@ async function initAltasOperador(container) {
     console.log('📊 Inicializando Alta de Operador');
 
     try {
-        // 1. Limpiar y preparar formulario
         renderizarFormulario(container);
 
-        // 2. Cargar empresas
         const empresas = await cargarEmpresas();
         
         if (empresas.length === 0) {
@@ -47,11 +53,8 @@ async function initAltasOperador(container) {
         }
         
         llenarSelectEmpresas(container, empresas);
-
-        // 3. Configurar eventos
         configurarEventos(container);
 
-        // 4. Exponer funciones globales
         window.limpiarFormularioOperador = function() {
             limpiarFormulario(container);
             ocultarMensaje(container);
@@ -67,5 +70,50 @@ async function initAltasOperador(container) {
     } catch (error) {
         console.error('❌ Error inicializando Alta de Operador:', error);
         mostrarMensaje(container, 'Error al inicializar: ' + error.message, 'danger');
+    }
+}
+
+// ============================================
+// ✅ VISTA: CAMBIOS DE OPERADOR (EDICIÓN)
+// ============================================
+
+async function initCambiosOperador(container) {
+    console.log('📊 Inicializando Cambios de Operador');
+
+    try {
+        // 1. Cargar empresas para el select de edición
+        const empresas = await cargarEmpresas();
+        const selectEmpresa = container.querySelector('#editar-empresa');
+        if (selectEmpresa) {
+            selectEmpresa.innerHTML = '<option value="">Seleccionar empresa...</option>';
+            empresas.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.id_empresa;
+                option.textContent = emp.nombre_empresa;
+                selectEmpresa.appendChild(option);
+            });
+        }
+
+        // 2. Ocultar formulario inicialmente
+        mostrarFormularioEdicion(container, false);
+
+        // 3. Configurar eventos de edición
+        configurarEventosEdicion(container);
+
+        // 4. Exponer funciones globales
+        window.limpiarBusquedaOperador = function() {
+            const inputPlaca = container.querySelector('#buscador-placa');
+            if (inputPlaca) inputPlaca.value = '';
+            mostrarFormularioEdicion(container, false);
+            const mensajeNoEncontrado = container.querySelector('#mensajeNoEncontrado');
+            if (mensajeNoEncontrado) mensajeNoEncontrado.classList.add('d-none');
+            const alerts = container.querySelectorAll('#alertaErrorEdicion, #alertaExitoEdicion');
+            alerts.forEach(alert => alert.classList.add('d-none'));
+        };
+
+        console.log('✅ Cambios de Operador inicializado correctamente');
+
+    } catch (error) {
+        console.error('❌ Error inicializando Cambios de Operador:', error);
     }
 }
