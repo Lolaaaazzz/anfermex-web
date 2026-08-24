@@ -126,7 +126,49 @@ def obtener_nombre_usuario(user: dict) -> tuple:
 # ============================================
 # ENDPOINTS DE AUDITORÍA
 # ============================================
-
+@router.get("/entidades-disponibles")
+def obtener_entidades_disponibles(
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Obtener lista de entidades que tienen registros en la auditoría.
+    Útil para mostrar solo los checkboxes con datos disponibles.
+    """
+    try:
+        query = text("""
+            SELECT 
+                entidad, 
+                COUNT(*) as total,
+                MIN(fecha_hora) as primera_vez,
+                MAX(fecha_hora) as ultima_vez
+            FROM auditoria_cambios
+            GROUP BY entidad
+            ORDER BY entidad
+        """)
+        resultados = db.execute(query).fetchall()
+        
+        entidades = []
+        for r in resultados:
+            entidades.append({
+                "entidad": r.entidad,
+                "total": r.total,
+                "primera_vez": str(r.primera_vez) if r.primera_vez else None,
+                "ultima_vez": str(r.ultima_vez) if r.ultima_vez else None
+            })
+        
+        return {
+            "entidades": entidades,
+            "total_entidades": len(entidades),
+            "total_registros": sum(e["total"] for e in entidades)
+        }
+        
+    except Exception as e:
+        print(f"❌ Error en obtener_entidades_disponibles: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error al obtener entidades: {str(e)}")
+        
 @router.get("/", response_model=AuditoriaList)
 def obtener_auditoria(
     entidad: Optional[str] = Query(None, description="Filtrar por una entidad específica"),
