@@ -3,7 +3,8 @@ import {
     formatearFechaAuditoria,
     obtenerBadgeEntidad,
     obtenerBadgeAccion,
-    escapeHtml
+    escapeHtml,
+    obtenerEntidadesDisponibles
 } from './control.service.js';
 
 // ============================================
@@ -278,7 +279,51 @@ export function cambiarPaginaControl(container, nuevaPagina) {
     paginaActual = nuevaPagina;
     cargarYMostrarAuditoria(container);
 }
-
+export async function cargarYActualizarEntidades(container) {
+    try {
+        // Obtener entidades disponibles desde el servicio
+        const entidades = await obtenerEntidadesDisponibles();
+        const entidadesConRegistros = entidades.map(e => e.entidad);
+        
+        const checklist = container.querySelector('#checklist-entidad');
+        if (!checklist) return;
+        
+        const checkboxes = checklist.querySelectorAll('input[type="checkbox"]');
+        let algunaSeleccionada = false;
+        
+        checkboxes.forEach(cb => {
+            const entidad = cb.value;
+            const tieneRegistros = entidadesConRegistros.includes(entidad);
+            const li = cb.closest('li');
+            
+            if (li) {
+                // Ocultar si no tiene registros
+                li.style.display = tieneRegistros ? '' : 'none';
+            }
+            
+            if (tieneRegistros) {
+                cb.checked = true;
+                cb.disabled = false;
+                algunaSeleccionada = true;
+            } else {
+                cb.checked = false;
+                cb.disabled = true;
+            }
+        });
+        
+        // Si no hay ninguna entidad con registros, mostrar mensaje
+        if (!algunaSeleccionada) {
+            const textoBtn = container.querySelector('#entidad-seleccionada-texto');
+            if (textoBtn) textoBtn.textContent = 'Sin datos';
+        }
+        
+        // Actualizar texto del botón
+        actualizarTextoEntidad(container);
+        
+    } catch (error) {
+        console.error('Error cargando entidades:', error);
+    }
+}
 export async function cargarYMostrarAuditoria(container) {
     const tbody = container.querySelector('#auditoria-body');
     if (tbody) {
