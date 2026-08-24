@@ -3,7 +3,8 @@
 import { initCargas } from './cargas/cargas.init.js';
 import { initDescargas } from './descargas/descargas.init.js';
 import { initPagos } from './pagos/pagos.init.js';
-import { initControl } from './control/control.init.js';  // ✅ AGREGAR
+import { initControl } from './control/control.init.js';  
+import { initOperadores } from './operadores/operadores.init.js';
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -147,16 +148,20 @@ export async function cargarVista(ruta) {
             const esDescarga = modulo.includes('descarga');
             const esControl = modulo.includes('control');
             const esPagos = modulo.includes('pagos');
-            
+            const esOperador = modulo.includes('operador');
+
             if (esControl) {
                 await initControl(modulo, contentArea);
             } else if (esDescarga) {
                 await initDescargas(modulo, contentArea);
             } else if (esPagos) {
                 await initPagos(modulo, contentArea);
+            } else if (esOperador) { 
+                await initOperadores(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
+
         } else {
             console.warn('⚠️ Vista sin inicialización específica');
             
