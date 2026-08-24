@@ -30,56 +30,54 @@
                                     id="dropdownEntidad" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span id="entidad-seleccionada-texto">Todas</span>
                             </button>
-                            <ul class="dropdown-menu p-2" aria-labelledby="dropdownEntidad" style="min-width: 200px; max-height: 300px; overflow-y: auto;" id="checklist-entidad">
+                            <ul class="dropdown-menu p-3 shadow" aria-labelledby="dropdownEntidad" style="min-width: 220px; max-height: 300px; overflow-y: auto;" id="checklist-entidad">
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="CARGA" id="chk-carga" checked>
                                         <label class="form-check-label small" for="chk-carga">Carga</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="DESCARGA" id="chk-descarga" checked>
                                         <label class="form-check-label small" for="chk-descarga">Descarga</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="PAGO" id="chk-pago" checked>
                                         <label class="form-check-label small" for="chk-pago">Pago</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="OPERADOR" id="chk-operador" checked>
                                         <label class="form-check-label small" for="chk-operador">Operador</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="EMPRESA" id="chk-empresa" checked>
                                         <label class="form-check-label small" for="chk-empresa">Empresa</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-1">
                                         <input class="form-check-input" type="checkbox" value="CONTRATO" id="chk-contrato" checked>
                                         <label class="form-check-label small" for="chk-contrato">Contrato</label>
                                     </div>
                                 </li>
                                 <li>
-                                    <div class="form-check">
+                                    <div class="form-check mb-2">
                                         <input class="form-check-input" type="checkbox" value="CONCILIO" id="chk-concilio" checked>
                                         <label class="form-check-label small" for="chk-concilio">Concilio</label>
                                     </div>
                                 </li>
+                                <li><hr class="dropdown-divider"></li>
                                 <li>
-                                    <hr class="my-1">
-                                </li>
-                                <li>
-                                    <div class="d-flex gap-2">
-                                        <button class="btn btn-sm btn-outline-primary w-50" id="btn-seleccionar-todos">Todos</button>
-                                        <button class="btn btn-sm btn-outline-secondary w-50" id="btn-deseleccionar-todos">Ninguno</button>
+                                    <div class="d-flex gap-2 pt-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary w-50" id="btn-seleccionar-todos">Todos</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary w-50" id="btn-deseleccionar-todos">Ninguno</button>
                                     </div>
                                 </li>
                             </ul>
