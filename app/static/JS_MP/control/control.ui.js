@@ -312,7 +312,9 @@ export function aplicarFiltros(container) {
 
     filtrosActuales = {};
     
-    if (busqueda) filtrosActuales.folio = busqueda;
+    if (busqueda) {
+        filtrosActuales.search = busqueda;
+    }
     if (entidad) filtrosActuales.entidad = entidad;
     if (fechaDesde) filtrosActuales.fecha_desde = fechaDesde;
     if (fechaHasta) filtrosActuales.fecha_hasta = fechaHasta;
