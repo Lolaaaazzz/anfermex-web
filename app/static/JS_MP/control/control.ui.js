@@ -375,16 +375,23 @@ export function aplicarFiltros(container) {
     const fechaDesde = container.querySelector('#filtro-fecha-desde')?.value || '';
     const fechaHasta = container.querySelector('#filtro-fecha-hasta')?.value || '';
 
-    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]:checked');
-    const entidadesSeleccionadas = Array.from(checkboxes).map(cb => cb.value);
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]');
+    const seleccionados = container.querySelectorAll('#checklist-entidad input[type="checkbox"]:checked');
+    const entidadesSeleccionadas = Array.from(seleccionados).map(cb => cb.value);
+    const totalCheckboxes = checkboxes.length;
+
+    // ✅ LOGS DE DEPURACIÓN
+    console.log('🔍 === DIAGNÓSTICO DE FILTROS ===');
+    console.log('📋 Total checkboxes:', totalCheckboxes);
+    console.log('📋 Seleccionados:', entidadesSeleccionadas);
+    console.log('📋 ¿Todas seleccionadas?', entidadesSeleccionadas.length === totalCheckboxes);
+    console.log('📋 ¿Ninguna seleccionada?', entidadesSeleccionadas.length === 0);
 
     const textoBtn = container.querySelector('#entidad-seleccionada-texto');
     if (textoBtn) {
         if (entidadesSeleccionadas.length === 0) {
             textoBtn.textContent = 'Ninguna';
-        } else if (entidadesSeleccionadas.length === 1) {
-            textoBtn.textContent = entidadesSeleccionadas[0];
-        } else if (entidadesSeleccionadas.length === checkboxes.length) {
+        } else if (entidadesSeleccionadas.length === totalCheckboxes) {
             textoBtn.textContent = 'Todas';
         } else {
             textoBtn.textContent = `${entidadesSeleccionadas.length} seleccionadas`;
@@ -397,15 +404,24 @@ export function aplicarFiltros(container) {
         filtrosActuales.usuario = busqueda;
     }
     
-    // ✅ ENVIAR ENTIDADES COMO ARRAY (o como string separado por comas)
-    if (entidadesSeleccionadas.length > 0 && entidadesSeleccionadas.length < checkboxes.length) {
-        // Si no están todas seleccionadas, enviar como parámetro múltiple
+    // ✅ ENVIAR ENTIDADES SIEMPRE, NO SOLO CUANDO NO ESTÁN TODAS
+    if (entidadesSeleccionadas.length > 0 && entidadesSeleccionadas.length < totalCheckboxes) {
+        // Si están parcialmente seleccionadas, enviar las seleccionadas
         filtrosActuales.entidades = entidadesSeleccionadas.join(',');
+        console.log('📤 Enviando filtro parcial:', filtrosActuales.entidades);
+    } else if (entidadesSeleccionadas.length === totalCheckboxes) {
+        // Si todas están seleccionadas, NO enviar filtro (equivale a "Todas")
+        console.log('📤 Todas seleccionadas - sin filtro de entidad');
+    } else if (entidadesSeleccionadas.length === 0) {
+        // Si ninguna está seleccionada, NO enviar filtro (equivale a "Todas")
+        console.log('📤 Ninguna seleccionada - sin filtro de entidad');
     }
-    // Si todas están seleccionadas, no enviar filtro (equivale a "Todas")
     
     if (fechaDesde) filtrosActuales.fecha_desde = fechaDesde;
     if (fechaHasta) filtrosActuales.fecha_hasta = fechaHasta;
+
+    console.log('📤 Filtros finales a enviar:', filtrosActuales);
+    console.log('🔍 ================================');
 
     paginaActual = 1;
     cargarYMostrarAuditoria(container);
