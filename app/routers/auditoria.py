@@ -168,7 +168,7 @@ def obtener_entidades_disponibles(
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error al obtener entidades: {str(e)}")
-        
+
 @router.get("/", response_model=AuditoriaList)
 def obtener_auditoria(
     entidad: Optional[str] = Query(None, description="Filtrar por una entidad específica"),
@@ -190,10 +190,24 @@ def obtener_auditoria(
         params = {}
         where_conditions = []
         
+        # ✅ LOGS DE DEPURACIÓN
+        print("=" * 60)
+        print(f"🔍 PARÁMETROS RECIBIDOS:")
+        print(f"  - entidad: {entidad}")
+        print(f"  - entidades: {entidades}")
+        print(f"  - folio: {folio}")
+        print(f"  - usuario: {usuario}")
+        print(f"  - accion: {accion}")
+        print(f"  - fecha_desde: {fecha_desde}")
+        print(f"  - fecha_hasta: {fecha_hasta}")
+        print("=" * 60)
+        
         # ✅ MANEJAR ENTIDADES MÚLTIPLES
         if entidades:
             # Separar por coma y limpiar
             lista_entidades = [e.strip().upper() for e in entidades.split(',') if e.strip()]
+            print(f"📋 Lista de entidades procesada: {lista_entidades}")
+            
             if lista_entidades:
                 # Construir IN clause con parámetros nombrados
                 entidad_placeholders = []
@@ -202,10 +216,12 @@ def obtener_auditoria(
                     entidad_placeholders.append(f":{param_name}")
                     params[param_name] = ent
                 where_conditions.append(f" entidad IN ({', '.join(entidad_placeholders)})")
+                print(f"📝 WHERE clause entidades: {where_conditions[-1]}")
         elif entidad:
             # ✅ BACKWARD COMPATIBILITY: Si solo se envía una entidad
             where_conditions.append(" entidad = :entidad")
             params["entidad"] = entidad
+            print(f"📝 WHERE clause entidad única: {where_conditions[-1]}")
         
         if folio:
             where_conditions.append(" folio LIKE :folio")
@@ -228,6 +244,8 @@ def obtener_auditoria(
             params["fecha_hasta"] = fecha_hasta
         
         where_clause = "".join(where_conditions) if where_conditions else ""
+        print(f"📝 WHERE clause completa: {where_clause}")
+        print(f"📝 Params: {params}")
         
         # Contar total
         count_sql = f"""
@@ -235,7 +253,9 @@ def obtener_auditoria(
             FROM auditoria_cambios 
             WHERE 1=1{where_clause}
         """
+        print(f"📊 Count SQL: {count_sql}")
         total = db.execute(text(count_sql), params).scalar() or 0
+        print(f"📊 Total encontrado: {total}")
         
         # Obtener datos
         data_sql = f"""
@@ -253,6 +273,8 @@ def obtener_auditoria(
         params["offset"] = offset
         
         registros = db.execute(text(data_sql), params).fetchall()
+        print(f"📋 Registros encontrados: {len(registros)}")
+        print("=" * 60)
         
         items = []
         for r in registros:
