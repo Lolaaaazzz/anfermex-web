@@ -17,18 +17,18 @@ export async function obtenerAuditoria(params = {}) {
 
         const queryParams = new URLSearchParams();
         
-        // ✅ MAPEO CORRECTO DE PARÁMETROS
         if (params.entidad) queryParams.append('entidad', params.entidad);
         if (params.folio) queryParams.append('folio', params.folio);
         if (params.usuario) queryParams.append('usuario', params.usuario);
-        if (params.accion) queryParams.append('accion', params.accion);  // NUEVO
+        if (params.accion) queryParams.append('accion', params.accion);
         if (params.fecha_desde) queryParams.append('fecha_desde', params.fecha_desde);
         if (params.fecha_hasta) queryParams.append('fecha_hasta', params.fecha_hasta);
         if (params.limit) queryParams.append('limit', params.limit);
         if (params.offset) queryParams.append('offset', params.offset);
 
-        // ✅ NUEVO ENDPOINT
+        // ✅ USAR URL RELATIVA (sin http:// ni https://)
         const url = `/api/auditoria?${queryParams.toString()}`;
+        console.log('🔍 URL:', url);
         
         const response = await fetch(url, {
             headers: {
@@ -39,17 +39,21 @@ export async function obtenerAuditoria(params = {}) {
 
         if (!response.ok) {
             const errorText = await response.text();
+            console.error('❌ Error response:', errorText);
             throw new Error(`Error ${response.status}: ${errorText}`);
         }
 
         const data = await response.json();
+        console.log('📦 Respuesta del servidor:', data);
+        console.log('📊 Total de registros:', data.total);
+        
+        auditoriaCache = data.items || [];
         return data;
     } catch (error) {
         console.error('Error obteniendo auditoría:', error);
         return { items: [], total: 0 };
     }
 }
-
 export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
     try {
         const token = localStorage.getItem('token');
