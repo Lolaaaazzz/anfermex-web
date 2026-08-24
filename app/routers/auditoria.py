@@ -190,61 +190,52 @@ def obtener_auditoria(
         params = {}
         where_conditions = []
         
-        # ✅ LOGS DE DEPURACIÓN
         print("=" * 60)
         print(f"🔍 PARÁMETROS RECIBIDOS:")
-        print(f"  - entidad: {entidad}")
         print(f"  - entidades: {entidades}")
-        print(f"  - folio: {folio}")
-        print(f"  - usuario: {usuario}")
-        print(f"  - accion: {accion}")
-        print(f"  - fecha_desde: {fecha_desde}")
-        print(f"  - fecha_hasta: {fecha_hasta}")
         print("=" * 60)
         
         # ✅ MANEJAR ENTIDADES MÚLTIPLES
         if entidades:
-            # Separar por coma y limpiar
             lista_entidades = [e.strip().upper() for e in entidades.split(',') if e.strip()]
-            print(f"📋 Lista de entidades procesada: {lista_entidades}")
+            print(f"📋 Lista de entidades: {lista_entidades}")
             
             if lista_entidades:
-                # Construir IN clause con parámetros nombrados
                 entidad_placeholders = []
                 for i, ent in enumerate(lista_entidades):
                     param_name = f"entidad_{i}"
                     entidad_placeholders.append(f":{param_name}")
                     params[param_name] = ent
-                where_conditions.append(f" entidad IN ({', '.join(entidad_placeholders)})")
-                print(f"📝 WHERE clause entidades: {where_conditions[-1]}")
+                # ✅ AGREGAR AND
+                where_conditions.append(f" AND entidad IN ({', '.join(entidad_placeholders)})")
         elif entidad:
-            # ✅ BACKWARD COMPATIBILITY: Si solo se envía una entidad
-            where_conditions.append(" entidad = :entidad")
+            # ✅ AGREGAR AND
+            where_conditions.append(" AND entidad = :entidad")
             params["entidad"] = entidad
-            print(f"📝 WHERE clause entidad única: {where_conditions[-1]}")
         
         if folio:
-            where_conditions.append(" folio LIKE :folio")
+            where_conditions.append(" AND folio LIKE :folio")
             params["folio"] = f"%{folio}%"
         
         if usuario:
-            where_conditions.append(" usuario_nombre LIKE :usuario")
+            where_conditions.append(" AND usuario_nombre LIKE :usuario")
             params["usuario"] = f"%{usuario}%"
         
         if accion:
-            where_conditions.append(" accion = :accion")
+            where_conditions.append(" AND accion = :accion")
             params["accion"] = accion
         
         if fecha_desde:
-            where_conditions.append(" DATE(fecha_hora) >= :fecha_desde")
+            where_conditions.append(" AND DATE(fecha_hora) >= :fecha_desde")
             params["fecha_desde"] = fecha_desde
         
         if fecha_hasta:
-            where_conditions.append(" DATE(fecha_hora) <= :fecha_hasta")
+            where_conditions.append(" AND DATE(fecha_hora) <= :fecha_hasta")
             params["fecha_hasta"] = fecha_hasta
         
+        # ✅ CONSTRUIR WHERE CLAUSE
         where_clause = "".join(where_conditions) if where_conditions else ""
-        print(f"📝 WHERE clause completa: {where_clause}")
+        print(f"📝 WHERE clause: {where_clause}")
         print(f"📝 Params: {params}")
         
         # Contar total
