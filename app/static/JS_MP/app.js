@@ -52,7 +52,7 @@ export async function cargarVista(ruta) {
             // ✅ Módulo - OPERADORES
             // ============================================
             else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
-
+            else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
             // ============================================
             // Módulo - CONTROL
             // ============================================
@@ -72,6 +72,7 @@ export async function cargarVista(ruta) {
                 // ✅ OPERADORES por carpeta
                 if (carpeta === 'Operadores') {
                     if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
+                    else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
                 }
                 // ✅ CONTROL por carpeta
                 if (carpeta === 'Control') {
