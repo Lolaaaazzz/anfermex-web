@@ -1,10 +1,9 @@
-No directamente de esa forma. Si agregas HTTPSRedirectMiddleware tal cual en Railway o Uvicorn/Gunicorn, la aplicación entrará en un bucle infinito de redirecciones (Too Many Redirects) o bloqueará peticiones del proxy inverso.Esto sucede porque Railway maneja el certificado SSL/HTTPS en su propio balanceador de carga (Proxy) y le reenvía la petición internamente a tu contenedor mediante HTTP. Si FastAPI no detecta las cabeceras del proxy y fuerzas HTTPS con esa línea, FastAPI le dirá al navegador "Redirígeme a HTTPS", Railway lo recibirá en HTTPS, se lo pasará a FastAPI en HTTP, y el ciclo se repetirá infinitamente.  Para solucionarlo correctamente, debes usar ProxyHeadersMiddleware de Uvicorn (o la configuración de proxies de Starlette) antes del resto de configuraciones.  Configuración Correcta en main.pyReemplaza tu main.py por esta estructura:Python# app/main.py
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import RedirectResponse
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # 👈 Importar esto
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware 
 
 # Routers
 from app.routers import auth, pagos, lugares
