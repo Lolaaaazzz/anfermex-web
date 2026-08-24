@@ -73,7 +73,8 @@ def registrar_auditoria(
             ) VALUES (
                 :entidad, :entidad_id, :folio, :accion,
                 :usuario_id, :usuario_nombre, :usuario_rol,
-                NOW(), :campo_modificado, :valor_anterior, :valor_nuevo,
+                CONVERT_TZ(NOW(), 'UTC', 'America/Mexico_City'), 
+                :campo_modificado, :valor_anterior, :valor_nuevo,
                 :detalles_adicionales
             )
         """)
