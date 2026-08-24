@@ -10,7 +10,7 @@ import json
 
 from ..db import get_db
 from ..auth import get_current_user
-from ..auditoria import registrar_auditoria, obtener_nombre_usuario
+from .auditoria import registrar_auditoria, obtener_nombre_usuario
 
 router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
 
