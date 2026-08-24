@@ -141,56 +141,42 @@ def obtener_auditoria(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """
-    Obtener historial de cambios con filtros avanzados.
-    
-    - **entidad**: Filtrar por una entidad específica
-    - **entidades**: Múltiples entidades separadas por coma (ej: CARGA,DESCARGA)
-    - **folio**: Búsqueda parcial por folio
-    - **usuario**: Búsqueda parcial por nombre de usuario
-    - **accion**: Filtrar por tipo de acción
-    - **fecha_desde**: Fecha de inicio
-    - **fecha_hasta**: Fecha de fin
-    """
     try:
         params = {}
         where_conditions = []
         
-        # ✅ MANEJAR ENTIDADES MÚLTIPLES
+        # ✅ MANEJAR ENTIDADES MÚLTIPLES (Con AND correcto)
         if entidades:
-            # Separar por coma y limpiar
             lista_entidades = [e.strip().upper() for e in entidades.split(',') if e.strip()]
             if lista_entidades:
-                # Construir IN clause con parámetros nombrados
                 entidad_placeholders = []
                 for i, ent in enumerate(lista_entidades):
                     param_name = f"entidad_{i}"
                     entidad_placeholders.append(f":{param_name}")
                     params[param_name] = ent
-                where_conditions.append(f" entidad IN ({', '.join(entidad_placeholders)})")
+                where_conditions.append(f" AND entidad IN ({', '.join(entidad_placeholders)})")
         elif entidad:
-            # ✅ BACKWARD COMPATIBILITY: Si solo se envía una entidad
-            where_conditions.append(" entidad = :entidad")
+            where_conditions.append(" AND entidad = :entidad")
             params["entidad"] = entidad
         
         if folio:
-            where_conditions.append(" folio LIKE :folio")
+            where_conditions.append(" AND folio LIKE :folio")
             params["folio"] = f"%{folio}%"
         
         if usuario:
-            where_conditions.append(" usuario_nombre LIKE :usuario")
+            where_conditions.append(" AND usuario_nombre LIKE :usuario")
             params["usuario"] = f"%{usuario}%"
         
         if accion:
-            where_conditions.append(" accion = :accion")
+            where_conditions.append(" AND accion = :accion")
             params["accion"] = accion
         
         if fecha_desde:
-            where_conditions.append(" DATE(fecha_hora) >= :fecha_desde")
+            where_conditions.append(" AND DATE(fecha_hora) >= :fecha_desde")
             params["fecha_desde"] = fecha_desde
         
         if fecha_hasta:
-            where_conditions.append(" DATE(fecha_hora) <= :fecha_hasta")
+            where_conditions.append(" AND DATE(fecha_hora) <= :fecha_hasta")
             params["fecha_hasta"] = fecha_hasta
         
         where_clause = "".join(where_conditions) if where_conditions else ""
@@ -235,7 +221,7 @@ def obtener_auditoria(
                 "campo_modificado": r.campo_modificado,
                 "valor_anterior": r.valor_anterior,
                 "valor_nuevo": r.valor_nuevo,
-                "detalles_adicionales": json.loads(r.detalles_adicionales) if r.detalles_adicionales else None
+                "detalles_adicionales": json.loads(r.detalles_adicionales) if r.detalles_adicionales and r.detalles_adicionales != "" else None
             })
         
         return {
