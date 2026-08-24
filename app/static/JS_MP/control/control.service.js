@@ -1,195 +1,506 @@
-// app/static/JS_MP/control/control.service.js
-
-let auditoriaCache = [];
-let entidadesDisponiblesCache = [];
-
-// ============================================
-// FUNCIONES DE OBTENCIÓN DE AUDITORÍA
-// ============================================
-
-export async function obtenerAuditoria(params = {}) {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            console.warn('No hay token para obtener auditoría');
-            return { items: [], total: 0 };
-        }
-
-        const queryParams = new URLSearchParams();
-        
-        // ✅ MANEJAR ENTIDADES MÚLTIPLES
-        if (params.entidades) {
-            queryParams.append('entidades', params.entidades);
-        } else if (params.entidad) {
-            // Backward compatibility
-            queryParams.append('entidad', params.entidad);
-        }
-        
-        if (params.folio) queryParams.append('folio', params.folio);
-        if (params.usuario) queryParams.append('usuario', params.usuario);
-        if (params.accion) queryParams.append('accion', params.accion);
-        if (params.fecha_desde) queryParams.append('fecha_desde', params.fecha_desde);
-        if (params.fecha_hasta) queryParams.append('fecha_hasta', params.fecha_hasta);
-        if (params.limit) queryParams.append('limit', params.limit);
-        if (params.offset) queryParams.append('offset', params.offset);
-
-        const url = `/api/auditoria?${queryParams.toString()}`;
-        console.log('🔍 URL:', url);
-        
-        const response = await fetch(url, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error('❌ Error response:', errorText);
-            throw new Error(`Error ${response.status}: ${errorText}`);
-        }
-
-        const data = await response.json();
-        console.log('📦 Respuesta del servidor:', data);
-        console.log('📊 Total de registros:', data.total);
-        
-        auditoriaCache = data.items || [];
-        return data;
-    } catch (error) {
-        console.error('Error obteniendo auditoría:', error);
-        return { items: [], total: 0 };
-    }
-}
-
-export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            console.warn('No hay token para obtener auditoría');
-            return [];
-        }
-
-        // ✅ EXACTAMENTE IGUAL QUE cargas.service.js
-        // USAR URL RELATIVA DIRECTAMENTE, SIN API_BASE
-        const response = await fetch(`/api/auditoria/entidad/${entidadId}?entidad=${entidad}`, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        return data.items || [];
-    } catch (error) {
-        console.error('Error obteniendo auditoría por entidad:', error);
-        return [];
-    }
-}
-
-export async function obtenerResumenAuditoria() {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) return null;
-
-        // ✅ EXACTAMENTE IGUAL QUE cargas.service.js
-        const response = await fetch('/api/auditoria/resumen', {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) throw new Error('Error al obtener resumen');
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo resumen:', error);
-        return null;
-    }
-}
-
-export function getAuditoriaCache() {
-    return auditoriaCache;
-}
+import {
+    obtenerAuditoria,
+    formatearFechaAuditoria,
+    obtenerBadgeEntidad,
+    obtenerBadgeAccion,
+    escapeHtml,
+    obtenerEntidadesDisponibles
+} from './control.service.js';
 
 // ============================================
-// FUNCIONES DE UTILERÍA PARA AUDITORÍA
+// VARIABLES DE ESTADO
 // ============================================
 
-export function formatearFechaAuditoria(fecha) {
-    if (!fecha) return '';
-    try {
-        const date = new Date(fecha);
-        return date.toLocaleDateString('es-MX') + ' ' + 
-               date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-    } catch {
-        return fecha;
+let paginaActual = 1;
+let elementosPorPagina = 50;
+let totalRegistros = 0;
+let filtrosActuales = {};
+let datosAuditoria = [];
+
+// ============================================
+// FUNCIONES DE RENDERIZADO
+// ============================================
+
+export function renderizarCambio(registro) {
+    if (registro.accion === 'CREACION') {
+        return `<div>Creación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
     }
-}
-export async function obtenerEntidadesDisponibles() {
-    try {
-        // Usar caché para no hacer muchas peticiones
-        if (entidadesDisponiblesCache.length > 0) {
-            console.log('📦 Usando caché de entidades:', entidadesDisponiblesCache);
-            return entidadesDisponiblesCache;
-        }
-
-        const token = localStorage.getItem('token');
-        if (!token) {
-            console.warn('No hay token para obtener entidades');
-            return [];
-        }
-
-        const response = await fetch('/api/auditoria/entidades-disponibles', {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(`Error ${response.status}: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        entidadesDisponiblesCache = data.entidades || [];
-        console.log('📋 Entidades disponibles:', entidadesDisponiblesCache);
-        
-        return entidadesDisponiblesCache;
-        
-    } catch (error) {
-        console.error('Error obteniendo entidades disponibles:', error);
-        return [];
-    }
-}
-export function getAuditoriaCache() {
-    return auditoriaCache;
-}
-
-export function clearEntidadesCache() {
-    entidadesDisponiblesCache = [];
-}
-export function obtenerBadgeEntidad(entidad) {
-    const texto = escapeHtml(entidad || 'GENERAL');
-    return `<span class="badge-entidad">${texto}</span>`;
-}
-
-export function obtenerBadgeAccion(accion) {
-    let textoAccion = 'Modificación';
     
-    if (accion === 'CREACION') textoAccion = 'Creación';
-    if (accion === 'ELIMINACION') textoAccion = 'Eliminación';
-    if (accion === 'CAMBIO_ESTADO') textoAccion = 'Estado';
-
-    return `<span class="badge-accion">${textoAccion}</span>`;
+    if (registro.accion === 'ELIMINACION') {
+        return `<div>Eliminación de ${registro.entidad.toLowerCase()} <strong>${escapeHtml(registro.folio || 'N/A')}</strong></div>`;
+    }
+    
+    if (registro.accion === 'CAMBIO_ESTADO') {
+        return `<div>
+            Estado: <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
+            →
+            <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
+        </div>`;
+    }
+    
+    // EDICION
+    if (registro.campo_modificado) {
+        return `<div>
+            <strong>${escapeHtml(registro.campo_modificado)}:</strong>
+            <span class="text-diff-old">${escapeHtml(registro.valor_anterior || 'N/A')}</span>
+            →
+            <span class="text-diff-new">${escapeHtml(registro.valor_nuevo || 'N/A')}</span>
+        </div>`;
+    }
+    
+    return `<div><span class="text-muted">Cambio registrado</span></div>`;
 }
 
-export function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+export function mostrarAuditoria(container, data) {
+    const tbody = container.querySelector('#auditoria-body');
+    const contador = container.querySelector('#contador-auditoria');
+    const infoPaginacion = container.querySelector('#info-paginacion');
+    
+    if (!tbody) return;
+
+    if (contador) {
+        contador.textContent = `${data.total || 0} registros`;
+    }
+
+    if (infoPaginacion) {
+        const inicio = (paginaActual - 1) * elementosPorPagina + 1;
+        const fin = Math.min(paginaActual * elementosPorPagina, data.total || 0);
+        if (data.total > 0) {
+            infoPaginacion.textContent = `Mostrando ${inicio} - ${fin} de ${data.total} registros`;
+        } else {
+            infoPaginacion.textContent = 'No hay registros';
+        }
+    }
+
+    if (!data.items || data.items.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                    No hay registros de auditoría
+                </td>
+            </tr>
+        `;
+        renderizarPaginacion(container);
+        return;
+    }
+
+    let html = '';
+    data.items.forEach(reg => {
+        html += `
+            <tr>
+                <td>
+                    <div class="fw-semibold text-dark">${escapeHtml(reg.usuario_nombre || 'Desconocido')}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">${escapeHtml(reg.usuario_rol || 'Usuario')}</div>
+                </td>
+                <td>
+                    <div class="fw-medium text-dark">${formatearFechaAuditoria(reg.fecha_hora)}</div>
+                </td>
+                <td>
+                    <!-- Folio en tono oscuro en lugar de azul -->
+                    <div class="fw-bold text-dark font-monospace">${escapeHtml(reg.folio || 'N/A')}</div>
+                </td>
+                <td>
+                    ${obtenerBadgeEntidad(reg.entidad)}
+                    <div class="mt-1">${obtenerBadgeAccion(reg.accion)}</div>
+                </td>
+                <td>
+                    ${renderizarCambio(reg)}
+                </td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+    renderizarPaginacion(container);
+}
+
+// ============================================
+// FUNCIONES DE IMPRESIÓN
+// ============================================
+
+export function imprimirReporteAuditoria(container) {
+    const tabla = container.querySelector('#tabla-auditoria');
+
+    if (!tabla || datosAuditoria.length === 0) {
+        alert('No hay registros en la tabla para imprimir');
+        return;
+    }
+
+    const ventana = window.open('', '_blank');
+    ventana.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>ANFERMEX - REPORTE DE AUDITORÍA</title>
+            <style>
+                * { 
+                    -webkit-print-color-adjust: exact !important; 
+                    print-color-adjust: exact !important; 
+                    color-adjust: exact !important;
+                }
+                body { 
+                    font-family: Arial, sans-serif; 
+                    font-size: 10px; 
+                    margin: 0;
+                    padding: 10px 20px 20px 20px;
+                    background: white;
+                }
+                
+                .header-reporte {
+                    text-align: center;
+                    margin-bottom: 15px;
+                    padding-bottom: 10px;
+                    border-bottom: 2px solid #063649;
+                }
+                
+                .header-reporte img {
+                    width: 100%;
+                    height: 80px;
+                    object-fit: cover;
+                    display: block;
+                }
+                
+                .header-reporte h2 {
+                    color: #063649;
+                    margin: 8px 0 0 0;
+                    font-size: 14px;
+                }
+                
+                table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    font-size: 9px;
+                }
+                
+                th { 
+                    background-color: #063649 !important; 
+                    color: white !important; 
+                    padding: 5px 3px; 
+                    text-align: center; 
+                    font-weight: bold;
+                }
+                
+                td { 
+                    padding: 4px 3px; 
+                    border: 1px solid #ddd; 
+                    text-align: center;
+                    vertical-align: middle;
+                }
+                
+                tr:nth-child(even) { 
+                    background-color: #f8f9fa; 
+                }
+                
+                .text-diff-old {
+                    text-decoration: line-through;
+                    color: #dc2626 !important;
+                    background-color: #fee2e2 !important;
+                    padding: 1px 4px;
+                    border-radius: 3px;
+                }
+                .text-diff-new {
+                    color: #166534 !important;
+                    background-color: #dcfce7 !important;
+                    padding: 1px 4px;
+                    border-radius: 3px;
+                    font-weight: 600;
+                }
+                
+                @media print {
+                    @page {
+                        margin: 0.5cm;
+                        size: landscape;
+                    }
+                    
+                    body { 
+                        margin: 0; 
+                        padding: 5px 10px 10px 10px; 
+                        font-size: 8px;
+                    }
+                    
+                    th { 
+                        background-color: #063649 !important; 
+                        color: white !important; 
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header-reporte">
+                <img src="/app/static/assets/anfermex_mineria.jpg" alt="ANFERMEX Minería">
+                <h2>ANFERMEX - REPORTE DE AUDITORÍA</h2>
+            </div>
+            ${tabla.outerHTML}
+        </body>
+        </html>
+    `);
+    ventana.document.close();
+    
+    setTimeout(() => {
+        ventana.print();
+    }, 800);
+}
+
+// ============================================
+// PAGINACIÓN Y EVENTOS
+// ============================================
+
+function renderizarPaginacion(container) {
+    const controles = container.querySelector('#controles-paginacion');
+    if (!controles) return;
+
+    const totalPaginas = Math.ceil(totalRegistros / elementosPorPagina);
+    
+    if (totalPaginas <= 1) {
+        controles.innerHTML = '';
+        return;
+    }
+
+    let html = `
+        <button class="btn btn-outline-secondary btn-sm" 
+                ${paginaActual === 1 ? 'disabled' : ''} 
+                onclick="window.cambiarPaginaControl(${paginaActual - 1})">
+            Anterior
+        </button>
+        <span class="px-2 py-1 small text-muted">${paginaActual} / ${totalPaginas}</span>
+        <button class="btn btn-outline-secondary btn-sm" 
+                ${paginaActual === totalPaginas ? 'disabled' : ''} 
+                onclick="window.cambiarPaginaControl(${paginaActual + 1})">
+            Siguiente
+        </button>
+    `;
+    
+    controles.innerHTML = html;
+}
+
+export function cambiarPaginaControl(container, nuevaPagina) {
+    const totalPaginas = Math.ceil(totalRegistros / elementosPorPagina);
+    if (nuevaPagina < 1 || nuevaPagina > totalPaginas) return;
+    paginaActual = nuevaPagina;
+    cargarYMostrarAuditoria(container);
+}
+export async function cargarYActualizarEntidades(container) {
+    try {
+        // Obtener entidades disponibles desde el servicio
+        const entidades = await obtenerEntidadesDisponibles();
+        const entidadesConRegistros = entidades.map(e => e.entidad);
+        
+        const checklist = container.querySelector('#checklist-entidad');
+        if (!checklist) return;
+        
+        const checkboxes = checklist.querySelectorAll('input[type="checkbox"]');
+        let algunaSeleccionada = false;
+        
+        checkboxes.forEach(cb => {
+            const entidad = cb.value;
+            const tieneRegistros = entidadesConRegistros.includes(entidad);
+            const li = cb.closest('li');
+            
+            if (li) {
+                // Ocultar si no tiene registros
+                li.style.display = tieneRegistros ? '' : 'none';
+            }
+            
+            if (tieneRegistros) {
+                cb.checked = true;
+                cb.disabled = false;
+                algunaSeleccionada = true;
+            } else {
+                cb.checked = false;
+                cb.disabled = true;
+            }
+        });
+        
+        // Si no hay ninguna entidad con registros, mostrar mensaje
+        if (!algunaSeleccionada) {
+            const textoBtn = container.querySelector('#entidad-seleccionada-texto');
+            if (textoBtn) textoBtn.textContent = 'Sin datos';
+        }
+        
+        // Actualizar texto del botón
+        actualizarTextoEntidad(container);
+        
+    } catch (error) {
+        console.error('Error cargando entidades:', error);
+    }
+}
+export async function cargarYMostrarAuditoria(container) {
+    const tbody = container.querySelector('#auditoria-body');
+    if (tbody) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                    Cargando registros...
+                </td>
+            </tr>
+        `;
+    }
+
+    const params = {
+        limit: elementosPorPagina,
+        offset: (paginaActual - 1) * elementosPorPagina,
+        ...filtrosActuales
+    };
+
+    const data = await obtenerAuditoria(params);
+    totalRegistros = data.total || 0;
+    datosAuditoria = data.items || [];
+    
+    mostrarAuditoria(container, data);
+}
+function actualizarTextoEntidad(container) {
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]');
+    const seleccionados = container.querySelectorAll('#checklist-entidad input[type="checkbox"]:checked');
+    const textoBtn = container.querySelector('#entidad-seleccionada-texto');
+    
+    if (!textoBtn) return;
+    
+    const total = checkboxes.length;
+    const seleccionadosCount = seleccionados.length;
+    
+    if (seleccionadosCount === 0) {
+        textoBtn.textContent = 'Ninguna';
+    } else if (seleccionadosCount === total) {
+        textoBtn.textContent = 'Todas';
+    } else {
+        const nombres = Array.from(seleccionados).map(cb => {
+            const label = cb.closest('li')?.querySelector('label')?.textContent || cb.value;
+            return label;
+        });
+        textoBtn.textContent = nombres.join(', ');
+    }
+}
+export function aplicarFiltros(container) {
+    const busqueda = container.querySelector('#filtro-busqueda')?.value?.trim() || '';
+    const fechaDesde = container.querySelector('#filtro-fecha-desde')?.value || '';
+    const fechaHasta = container.querySelector('#filtro-fecha-hasta')?.value || '';
+
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]:checked');
+    const entidadesSeleccionadas = Array.from(checkboxes).map(cb => cb.value);
+
+    const textoBtn = container.querySelector('#entidad-seleccionada-texto');
+    if (textoBtn) {
+        if (entidadesSeleccionadas.length === 0) {
+            textoBtn.textContent = 'Ninguna';
+        } else if (entidadesSeleccionadas.length === 1) {
+            textoBtn.textContent = entidadesSeleccionadas[0];
+        } else if (entidadesSeleccionadas.length === checkboxes.length) {
+            textoBtn.textContent = 'Todas';
+        } else {
+            textoBtn.textContent = `${entidadesSeleccionadas.length} seleccionadas`;
+        }
+    }
+
+    filtrosActuales = {};
+    
+    if (busqueda) {
+        filtrosActuales.usuario = busqueda;
+    }
+    
+    // ✅ ENVIAR ENTIDADES COMO ARRAY (o como string separado por comas)
+    if (entidadesSeleccionadas.length > 0 && entidadesSeleccionadas.length < checkboxes.length) {
+        // Si no están todas seleccionadas, enviar como parámetro múltiple
+        filtrosActuales.entidades = entidadesSeleccionadas.join(',');
+    }
+    // Si todas están seleccionadas, no enviar filtro (equivale a "Todas")
+    
+    if (fechaDesde) filtrosActuales.fecha_desde = fechaDesde;
+    if (fechaHasta) filtrosActuales.fecha_hasta = fechaHasta;
+
+    paginaActual = 1;
+    cargarYMostrarAuditoria(container);
+}
+
+export function limpiarFiltros(container) {
+    const busqueda = container.querySelector('#filtro-busqueda');
+    if (busqueda) busqueda.value = '';
+    
+    const fechaDesde = container.querySelector('#filtro-fecha-desde');
+    const fechaHasta = container.querySelector('#filtro-fecha-hasta');
+    if (fechaDesde) fechaDesde.value = '';
+    if (fechaHasta) fechaHasta.value = '';
+    
+    // ✅ SELECCIONAR TODOS LOS CHECKBOXES (restaurar estado inicial)
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]');
+    checkboxes.forEach(cb => cb.checked = true);
+    
+    // ✅ Actualizar texto del botón
+    actualizarTextoEntidad(container);
+
+    filtrosActuales = {};
+    paginaActual = 1;
+    cargarYMostrarAuditoria(container);
+}
+
+export function configurarEventosAuditoria(container) {
+    const btnFiltrar = container.querySelector('#btn-aplicar-filtros');
+    if (btnFiltrar) {
+        btnFiltrar.addEventListener('click', () => aplicarFiltros(container));
+    }
+
+    const btnLimpiar = container.querySelector('#btn-limpiar-filtros');
+    if (btnLimpiar) {
+        btnLimpiar.addEventListener('click', () => limpiarFiltros(container));
+    }
+
+    const btnImprimir = container.querySelector('#btn-imprimir-auditoria');
+    if (btnImprimir) {
+        btnImprimir.addEventListener('click', () => imprimirReporteAuditoria(container));
+    }
+
+    // ✅ EVENTOS PARA CHECKBOXES - FILTRADO AUTOMÁTICO
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]');
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', () => {
+            actualizarTextoEntidad(container);
+            aplicarFiltros(container);
+        });
+    });
+
+    // ✅ BOTONES DE SELECCIÓN RÁPIDA
+    const btnTodos = container.querySelector('#btn-seleccionar-todos');
+    if (btnTodos) {
+        btnTodos.addEventListener('click', (e) => {
+            e.preventDefault();
+            checkboxes.forEach(cb => cb.checked = true);
+            actualizarTextoEntidad(container);
+            aplicarFiltros(container);
+        });
+    }
+
+    const btnNinguno = container.querySelector('#btn-deseleccionar-todos');
+    if (btnNinguno) {
+        btnNinguno.addEventListener('click', (e) => {
+            e.preventDefault();
+            checkboxes.forEach(cb => cb.checked = false);
+            actualizarTextoEntidad(container);
+            aplicarFiltros(container);
+        });
+    }
+
+    // ... resto de eventos ...
+    
+    const busquedaInput = container.querySelector('#filtro-busqueda');
+    if (busquedaInput) {
+        busquedaInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                aplicarFiltros(container);
+            }
+        });
+    }
+
+    const fechaDesde = container.querySelector('#filtro-fecha-desde');
+    const fechaHasta = container.querySelector('#filtro-fecha-hasta');
+    [fechaDesde, fechaHasta].forEach(input => {
+        if (input) {
+            input.addEventListener('change', () => aplicarFiltros(container));
+        }
+    });
+
+    window.cambiarPaginaControl = function(nuevaPagina) {
+        cambiarPaginaControl(container, nuevaPagina);
+    };
+    
+    actualizarTextoEntidad(container);
 }
