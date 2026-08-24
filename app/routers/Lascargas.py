@@ -10,6 +10,7 @@ import json
 
 from ..db import get_db
 from ..auth import get_current_user
+from ..auditoria import registrar_auditoria, obtener_nombre_usuario
 
 router = APIRouter(prefix="/api/lascargas", tags=["lascargas"])
 
@@ -819,16 +820,18 @@ def actualizar_carga(
         usuario_nombre, usuario_rol = obtener_nombre_usuario(user)
         usuario_id = user.get('id')
         
-        # ✅ REGISTRAR CAMBIOS EN AUDITORÍA
-        cambios = comparar_y_registrar_cambios_carga(
+        registrar_auditoria(
             db=db,
-            carga_id=carga_id,
+            entidad="CARGA",
+            entidad_id=carga_id,
             folio=folio,
-            datos_anteriores=datos_anteriores,
-            datos_nuevos=datos_nuevos,
+            accion="EDICION",
             usuario_id=usuario_id,
             usuario_nombre=usuario_nombre,
-            usuario_rol=usuario_rol
+            usuario_rol=usuario_rol,
+            campo_modificado=nombre_legible,
+            valor_anterior=str_anterior,
+            valor_nuevo=str_nuevo
         )
         
         db.commit()
