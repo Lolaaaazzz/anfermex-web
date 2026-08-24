@@ -1,6 +1,7 @@
 // app/static/JS_MP/control/control.service.js
 
 let auditoriaCache = [];
+let entidadesDisponiblesCache = [];
 
 // ============================================
 // FUNCIONES DE OBTENCIÓN DE AUDITORÍA
@@ -128,7 +129,49 @@ export function formatearFechaAuditoria(fecha) {
         return fecha;
     }
 }
+export async function obtenerEntidadesDisponibles() {
+    try {
+        // Usar caché para no hacer muchas peticiones
+        if (entidadesDisponiblesCache.length > 0) {
+            console.log('📦 Usando caché de entidades:', entidadesDisponiblesCache);
+            return entidadesDisponiblesCache;
+        }
 
+        const token = localStorage.getItem('token');
+        if (!token) {
+            console.warn('No hay token para obtener entidades');
+            return [];
+        }
+
+        const response = await fetch('/api/auditoria/entidades-disponibles', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        entidadesDisponiblesCache = data.entidades || [];
+        console.log('📋 Entidades disponibles:', entidadesDisponiblesCache);
+        
+        return entidadesDisponiblesCache;
+        
+    } catch (error) {
+        console.error('Error obteniendo entidades disponibles:', error);
+        return [];
+    }
+}
+export function getAuditoriaCache() {
+    return auditoriaCache;
+}
+
+export function clearEntidadesCache() {
+    entidadesDisponiblesCache = [];
+}
 export function obtenerBadgeEntidad(entidad) {
     const texto = escapeHtml(entidad || 'GENERAL');
     return `<span class="badge-entidad">${texto}</span>`;
