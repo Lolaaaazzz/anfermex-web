@@ -40,7 +40,65 @@ export async function cargarEmpresas() {
         return [];
     }
 }
+export async function buscarOperadorPorPlaca(placas) {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('No hay sesión activa');
+        }
 
+        const response = await fetch(`/api/losOperadores/buscar-por-placa?placas=${encodeURIComponent(placas.trim())}`, {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return { success: false, error: 'No se encontró un operador con esas placas' };
+            }
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        return { success: true, data };
+
+    } catch (error) {
+        console.error('Error buscando operador por placa:', error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function actualizarOperador(operadorId, datos) {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('No hay sesión activa');
+        }
+
+        const response = await fetch(`/api/losOperadores/${operadorId}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.detail || 'Error al actualizar operador');
+        }
+
+        return { success: true, data: result };
+
+    } catch (error) {
+        console.error('Error actualizando operador:', error);
+        return { success: false, error: error.message };
+    }
+}
 export async function crearOperador(datos) {
     try {
         const token = localStorage.getItem('token');
