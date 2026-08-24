@@ -310,9 +310,12 @@ function actualizarTextoEntidad(container) {
     
     if (!textoBtn) return;
     
-    if (seleccionados.length === 0) {
+    const total = checkboxes.length;
+    const seleccionadosCount = seleccionados.length;
+    
+    if (seleccionadosCount === 0) {
         textoBtn.textContent = 'Ninguna';
-    } else if (seleccionados.length === checkboxes.length) {
+    } else if (seleccionadosCount === total) {
         textoBtn.textContent = 'Todas';
     } else {
         const nombres = Array.from(seleccionados).map(cb => {
@@ -364,17 +367,20 @@ export function aplicarFiltros(container) {
 }
 
 export function limpiarFiltros(container) {
-    const inputs = [
-        '#filtro-busqueda',
-        '#filtro-entidad',
-        '#filtro-fecha-desde',
-        '#filtro-fecha-hasta'
-    ];
+    const busqueda = container.querySelector('#filtro-busqueda');
+    if (busqueda) busqueda.value = '';
     
-    inputs.forEach(selector => {
-        const input = container.querySelector(selector);
-        if (input) input.value = '';
-    });
+    const fechaDesde = container.querySelector('#filtro-fecha-desde');
+    const fechaHasta = container.querySelector('#filtro-fecha-hasta');
+    if (fechaDesde) fechaDesde.value = '';
+    if (fechaHasta) fechaHasta.value = '';
+    
+    // ✅ SELECCIONAR TODOS LOS CHECKBOXES (restaurar estado inicial)
+    const checkboxes = container.querySelectorAll('#checklist-entidad input[type="checkbox"]');
+    checkboxes.forEach(cb => cb.checked = true);
+    
+    // ✅ Actualizar texto del botón
+    actualizarTextoEntidad(container);
 
     filtrosActuales = {};
     paginaActual = 1;
