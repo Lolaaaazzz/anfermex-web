@@ -274,7 +274,6 @@ def actualizar_estado_descarga(
         query_check = text("""
             SELECT 
                 d.id_descarga,
-                d.estado_descarga,
                 d.id_carga,
                 c.folio
             FROM descargas d
@@ -342,7 +341,7 @@ def actualizar_estado_descarga(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al actualizar estado: {str(e)}")
-        
+
 def _actualizar_pagos_historial(db: Session, id_carga: int, m3_descargados: float):
     """Actualizar pagos_historial cuando cambian los m³ descargados"""
     try:
@@ -647,7 +646,6 @@ def obtener_datos_descarga_para_auditoria(db: Session, descarga_id: int) -> dict
             d.codigo_barras_ticket_descarga_1 AS ticket_g2,
             d.observaciones,
             d.destino,
-            d.estado_descarga,
             d.conciliado,
             d.concilio_numero,
             c.id_operador,
@@ -678,7 +676,6 @@ def obtener_datos_descarga_para_auditoria(db: Session, descarga_id: int) -> dict
         "ticket_g2": result.ticket_g2,
         "observaciones": result.observaciones,
         "destino": result.destino,
-        "estado_descarga": result.estado_descarga,
         "conciliado": bool(result.conciliado) if result.conciliado is not None else False,
         "concilio_numero": result.concilio_numero,
         "id_operador": result.id_operador,
@@ -687,7 +684,6 @@ def obtener_datos_descarga_para_auditoria(db: Session, descarga_id: int) -> dict
         "destino_id": result.destino_id,
         "contrato_id": result.contrato_id
     }
-
 
 def comparar_y_registrar_cambios_descarga(
     db: Session,
@@ -712,7 +708,6 @@ def comparar_y_registrar_cambios_descarga(
         "ticket_g2": "Ticket G2",
         "observaciones": "Observaciones",
         "destino": "Destino",
-        "estado_descarga": "Estado de Descarga",
         "conciliado": "Conciliado",
         "concilio_numero": "Número de Concilio"
     }
@@ -1132,7 +1127,6 @@ def actualizar_descarga(
                 d.codigo_barras_ticket_descarga_1 AS ticket_g2,
                 d.observaciones,
                 d.destino,
-                d.estado_descarga,
                 d.conciliado,
                 d.concilio_numero,
                 c.folio
