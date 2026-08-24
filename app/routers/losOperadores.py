@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+# app/routers/losOperadores.py
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
@@ -38,20 +40,124 @@ class OperadoresList(BaseModel):
     operadores: List[OperadorOut]
     total: int
 
-# ====== Endpoints ======
+# ============================================
+# ✅ NUEVO ENDPOINT: BUSCAR OPERADOR POR PLACA
+# ============================================
+
+@router.get("/buscar-por-placa")
+def buscar_operador_por_placa(
+    placas: str = Query(..., description="Placas del tractocamión a buscar"),
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_current_user)
+):
+    """
+    Buscar un operador por las placas del tractocamión.
+    Retorna la versión vigente del operador.
+    """
+    try:
+        if not placas or placas.strip() == '':
+            raise HTTPException(status_code=422, detail="Debes ingresar las placas del tractocamión")
+
+        placas_limpias = placas.strip().upper()
+        print(f"🔍 Buscando operador con placas: {placas_limpias}")
+
+        # Buscar operador con esas placas (versión vigente)
+        query = text("""
+            SELECT 
+                m.id_operador AS numero_operador,
+                m.nombre_operador,
+                m.numero_telefono,
+                v.id_operador_version,
+                v.id_empresa,
+                v.placas_tractocamion,
+                v.placas_gondola1,
+                v.placas_gondola2,
+                v.capacidad_carga_m3,
+                v.estado AS estado_operador,
+                v.es_vigente,
+                v.fecha_inicio,
+                v.fecha_fin,
+                e.nombre_empresa
+            FROM operadores_nuevo m
+            JOIN operador_versiones v ON m.id_operador = v.id_operador
+            LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+            WHERE v.placas_tractocamion = :placas
+              AND v.es_vigente = TRUE
+              AND v.estado = 'ACTIVO'
+            ORDER BY v.fecha_inicio DESC
+            LIMIT 1
+        """)
+        
+        operador = db.execute(query, {"placas": placas_limpias}).fetchone()
+
+        if not operador:
+            # Intentar buscar en versiones no vigentes (por si el operador está inactivo)
+            query_inactivo = text("""
+                SELECT 
+                    m.id_operador AS numero_operador,
+                    m.nombre_operador,
+                    m.numero_telefono,
+                    v.id_operador_version,
+                    v.id_empresa,
+                    v.placas_tractocamion,
+                    v.placas_gondola1,
+                    v.placas_gondola2,
+                    v.capacidad_carga_m3,
+                    v.estado AS estado_operador,
+                    v.es_vigente,
+                    v.fecha_inicio,
+                    v.fecha_fin,
+                    e.nombre_empresa
+                FROM operadores_nuevo m
+                JOIN operador_versiones v ON m.id_operador = v.id_operador
+                LEFT JOIN empresas e ON v.id_empresa = e.id_empresa
+                WHERE v.placas_tractocamion = :placas
+                ORDER BY v.es_vigente DESC, v.fecha_inicio DESC
+                LIMIT 1
+            """)
+            
+            operador = db.execute(query_inactivo, {"placas": placas_limpias}).fetchone()
+            
+            if not operador:
+                raise HTTPException(status_code=404, detail=f"No se encontró ningún operador con las placas '{placas_limpias}'")
+
+        # Construir respuesta
+        return {
+            "numero_operador": operador.numero_operador,
+            "id_operador_version": operador.id_operador_version,
+            "nombre_operador": operador.nombre_operador,
+            "numero_telefono": operador.numero_telefono,
+            "id_empresa": operador.id_empresa,
+            "nombre_empresa": operador.nombre_empresa,
+            "placas_tractocamion": operador.placas_tractocamion,
+            "placas_gondola1": operador.placas_gondola1,
+            "placas_gondola2": operador.placas_gondola2,
+            "capacidad_carga_m3": float(operador.capacidad_carga_m3) if operador.capacidad_carga_m3 else None,
+            "estado": operador.estado_operador,
+            "es_vigente": bool(operador.es_vigente),
+            "fecha_inicio": str(operador.fecha_inicio) if operador.fecha_inicio else None,
+            "fecha_fin": str(operador.fecha_fin) if operador.fecha_fin else None
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"❌ Error buscando operador por placa: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error al buscar operador: {str(e)}")
+
+# ============================================
+# ENDPOINTS EXISTENTES
+# ============================================
 
 @router.get("/", response_model=OperadoresList)
 def listar_operadores(
     db: Session = Depends(get_db),
     user: dict = Depends(get_current_user)
 ):
-    """
-    Devuelve TODOS los operadores (vigentes y antiguos).
-    El frontend se encargará de filtrar usando la columna 'es_vigente'.
-    """
+    """Devuelve TODOS los operadores (vigentes y antiguos)."""
     try:
-        # Nota: Ya no usamos la VISTA aquí, consultamos directo las tablas
-        # para tener control total de vigentes vs antiguos
         query = text("""
             SELECT 
                 m.id_operador AS numero_operador,
@@ -88,7 +194,7 @@ def listar_operadores(
                     "capacidad_carga_m3": float(op.capacidad_carga_m3) if op.capacidad_carga_m3 else None,
                     "nombre_empresa": op.nombre_empresa,
                     "estado": op.estado_operador,
-                    "es_vigente": bool(op.es_vigente), # Aseguramos booleano para el front
+                    "es_vigente": bool(op.es_vigente),
                     "fecha_inicio": str(op.fecha_inicio) if op.fecha_inicio else None,
                     "fecha_fin": str(op.fecha_fin) if op.fecha_fin else None
                 }
@@ -320,7 +426,6 @@ def eliminar_operador(
     user: dict = Depends(get_current_user)
 ):
     try:
-
         query_check_cargas = text("SELECT id_carga FROM cargasdescargas WHERE id_operador = :id LIMIT 1")
         tiene_cargas = db.execute(query_check_cargas, {"id": operador_id}).fetchone()
         
@@ -328,9 +433,7 @@ def eliminar_operador(
             raise HTTPException(status_code=400, detail="No se puede eliminar: el historial de cargas depende de este operador.")
 
         db.execute(text("DELETE FROM operador_versiones WHERE id_operador = :id"), {"id": operador_id})
-
         db.execute(text("DELETE FROM operadores_nuevo WHERE id_operador = :id"), {"id": operador_id})
-
         db.commit()
         return {"ok": True, "message": "Operador y versiones eliminados correctamente"}
 
