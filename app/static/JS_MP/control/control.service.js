@@ -26,13 +26,11 @@ export async function obtenerAuditoria(params = {}) {
         if (params.limit) queryParams.append('limit', params.limit);
         if (params.offset) queryParams.append('offset', params.offset);
 
-        // ✅ USAR URL RELATIVA (sin http:// ni https://)
         const url = `/api/auditoria?${queryParams.toString()}`;
-        console.log('🔍 URL:', url);
         
         const response = await fetch(url, {
             headers: {
-                'Authorization': 'Bearer ' + token,
+                'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
             }
         });
