@@ -6,7 +6,6 @@ let auditoriaCache = [];
 // ============================================
 // FUNCIONES DE OBTENCIÓN DE AUDITORÍA
 // ============================================
-
 export async function obtenerAuditoria(params = {}) {
     try {
         const token = localStorage.getItem('token');
@@ -26,7 +25,10 @@ export async function obtenerAuditoria(params = {}) {
         if (params.limit) queryParams.append('limit', params.limit);
         if (params.offset) queryParams.append('offset', params.offset);
 
-        const url = `/api/auditoria?${queryParams.toString()}`;
+        // ✅ FORZAR HTTPS EXPLÍCITAMENTE
+        const baseUrl = 'https://anfermex-web-production.up.railway.app';
+        const url = `${baseUrl}/api/auditoria?${queryParams.toString()}`;
+        console.log('🔍 URL:', url);
         
         const response = await fetch(url, {
             headers: {
@@ -52,6 +54,7 @@ export async function obtenerAuditoria(params = {}) {
         return { items: [], total: 0 };
     }
 }
+
 export async function obtenerAuditoriaPorEntidad(entidadId, entidad = 'CARGA') {
     try {
         const token = localStorage.getItem('token');
