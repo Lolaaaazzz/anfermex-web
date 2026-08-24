@@ -165,9 +165,6 @@ export async function obtenerEntidadesDisponibles() {
         return [];
     }
 }
-export function getAuditoriaCache() {
-    return auditoriaCache;
-}
 
 export function clearEntidadesCache() {
     entidadesDisponiblesCache = [];
