@@ -115,46 +115,6 @@
                         </div>
                     </div>
 
-                    <!-- 3. Contratos -->
-                    <div class="col" id="modulo-contratos">
-                        <div class="menu-card" onclick="toggleCollapse('collapseContratos')">
-                            <div class="menu-header">
-                                <i class="fas fa-file-signature menu-icon"></i>
-                                <h3 class="menu-title">Contratos</h3>
-                            </div>
-                            <div class="collapse" id="collapseContratos" data-bs-parent="#gridMenu">
-                                <div class="menu-children">
-                                    <a href="/app/static/Contratos.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Contratos">
-                                        <i class="fas fa-eye me-2"></i> Ver Contratos
-                                    </a>
-                                    <a href="/app/static/Contratos.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-contratos" data-nombre-vista="Nuevo Contrato">
-                                        <i class="fas fa-plus me-2"></i> Nuevo Contrato
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 4. Concilios -->
-                    <div class="col" id="modulo-concilios">
-                        <div class="menu-card" onclick="toggleCollapse('collapseConcilios')">
-                            <div class="menu-header">
-                                <i class="fas fa-folder menu-icon"></i>
-                                <h3 class="menu-title">Concilios</h3>
-                            </div>
-                            <div class="collapse" id="collapseConcilios" data-bs-parent="#gridMenu">
-                                <div class="menu-children">
-                                    <a href="/app/static/Concilios.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Concilios">
-                                        <i class="fas fa-eye me-2"></i> Ver Concilios
-                                    </a>
-                                    <a href="/app/static/Concilios.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-concilios" data-nombre-vista="Nuevo Concilio">
-                                        <i class="fas fa-plus me-2"></i> Nuevo Concilio
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- 5. Pagos -->
                     <div class="col" id="modulo-pagos">
                         <div class="menu-card" onclick="toggleCollapse('collapsePagos')">
@@ -206,8 +166,48 @@
                                     <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Empresas/AltasEmpresas" data-nombre-vista="Alta de Empresa">
                                         <i class="fas fa-plus me-2"></i> Alta de Empresa
                                     </a>
-                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Empresas/CambiosEmpresas" data-nombre-vista="Cambios de Empresa">
+                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Empresas/CambiosEmpresa" data-nombre-vista="Cambios de Empresa">
                                         <i class="fas fa-exchange-alt me-2"></i> Cambios de Empresa
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col" id="modulo-contratos">
+                        <div class="menu-card" onclick="toggleCollapse('collapseContratos')">
+                            <div class="menu-header">
+                                <i class="fas fa-file-signature menu-icon"></i>
+                                <h3 class="menu-title">Contratos</h3>
+                            </div>
+                            <div class="collapse" id="collapseContratos" data-bs-parent="#gridMenu">
+                                <div class="menu-children">
+                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Contratos/DirectorioContratos" data-nombre-vista="Directorio de Contratos">
+                                        <i class="fas fa-list me-2"></i> Directorio
+                                    </a>
+                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Contratos/AltasContratos" data-nombre-vista="Alta de Contrato">
+                                        <i class="fas fa-plus me-2"></i> Alta de Contrato
+                                    </a>
+                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Contratos/CambiosContratos" data-nombre-vista="Cambios de Contrato">
+                                        <i class="fas fa-exchange-alt me-2"></i> Cambios de Contrato
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 4. Concilios -->
+                    <div class="col" id="modulo-concilios">
+                        <div class="menu-card" onclick="toggleCollapse('collapseConcilios')">
+                            <div class="menu-header">
+                                <i class="fas fa-folder menu-icon"></i>
+                                <h3 class="menu-title">Concilios</h3>
+                            </div>
+                            <div class="collapse" id="collapseConcilios" data-bs-parent="#gridMenu">
+                                <div class="menu-children">
+                                    <a href="/app/static/Concilios.html" class="btn btn-child btn-child-view" data-nombre-vista="Ver Concilios">
+                                        <i class="fas fa-eye me-2"></i> Ver Concilios
+                                    </a>
+                                    <a href="/app/static/Concilios.html?action=new" class="btn btn-child btn-child-action" id="hijo-crear-concilios" data-nombre-vista="Nuevo Concilio">
+                                        <i class="fas fa-plus me-2"></i> Nuevo Concilio
                                     </a>
                                 </div>
                             </div>
