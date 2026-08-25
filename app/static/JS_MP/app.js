@@ -6,6 +6,7 @@ import { initPagos } from './pagos/pagos.init.js';
 import { initControl } from './control/control.init.js';  
 import { initOperadores } from './operadores/operadores.init.js';
 import { initEmpresas } from './empresas/empresas.init.js';
+import { initContratos } from './contratos/contratos.init.js';
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -89,6 +90,13 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
         else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
 
+        // ============================================
+        // Módulo - CONTRATOS
+        // ============================================
+        else if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
+        else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
+        else if (nombreArchivo === 'CambiosContratos') modulo = 'vista-cambios-contrato';
+
         // === ✅ EMPRESAS ===
         else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
         else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';  // ✅ CORREGIDO: AltasEmpresas (con s)
@@ -119,6 +127,11 @@ export async function cargarVista(ruta) {
             else if (carpeta === 'Control') {
                 if (nombreArchivo === 'General') modulo = 'vista-control-general';
                 else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
+            }
+            else if (carpeta === 'Contratos') {
+                if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
+                else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
+                else if (nombreArchivo === 'CambiosContratos') modulo = 'vista-cambios-contrato';
             }
         }
 
@@ -154,6 +167,7 @@ export async function cargarVista(ruta) {
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
             const esEmpresa = modulo.includes('empresa');
+            const esContrato = modulo && modulo.includes('contrato');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -165,6 +179,8 @@ export async function cargarVista(ruta) {
                 await initOperadores(modulo, contentArea);
             } else if (esEmpresa) {
                 await initEmpresas(modulo, contentArea);
+            } else if (esContrato) {  // ✅ AGREGAR
+                await initContratos(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
