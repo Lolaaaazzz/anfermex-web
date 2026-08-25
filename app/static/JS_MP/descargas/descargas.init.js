@@ -13,6 +13,7 @@ import {
 } from './descargas.ui.js';
 
 import { inicializarReportesDescargas } from './descargas.reportes.ui.js';
+import { initVisualizarDescargas } from './descargas.visualizar.ui.js';
 
 export async function initDescargas(contexto, container) {
 
@@ -29,6 +30,9 @@ export async function initDescargas(contexto, container) {
             break;
         case 'vista-consulta-descarga':
             initVistaConsultaDescarga(container);
+            break;
+        case 'vista-visualizar-descargas':
+            await initVisualizarDescargas(container, appState);
             break;
         case 'vista-reportes-descarga':
             initVistaReportesDescarga(container);
