@@ -81,6 +81,7 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
         else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
         else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
+        else if (nombreArchivo === 'VisualizarDescargas') modulo = 'vista-visualizar-descargas';  // ✅ AGREGAR
 
         // === PAGOS ===
         else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
@@ -90,17 +91,15 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
         else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
 
-        // ============================================
-        // Módulo - CONTRATOS
-        // ============================================
+        // === EMPRESAS ===
+        else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+        else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
+        else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
+
+        // === CONTRATOS ===
         else if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
         else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
         else if (nombreArchivo === 'CambiosContratos') modulo = 'vista-cambios-contrato';
-
-        // === ✅ EMPRESAS ===
-        else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-        else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';  // ✅ CORREGIDO: AltasEmpresas (con s)
-        else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';  // ✅ CORREGIDO: CambiosEmpresas (con s)
 
         // === CONTROL ===
         else if (nombreArchivo === 'General') modulo = 'vista-control-general';
@@ -113,6 +112,7 @@ export async function cargarVista(ruta) {
                 else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios-descarga';
                 else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
                 else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
+                else if (nombreArchivo === 'VisualizarDescargas') modulo = 'vista-visualizar-descargas';  // ✅ AGREGAR
             }
             else if (carpeta === 'Operadores') {
                 if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
@@ -124,14 +124,14 @@ export async function cargarVista(ruta) {
                 else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
                 else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
             }
-            else if (carpeta === 'Control') {
-                if (nombreArchivo === 'General') modulo = 'vista-control-general';
-                else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
-            }
             else if (carpeta === 'Contratos') {
                 if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
                 else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
                 else if (nombreArchivo === 'CambiosContratos') modulo = 'vista-cambios-contrato';
+            }
+            else if (carpeta === 'Control') {
+                if (nombreArchivo === 'General') modulo = 'vista-control-general';
+                else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
             }
         }
 
@@ -167,7 +167,7 @@ export async function cargarVista(ruta) {
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
             const esEmpresa = modulo.includes('empresa');
-            const esContrato = modulo && modulo.includes('contrato');
+            const esContrato = modulo.includes('contrato');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -179,7 +179,7 @@ export async function cargarVista(ruta) {
                 await initOperadores(modulo, contentArea);
             } else if (esEmpresa) {
                 await initEmpresas(modulo, contentArea);
-            } else if (esContrato) {  // ✅ AGREGAR
+            } else if (esContrato) {
                 await initContratos(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
@@ -191,23 +191,23 @@ export async function cargarVista(ruta) {
             // ============================================
             // 5. FALLBACK POR CARPETA
             // ============================================
-            if (carpeta === 'Empresas') {
-                console.log('🔄 Intentando inicializar como empresas por fallback...');
+            if (carpeta === 'Descargas') {
+                console.log('🔄 Intentando inicializar como descargas por fallback...');
                 try {
-                    const { initEmpresas } = await import('./empresas/empresas.init.js');
+                    const { initDescargas } = await import('./descargas/descargas.init.js');
                     let moduloFallback = null;
-                    if (nombreArchivo === 'DirectorioEmpresas') moduloFallback = 'vista-directorio-empresas';
-                    else if (nombreArchivo === 'AltasEmpresas') moduloFallback = 'vista-altas-empresa';
-                    else if (nombreArchivo === 'CambiosEmpresas') moduloFallback = 'vista-cambios-empresa';
+                    if (nombreArchivo === 'VisualizarDescargas') moduloFallback = 'vista-visualizar-descargas';
+                    else if (nombreArchivo === 'AltasDescarga') moduloFallback = 'vista-altas-descarga';
+                    else if (nombreArchivo === 'CambiosDescarga') moduloFallback = 'vista-cambios-descarga';
+                    else if (nombreArchivo === 'ConsultaDescarga') moduloFallback = 'vista-consulta-descarga';
+                    else if (nombreArchivo === 'ReportesDescarga') moduloFallback = 'vista-reportes-descarga';
                     
                     if (moduloFallback) {
                         console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
-                        await initEmpresas(moduloFallback, contentArea);
-                    } else {
-                        console.warn('⚠️ No se pudo determinar el módulo de empresas para:', nombreArchivo);
+                        await initDescargas(moduloFallback, contentArea);
                     }
                 } catch (error) {
-                    console.error('❌ Error en fallback de empresas:', error);
+                    console.error('❌ Error en fallback de descargas:', error);
                 }
             } else if (carpeta === 'Operadores') {
                 console.log('🔄 Intentando inicializar como operadores por fallback...');
@@ -224,6 +224,38 @@ export async function cargarVista(ruta) {
                     }
                 } catch (error) {
                     console.error('❌ Error en fallback de operadores:', error);
+                }
+            } else if (carpeta === 'Empresas') {
+                console.log('🔄 Intentando inicializar como empresas por fallback...');
+                try {
+                    const { initEmpresas } = await import('./empresas/empresas.init.js');
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'DirectorioEmpresas') moduloFallback = 'vista-directorio-empresas';
+                    else if (nombreArchivo === 'AltasEmpresas') moduloFallback = 'vista-altas-empresa';
+                    else if (nombreArchivo === 'CambiosEmpresas') moduloFallback = 'vista-cambios-empresa';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initEmpresas(moduloFallback, contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de empresas:', error);
+                }
+            } else if (carpeta === 'Contratos') {
+                console.log('🔄 Intentando inicializar como contratos por fallback...');
+                try {
+                    const { initContratos } = await import('./contratos/contratos.init.js');
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'DirectorioContratos') moduloFallback = 'vista-directorio-contratos';
+                    else if (nombreArchivo === 'AltasContratos') moduloFallback = 'vista-altas-contrato';
+                    else if (nombreArchivo === 'CambiosContratos') moduloFallback = 'vista-cambios-contrato';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initContratos(moduloFallback, contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de contratos:', error);
                 }
             } else if (carpeta === 'Control') {
                 console.log('🔄 Intentando inicializar como control por fallback...');
