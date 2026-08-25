@@ -240,7 +240,6 @@ def listar_empresas_pagos(
             LEFT JOIN cargasdescargas c ON v.carga_id = c.id_carga
             LEFT JOIN operadores o ON c.id_operador = o.numero_operador
             LEFT JOIN empresas emp ON o.id_empresa = emp.id_empresa
-            WHERE ph.estado = 'Pendiente'
             ORDER BY emp.nombre_empresa
         """)
         
