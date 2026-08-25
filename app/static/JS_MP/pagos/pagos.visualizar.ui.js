@@ -112,28 +112,51 @@ function cargarChecklistEmpresas(container) {
 
     listaEmpresasPagos = getEmpresasPagos();
 
+    // ✅ Si no hay empresas, intentar cargar desde el endpoint
     if (listaEmpresasPagos.length === 0) {
-        containerCheck.innerHTML = '<div class="text-muted small p-1">No hay empresas disponibles</div>';
+        cargarEmpresasDesdeAPI(container);
         return;
     }
 
-    containerCheck.innerHTML = listaEmpresasPagos.map(emp => `
-        <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
-            <label class="form-check-label small me-2 flex-grow-1" for="empresa-pago-${emp.id}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
-                ${escapeHtml(emp.nombre || 'Sin nombre')}
-            </label>
-            <input class="form-check-input filter-check-empresa flex-shrink-0" 
-                   type="checkbox" 
-                   value="${escapeHtml(emp.nombre)}"
-                   data-nombre="${escapeHtml(emp.nombre)}"
-                   data-id="${emp.id}"
-                   id="empresa-pago-${emp.id}"
-                   checked
-                   onchange="window.aplicarFiltrosPagosUI()">
-        </div>
-    `).join('');
+    containerCheck.innerHTML = listaEmpresasPagos.map(emp => {
+        const nombre = emp.nombre_empresa || emp.nombre || 'Sin nombre';
+        const id = emp.id_empresa || emp.id || Math.random();
+        return `
+            <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
+                <label class="form-check-label small me-2 flex-grow-1" for="empresa-pago-${id}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                    ${escapeHtml(nombre)}
+                </label>
+                <input class="form-check-input filter-check-empresa flex-shrink-0" 
+                       type="checkbox" 
+                       value="${escapeHtml(nombre)}"
+                       data-nombre="${escapeHtml(nombre)}"
+                       data-id="${id}"
+                       id="empresa-pago-${id}"
+                       checked
+                       onchange="window.aplicarFiltrosPagosUI()">
+            </div>
+        `;
+    }).join('');
 
     actualizarLabelChecklistPagos(container, 'empresaFilterLabel', 'filtro-empresas-checkboxes', 'empresas');
+}
+async function cargarEmpresasDesdeAPI(container) {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        const response = await fetch('/api/lasEmpresas/', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            listaEmpresasPagos = Array.isArray(data) ? data : data.empresas || [];
+            cargarChecklistEmpresas(container);
+        }
+    } catch (error) {
+        console.warn('Error cargando empresas desde API:', error);
+    }
 }
 
 function cargarChecklistOperadores(container) {
@@ -272,7 +295,7 @@ export function aplicarFiltrosPagos(container) {
         return;
     }
 
-    // ✅ Asegurar que tenemos datos
+    // Asegurar que tenemos datos
     if (todosLosPagos.length === 0) {
         if (window.todosLosPagos && window.todosLosPagos.length > 0) {
             todosLosPagos = window.todosLosPagos;
@@ -284,17 +307,17 @@ export function aplicarFiltrosPagos(container) {
 
     console.log(`📊 Filtrando ${todosLosPagos.length} pagos...`);
 
-    // Obtener valores de filtros (convertir a minúsculas para comparación)
+    // Obtener valores de filtros (normalizados)
     const folioDesde = parseInt(container.querySelector('#filter-folio-desde')?.value) || null;
     const folioHasta = parseInt(container.querySelector('#filter-folio-hasta')?.value) || null;
     const fechaDesde = container.querySelector('#filter-fecha-desde')?.value || '';
     const fechaHasta = container.querySelector('#filter-fecha-hasta')?.value || '';
-    const destino = (container.querySelector('#filter-destino')?.value || '').toLowerCase().trim();
+    const destino = normalizarTexto(container.querySelector('#filter-destino')?.value);
     const m3Min = parseFloat(container.querySelector('#filter-m3-min')?.value) || 0;
     const fechaPago = container.querySelector('#filter-fecha-pago')?.value || '';
     const montoMin = parseFloat(container.querySelector('#filter-monto-min')?.value) || 0;
 
-    // ✅ Obtener selecciones de checklists (valores en minúsculas)
+    // ✅ Obtener selecciones de checklists (ya normalizadas)
     const empresasSeleccionadas = obtenerSeleccionadosChecklist(container, 'filter-check-empresa');
     const operadoresSeleccionados = obtenerSeleccionadosChecklist(container, 'filter-check-operador');
     const proveedoresSeleccionados = obtenerSeleccionadosChecklist(container, 'filter-check-proveedor');
@@ -304,13 +327,12 @@ export function aplicarFiltrosPagos(container) {
         folioDesde, folioHasta,
         fechaDesde, fechaHasta,
         destino, m3Min, fechaPago, montoMin,
-        empresas: empresasSeleccionadas.length,
-        operadores: operadoresSeleccionados.length,
-        proveedores: proveedoresSeleccionados.length,
+        empresas: empresasSeleccionadas,
+        operadores: operadoresSeleccionados,
+        proveedores: proveedoresSeleccionados,
         estados: estadosSeleccionados
     });
 
-    // ✅ Usar todosLosPagos como base
     const datos = todosLosPagos.length > 0 ? todosLosPagos : (window.todosLosPagos || []);
 
     pagosFiltrados = datos.filter(pago => {
@@ -321,14 +343,14 @@ export function aplicarFiltrosPagos(container) {
         if (folioDesde && folioNum < folioDesde) cumple = false;
         if (folioHasta && folioNum > folioHasta) cumple = false;
 
-        // Fecha descarga (fecha_creacion)
+        // Fecha descarga
         const fecha = pago.fecha_creacion || '';
         if (fechaDesde && fecha < fechaDesde) cumple = false;
         if (fechaHasta && fecha > fechaHasta) cumple = false;
 
-        // Destino (comparación insensible a mayúsculas)
+        // Destino (normalizado)
         if (destino) {
-            const dest = (pago.destino || '').toLowerCase();
+            const dest = normalizarTexto(pago.destino || '');
             if (!dest.includes(destino)) cumple = false;
         }
 
@@ -344,58 +366,50 @@ export function aplicarFiltrosPagos(container) {
         // Monto mínimo
         if (montoMin > 0 && (parseFloat(pago.monto) || 0) < montoMin) cumple = false;
 
-        // ✅ Empresas (comparación insensible a mayúsculas)
+        // ✅ Empresas (comparación normalizada)
         if (empresasSeleccionadas.length > 0) {
-            const emp = (pago.empresa || '').toLowerCase();
-            if (!empresasSeleccionadas.some(e => emp === e || emp.includes(e))) {
-                cumple = false;
-            }
+            const emp = normalizarTexto(pago.empresa || '');
+            // Verificar si coincide con alguna empresa seleccionada
+            const coincide = empresasSeleccionadas.some(e => emp === e || emp.includes(e));
+            if (!coincide) cumple = false;
         }
 
-        // ✅ Operadores (comparación insensible a mayúsculas)
+        // ✅ Operadores (comparación normalizada)
         if (operadoresSeleccionados.length > 0) {
-            const op = (pago.operador || '').toLowerCase();
-            if (!operadoresSeleccionados.some(o => op === o || op.includes(o))) {
-                cumple = false;
-            }
+            const op = normalizarTexto(pago.operador || '');
+            const coincide = operadoresSeleccionados.some(o => op === o || op.includes(o));
+            if (!coincide) cumple = false;
         }
 
-        // ✅ Proveedores (comparación insensible a mayúsculas)
+        // ✅ Proveedores (comparación normalizada)
         if (proveedoresSeleccionados.length > 0) {
-            const prov = (pago.proveedor || '').toLowerCase();
-            const tieneProveedor = prov !== '' && prov !== 'n/a' && prov !== 'sin proveedor';
-            
-            // Verificar si coincide con algún proveedor seleccionado
-            const coincideConProveedor = proveedoresSeleccionados.some(p => prov === p || prov.includes(p));
-            
-            // Verificar si "Sin proveedor" está seleccionado
+            const prov = normalizarTexto(pago.proveedor || '');
+            const tieneProveedor = prov !== '' && prov !== 'n/a';
             const sinProveedorSeleccionado = proveedoresSeleccionados.includes('sin proveedor');
             
-            if (tieneProveedor && !coincideConProveedor && proveedoresSeleccionados.length > 0) {
-                cumple = false;
-            }
-            if (!tieneProveedor && !sinProveedorSeleccionado) {
-                cumple = false;
+            // Si tiene proveedor, verificar que coincida
+            if (tieneProveedor) {
+                const coincide = proveedoresSeleccionados.some(p => prov === p || prov.includes(p));
+                if (!coincide) cumple = false;
+            } else {
+                // No tiene proveedor, solo pasa si "Sin proveedor" está seleccionado
+                if (!sinProveedorSeleccionado) cumple = false;
             }
         }
 
         // ✅ Estados
         if (estadosSeleccionados.length > 0) {
             const estado = pago.estado || 'Pendiente';
-            if (!estadosSeleccionados.includes(estado)) {
-                cumple = false;
-            }
+            if (!estadosSeleccionados.includes(estado)) cumple = false;
         }
 
         return cumple;
     });
 
-    // ✅ Guardar en window para debugging
     window.pagosFiltrados = pagosFiltrados;
 
     console.log(`📊 Resultado: ${pagosFiltrados.length} pagos filtrados de ${datos.length}`);
 
-    // Actualizar estado global
     if (appStatePagosGlobal) {
         appStatePagosGlobal.pagosFiltrados = pagosFiltrados;
     }
@@ -407,9 +421,20 @@ export function aplicarFiltrosPagos(container) {
 
 function obtenerSeleccionadosChecklist(container, className) {
     const checkboxes = container.querySelectorAll(`.${className}:checked`);
-    return Array.from(checkboxes).map(cb => cb.value.toLowerCase());
+    return Array.from(checkboxes).map(cb => {
+        let valor = cb.value.toLowerCase().trim();
+        valor = valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return valor;
+    });
 }
-
+function normalizarTexto(texto) {
+    if (!texto) return '';
+    return texto
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');  // Quitar acentos
+}
 // ============================================
 // RENDERIZAR TABLA
 // ============================================
