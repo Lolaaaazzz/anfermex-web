@@ -192,7 +192,6 @@
                             </div>
                         </div>
                     </div>
-                    <!-- 7. Empresas -->
                     <div class="col" id="modulo-empresas">
                         <div class="menu-card" onclick="toggleCollapse('collapseEmpresas')">
                             <div class="menu-header">
@@ -201,14 +200,16 @@
                             </div>
                             <div class="collapse" id="collapseEmpresas" data-bs-parent="#gridMenu">
                                 <div class="menu-children">
+                                    <a href="#" class="btn btn-child btn-child-action" data-trigger="sidebar" data-view="Empresas/DirectorioEmpresas" data-nombre-vista="Directorio de Empresas">
+                                        <i class="fas fa-building me-2"></i> Directorio de Empresas
+                                    </a>
                                     <a href="/app/static/empresas.html" class="btn btn-child btn-child-view" data-nombre-vista="Lista de Empresas">
-                                        <i class="fas fa-address-book me-2"></i> Lista de Empresas
+                                        <i class="fas fa-edit me-2"></i> Gestión de Empresas
                                     </a>
                                 </div>
                             </div>
                         </div>
                     </div>
-
                     <!-- 8. Tarifas -->
                     <div class="col" id="modulo-tarifas">
                         <div class="menu-card" onclick="toggleCollapse('collapseTarifas')">
