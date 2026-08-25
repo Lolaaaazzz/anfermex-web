@@ -32,7 +32,7 @@ export async function initDescargas(contexto, container) {
             initVistaConsultaDescarga(container);
             break;
         case 'vista-visualizar-descargas':
-            await initVisualizarDescargas(container, appState);
+            await initVisualizarDescargas(container);
             break;
         case 'vista-reportes-descarga':
             initVistaReportesDescarga(container);
