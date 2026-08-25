@@ -23,16 +23,22 @@ import {
     actualizarBotonesAccionesPagos
 } from './pagos.ui.js';
 
+import { initVisualizarPagos } from './pagos.visualizar.ui.js';
+
 export async function initPagos(contexto, container) {
     console.log(`🔧 initPagos llamado con contexto: ${contexto}`);
 
-    // Cargar datos iniciales
-    const datos = await cargarDatosInicialesPagos();
-    console.log('📦 Datos iniciales cargados:', datos);
+    // Crear estado global
+    const appState = {
+        todosLosPagos: [],
+        pagosFiltrados: [],
+        paginaActual: 1,
+        elementosPorPagina: 100
+    };
 
     switch (contexto) {
         case 'vista-visualizar-pagos':
-            initVistaVisualizarPagos(container);
+            await initVisualizarPagos(container, appState);
             break;
         default:
             console.warn(`⚠️ Contexto no reconocido: ${contexto}`);
