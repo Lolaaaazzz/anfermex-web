@@ -21,23 +21,55 @@ export function renderizarFormularioAlta(container) {
     // Resetear plazo de crédito a 0
     const plazo = container.querySelector('#plazo-credito');
     if (plazo) plazo.value = 0;
+    
+    // Ocultar mensaje al renderizar
+    ocultarMensaje(container);
 }
 
 export function mostrarMensaje(container, texto, tipo = 'success') {
-    const mensajeDiv = container.querySelector('#mensaje-empresa');
-    const textoSpan = container.querySelector('#mensaje-texto');
-    const alert = mensajeDiv?.querySelector('.alert');
+    // Buscar el contenedor del mensaje
+    let mensajeDiv = container.querySelector('#mensaje-empresa');
     
-    if (mensajeDiv && textoSpan && alert) {
-        textoSpan.textContent = texto;
-        alert.className = `alert alert-${tipo} alert-dismissible fade show`;
+    // Si no existe, crearlo dinámicamente
+    if (!mensajeDiv) {
+        mensajeDiv = document.createElement('div');
+        mensajeDiv.id = 'mensaje-empresa';
+        mensajeDiv.className = 'mt-3';
         mensajeDiv.style.display = 'block';
         
-        if (tipo === 'success') {
-            setTimeout(() => {
-                ocultarMensaje(container);
-            }, 5000);
+        // Buscar donde insertarlo (después del formulario)
+        const form = container.querySelector('#form-alta-empresa');
+        if (form && form.parentNode) {
+            form.parentNode.insertBefore(mensajeDiv, form.nextSibling);
+        } else {
+            container.appendChild(mensajeDiv);
         }
+    }
+    
+    // Configurar el contenido del mensaje
+    const icono = tipo === 'success' ? 'fa-check-circle' : 
+                  tipo === 'danger' ? 'fa-exclamation-circle' : 
+                  tipo === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle';
+    
+    const color = tipo === 'success' ? 'success' : 
+                  tipo === 'danger' ? 'danger' : 
+                  tipo === 'warning' ? 'warning' : 'info';
+    
+    mensajeDiv.innerHTML = `
+        <div class="alert alert-${color} alert-dismissible fade show" role="alert">
+            <i class="fas ${icono} me-2"></i>
+            <span id="mensaje-texto">${texto}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    `;
+    
+    mensajeDiv.style.display = 'block';
+    
+    // Auto-ocultar después de 5 segundos si es éxito
+    if (tipo === 'success') {
+        setTimeout(() => {
+            ocultarMensaje(container);
+        }, 5000);
     }
 }
 
@@ -45,6 +77,8 @@ export function ocultarMensaje(container) {
     const mensajeDiv = container.querySelector('#mensaje-empresa');
     if (mensajeDiv) {
         mensajeDiv.style.display = 'none';
+        // Limpiar el contenido para evitar acumulación
+        mensajeDiv.innerHTML = '';
     }
 }
 
@@ -160,12 +194,14 @@ export function configurarEventosAlta(container) {
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', () => {
             limpiarFormularioAlta(container);
+            ocultarMensaje(container);
         });
     }
 
     if (btnCancelar) {
         btnCancelar.addEventListener('click', () => {
             limpiarFormularioAlta(container);
+            ocultarMensaje(container);
         });
     }
 
@@ -223,9 +259,13 @@ async function manejarSubmitAlta(container) {
         const resultado = await crearEmpresa(datos);
         
         if (resultado.success) {
+            // ✅ Mostrar mensaje de éxito
             mostrarMensaje(container, '✅ Empresa creada exitosamente', 'success');
+            
+            // ✅ Limpiar formulario
             limpiarFormularioAlta(container);
             
+            // Disparar evento
             const event = new CustomEvent('empresa-creada', { detail: datos });
             document.dispatchEvent(event);
         } else {
@@ -251,7 +291,6 @@ export function configurarEventosEdicion(container) {
     const btnLimpiar = container.querySelector('#btn-limpiar-edicion');
     const form = container.querySelector('#formEditarEmpresa');
 
-    // Buscar por Enter
     if (inputBusqueda) {
         inputBusqueda.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -261,7 +300,6 @@ export function configurarEventosEdicion(container) {
         });
     }
 
-    // Buscar empresa
     if (btnBuscar) {
         btnBuscar.addEventListener('click', async () => {
             const criterio = inputBusqueda?.value?.trim() || '';
@@ -296,7 +334,6 @@ export function configurarEventosEdicion(container) {
         });
     }
 
-    // Limpiar búsqueda
     if (btnLimpiarBusqueda) {
         btnLimpiarBusqueda.addEventListener('click', () => {
             if (inputBusqueda) inputBusqueda.value = '';
@@ -307,14 +344,12 @@ export function configurarEventosEdicion(container) {
         });
     }
 
-    // Actualizar empresa
     if (btnActualizar) {
         btnActualizar.addEventListener('click', async () => {
             await manejarSubmitEdicion(container);
         });
     }
 
-    // Botón limpiar formulario
     if (btnLimpiar) {
         btnLimpiar.addEventListener('click', () => {
             form?.reset();
@@ -324,7 +359,6 @@ export function configurarEventosEdicion(container) {
         });
     }
 
-    // Validación en tiempo real
     const inputsRequeridos = container.querySelectorAll('#editar-nombre-empresa');
     inputsRequeridos.forEach(input => {
         input.addEventListener('blur', function() {
