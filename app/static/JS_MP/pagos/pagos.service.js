@@ -261,13 +261,13 @@ export function escapeHtml(text) {
 
 export function obtenerBadgeEstado(estado) {
     const clases = {
-        'Pagado': 'badge-estado-pagado',
-        'Pendiente': 'badge-estado-pendiente',
-        'Próximo a pagar': 'badge-estado-proximo',
-        'Expirado': 'badge-estado-expirado'
+        'Pagado': 'badge bg-success',
+        'Pendiente': 'badge bg-warning',
+        'Próximo a pagar': 'badge bg-info',
+        'Expirado': 'badge bg-danger'
     };
-    const clase = clases[estado] || 'badge-estado-pendiente';
-    return `<span class="badge ${clase}">${estado}</span>`;
+    const clase = clases[estado] || 'badge bg-secondary';
+    return `<span class="${clase} badge-estado">${estado}</span>`;
 }
 
 export function obtenerClaseEstado(estado) {
