@@ -40,6 +40,73 @@ export async function cargarEmpresas() {
         return [];
     }
 }
+export async function obtenerOperadores() {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('No hay sesión activa');
+        }
+
+        const response = await fetch('/api/losOperadores/', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || 'Error al obtener operadores');
+        }
+
+        const data = await response.json();
+        const operadores = data.operadores || data.items || data;
+
+        return { success: true, data: operadores };
+
+    } catch (error) {
+        console.error('❌ Error obteniendo operadores:', error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function obtenerEmpresas() {
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('No hay sesión activa');
+        }
+
+        const response = await fetch('/api/losOperadores/empresas', {
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Error al obtener empresas');
+        }
+
+        const data = await response.json();
+        return data.empresas || [];
+
+    } catch (error) {
+        console.error('❌ Error obteniendo empresas:', error);
+        return [];
+    }
+}
+
+export function formatearFecha(fecha) {
+    if (!fecha) return '-';
+    try {
+        const date = new Date(fecha);
+        return date.toLocaleDateString('es-MX');
+    } catch {
+        return fecha;
+    }
+}
+
 export async function buscarOperadorPorPlaca(placas) {
     try {
         const token = localStorage.getItem('token');
