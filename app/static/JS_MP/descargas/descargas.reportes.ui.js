@@ -989,66 +989,6 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
             return `<tr>${celda}</tr>`;
         }).join('');
 
-        // ============================================
-        // CONSTRUIR FILA DE TOTALES CORRECTAMENTE ALINEADA
-        // ============================================
-        const m3CargadosIndex = columnasAMostrar.indexOf('m3_cargados');
-        const totalM3Index = columnasAMostrar.indexOf('total_m3_descargados');
-        const diffIndex = columnasAMostrar.indexOf('diferencia');
-        
-        // Determinar la primera columna de totales
-        const indicesTotales = [m3CargadosIndex, totalM3Index, diffIndex].filter(i => i !== -1);
-        const primerIndiceTotal = indicesTotales.length > 0 ? Math.min(...indicesTotales) : columnasAMostrar.length;
-        
-        // Construir fila de totales
-        let totalRow = '<tr class="total-row" style="background-color: #e8f0f3; font-weight: bold; border-top: 2px solid #063649;">';
-        
-        // Agregar celdas vacías hasta el inicio de los totales
-        for (let i = 0; i < primerIndiceTotal; i++) {
-            totalRow += `<td style="padding: 6px 4px;"></td>`;
-        }
-        
-        // Agregar la etiqueta "TOTALES:" en la primera columna de totales
-        if (primerIndiceTotal < columnasAMostrar.length) {
-            totalRow += `<td class="text-end fw-bold" style="padding: 6px 4px; color: #063649; text-align: right;">TOTALES:</td>`;
-        }
-        
-        // Agregar los valores de totales alineados con sus columnas
-        for (let i = primerIndiceTotal + 1; i < columnasAMostrar.length; i++) {
-            const key = columnasAMostrar[i];
-            let cellContent = '';
-            let cellClass = 'text-center';
-            let cellStyle = 'padding: 6px 4px;';
-            
-            if (key === 'm3_cargados') {
-                cellContent = formatearNumero(totalM3Cargados);
-                cellClass += ' fw-bold';
-                cellStyle += ' color: #063649;';
-            } else if (key === 'total_m3_descargados') {
-                cellContent = formatearNumero(totalM3Descargados);
-                cellClass += ' fw-bold';
-                cellStyle += ' color: #063649;';
-            } else if (key === 'diferencia') {
-                let diffClase = 'text-secondary';
-                if (totalDiferencia > 0) {
-                    diffClase = 'text-success';
-                } else if (totalDiferencia < 0) {
-                    diffClase = 'text-danger';
-                }
-                cellContent = formatearNumero(totalDiferencia);
-                cellClass += ` fw-bold ${diffClase}`;
-            }
-            
-            if (cellContent) {
-                totalRow += `<td class="${cellClass}" style="${cellStyle}">${cellContent}</td>`;
-            } else {
-                totalRow += `<td style="padding: 6px 4px;"></td>`;
-            }
-        }
-        
-        totalRow += '</tr>';
-        htmlFilas += totalRow;
-
         reporteBody.innerHTML = htmlFilas;
             }
 
