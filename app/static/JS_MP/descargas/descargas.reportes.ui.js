@@ -1050,28 +1050,53 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
         htmlFilas += totalRow;
 
         reporteBody.innerHTML = htmlFilas;
-    }
+            }
 
-    // Actualizar footer
-    if (reporteFooter) {
-        const totalM3CargadosEl = document.getElementById('total-m3-cargados-descargas');
-        const totalM3DescargadosEl = document.getElementById('total-m3-descargados-descargas');
-        const totalDiferenciaEl = document.getElementById('total-diferencia-descargas');
-        
-        if (totalM3CargadosEl) totalM3CargadosEl.textContent = formatearNumero(totalM3Cargados);
-        if (totalM3DescargadosEl) totalM3DescargadosEl.textContent = formatearNumero(totalM3Descargados);
-        if (totalDiferenciaEl) {
-            totalDiferenciaEl.textContent = formatearNumero(totalDiferencia);
-            totalDiferenciaEl.style.color = totalDiferencia > 0 ? '#198754' : totalDiferencia < 0 ? '#dc3545' : '#6c757d';
-        }
-        
-        // Mostrar footer
-        reporteFooter.style.display = 'table-footer-group';
-        // Limpiar cualquier contenido anterior del footer (para evitar duplicados)
-        // El footer ya tiene su propia estructura definida en el HTML
-    }
+            // 2. Renderizar y alinear la fila de TOTALES dinámicamente en el tfoot
+            if (reporteFooter) {
+                const m3CargadosIndex = columnasAMostrar.indexOf('m3_cargados');
+                const totalM3Index = columnasAMostrar.indexOf('total_m3_descargados');
+                const diffIndex = columnasAMostrar.indexOf('diferencia');
+                
+                // Determinar en qué índice comienza la primera columna numérica
+                const indicesTotales = [m3CargadosIndex, totalM3Index, diffIndex].filter(i => i !== -1);
+                const primerIndiceTotal = indicesTotales.length > 0 ? Math.min(...indicesTotales) : columnasAMostrar.length;
 
-    mostrarAlertaReporteDescargas(`Reporte generado con ${datos.length} registros`, 'success');
+                let footerRow = '<tr style="background-color: #e8f0f3; font-weight: bold; border-top: 2px solid #063649;">';
+                
+                // Celda combinada (colspan) desde el inicio hasta antes de los totales
+                if (primerIndiceTotal > 0) {
+                    footerRow += `<td colspan="${primerIndiceTotal}" class="text-end fw-bold" style="padding: 6px 4px; color: #063649;">TOTALES:</td>`;
+                }
+
+                // Celdas numéricas alineadas con sus respectivas columnas
+                for (let i = primerIndiceTotal; i < columnasAMostrar.length; i++) {
+                    const key = columnasAMostrar[i];
+                    let cellContent = '';
+                    let cellClass = 'text-center fw-bold';
+                    let cellStyle = 'padding: 6px 4px; color: #063649;';
+
+                    if (key === 'm3_cargados') {
+                        cellContent = formatearNumero(totalM3Cargados);
+                    } else if (key === 'total_m3_descargados') {
+                        cellContent = formatearNumero(totalM3Descargados);
+                    } else if (key === 'diferencia') {
+                        let diffClase = totalDiferencia > 0 ? 'text-success' : totalDiferencia < 0 ? 'text-danger' : 'text-secondary';
+                        cellContent = formatearNumero(totalDiferencia);
+                        cellClass += ` ${diffClase}`;
+                    }
+
+                    footerRow += `<td class="${cellClass}" style="${cellStyle}">${cellContent}</td>`;
+                }
+
+                footerRow += '</tr>';
+
+                // Insertar únicamente en el tfoot
+                reporteFooter.innerHTML = footerRow;
+                reporteFooter.style.display = 'table-footer-group';
+            }
+
+            mostrarAlertaReporteDescargas(`Reporte generado con ${datos.length} registros`, 'success');
 }
 
 // ============================================
