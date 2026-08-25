@@ -191,7 +191,6 @@ export async function cargarVista(ruta) {
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
             const esEmpresa = modulo.includes('empresa');
-            const esEmpresa = modulo.includes('empresa');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
