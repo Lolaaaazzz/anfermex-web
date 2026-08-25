@@ -17,7 +17,7 @@ import {
     llenarSelectEmpresas as llenarSelectEmpresasEdicion
 } from './operadores.ui.js';
 
-import { initDirectorioOperadores } from './directorio-operadores.js';
+import { initDirectorioOperadores } from './directorioOperadores.js';
 
 export async function initOperadores(contexto, container) {
     console.log(`🔧 initOperadores llamado con contexto: ${contexto}`);
