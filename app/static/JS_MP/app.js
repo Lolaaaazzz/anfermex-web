@@ -58,7 +58,8 @@ export async function cargarVista(ruta) {
             // Módulo - EMPRESAS
             // ============================================
             else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-            
+            else if (nombreArchivo === 'AltasEmpresa') modulo = 'vista-altas-empresa';
+            else if (nombreArchivo === 'CambiosEmpresa') modulo = 'vista-cambios-empresa';            
             // ============================================
             // Módulo - CONTROL
             // ============================================
@@ -88,6 +89,8 @@ export async function cargarVista(ruta) {
                 }
                 if (carpeta === 'Empresas') {
                     if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+                    else if (nombreArchivo === 'AltasEmpresa') modulo = 'vista-altas-empresa';
+                    else if (nombreArchivo === 'CambiosEmpresa') modulo = 'vista-cambios-empresa';
                 }
 
             }
@@ -190,7 +193,7 @@ export async function cargarVista(ruta) {
             const esControl = modulo.includes('control');
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
-            const esEmpresa = modulo.includes('empresa');
+            const esEmpresa = modulo && modulo.includes('empresa');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -200,7 +203,7 @@ export async function cargarVista(ruta) {
                 await initPagos(modulo, contentArea);
             } else if (esOperador) {
                 await initOperadores(modulo, contentArea);
-            } else if (esEmpresa) {  // ✅ AGREGAR
+            } else if (esEmpresa) {
                 await initEmpresas(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
