@@ -17,9 +17,7 @@ import {
     llenarSelectEmpresas as llenarSelectEmpresasEdicion
 } from './operadores.ui.js';
 
-// ============================================
-// INICIALIZACIÓN PRINCIPAL
-// ============================================
+import { initDirectorioOperadores } from './directorio-operadores.js';
 
 export async function initOperadores(contexto, container) {
     console.log(`🔧 initOperadores llamado con contexto: ${contexto}`);
@@ -30,6 +28,9 @@ export async function initOperadores(contexto, container) {
             break;
         case 'vista-cambios-operador':
             await initCambiosOperador(container);
+            break;
+        case 'vista-directorio-operadores': 
+            await initDirectorioOperadores(container);
             break;
         default:
             console.warn(`⚠️ Contexto no reconocido: ${contexto}`);
