@@ -11,7 +11,7 @@ import {
     ocultarAlertasEdicion
 } from './empresas.ui.js';
 
-import { initDirectorioEmpresas } from './directorio-empresas.js';
+import { initDirectorioEmpresas } from './directorioEmpresas.js';
 
 // ============================================
 // INICIALIZACIÓN PRINCIPAL
