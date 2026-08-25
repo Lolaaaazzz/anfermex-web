@@ -1,10 +1,9 @@
-// app/static/JS_MP/app.js
-
 import { initCargas } from './cargas/cargas.init.js';
 import { initDescargas } from './descargas/descargas.init.js';
 import { initPagos } from './pagos/pagos.init.js';
 import { initControl } from './control/control.init.js';  
 import { initOperadores } from './operadores/operadores.init.js';
+import { initEmpresas } from './empresas/empresas.init.js';
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -56,6 +55,11 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
 
             // ============================================
+            // Módulo - EMPRESAS
+            // ============================================
+            else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+            
+            // ============================================
             // Módulo - CONTROL
             // ============================================
             else if (nombreArchivo === 'General') modulo = 'vista-control-general';
@@ -82,6 +86,10 @@ export async function cargarVista(ruta) {
                     if (nombreArchivo === 'General') modulo = 'vista-control-general';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
                 }
+                if (carpeta === 'Empresas') {
+                    if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+                }
+
             }
         } else {
             // Sin carpeta, buscar en las carpetas conocidas
@@ -174,15 +182,16 @@ export async function cargarVista(ruta) {
         // Esperar a que el DOM se actualice
         await new Promise(resolve => setTimeout(resolve, 150));
         
-        // ✅ INICIALIZAR EL MÓDULO CORRECTO
         if (modulo) {
-            console.log(`🚀 Inicializando módulo: ${modulo}`);
+            console.log(`Inicializando módulo: ${modulo}`);
             
             // Determinar el tipo de módulo
             const esDescarga = modulo.includes('descarga');
             const esControl = modulo.includes('control');
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
+            const esEmpresa = modulo.includes('empresa');
+            const esEmpresa = modulo.includes('empresa');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -190,8 +199,10 @@ export async function cargarVista(ruta) {
                 await initDescargas(modulo, contentArea);
             } else if (esPagos) {
                 await initPagos(modulo, contentArea);
-            } else if (esOperador) { 
+            } else if (esOperador) {
                 await initOperadores(modulo, contentArea);
+            } else if (esEmpresa) {  // ✅ AGREGAR
+                await initEmpresas(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
@@ -234,6 +245,7 @@ export async function cargarVista(ruta) {
                     console.error('❌ Error en fallback de control:', error);
                 }
             }
+            
         }
 
     } catch (error) {
