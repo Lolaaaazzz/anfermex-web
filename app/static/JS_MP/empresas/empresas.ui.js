@@ -261,17 +261,17 @@ async function manejarSubmitAlta(container) {
         
         if (resultado.success) {
             // ✅ Mostrar mensaje de éxito
-            mostrarMensaje(container, '✅ Empresa creada exitosamente', 'success');
+            mostrarMensaje(container, 'Empresa creada exitosamente', 'success');
             
             
             // Disparar evento
             const event = new CustomEvent('empresa-creada', { detail: datos });
             document.dispatchEvent(event);
         } else {
-            mostrarMensaje(container, '❌ ' + resultado.error, 'danger');
+            mostrarMensaje(container, ' ' + resultado.error, 'danger');
         }
     } catch (error) {
-        console.error('❌ Error:', error);
+        console.error(' Error:', error);
         mostrarMensaje(container, 'Error al guardar: ' + error.message, 'danger');
     } finally {
         mostrarCargando(container, false);
