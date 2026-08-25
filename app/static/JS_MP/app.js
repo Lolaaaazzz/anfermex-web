@@ -1,3 +1,5 @@
+// app/static/JS_MP/app.js
+
 import { initCargas } from './cargas/cargas.init.js';
 import { initDescargas } from './descargas/descargas.init.js';
 import { initPagos } from './pagos/pagos.init.js';
@@ -17,84 +19,21 @@ export async function cargarVista(ruta) {
         let rutaNormalizada = ruta;
         let modulo = null;
         let carpeta = null;
+        let nombreArchivo = null;
         
+        // ============================================
+        // 1. DETECTAR CARPETA Y NOMBRE DE ARCHIVO
+        // ============================================
         if (ruta.includes('/')) {
             const partes = ruta.split('/');
-            const nombreArchivo = partes[partes.length - 1];
+            nombreArchivo = partes[partes.length - 1];
             carpeta = partes[0];
             rutaNormalizada = ruta;
-            
-            // ============================================
-            // Módulo - CARGAS
-            // ============================================
-            if (nombreArchivo === 'Altas') modulo = 'vista-altas';
-            else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
-            else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
-            else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes';
-            else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
-            else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
-            
-            // ============================================
-            // Módulo - DESCARGAS
-            // ============================================
-            else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
-            else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
-            else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
-            else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
-
-            // ============================================
-            // Módulo - PAGOS
-            // ============================================
-            else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
-
-            // ============================================
-            //  Módulo - OPERADORES
-            // ============================================
-            else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
-            else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
-            else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores'; 
-            // ============================================
-            // Módulo - EMPRESAS
-            // ============================================
-            else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-            else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
-            else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';            
-            // ============================================
-            // Módulo - CONTROL
-            // ============================================
-            else if (nombreArchivo === 'General') modulo = 'vista-control-general';
-            else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
-
-            else {
-                if (carpeta === 'Descargas') {
-                    if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
-                    else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios-descarga';
-                    else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
-                    else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
-                }
-                //  OPERADORES por carpeta
-                if (carpeta === 'Operadores') {
-                    if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
-                    else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
-                    else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  
-                }
-                //  CONTROL por carpeta
-                if (carpeta === 'Control') {
-                    if (nombreArchivo === 'General') modulo = 'vista-control-general';
-                    else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
-                }
-                if (carpeta === 'Empresas') {
-                    if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-                    else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
-                    else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
-                }
-
-            }
         } else {
             // Sin carpeta, buscar en las carpetas conocidas
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores'];  // ✅ AGREGAR Operadores
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores', 'Empresas'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -103,6 +42,7 @@ export async function cargarVista(ruta) {
                     if (response.ok) {
                         rutaNormalizada = `${carp}/${ruta}`;
                         carpeta = carp;
+                        nombreArchivo = ruta;
                         encontrado = true;
                         console.log(`✅ Vista encontrada en: ${carp}/${ruta}`);
                         break;
@@ -114,57 +54,79 @@ export async function cargarVista(ruta) {
             
             if (!encontrado) {
                 rutaNormalizada = ruta;
+                nombreArchivo = ruta;
                 console.warn(`⚠️ No se encontró la vista en ninguna carpeta: ${ruta}`);
-            }
-            
-            // Asignar módulo - CARGAS
-            if (ruta === 'Altas') modulo = 'vista-altas';
-            else if (ruta === 'VisualizarCargas') modulo = 'vista-visualizar';
-            else if (ruta === 'Cambios') modulo = 'vista-cambios';
-            else if (ruta === 'Bajas') modulo = 'vista-bajas';
-            else if (ruta === 'Reportes') modulo = 'vista-reportes';
-            else if (ruta === 'Consulta') modulo = 'vista-consulta';
-            
-            // Asignar módulo - DESCARGAS
-            else if (ruta === 'AltasDescarga') modulo = 'vista-altas-descarga';
-            else if (ruta === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
-            else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
-            else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
-            
-            // Asignar módulo - OPERADORES
-            else if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
-            else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
-            else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
-            
-            // CONTROL
-            else if (ruta === 'General') modulo = 'vista-control-general';
-            else if (ruta === 'ReportesControl') modulo = 'vista-control-reportes';
-            
-            // Si no se detectó, intentar por carpeta
-            else if (carpeta === 'Descargas') {
-                if (ruta === 'Altas') modulo = 'vista-altas-descarga';
-                else if (ruta === 'Cambios') modulo = 'vista-cambios-descarga';
-                else if (ruta === 'Consulta') modulo = 'vista-consulta-descarga';
-                else if (ruta === 'Reportes') modulo = 'vista-reportes-descarga';
-            }
-            // OPERADORES por carpeta
-            else if (carpeta === 'Operadores') {
-                if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
-                else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
-                else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
-            }
-            // CONTROL
-            else if (carpeta === 'Control') {
-                if (ruta === 'General') modulo = 'vista-control-general';
-                else if (ruta === 'Reportes') modulo = 'vista-control-reportes';
             }
         }
         
         console.log(`📋 Ruta: ${rutaNormalizada}`);
-        console.log(`📋 Módulo detectado: ${modulo || 'ninguno'}`);
         console.log(`📋 Carpeta: ${carpeta || 'ninguna'}`);
+        console.log(`📋 Archivo: ${nombreArchivo || 'ninguno'}`);
 
-        // 2. Cargar el HTML
+        // ============================================
+        // 2. DETECTAR MÓDULO SEGÚN EL NOMBRE DEL ARCHIVO
+        // ============================================
+        
+        // === CARGAS ===
+        if (nombreArchivo === 'Altas') modulo = 'vista-altas';
+        else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios';
+        else if (nombreArchivo === 'Bajas') modulo = 'vista-bajas';
+        else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes';
+        else if (nombreArchivo === 'VisualizarCargas') modulo = 'vista-visualizar';
+        else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta';
+        
+        // === DESCARGAS ===
+        else if (nombreArchivo === 'AltasDescarga') modulo = 'vista-altas-descarga';
+        else if (nombreArchivo === 'CambiosDescarga') modulo = 'vista-cambios-descarga';
+        else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
+        else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
+
+        // === PAGOS ===
+        else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
+
+        // === OPERADORES ===
+        else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
+        else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
+        else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
+
+        // === ✅ EMPRESAS ===
+        else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+        else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';  // ✅ CORREGIDO: AltasEmpresas (con s)
+        else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';  // ✅ CORREGIDO: CambiosEmpresas (con s)
+
+        // === CONTROL ===
+        else if (nombreArchivo === 'General') modulo = 'vista-control-general';
+        else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
+
+        // === FALLBACK POR CARPETA ===
+        else {
+            if (carpeta === 'Descargas') {
+                if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
+                else if (nombreArchivo === 'Cambios') modulo = 'vista-cambios-descarga';
+                else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
+                else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
+            }
+            else if (carpeta === 'Operadores') {
+                if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
+                else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
+                else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
+            }
+            else if (carpeta === 'Empresas') {
+                if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
+                else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
+                else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
+            }
+            else if (carpeta === 'Control') {
+                if (nombreArchivo === 'General') modulo = 'vista-control-general';
+                else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
+            }
+        }
+
+        console.log(`📋 Módulo detectado: ${modulo || 'ninguno'}`);
+
+        // ============================================
+        // 3. CARGAR EL HTML
+        // ============================================
         const cacheBuster = `?v=${Date.now()}`;
         const url = `/app/static/Vistas_MP/${rutaNormalizada}.html${cacheBuster}`;
         console.log(`🔗 URL: ${url}`);
@@ -181,15 +143,17 @@ export async function cargarVista(ruta) {
         // Esperar a que el DOM se actualice
         await new Promise(resolve => setTimeout(resolve, 150));
         
+        // ============================================
+        // 4. INICIALIZAR EL MÓDULO CORRECTO
+        // ============================================
         if (modulo) {
-            console.log(`Inicializando módulo: ${modulo}`);
+            console.log(`🚀 Inicializando módulo: ${modulo}`);
             
-            // Determinar el tipo de módulo
             const esDescarga = modulo.includes('descarga');
             const esControl = modulo.includes('control');
             const esPagos = modulo.includes('pagos');
             const esOperador = modulo.includes('operador');
-            const esEmpresa = modulo && modulo.includes('empresa');
+            const esEmpresa = modulo.includes('empresa');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -208,16 +172,35 @@ export async function cargarVista(ruta) {
         } else {
             console.warn('⚠️ Vista sin inicialización específica');
             
-            // ✅ INTENTAR DETECTAR POR CARPETA COMO FALLBACK
-            if (carpeta === 'Operadores') {
+            // ============================================
+            // 5. FALLBACK POR CARPETA
+            // ============================================
+            if (carpeta === 'Empresas') {
+                console.log('🔄 Intentando inicializar como empresas por fallback...');
+                try {
+                    const { initEmpresas } = await import('./empresas/empresas.init.js');
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'DirectorioEmpresas') moduloFallback = 'vista-directorio-empresas';
+                    else if (nombreArchivo === 'AltasEmpresas') moduloFallback = 'vista-altas-empresa';
+                    else if (nombreArchivo === 'CambiosEmpresas') moduloFallback = 'vista-cambios-empresa';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initEmpresas(moduloFallback, contentArea);
+                    } else {
+                        console.warn('⚠️ No se pudo determinar el módulo de empresas para:', nombreArchivo);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de empresas:', error);
+                }
+            } else if (carpeta === 'Operadores') {
                 console.log('🔄 Intentando inicializar como operadores por fallback...');
                 try {
                     const { initOperadores } = await import('./operadores/operadores.init.js');
-                    const nombreArchivo = rutaNormalizada.split('/').pop();
                     let moduloFallback = null;
                     if (nombreArchivo === 'AltasOperador') moduloFallback = 'vista-altas-operador';
                     else if (nombreArchivo === 'CambiosOperador') moduloFallback = 'vista-cambios-operador';
-                    else if (nombreArchivo === 'DirectorioOperadores') moduloFallback = 'vista-directorio-operadores';  // ✅ AGREGAR
+                    else if (nombreArchivo === 'DirectorioOperadores') moduloFallback = 'vista-directorio-operadores';
                     
                     if (moduloFallback) {
                         console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
@@ -230,7 +213,6 @@ export async function cargarVista(ruta) {
                 console.log('🔄 Intentando inicializar como control por fallback...');
                 try {
                     const { initControl } = await import('./control/control.init.js');
-                    const nombreArchivo = rutaNormalizada.split('/').pop();
                     let moduloFallback = null;
                     if (nombreArchivo === 'General') moduloFallback = 'vista-control-general';
                     else if (nombreArchivo === 'Reportes') moduloFallback = 'vista-control-reportes';
@@ -243,7 +225,6 @@ export async function cargarVista(ruta) {
                     console.error('❌ Error en fallback de control:', error);
                 }
             }
-            
         }
 
     } catch (error) {
