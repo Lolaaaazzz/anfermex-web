@@ -1,3 +1,5 @@
+// app/static/JS_MP/descargas/descargas.init.js
+
 import {
     cargarDatosInicialesDescargas,
     getCargasDisponibles,
@@ -14,6 +16,9 @@ import {
 
 import { inicializarReportesDescargas } from './descargas.reportes.ui.js';
 import { initVisualizarDescargas } from './descargas.visualizar.ui.js';
+
+// ✅ ESTADO GLOBAL PARA DESCARGAS
+let appStateDescargasGlobal = null;
 
 export async function initDescargas(contexto, container) {
 
@@ -32,7 +37,7 @@ export async function initDescargas(contexto, container) {
             initVistaConsultaDescarga(container);
             break;
         case 'vista-visualizar-descargas':
-            await initVisualizarDescargas(container);
+            await initVistaVisualizarDescargas(container);
             break;
         case 'vista-reportes-descarga':
             initVistaReportesDescarga(container);
@@ -174,6 +179,52 @@ function initVistaConsultaDescarga(container) {
             mensaje.className = '';
         }
     });
+}
+
+// ---------- ✅ VISUALIZAR ----------
+async function initVistaVisualizarDescargas(container) {
+    console.log('📊 Inicializando vista de Visualizar Descargas');
+    
+    try {
+        // 1. Cargar todas las descargas
+        const descargas = await obtenerTodasLasDescargas(true);
+        console.log(`📊 ${descargas.length} descargas cargadas`);
+        
+        // 2. Crear el estado global
+        const appState = {
+            todasLasDescargas: descargas,
+            descargasFiltradas: descargas,
+            paginaActual: 1,
+            elementosPorPagina: 50,
+            orden: [
+                { campo: 'fecha_descarga', ascendente: false },
+                { campo: 'id_descarga', ascendente: false }
+            ]
+        };
+        
+        // 3. Guardar referencia global
+        appStateDescargasGlobal = appState;
+        window.appStateDescargas = appState;
+        
+        // 4. Inicializar la UI con el estado
+        await initVisualizarDescargas(container, appState);
+        
+        console.log('✅ Vista de Visualizar Descargas inicializada correctamente');
+        
+    } catch (error) {
+        console.error('❌ Error inicializando Visualizar Descargas:', error);
+        const tbody = container.querySelector('#descargasBody');
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="19" class="text-center text-danger py-4">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Error al cargar descargas: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
 }
 
 // ---------- REPORTES ----------
