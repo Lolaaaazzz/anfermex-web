@@ -611,8 +611,9 @@ function generarReporteRapidoDescargas() {
     descargasFiltradas.sort((a, b) => new Date(b.fecha_descarga) - new Date(a.fecha_descarga));
 
     const titulo = `Reporte Diario de Descargas - ${fecha}`;
+    
     const columnasReporteRapido = [
-        'index', 'folio_carga', 'fecha_descarga', 'operador',
+        'index', 'folio_carga', 'fecha_descarga', 'operador', 'origen',
         'placas_tracto', 'placas_g1', 'placas_g2',
         'm3_cargados', 'm3_descargados_g1', 'm3_descargados_g2',
         'total_m3_descargados', 'diferencia', 'destino'
@@ -803,6 +804,10 @@ function generarReporteAvanzadoDescargas() {
 // MOSTRAR RESULTADOS
 // ============================================
 
+// ============================================
+// MOSTRAR RESULTADOS - CORREGIDO
+// ============================================
+
 function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
     console.log('📊 Mostrando resultados del reporte de descargas:', { 
         total: datos.length, 
@@ -846,6 +851,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
         return;
     }
 
+    // Determinar columnas a mostrar
     let columnasAMostrar = columnas;
     if (columnas === 'todas') {
         columnasAMostrar = COLUMNAS_DISPONIBLES_DESCARGAS.map(c => c.key);
@@ -855,6 +861,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
 
     window.columnasDescargasReporteActual = columnasAMostrar;
 
+    // Generar headers
     if (headersRow) {
         headersRow.innerHTML = columnasAMostrar.map(key => {
             const col = COLUMNAS_DISPONIBLES_DESCARGAS.find(c => c.key === key);
@@ -862,10 +869,12 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
         }).join('');
     }
 
+    // Variables para totales
     let totalM3Cargados = 0;
     let totalM3Descargados = 0;
     let totalDiferencia = 0;
 
+    // Generar filas de datos
     if (reporteBody) {
         let htmlFilas = datos.map((descarga, index) => {
             const m3Cargados = parseFloat(descarga.m3_cargados) || 0;
@@ -874,20 +883,23 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
             const totalM3 = parseFloat(descarga.total_m3_descargados) || 0;
             const diferencia = parseFloat(descarga.diferencia) || 0;
             
+            // Acumular totales
             totalM3Cargados += m3Cargados;
             totalM3Descargados += totalM3;
             totalDiferencia += diferencia;
 
-            // Color de diferencia
+            // Color de diferencia: VERDE si es positivo (descargado > cargado), ROJO si es negativo
             let diffClass = '';
-            let diffText = formatearNumero(diferencia);
+            let diffText = '';
             if (diferencia > 0) {
-                diffClass = 'text-success';
-                diffText = '+' + diffText;
+                diffClass = 'text-success fw-bold';
+                diffText = '+' + formatearNumero(diferencia);
             } else if (diferencia < 0) {
-                diffClass = 'text-danger';
+                diffClass = 'text-danger fw-bold';
+                diffText = formatearNumero(diferencia);
             } else {
                 diffClass = 'text-secondary';
+                diffText = '0.00';
             }
 
             // Conciliado badge
@@ -919,7 +931,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
                     case 'operador':
                         celda += `<td>${escapeHtml(descarga.nombre_operador || '')}</td>`;
                         break;
-                    case 'origen':  // ✅ NUEVO
+                    case 'origen':
                         celda += `<td>${escapeHtml(descarga.origen_nombre || 'N/A')}</td>`;
                         break;
                     case 'placas_tracto':
@@ -944,7 +956,7 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
                         celda += `<td class="fw-bold text-center">${formatearNumero(totalM3)}</td>`;
                         break;
                     case 'diferencia':
-                        celda += `<td class="fw-bold text-center ${diffClass}">${diffText}</td>`;
+                        celda += `<td class="text-center ${diffClass}">${diffText}</td>`;
                         break;
                     case 'destino':
                         celda += `<td>${escapeHtml(descarga.destino || '')}</td>`;
@@ -977,40 +989,65 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
             return `<tr>${celda}</tr>`;
         }).join('');
 
-        // Fila de totales
+        // ============================================
+        // CONSTRUIR FILA DE TOTALES CORRECTAMENTE ALINEADA
+        // ============================================
         const m3CargadosIndex = columnasAMostrar.indexOf('m3_cargados');
-        const m3DescIndex = columnasAMostrar.indexOf('total_m3_descargados');
+        const totalM3Index = columnasAMostrar.indexOf('total_m3_descargados');
         const diffIndex = columnasAMostrar.indexOf('diferencia');
         
-        if (m3CargadosIndex !== -1 || m3DescIndex !== -1 || diffIndex !== -1) {
-            let totalRow = '<tr class="total-row" style="background-color: #e8f0f3; font-weight: bold; border-top: 2px solid #063649;">';
-            
-            const indices = [m3CargadosIndex, m3DescIndex, diffIndex].filter(i => i !== -1);
-            const primerIndice = Math.min(...indices);
-            
-            if (primerIndice > 0) {
-                totalRow += `<td colspan="${primerIndice}" class="text-end fw-bold total-label" style="padding: 6px 4px; color: #063649;">TOTALES:</td>`;
-            } else {
-                totalRow += `<td class="text-end fw-bold total-label" style="padding: 6px 4px; color: #063649;">TOTALES:</td>`;
-            }
-            
-            for (let i = primerIndice; i < columnasAMostrar.length; i++) {
-                const key = columnasAMostrar[i];
-                if (key === 'm3_cargados') {
-                    totalRow += `<td class="fw-bold text-center total-value" style="padding: 6px 4px; color: #063649;">${formatearNumero(totalM3Cargados)}</td>`;
-                } else if (key === 'total_m3_descargados') {
-                    totalRow += `<td class="fw-bold text-center total-value" style="padding: 6px 4px; color: #063649;">${formatearNumero(totalM3Descargados)}</td>`;
-                } else if (key === 'diferencia') {
-                    const diffClase = totalDiferencia > 0 ? 'text-success' : totalDiferencia < 0 ? 'text-danger' : 'text-secondary';
-                    totalRow += `<td class="fw-bold text-center ${diffClase}" style="padding: 6px 4px;">${formatearNumero(totalDiferencia)}</td>`;
-                } else {
-                    totalRow += `<td style="padding: 6px 4px;"></td>`;
-                }
-            }
-            
-            totalRow += '</tr>';
-            htmlFilas += totalRow;
+        // Determinar la primera columna de totales
+        const indicesTotales = [m3CargadosIndex, totalM3Index, diffIndex].filter(i => i !== -1);
+        const primerIndiceTotal = indicesTotales.length > 0 ? Math.min(...indicesTotales) : columnasAMostrar.length;
+        
+        // Construir fila de totales
+        let totalRow = '<tr class="total-row" style="background-color: #e8f0f3; font-weight: bold; border-top: 2px solid #063649;">';
+        
+        // Agregar celdas vacías hasta el inicio de los totales
+        for (let i = 0; i < primerIndiceTotal; i++) {
+            totalRow += `<td style="padding: 6px 4px;"></td>`;
         }
+        
+        // Agregar la etiqueta "TOTALES:" en la primera columna de totales
+        if (primerIndiceTotal < columnasAMostrar.length) {
+            totalRow += `<td class="text-end fw-bold" style="padding: 6px 4px; color: #063649; text-align: right;">TOTALES:</td>`;
+        }
+        
+        // Agregar los valores de totales alineados con sus columnas
+        for (let i = primerIndiceTotal + 1; i < columnasAMostrar.length; i++) {
+            const key = columnasAMostrar[i];
+            let cellContent = '';
+            let cellClass = 'text-center';
+            let cellStyle = 'padding: 6px 4px;';
+            
+            if (key === 'm3_cargados') {
+                cellContent = formatearNumero(totalM3Cargados);
+                cellClass += ' fw-bold';
+                cellStyle += ' color: #063649;';
+            } else if (key === 'total_m3_descargados') {
+                cellContent = formatearNumero(totalM3Descargados);
+                cellClass += ' fw-bold';
+                cellStyle += ' color: #063649;';
+            } else if (key === 'diferencia') {
+                let diffClase = 'text-secondary';
+                if (totalDiferencia > 0) {
+                    diffClase = 'text-success';
+                } else if (totalDiferencia < 0) {
+                    diffClase = 'text-danger';
+                }
+                cellContent = formatearNumero(totalDiferencia);
+                cellClass += ` fw-bold ${diffClase}`;
+            }
+            
+            if (cellContent) {
+                totalRow += `<td class="${cellClass}" style="${cellStyle}">${cellContent}</td>`;
+            } else {
+                totalRow += `<td style="padding: 6px 4px;"></td>`;
+            }
+        }
+        
+        totalRow += '</tr>';
+        htmlFilas += totalRow;
 
         reporteBody.innerHTML = htmlFilas;
     }
@@ -1025,10 +1062,13 @@ function mostrarResultadosReporteDescargas(datos, titulo, columnas) {
         if (totalM3DescargadosEl) totalM3DescargadosEl.textContent = formatearNumero(totalM3Descargados);
         if (totalDiferenciaEl) {
             totalDiferenciaEl.textContent = formatearNumero(totalDiferencia);
-            totalDiferenciaEl.style.color = totalDiferencia > 0 ? '#dc3545' : totalDiferencia < 0 ? '#198754' : '#6c757d';
+            totalDiferenciaEl.style.color = totalDiferencia > 0 ? '#198754' : totalDiferencia < 0 ? '#dc3545' : '#6c757d';
         }
         
+        // Mostrar footer
         reporteFooter.style.display = 'table-footer-group';
+        // Limpiar cualquier contenido anterior del footer (para evitar duplicados)
+        // El footer ya tiene su propia estructura definida en el HTML
     }
 
     mostrarAlertaReporteDescargas(`Reporte generado con ${datos.length} registros`, 'success');
