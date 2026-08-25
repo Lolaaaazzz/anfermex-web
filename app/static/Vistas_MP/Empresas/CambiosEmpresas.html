@@ -1,0 +1,143 @@
+<!-- app/static/Vistas_MP/Empresas/CambiosEmpresa.html -->
+<div class="card form-view-card border-warning shadow-sm h-100">
+    <!-- HEADER -->
+    <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-dark fw-bold">
+            <i class="fas fa-edit me-2 text-warning"></i> Editar Empresa
+        </h5>
+        <div>
+            <button class="btn btn-outline-secondary btn-sm" id="btn-limpiar-edicion">
+                <i class="fas fa-undo me-1"></i> Limpiar
+            </button>
+        </div>
+    </div>
+    
+    <div class="card-body p-3" style="overflow-y: auto;">
+
+        <!-- BUSCADOR POR ID O NOMBRE -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="text" 
+                           class="form-control border-start-0 ps-0" 
+                           id="buscador-empresa" 
+                           placeholder="Buscar por ID o nombre de la empresa..."
+                           autocomplete="off">
+                    <button type="button" class="btn text-white px-3 fw-semibold" id="btn-buscar-empresa" style="background-color: #c6902f; border-color: #c6902f;">
+                        <i class="fas fa-search me-1"></i> Buscar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-busqueda" title="Limpiar búsqueda">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <small class="text-muted">Ingresa el ID o nombre de la empresa para buscar</small>
+            </div>
+        </div>
+        
+        <div id="mensajeNoEncontrado" class="alert alert-warning d-none py-2 px-3 small">
+            <i class="fas fa-exclamation-triangle me-1"></i> No se encontró ninguna empresa con ese criterio.
+        </div>
+        
+        <div id="alertaErrorEdicion" class="alert alert-danger d-none py-2 px-3 small"></div>
+        <div id="alertaExitoEdicion" class="alert alert-success d-none py-2 px-3 small"></div>
+        
+        <!-- FORMULARIO DE EDICIÓN -->
+        <form id="formEditarEmpresa" style="display: none;">
+            <input type="hidden" id="editar-id-empresa">
+            
+            <div class="row g-3">
+                <!-- Nombre de la Empresa -->
+                <div class="col-md-6">
+                    <label for="editar-nombre-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-building me-1"></i> Nombre de la Empresa <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editar-nombre-empresa" required>
+                    <div class="invalid-feedback">El nombre de la empresa es obligatorio</div>
+                </div>
+
+                <!-- Teléfono -->
+                <div class="col-md-6">
+                    <label for="editar-telefono-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-phone me-1"></i> Teléfono
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editar-telefono-empresa" 
+                           placeholder="Ej: 8123456789">
+                </div>
+
+                <!-- Titular de la Empresa -->
+                <div class="col-md-6">
+                    <label for="editar-titular-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-user-tie me-1"></i> Titular de la Empresa
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editar-titular-empresa" 
+                           placeholder="Ej: Juan Pérez">
+                </div>
+
+                <!-- Plazo de Crédito -->
+                <div class="col-md-6">
+                    <label for="editar-plazo-credito" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-clock me-1"></i> Plazo de Crédito (días)
+                    </label>
+                    <input type="number" class="form-control form-control-sm" id="editar-plazo-credito" 
+                           min="0">
+                    <small class="text-muted">Días de crédito otorgados a la empresa</small>
+                </div>
+
+                <!-- Cuenta Bancaria -->
+                <div class="col-md-6">
+                    <label for="editar-cuenta-bancaria" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-university me-1"></i> Cuenta Bancaria
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editar-cuenta-bancaria" 
+                           placeholder="Ej: 0123456789">
+                </div>
+
+                <!-- Banco -->
+                <div class="col-md-6">
+                    <label for="editar-banco-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-landmark me-1"></i> Banco
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="editar-banco-empresa" 
+                           placeholder="Ej: BBVA, Santander, Banorte...">
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- FOOTER -->
+    <div class="card-footer bg-white border-top py-2 px-3">
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-sm text-white px-3 fw-semibold" id="btn-actualizar-empresa" style="background-color: #c6902f; border-color: #c6902f;">
+                <i class="fas fa-save me-1"></i> Actualizar Empresa
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control-sm, .form-select-sm {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.6rem;
+    }
+    
+    .form-label {
+        font-size: 0.8rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .card-header small {
+        font-size: 0.75rem;
+    }
+    
+    .was-validated .form-control:invalid {
+        border-color: #dc3545;
+    }
+    
+    .was-validated .form-control:invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+    }
+</style>

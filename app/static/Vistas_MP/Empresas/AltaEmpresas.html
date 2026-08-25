@@ -1,0 +1,127 @@
+<!-- app/static/Vistas_MP/Empresas/AltasEmpresa.html -->
+<div class="card form-view-card border-0 shadow-sm h-100">
+    <!-- Header -->
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0 fw-semibold">Alta de Empresa</h5>
+            <small class="text-white-50">Registro de nuevas empresas en el sistema</small>
+        </div>
+        <div>
+            <button class="btn btn-outline-light btn-sm" id="btn-limpiar-empresa">
+                <i class="fas fa-undo me-1"></i> Limpiar
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body p-4">
+        <!-- Formulario -->
+        <form id="form-alta-empresa" class="needs-validation" novalidate>
+            <div class="row g-3">
+                <!-- Nombre de la Empresa -->
+                <div class="col-md-6">
+                    <label for="nombre-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-building me-1"></i> Nombre de la Empresa <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="nombre-empresa" 
+                           placeholder="Ej: Transportes ANFERMEX S.A. de C.V." required>
+                    <div class="invalid-feedback">El nombre de la empresa es obligatorio</div>
+                </div>
+
+                <!-- Teléfono -->
+                <div class="col-md-6">
+                    <label for="telefono-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-phone me-1"></i> Teléfono
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="telefono-empresa" 
+                           placeholder="Ej: 8123456789">
+                </div>
+
+                <!-- Titular de la Empresa -->
+                <div class="col-md-6">
+                    <label for="titular-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-user-tie me-1"></i> Titular de la Empresa
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="titular-empresa" 
+                           placeholder="Ej: Juan Pérez">
+                </div>
+
+                <!-- Plazo de Crédito -->
+                <div class="col-md-6">
+                    <label for="plazo-credito" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-clock me-1"></i> Plazo de Crédito (días)
+                    </label>
+                    <input type="number" class="form-control form-control-sm" id="plazo-credito" 
+                           placeholder="Ej: 30" min="0" value="0">
+                    <small class="text-muted">Días de crédito otorgados a la empresa</small>
+                </div>
+
+                <!-- Cuenta Bancaria -->
+                <div class="col-md-6">
+                    <label for="cuenta-bancaria" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-university me-1"></i> Cuenta Bancaria
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="cuenta-bancaria" 
+                           placeholder="Ej: 0123456789">
+                </div>
+
+                <!-- Banco -->
+                <div class="col-md-6">
+                    <label for="banco-empresa" class="form-label fw-semibold small text-muted">
+                        <i class="fas fa-landmark me-1"></i> Banco
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="banco-empresa" 
+                           placeholder="Ej: BBVA, Santander, Banorte...">
+                </div>
+
+                <!-- Botones -->
+                <div class="col-12 mt-4">
+                    <hr>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark btn-sm" id="btn-guardar-empresa">
+                            <i class="fas fa-save me-1"></i> Guardar Empresa
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-cancelar-empresa">
+                            <i class="fas fa-times me-1"></i> Cancelar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Mensajes de respuesta -->
+        <div id="mensaje-empresa" class="mt-3" style="display: none;">
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <span id="mensaje-texto">Empresa creada exitosamente</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control-sm, .form-select-sm {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.6rem;
+    }
+    
+    .form-label {
+        font-size: 0.8rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .card-header small {
+        font-size: 0.75rem;
+    }
+    
+    .was-validated .form-control:invalid,
+    .was-validated .form-select:invalid {
+        border-color: #dc3545;
+    }
+    
+    .was-validated .form-control:invalid:focus,
+    .was-validated .form-select:invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+    }
+</style>
