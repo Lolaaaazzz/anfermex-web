@@ -32,7 +32,7 @@ export async function cargarDatosInicialesPagos() {
             listaOperadores = data.operadores || [];
         }
 
-        // Cargar empresas (desde el endpoint de pagos)
+        // Cargar empresas
         const responseEmp = await fetch(`${API_BASE}/api/pagos/empresas`, { headers });
         if (responseEmp.ok) {
             const data = await responseEmp.json();
@@ -260,14 +260,14 @@ export function escapeHtml(text) {
 }
 
 export function obtenerBadgeEstado(estado) {
-    const estados = {
-        'Pagado': 'bg-success',
-        'Pendiente': 'bg-warning',
-        'Próximo a pagar': 'bg-info',
-        'Expirado': 'bg-danger'
+    const clases = {
+        'Pagado': 'badge-estado-pagado',
+        'Pendiente': 'badge-estado-pendiente',
+        'Próximo a pagar': 'badge-estado-proximo',
+        'Expirado': 'badge-estado-expirado'
     };
-    const clase = estados[estado] || 'bg-secondary';
-    return `<span class="badge ${clase} badge-estado">${estado}</span>`;
+    const clase = clases[estado] || 'badge-estado-pendiente';
+    return `<span class="badge ${clase}">${estado}</span>`;
 }
 
 export function obtenerClaseEstado(estado) {
