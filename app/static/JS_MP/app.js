@@ -53,6 +53,8 @@ export async function cargarVista(ruta) {
             // ============================================
             else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
             else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
+            else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
+
             // ============================================
             // Módulo - CONTROL
             // ============================================
@@ -73,6 +75,7 @@ export async function cargarVista(ruta) {
                 if (carpeta === 'Operadores') {
                     if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
                     else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
+                    else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
                 }
                 // ✅ CONTROL por carpeta
                 if (carpeta === 'Control') {
@@ -84,7 +87,7 @@ export async function cargarVista(ruta) {
             // Sin carpeta, buscar en las carpetas conocidas
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores'];
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores'];  // ✅ AGREGAR Operadores
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -123,6 +126,8 @@ export async function cargarVista(ruta) {
             
             // ✅ Asignar módulo - OPERADORES
             else if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
+            else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
+            else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
             
             // ✅ CONTROL
             else if (ruta === 'General') modulo = 'vista-control-general';
@@ -138,6 +143,8 @@ export async function cargarVista(ruta) {
             // ✅ OPERADORES por carpeta
             else if (carpeta === 'Operadores') {
                 if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
+                else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
+                else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
             }
             // ✅ CONTROL
             else if (carpeta === 'Control') {
@@ -198,8 +205,14 @@ export async function cargarVista(ruta) {
                 try {
                     const { initOperadores } = await import('./operadores/operadores.init.js');
                     const nombreArchivo = rutaNormalizada.split('/').pop();
-                    if (nombreArchivo === 'AltasOperador') {
-                        await initOperadores('vista-altas-operador', contentArea);
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'AltasOperador') moduloFallback = 'vista-altas-operador';
+                    else if (nombreArchivo === 'CambiosOperador') moduloFallback = 'vista-cambios-operador';
+                    else if (nombreArchivo === 'DirectorioOperadores') moduloFallback = 'vista-directorio-operadores';  // ✅ AGREGAR
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initOperadores(moduloFallback, contentArea);
                     }
                 } catch (error) {
                     console.error('❌ Error en fallback de operadores:', error);
