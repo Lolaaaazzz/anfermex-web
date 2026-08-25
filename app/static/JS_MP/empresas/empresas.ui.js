@@ -257,13 +257,12 @@ async function manejarSubmitAlta(container) {
 
     try {
         const resultado = await crearEmpresa(datos);
+        console.log('📦 Resultado:', resultado);
         
         if (resultado.success) {
             // ✅ Mostrar mensaje de éxito
             mostrarMensaje(container, '✅ Empresa creada exitosamente', 'success');
             
-            // ✅ Limpiar formulario
-            limpiarFormularioAlta(container);
             
             // Disparar evento
             const event = new CustomEvent('empresa-creada', { detail: datos });
