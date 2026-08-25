@@ -48,27 +48,23 @@ export async function cargarVista(ruta) {
             else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
 
             // ============================================
-            // ✅ Módulo - OPERADORES
+            //  Módulo - OPERADORES
             // ============================================
             else if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
             else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
-            else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
-
+            else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores'; 
             // ============================================
             // Módulo - EMPRESAS
             // ============================================
             else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-            else if (nombreArchivo === 'AltasEmpresa') modulo = 'vista-altas-empresa';
-            else if (nombreArchivo === 'CambiosEmpresa') modulo = 'vista-cambios-empresa';            
+            else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
+            else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';            
             // ============================================
             // Módulo - CONTROL
             // ============================================
             else if (nombreArchivo === 'General') modulo = 'vista-control-general';
             else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
 
-            // ============================================
-            // Si no se detectó, intentar por carpeta
-            // ============================================
             else {
                 if (carpeta === 'Descargas') {
                     if (nombreArchivo === 'Altas') modulo = 'vista-altas-descarga';
@@ -76,21 +72,21 @@ export async function cargarVista(ruta) {
                     else if (nombreArchivo === 'Consulta') modulo = 'vista-consulta-descarga';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-reportes-descarga';
                 }
-                // ✅ OPERADORES por carpeta
+                //  OPERADORES por carpeta
                 if (carpeta === 'Operadores') {
                     if (nombreArchivo === 'AltasOperador') modulo = 'vista-altas-operador';
                     else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
-                    else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
+                    else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  
                 }
-                // ✅ CONTROL por carpeta
+                //  CONTROL por carpeta
                 if (carpeta === 'Control') {
                     if (nombreArchivo === 'General') modulo = 'vista-control-general';
                     else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
                 }
                 if (carpeta === 'Empresas') {
                     if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-                    else if (nombreArchivo === 'AltasEmpresa') modulo = 'vista-altas-empresa';
-                    else if (nombreArchivo === 'CambiosEmpresa') modulo = 'vista-cambios-empresa';
+                    else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
+                    else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
                 }
 
             }
@@ -135,29 +131,29 @@ export async function cargarVista(ruta) {
             else if (ruta === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
             else if (ruta === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
             
-            // ✅ Asignar módulo - OPERADORES
+            // Asignar módulo - OPERADORES
             else if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
             else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
-            else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
+            else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
             
-            // ✅ CONTROL
+            // CONTROL
             else if (ruta === 'General') modulo = 'vista-control-general';
             else if (ruta === 'ReportesControl') modulo = 'vista-control-reportes';
             
-            // ✅ Si no se detectó, intentar por carpeta
+            // Si no se detectó, intentar por carpeta
             else if (carpeta === 'Descargas') {
                 if (ruta === 'Altas') modulo = 'vista-altas-descarga';
                 else if (ruta === 'Cambios') modulo = 'vista-cambios-descarga';
                 else if (ruta === 'Consulta') modulo = 'vista-consulta-descarga';
                 else if (ruta === 'Reportes') modulo = 'vista-reportes-descarga';
             }
-            // ✅ OPERADORES por carpeta
+            // OPERADORES por carpeta
             else if (carpeta === 'Operadores') {
                 if (ruta === 'AltasOperador') modulo = 'vista-altas-operador';
                 else if (ruta === 'CambiosOperador') modulo = 'vista-cambios-operador';
-                else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';  // ✅ AGREGAR
+                else if (ruta === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
             }
-            // ✅ CONTROL
+            // CONTROL
             else if (carpeta === 'Control') {
                 if (ruta === 'General') modulo = 'vista-control-general';
                 else if (ruta === 'Reportes') modulo = 'vista-control-reportes';
