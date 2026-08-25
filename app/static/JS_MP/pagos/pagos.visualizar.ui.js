@@ -67,11 +67,16 @@ async function cargarPagos(container) {
         todosLosPagos = pagos;
         window.todosLosPagos = pagos;
         
+        // ✅ IMPORTANTE: Asignar los pagos filtrados iniciales
+        pagosFiltrados = [...pagos];
+        window.pagosFiltrados = pagosFiltrados;
+        
         console.log(`📦 ${todosLosPagos.length} pagos cargados desde /api/pagos/`);
+        console.log('📊 pagosFiltrados iniciales:', pagosFiltrados.length);
         
         if (appStatePagosGlobal) {
             appStatePagosGlobal.todosLosPagos = todosLosPagos;
-            appStatePagosGlobal.pagosFiltrados = todosLosPagos;
+            appStatePagosGlobal.pagosFiltrados = pagosFiltrados;
         }
 
         // Actualizar contador
@@ -86,6 +91,10 @@ async function cargarPagos(container) {
         const folioHasta = container.querySelector('#filter-folio-hasta');
         if (folioDesde) folioDesde.placeholder = `Desde ${rango.min}`;
         if (folioHasta) folioHasta.placeholder = `Hasta ${rango.max}`;
+
+        // Renderizar directamente después de cargar
+        renderizarPagos(container);
+        renderizarPaginacion(container);
 
     } catch (error) {
         console.error('❌ Error cargando pagos:', error);
@@ -260,6 +269,16 @@ export function aplicarFiltrosPagos(container) {
     if (!container) container = containerPagosGlobal;
     if (!container) return;
 
+    // ✅ Asegurar que tenemos datos
+    if (todosLosPagos.length === 0 && window.todosLosPagos) {
+        todosLosPagos = window.todosLosPagos;
+    }
+
+    if (todosLosPagos.length === 0) {
+        console.warn('⚠️ No hay pagos para filtrar');
+        return;
+    }
+
     // Obtener valores de filtros
     const folioDesde = parseInt(container.querySelector('#filter-folio-desde')?.value) || null;
     const folioHasta = parseInt(container.querySelector('#filter-folio-hasta')?.value) || null;
@@ -276,7 +295,7 @@ export function aplicarFiltrosPagos(container) {
     const proveedoresSeleccionados = obtenerSeleccionadosChecklist(container, 'filter-check-proveedor');
     const estadosSeleccionados = obtenerSeleccionadosChecklist(container, 'filter-check-estado');
 
-    // Datos a filtrar
+    // ✅ Usar todosLosPagos como base
     const datos = todosLosPagos.length > 0 ? todosLosPagos : (window.todosLosPagos || []);
 
     pagosFiltrados = datos.filter(pago => {
@@ -341,6 +360,11 @@ export function aplicarFiltrosPagos(container) {
         return cumple;
     });
 
+    // ✅ Guardar en window para debugging
+    window.pagosFiltrados = pagosFiltrados;
+
+    console.log(`📊 Filtrados: ${pagosFiltrados.length} de ${datos.length} pagos`);
+
     // Actualizar estado global
     if (appStatePagosGlobal) {
         appStatePagosGlobal.pagosFiltrados = pagosFiltrados;
@@ -365,17 +389,32 @@ function renderizarPagos(container) {
     const contador = container.querySelector('#contador-pagos');
     const tablaTotal = container.querySelector('#tabla-total');
 
-    if (!tbody) return;
-
-    const inicio = (paginaActual - 1) * elementosPorPagina;
-    const fin = Math.min(inicio + elementosPorPagina, pagosFiltrados.length);
-    const paginaItems = pagosFiltrados.slice(inicio, fin);
-
-    if (contador) {
-        contador.textContent = `${pagosFiltrados.length} pagos`;
+    if (!tbody) {
+        console.error('❌ tbody #pagos-body no encontrado');
+        return;
     }
 
-    if (pagosFiltrados.length === 0) {
+    // ✅ Asegurar que pagosFiltrados tenga datos
+    if (pagosFiltrados.length === 0 && todosLosPagos.length > 0) {
+        console.warn('⚠️ pagosFiltrados vacío, usando todosLosPagos');
+        pagosFiltrados = [...todosLosPagos];
+        window.pagosFiltrados = pagosFiltrados;
+    }
+
+    const datosAMostrar = pagosFiltrados.length > 0 ? pagosFiltrados : todosLosPagos;
+    
+    console.log(`📊 Renderizando ${datosAMostrar.length} pagos`);
+    console.log('📊 Primer pago:', datosAMostrar[0]);
+
+    const inicio = (paginaActual - 1) * elementosPorPagina;
+    const fin = Math.min(inicio + elementosPorPagina, datosAMostrar.length);
+    const paginaItems = datosAMostrar.slice(inicio, fin);
+
+    if (contador) {
+        contador.textContent = `${datosAMostrar.length} pagos`;
+    }
+
+    if (datosAMostrar.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="13" class="text-center text-muted py-4">
@@ -390,7 +429,7 @@ function renderizarPagos(container) {
 
     // Calcular totales
     let totalGeneral = 0, totalPagado = 0, totalPendiente = 0;
-    pagosFiltrados.forEach(p => {
+    datosAMostrar.forEach(p => {
         const monto = parseFloat(p.monto) || 0;
         totalGeneral += monto;
         if (p.esta_pagado) totalPagado += monto;
@@ -444,8 +483,8 @@ function renderizarPagos(container) {
     // Actualizar info de paginación
     const infoPaginacion = container.querySelector('#infoPaginacion');
     if (infoPaginacion) {
-        if (pagosFiltrados.length > 0) {
-            infoPaginacion.textContent = `Mostrando ${inicio + 1} - ${fin} de ${pagosFiltrados.length} registros`;
+        if (datosAMostrar.length > 0) {
+            infoPaginacion.textContent = `Mostrando ${inicio + 1} - ${fin} de ${datosAMostrar.length} registros`;
         } else {
             infoPaginacion.textContent = 'No hay registros';
         }
