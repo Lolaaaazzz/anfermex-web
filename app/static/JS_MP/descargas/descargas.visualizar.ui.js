@@ -10,7 +10,28 @@ let containerDescargasGlobal = null;
 // FUNCIÓN PRINCIPAL - Inicializar vista
 // ============================================
 export async function initVisualizarDescargas(container, appState) {
-    console.log('Inicializando vista de Visualizar Descargas desde UI');
+    console.log('📊 Inicializando vista de Visualizar Descargas desde UI');
+    
+    // ✅ Asegurar que appState tenga la estructura correcta
+    if (!appState) {
+        console.error('❌ appState no proporcionado');
+        return;
+    }
+    
+    if (!appState.todasLasDescargas) {
+        appState.todasLasDescargas = [];
+    }
+    
+    if (!appState.descargasFiltradas) {
+        appState.descargasFiltradas = appState.todasLasDescargas;
+    }
+    
+    if (!appState.orden) {
+        appState.orden = [
+            { campo: 'fecha_descarga', ascendente: false },
+            { campo: 'id_descarga', ascendente: false }
+        ];
+    }
     
     appStateDescargasGlobal = appState;
     containerDescargasGlobal = container;
@@ -20,6 +41,9 @@ export async function initVisualizarDescargas(container, appState) {
     configurarSelectoresTodosNingunoDescargas(container);
     configurarEventosCheckboxesDinamicosDescargas(container);
     configurarEventosOrdenamientoDescargas(container);
+    
+    // ✅ Renderizar datos iniciales
+    aplicarOrdenYRenderizarDescargas();
 }
 
 // ============================================
