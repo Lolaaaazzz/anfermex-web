@@ -1,5 +1,22 @@
 // app/static/JS_MP/pagos/pagos.visualizar.ui.js
 
+import {
+    obtenerTodosLosPagos,
+    getEmpresasPagos,
+    getOperadoresPagos,
+    getProveedoresPagos,
+    getRangoFolios,
+    formatearNumero,
+    formatearFecha,
+    escapeHtml,
+    obtenerBadgeEstado,
+    obtenerClaseEstado,
+    marcarPagoComoPagado,
+    revertirPago,
+    pagarMultiples,
+    actualizarM3Descargados
+} from './pagos.service.js';
+
 // ============================================
 // VARIABLES DE ESTADO
 // ============================================
@@ -25,72 +42,54 @@ export async function initVisualizarPagos(container, appState) {
     appStatePagosGlobal = appState;
     containerPagosGlobal = container;
 
-    // Cargar datos
-    await cargarDatosPagos(container);
+    // 1. Cargar pagos desde el service
+    await cargarPagos(container);
     
-    // Configurar eventos
+    // 2. Cargar checklists
+    cargarChecklistEmpresas(container);
+    cargarChecklistOperadores(container);
+    cargarChecklistProveedores(container);
+    
+    // 3. Configurar eventos
     configurarEventosPagos(container);
     
-    // Aplicar filtros iniciales
+    // 4. Aplicar filtros iniciales
     aplicarFiltrosPagos(container);
 }
 
 // ============================================
-// CARGA DE DATOS
+// CARGA DE PAGOS
 // ============================================
 
-async function cargarDatosPagos(container) {
+async function cargarPagos(container) {
     try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-            console.warn('No hay token');
-            return;
+        const pagos = await obtenerTodosLosPagos(true);
+        todosLosPagos = pagos;
+        window.todosLosPagos = pagos;
+        
+        console.log(`📦 ${todosLosPagos.length} pagos cargados desde /api/pagos/`);
+        
+        if (appStatePagosGlobal) {
+            appStatePagosGlobal.todosLosPagos = todosLosPagos;
+            appStatePagosGlobal.pagosFiltrados = todosLosPagos;
         }
 
-        const headers = { 'Authorization': 'Bearer ' + token };
-
-        // 1. Cargar pagos
-        const responsePagos = await fetch('/api/pagos/', { headers });
-        if (responsePagos.ok) {
-            const data = await responsePagos.json();
-            todosLosPagos = data.items || [];
-            console.log(`📦 ${todosLosPagos.length} pagos cargados`);
-            
-            // Guardar en variable global
-            window.todosLosPagos = todosLosPagos;
-            if (appStatePagosGlobal) {
-                appStatePagosGlobal.todosLosPagos = todosLosPagos;
-                appStatePagosGlobal.pagosFiltrados = todosLosPagos;
-            }
+        // Actualizar contador
+        const contador = container.querySelector('#contador-pagos');
+        if (contador) {
+            contador.textContent = `${pagos.length} pagos`;
         }
 
-        // 2. Cargar empresas
-        const responseEmpresas = await fetch('/api/pagos/empresas', { headers });
-        if (responseEmpresas.ok) {
-            const data = await responseEmpresas.json();
-            listaEmpresasPagos = data.empresas || [];
-            cargarChecklistEmpresas(container);
-        }
-
-        // 3. Cargar operadores
-        const responseOperadores = await fetch('/api/pagos/operadores', { headers });
-        if (responseOperadores.ok) {
-            const data = await responseOperadores.json();
-            listaOperadoresPagos = data.operadores || [];
-            cargarChecklistOperadores(container);
-        }
-
-        // 4. Cargar proveedores
-        const responseProveedores = await fetch('/api/pagos/proveedores', { headers });
-        if (responseProveedores.ok) {
-            const data = await responseProveedores.json();
-            listaProveedoresPagos = data || [];
-            cargarChecklistProveedores(container);
-        }
+        // Actualizar rango de folios
+        const rango = getRangoFolios();
+        const folioDesde = container.querySelector('#filter-folio-desde');
+        const folioHasta = container.querySelector('#filter-folio-hasta');
+        if (folioDesde) folioDesde.placeholder = `Desde ${rango.min}`;
+        if (folioHasta) folioHasta.placeholder = `Hasta ${rango.max}`;
 
     } catch (error) {
-        console.error('❌ Error cargando datos:', error);
-        mostrarMensajePagos(container, 'Error cargando datos: ' + error.message, 'danger');
+        console.error('❌ Error cargando pagos:', error);
+        mostrarMensajePagos(container, 'Error cargando pagos: ' + error.message, 'danger');
     }
 }
 
@@ -102,6 +101,8 @@ function cargarChecklistEmpresas(container) {
     const containerCheck = container.querySelector('#filtro-empresas-checkboxes');
     if (!containerCheck) return;
 
+    listaEmpresasPagos = getEmpresasPagos();
+
     if (listaEmpresasPagos.length === 0) {
         containerCheck.innerHTML = '<div class="text-muted small p-1">No hay empresas disponibles</div>';
         return;
@@ -109,15 +110,15 @@ function cargarChecklistEmpresas(container) {
 
     containerCheck.innerHTML = listaEmpresasPagos.map(emp => `
         <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
-            <label class="form-check-label small me-2 flex-grow-1" for="empresa-pago-${emp.id_empresa}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
-                ${escapeHtml(emp.nombre_empresa || 'Sin nombre')}
+            <label class="form-check-label small me-2 flex-grow-1" for="empresa-pago-${emp.id}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(emp.nombre || 'Sin nombre')}
             </label>
             <input class="form-check-input filter-check-empresa flex-shrink-0" 
                    type="checkbox" 
-                   value="${escapeHtml(emp.nombre_empresa)}"
-                   data-nombre="${escapeHtml(emp.nombre_empresa)}"
-                   data-id="${emp.id_empresa}"
-                   id="empresa-pago-${emp.id_empresa}"
+                   value="${escapeHtml(emp.nombre)}"
+                   data-nombre="${escapeHtml(emp.nombre)}"
+                   data-id="${emp.id}"
+                   id="empresa-pago-${emp.id}"
                    checked
                    onchange="window.aplicarFiltrosPagosUI()">
         </div>
@@ -130,6 +131,8 @@ function cargarChecklistOperadores(container) {
     const containerCheck = container.querySelector('#filtro-operadores-checkboxes');
     if (!containerCheck) return;
 
+    listaOperadoresPagos = getOperadoresPagos();
+
     if (listaOperadoresPagos.length === 0) {
         containerCheck.innerHTML = '<div class="text-muted small p-1">No hay operadores disponibles</div>';
         return;
@@ -137,15 +140,15 @@ function cargarChecklistOperadores(container) {
 
     containerCheck.innerHTML = listaOperadoresPagos.map(op => `
         <div class="form-check d-flex align-items-center justify-content-between py-1" style="border-bottom: 1px solid #f0f0f0;">
-            <label class="form-check-label small me-2 flex-grow-1" for="operador-pago-${op.numero_operador}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
-                ${escapeHtml(op.nombre_operador || 'Sin nombre')}
+            <label class="form-check-label small me-2 flex-grow-1" for="operador-pago-${op.id}" style="cursor: pointer; white-space: normal; word-wrap: break-word;">
+                ${escapeHtml(op.nombre || 'Sin nombre')}
             </label>
             <input class="form-check-input filter-check-operador flex-shrink-0" 
                    type="checkbox" 
-                   value="${escapeHtml(op.nombre_operador)}"
-                   data-nombre="${escapeHtml(op.nombre_operador)}"
-                   data-id="${op.numero_operador}"
-                   id="operador-pago-${op.numero_operador}"
+                   value="${escapeHtml(op.nombre)}"
+                   data-nombre="${escapeHtml(op.nombre)}"
+                   data-id="${op.id}"
+                   id="operador-pago-${op.id}"
                    checked
                    onchange="window.aplicarFiltrosPagosUI()">
         </div>
@@ -157,6 +160,8 @@ function cargarChecklistOperadores(container) {
 function cargarChecklistProveedores(container) {
     const containerCheck = container.querySelector('#filtro-proveedores-checkboxes');
     if (!containerCheck) return;
+
+    listaProveedoresPagos = getProveedoresPagos();
 
     let html = '';
     
@@ -282,7 +287,7 @@ export function aplicarFiltrosPagos(container) {
         if (folioDesde && folioNum < folioDesde) cumple = false;
         if (folioHasta && folioNum > folioHasta) cumple = false;
 
-        // Fecha descarga
+        // Fecha descarga (fecha_creacion)
         const fecha = pago.fecha_creacion || '';
         if (fechaDesde && fecha < fechaDesde) cumple = false;
         if (fechaHasta && fecha > fechaHasta) cumple = false;
@@ -323,9 +328,7 @@ export function aplicarFiltrosPagos(container) {
             const tieneProveedor = prov !== '';
             const coincide = proveedoresSeleccionados.some(p => prov.includes(p));
             
-            // Si tiene proveedor y no coincide con ninguno seleccionado
             if (tieneProveedor && !coincide) cumple = false;
-            // Si no tiene proveedor y "Sin proveedor" no está seleccionado
             if (!tieneProveedor && !proveedoresSeleccionados.includes('sin proveedor')) cumple = false;
         }
 
@@ -412,8 +415,7 @@ function renderizarPagos(container) {
         const m3Desc = parseFloat(pago.m3_descargados) || 0;
         const estaPagado = pago.esta_pagado === true || pago.esta_pagado === 'true';
         const estado = pago.estado || 'Pendiente';
-        const estadoClass = getEstadoClass(estado);
-        const estadoBadge = getEstadoBadge(estado);
+        const estadoBadge = obtenerBadgeEstado(estado);
 
         return `
             <tr>
@@ -453,32 +455,7 @@ function renderizarPagos(container) {
 }
 
 // ============================================
-// FUNCIONES DE ESTADO (Badges)
-// ============================================
-
-function getEstadoBadge(estado) {
-    const clases = {
-        'Pagado': 'badge-estado-pagado',
-        'Pendiente': 'badge-estado-pendiente',
-        'Próximo a pagar': 'badge-estado-proximo',
-        'Expirado': 'badge-estado-expirado'
-    };
-    const clase = clases[estado] || 'badge-estado-pendiente';
-    return `<span class="badge ${clase}">${estado}</span>`;
-}
-
-function getEstadoClass(estado) {
-    const clases = {
-        'Pagado': 'monto-pagado',
-        'Pendiente': 'monto-pendiente',
-        'Próximo a pagar': 'text-info',
-        'Expirado': 'text-danger'
-    };
-    return clases[estado] || '';
-}
-
-// ============================================
-// FUNCIONES DE PAGINACIÓN
+// PAGINACIÓN
 // ============================================
 
 function renderizarPaginacion(container) {
@@ -587,31 +564,11 @@ async function marcarSeleccionadosComoPagadosUI() {
     if (!confirmar) return;
 
     try {
-        const token = localStorage.getItem('token');
         const fechaPago = new Date().toISOString().split('T')[0];
-
-        const response = await fetch('/api/pagos/pagos-multiples', {
-            method: 'PUT',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                pago_ids: idsParaPagar,
-                fecha_pago: fechaPago,
-                referencia: `Pago múltiple - ${new Date().toLocaleDateString('es-MX')}`
-            })
-        });
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.detail || 'Error al pagar');
-        }
-
-        const result = await response.json();
-        mostrarMensajePagos(container, `${result.pagos_actualizados || idsParaPagar.length} pagos marcados como pagados`, 'success');
+        const resultado = await pagarMultiples(idsParaPagar, fechaPago, `Pago múltiple - ${new Date().toLocaleDateString('es-MX')}`);
+        
+        mostrarMensajePagos(container, `${resultado.pagos_actualizados || idsParaPagar.length} pagos marcados como pagados`, 'success');
         await recargarDatosPagos(container);
-
     } catch (error) {
         console.error('❌ Error:', error);
         mostrarMensajePagos(container, error.message, 'danger');
@@ -643,27 +600,17 @@ async function marcarSeleccionadosComoNoPagadosUI() {
     if (!confirmar) return;
 
     try {
-        const token = localStorage.getItem('token');
         let exitosos = 0;
-        let errores = [];
-
         for (const id of idsParaRevertir) {
             try {
-                const response = await fetch(`/api/pagos/${id}/revertir`, {
-                    method: 'PUT',
-                    headers: { 'Authorization': 'Bearer ' + token }
-                });
-                if (response.ok) exitosos++;
-                else errores.push(`ID ${id}`);
+                await revertirPago(id);
+                exitosos++;
             } catch (e) {
-                errores.push(`ID ${id}`);
+                console.warn(`Error revertiendo pago ${id}:`, e);
             }
         }
-
-        const mensaje = `${exitosos} pagos revertidos a pendiente${errores.length > 0 ? `. Errores en: ${errores.join(', ')}` : ''}`;
-        mostrarMensajePagos(container, mensaje, exitosos > 0 ? 'success' : 'warning');
+        mostrarMensajePagos(container, `${exitosos} pagos revertidos a pendiente`, 'success');
         await recargarDatosPagos(container);
-
     } catch (error) {
         console.error('❌ Error:', error);
         mostrarMensajePagos(container, error.message, 'danger');
@@ -684,19 +631,8 @@ function obtenerIdsSeleccionadosUI() {
 
 async function recargarDatosPagos(container) {
     try {
-        const token = localStorage.getItem('token');
-        const headers = { 'Authorization': 'Bearer ' + token };
-
-        const response = await fetch('/api/pagos/', { headers });
-        if (response.ok) {
-            const data = await response.json();
-            todosLosPagos = data.items || [];
-            window.todosLosPagos = todosLosPagos;
-            if (appStatePagosGlobal) {
-                appStatePagosGlobal.todosLosPagos = todosLosPagos;
-            }
-            aplicarFiltrosPagos(container);
-        }
+        await cargarPagos(container);
+        aplicarFiltrosPagos(container);
     } catch (error) {
         console.error('❌ Error recargando:', error);
     }
@@ -973,33 +909,4 @@ function limpiarFiltrosPagos(container) {
 
     // Aplicar filtros
     aplicarFiltrosPagos(container);
-}
-
-// ============================================
-// FUNCIONES HELPER
-// ============================================
-
-function formatearNumero(numero) {
-    if (numero === undefined || numero === null) return '0.00';
-    return new Intl.NumberFormat('es-MX', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(numero);
-}
-
-function formatearFecha(fecha) {
-    if (!fecha || fecha === 'Pendiente' || fecha === '') return '—';
-    try {
-        const d = new Date(fecha);
-        return d.toLocaleDateString('es-MX');
-    } catch {
-        return fecha;
-    }
-}
-
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
