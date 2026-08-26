@@ -34,68 +34,25 @@ async function cargarTarifas() {
         const token = localStorage.getItem('token');
         if (!token) return;
 
-        // 1. Obtener tarifas vigentes
-        const resVigentes = await fetch('/api/tarifas/vigentes', {
+        // Una sola petición HTTP para traer todo
+        const response = await fetch('/api/tarifas/todas', {
             headers: { 'Authorization': 'Bearer ' + token }
         });
 
-        if (!resVigentes.ok) throw new Error('Error cargando tarifas vigentes');
+        if (!response.ok) throw new Error('Error cargando tarifas');
 
-        const dataVigentes = await resVigentes.json();
-        const vigentes = dataVigentes.items || [];
-
-        // 2. Obtener historiales por cada ruta
-        let historicas = [];
-
-        for (const t of vigentes) {
-            const resHist = await fetch(`/api/tarifas/historial/${t.origen_id}/${t.destino_id}`, {
-                headers: { 'Authorization': 'Bearer ' + token }
-            });
-
-            if (resHist.ok) {
-                const dataHist = await resHist.json();
-                const items = dataHist.items || [];
-                // Filtrar solo las históricas (con fecha_fin no nula)
-                items
-                    .filter(h => h.fecha_fin !== null)
-                    .forEach(h => {
-                        historicas.push({
-                            tarifa_id: h.tarifas_id,
-                            origen_id: h.origen_id,
-                            destino_id: h.destino_id,
-                            origen_nombre: h.origen_nombre,
-                            destino_nombre: h.destino_nombre,
-                            distancia_km: h.distancia_km,
-                            multiplicador: h.multiplicador,
-                            fecha_inicio: h.fecha_inicio,
-                            fecha_fin: h.fecha_fin,
-                            es_vigente: false
-                        });
-                    });
-            }
-        }
-
-        // 3. Combinar y ordenar
-        const vigentesFormateadas = vigentes.map(t => ({
-            ...t,
-            es_vigente: true,
-            fecha_fin: null
-        }));
-
-        todasLasTarifas = [...vigentesFormateadas, ...historicas];
+        const data = await response.json();
+        todasLasTarifas = data.items || [];
         
-        // 4. Renderizar
+        const vigentes = todasLasTarifas.filter(t => t.es_vigente);
+
         renderizarTarifas();
 
-        // 5. Actualizar contador
         const contador = document.getElementById('contador-tarifas');
-        if (contador) {
-            contador.textContent = `${vigentes.length} tarifas`;
-        }
+        if (contador) contador.textContent = `${vigentes.length} tarifas`;
+
         const contadorTab = document.getElementById('contador-tarifas-tab');
-        if (contadorTab) {
-            contadorTab.textContent = `${vigentes.length} vigentes`;
-        }
+        if (contadorTab) contadorTab.textContent = `${vigentes.length} vigentes`;
 
     } catch (error) {
         console.error('❌ Error cargando tarifas:', error);
