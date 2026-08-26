@@ -7,6 +7,7 @@ import { initControl } from './control/control.init.js';
 import { initOperadores } from './operadores/operadores.init.js';
 import { initEmpresas } from './empresas/empresas.init.js';
 import { initContratos } from './contratos/contratos.init.js';
+import { initTarifas } from './tarifas/tarifas.init.js';
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -102,6 +103,9 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';  // ✅ CORREGIDO: AltasEmpresas (con s)
         else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';  // ✅ CORREGIDO: CambiosEmpresas (con s)
 
+        // TARIFAS:
+        else if (nombreArchivo === 'DirectorioTarifas') modulo = 'vista-directorio-tarifas';
+
         // === CONTROL ===
         else if (nombreArchivo === 'General') modulo = 'vista-control-general';
         else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
@@ -124,6 +128,9 @@ export async function cargarVista(ruta) {
                 if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
                 else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
                 else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
+            }
+            if (carpeta === 'Tarifas') {
+                if (nombreArchivo === 'DirectorioTarifas') modulo = 'vista-directorio-tarifas';
             }
             else if (carpeta === 'Control') {
                 if (nombreArchivo === 'General') modulo = 'vista-control-general';
@@ -169,6 +176,7 @@ export async function cargarVista(ruta) {
             const esOperador = modulo.includes('operador');
             const esEmpresa = modulo.includes('empresa');
             const esContrato = modulo && modulo.includes('contrato');
+            const esTarifa = modulo && modulo.includes('tarifa');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -180,8 +188,10 @@ export async function cargarVista(ruta) {
                 await initOperadores(modulo, contentArea);
             } else if (esEmpresa) {
                 await initEmpresas(modulo, contentArea);
-            } else if (esContrato) {  // ✅ AGREGAR
+            } else if (esContrato) {
                 await initContratos(modulo, contentArea);
+            } else if (esTarifa) {
+                await initTarifas(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
