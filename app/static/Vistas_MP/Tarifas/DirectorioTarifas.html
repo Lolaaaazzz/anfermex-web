@@ -273,9 +273,15 @@
         border-color: transparent;
     }
 
-    /* Manejo del render de Bootstrap Tab Panes */
-    .tab-content > .tab-pane.active {
+    /* CORRECCIÓN DE PESTAÑAS Y POSICIONAMIENTO SUPERIOR */
+    .tab-content {
+        position: relative;
+    }
+    /* Solo aplicamos flexbox cuando la pestaña esté activa Y visible */
+    .tab-content > .tab-pane.show.active {
         display: flex !important;
+        flex-direction: column;
+        height: 100%;
     }
 
     /* Tablas y Encabezados Fijos */
