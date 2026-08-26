@@ -1,7 +1,7 @@
 <!-- app/static/Vistas_MP/Tarifas/DirectorioTarifas.html -->
-<div class="card form-view-card border-0 shadow-sm h-100 rounded-3">
+<div class="card form-view-card border-0 shadow-sm h-100 rounded-3 d-flex flex-column overflow-hidden">
     <!-- Header -->
-    <div class="card-header bg-dark-custom text-white py-3 px-4 d-flex justify-content-between align-items-center rounded-top-3">
+    <div class="card-header bg-dark-custom text-white py-3 px-4 d-flex justify-content-between align-items-center rounded-top-3 flex-shrink-0">
         <div>
             <h5 class="mb-0 fw-bold tracking-wide">Tarifas y Lugares</h5>
             <small class="text-white-50">Gestión de tarifas y catálogo de lugares</small>
@@ -11,7 +11,8 @@
         </div>
     </div>
 
-    <div class="card-body p-4 d-flex flex-column" style="height: calc(100% - 70px);">
+    <!-- Card Body con flexbox estricto -->
+    <div class="card-body p-4 d-flex flex-column flex-grow-1 overflow-hidden" style="min-height: 0;">
         
         <!-- TABS -->
         <ul class="nav nav-tabs nav-tabs-custom mb-3 flex-shrink-0" id="tarifasTabs" role="tablist">
@@ -27,10 +28,11 @@
             </li>
         </ul>
 
-        <div class="tab-content flex-grow-1 d-flex flex-column min-vh-0">
+        <!-- TAB CONTENT (Ocupa todo el espacio vertical restante) -->
+        <div class="tab-content flex-grow-1 overflow-hidden" id="tarifasTabsContent">
             
             <!-- PANEL: TARIFAS -->
-            <div class="tab-pane fade show active flex-grow-1 d-flex flex-column min-vh-0" id="panel-tarifas" role="tabpanel">
+            <div class="tab-pane fade show active h-100 d-flex flex-column" id="panel-tarifas" role="tabpanel">
                 
                 <!-- Controles -->
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-shrink-0">
@@ -47,8 +49,8 @@
                     </div>
                 </div>
 
-                <!-- Tabla de Tarifas -->
-                <div class="table-responsive rounded border border-light-subtle flex-grow-1 min-vh-0">
+                <!-- Tabla de Tarifas con Scroll Interno -->
+                <div class="table-responsive rounded border border-light-subtle flex-grow-1 overflow-auto">
                     <table class="table table-hover align-middle mb-0 custom-table" id="tablaTarifas">
                         <thead>
                             <tr>
@@ -73,8 +75,8 @@
                 </div>
             </div>
 
-            <!-- PANEL: LUGARES -->
-            <div class="tab-pane fade flex-grow-1 d-flex flex-column min-vh-0" id="panel-lugares" role="tabpanel">
+            <!-- PANEL: LUGARES (Comienza exactamente arriba igual que Tarifas) -->
+            <div class="tab-pane fade h-100 d-flex flex-column" id="panel-lugares" role="tabpanel">
                 
                 <!-- Controles -->
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-shrink-0">
@@ -91,8 +93,8 @@
                     </div>
                 </div>
 
-                <!-- Tabla de Lugares -->
-                <div class="table-responsive rounded border border-light-subtle flex-grow-1 min-vh-0">
+                <!-- Tabla de Lugares con Scroll Interno -->
+                <div class="table-responsive rounded border border-light-subtle flex-grow-1 overflow-auto">
                     <table class="table table-hover align-middle mb-0 custom-table" id="tablaLugares">
                         <thead>
                             <tr>
@@ -116,7 +118,7 @@
     </div>
 </div>
 
-<!-- Modal: Nueva Tarifa -->
+<!-- Modales -->
 <div class="modal fade" id="modalNuevaTarifa" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -160,7 +162,6 @@
     </div>
 </div>
 
-<!-- Modal: Editar Tarifa -->
 <div class="modal fade" id="modalEditarTarifa" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -195,7 +196,6 @@
     </div>
 </div>
 
-<!-- Modal: Nuevo Lugar -->
 <div class="modal fade" id="modalNuevoLugar" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
@@ -273,7 +273,12 @@
         border-color: transparent;
     }
 
-    /* Tablas */
+    /* Manejo del render de Bootstrap Tab Panes */
+    .tab-content > .tab-pane.active {
+        display: flex !important;
+    }
+
+    /* Tablas y Encabezados Fijos */
     .custom-table {
         font-size: 0.8125rem;
     }
@@ -319,7 +324,7 @@
         padding: 6px 12px;
     }
 
-    /* Scrollbars */
+    /* Scrollbars internas */
     .table-responsive::-webkit-scrollbar {
         width: 6px;
         height: 6px;
