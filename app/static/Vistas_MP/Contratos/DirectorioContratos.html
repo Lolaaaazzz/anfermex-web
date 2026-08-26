@@ -14,15 +14,6 @@
     <div class="card-body p-3 d-flex flex-column" style="height: calc(100% - 60px);">
         <!-- Filtros -->
         <div class="row g-2 mb-3 flex-shrink-0">
-            <div class="col-md-4">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white border-end-0">
-                        <i class="fas fa-search text-muted"></i>
-                    </span>
-                    <input type="text" class="form-control border-start-0" id="filtro-busqueda-contratos" 
-                           placeholder="Buscar por nombre..." autocomplete="off">
-                </div>
-            </div>
             <div class="col-md-3">
                 <select class="form-select form-select-sm" id="filtro-estado-contratos">
                     <option value="">Todos los estados</option>
@@ -39,21 +30,6 @@
                     <option value="100">100% o más (Completados)</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <button class="btn btn-outline-secondary btn-sm w-100" id="btn-limpiar-filtros-contratos">
-                    <i class="fas fa-times me-1"></i> Limpiar
-                </button>
-            </div>
-        </div>
-
-        <!-- Botones de acción -->
-        <div class="d-flex gap-2 mb-3 flex-shrink-0">
-            <button class="btn btn-custom-anfermex btn-sm" id="btn-nuevo-contrato">
-                <i class="fas fa-plus me-1"></i> Nuevo Contrato
-            </button>
-            <button class="btn btn-outline-secondary btn-sm" id="btn-recargar-contratos">
-                <i class="fas fa-sync me-1"></i> Actualizar
-            </button>
         </div>
 
         <!-- Grid de Contratos -->
