@@ -240,7 +240,32 @@
         background-color: #198754 !important;
         color: white;
     }
+    .modal {
+        z-index: 1055 !important;
+    }
+    .modal-backdrop {
+        z-index: 1050 !important;
+    }
+    .modal-backdrop.show {
+        opacity: 0.5 !important;
+    }
     
+    /* Asegurar que el modal esté por encima del backdrop */
+    .modal-content {
+        z-index: 1056 !important;
+        position: relative;
+    }
+    
+    /* Corregir el z-index del botón de cierre */
+    .btn-close {
+        z-index: 1057 !important;
+    }
+    
+    /* Para el iframe del visualizador */
+    #visorIframe {
+        z-index: 1056 !important;
+        position: relative;
+    }
     .modal-header .btn-close {
         filter: invert(1);
     }
