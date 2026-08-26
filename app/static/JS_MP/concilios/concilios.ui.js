@@ -231,8 +231,16 @@ export async function crearNuevoConcilio() {
             await subirArchivoConcilio(result.id_concilio, archivo);
         }
 
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoConcilio'));
-        modal.hide();
+        const modalElement = document.getElementById('modalNuevoConcilio');
+        const modal = bootstrap.Modal.getInstance(modalElement);
+        if (modal) {
+            modal.hide();
+        }
+        
+        // ✅ LIMPIAR BACKDROPS
+        setTimeout(() => {
+            limpiarBackdrops();
+        }, 300);
 
         mostrarMensaje('✅ Concilio creado exitosamente', 'success');
         await cargarConcilios();
@@ -242,6 +250,7 @@ export async function crearNuevoConcilio() {
         mostrarAlerta('alerta-nuevo-concilio', error.message);
     }
 }
+
 
 export async function subirArchivoAConcilio() {
     const concilioId = document.getElementById('subir-concilio-select').value;
@@ -306,6 +315,13 @@ export async function leerConcilioUI(id) {
         document.getElementById('modalVisorLabel').innerHTML = 
             `<i class="fas fa-book-open"></i> Concilio #${concilio.numero_concilio} - ${concilio.contrato_nombre || ''}`;
         
+        // ✅ CERRAR MODAL EXISTENTE ANTES DE ABRIR UNO NUEVO
+        if (modalVisorGlobal) {
+            modalVisorGlobal.hide();
+            // Esperar a que se cierre completamente
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+        
         if (concilio.tiene_archivo && concilio.tipo_archivo === 'pdf') {
             visorIframe.src = `/api/concilios/${id}/leer?t=${Date.now()}`;
             visorIframe.style.display = 'block';
@@ -321,12 +337,27 @@ export async function leerConcilioUI(id) {
             return;
         }
         
-        if (!modalVisorGlobal) {
-            modalVisorGlobal = new bootstrap.Modal(document.getElementById('modalVisorConcilio'));
-        }
+        // ✅ CREAR NUEVO MODAL CON CONFIGURACIÓN CORRECTA
+        const modalElement = document.getElementById('modalVisorConcilio');
+        modalVisorGlobal = new bootstrap.Modal(modalElement, {
+            backdrop: true,
+            keyboard: true,
+            focus: true
+        });
+        
+        // ✅ MANEJAR EL CIERRE DEL MODAL PARA LIMPIAR EL BACKDROP
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            // Remover cualquier backdrop residual
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            backdrops.forEach(backdrop => backdrop.remove());
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+        }, { once: true });
+        
         modalVisorGlobal.show();
         
     } catch (error) {
+        console.error('Error al cargar archivo:', error);
         alert('Error al cargar archivo: ' + error.message);
     }
 }
@@ -404,12 +435,20 @@ function mostrarError(mensaje, tbodyId) {
 // ============================================
 // CONFIGURAR EVENTOS
 // ============================================
-
+function limpiarBackdrops() {
+    // Remover cualquier backdrop residual
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+}
 function configurarEventos() {
-    // Botón Nuevo Concilio
-    const btnNuevo = document.getElementById('btn-nuevo-concilio');
+const btnNuevo = document.getElementById('btn-nuevo-concilio');
     if (btnNuevo) {
         btnNuevo.addEventListener('click', () => {
+            limpiarBackdrops();
+            
             document.getElementById('nuevo-numero-concilio').value = '';
             document.getElementById('nuevo-contrato-concilio').value = '';
             document.getElementById('nuevo-fecha-concilio').value = new Date().toISOString().split('T')[0];
@@ -417,7 +456,18 @@ function configurarEventos() {
             document.getElementById('nuevo-archivo-concilio').value = '';
             ocultarAlerta('alerta-nuevo-concilio');
             
-            const modal = new bootstrap.Modal(document.getElementById('modalNuevoConcilio'));
+            const modalElement = document.getElementById('modalNuevoConcilio');
+            const modal = new bootstrap.Modal(modalElement, {
+                backdrop: true,
+                keyboard: true,
+                focus: true
+            });
+            
+            // ✅ MANEJAR EL CIERRE DEL MODAL
+            modalElement.addEventListener('hidden.bs.modal', function() {
+                limpiarBackdrops();
+            }, { once: true });
+            
             modal.show();
         });
     }
@@ -479,13 +529,25 @@ function configurarEventos() {
         }
     });
 
-    // Abrir subir archivo desde botón en tabla
     window.abrirSubirArchivoUI = function(id) {
+        limpiarBackdrops();
+        
         document.getElementById('subir-concilio-select').value = id;
         document.getElementById('subir-archivo-input').value = '';
         ocultarAlerta('alerta-subir-archivo');
         
-        const modal = new bootstrap.Modal(document.getElementById('modalSubirArchivo'));
+        const modalElement = document.getElementById('modalSubirArchivo');
+        const modal = new bootstrap.Modal(modalElement, {
+            backdrop: true,
+            keyboard: true,
+            focus: true
+        });
+        
+        // ✅ MANEJAR EL CIERRE DEL MODAL
+        modalElement.addEventListener('hidden.bs.modal', function() {
+            limpiarBackdrops();
+        }, { once: true });
+        
         modal.show();
     };
 
