@@ -35,7 +35,8 @@ export async function cargarVista(ruta) {
             // Sin carpeta, buscar en las carpetas conocidas
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores', 'Empresas'];
+            // ✅ AGREGAR 'Tarifas' A LA LISTA
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores', 'Empresas', 'Tarifas'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -83,6 +84,7 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'ConsultaDescarga') modulo = 'vista-consulta-descarga';
         else if (nombreArchivo === 'ReportesDescarga') modulo = 'vista-reportes-descarga';
         else if (nombreArchivo === 'VisualizarDescargas') modulo = 'vista-visualizar-descargas';
+        
         // === PAGOS ===
         else if (nombreArchivo === 'VisualizarPagos') modulo = 'vista-visualizar-pagos';
 
@@ -91,19 +93,17 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
         else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
 
-        // ============================================
-        // Módulo - CONTRATOS
-        // ============================================
+        // === CONTRATOS ===
         else if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
         else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
         else if (nombreArchivo === 'CambiosContratos') modulo = 'vista-cambios-contrato';
 
-        // === ✅ EMPRESAS ===
+        // === EMPRESAS ===
         else if (nombreArchivo === 'DirectorioEmpresas') modulo = 'vista-directorio-empresas';
-        else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';  // ✅ CORREGIDO: AltasEmpresas (con s)
-        else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';  // ✅ CORREGIDO: CambiosEmpresas (con s)
+        else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
+        else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
 
-        // TARIFAS:
+        // === ✅ TARIFAS ===
         else if (nombreArchivo === 'DirectorioTarifas') modulo = 'vista-directorio-tarifas';
 
         // === CONTROL ===
@@ -129,7 +129,7 @@ export async function cargarVista(ruta) {
                 else if (nombreArchivo === 'AltasEmpresas') modulo = 'vista-altas-empresa';
                 else if (nombreArchivo === 'CambiosEmpresas') modulo = 'vista-cambios-empresa';
             }
-            if (carpeta === 'Tarifas') {
+            else if (carpeta === 'Tarifas') {  // ✅ AGREGAR
                 if (nombreArchivo === 'DirectorioTarifas') modulo = 'vista-directorio-tarifas';
             }
             else if (carpeta === 'Control') {
@@ -202,7 +202,21 @@ export async function cargarVista(ruta) {
             // ============================================
             // 5. FALLBACK POR CARPETA
             // ============================================
-            if (carpeta === 'Empresas') {
+            if (carpeta === 'Tarifas') {  // ✅ AGREGAR
+                console.log('🔄 Intentando inicializar como tarifas por fallback...');
+                try {
+                    const { initTarifas } = await import('./tarifas/tarifas.init.js');
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'DirectorioTarifas') moduloFallback = 'vista-directorio-tarifas';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initTarifas(moduloFallback, contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de tarifas:', error);
+                }
+            } else if (carpeta === 'Empresas') {
                 console.log('🔄 Intentando inicializar como empresas por fallback...');
                 try {
                     const { initEmpresas } = await import('./empresas/empresas.init.js');
@@ -214,8 +228,6 @@ export async function cargarVista(ruta) {
                     if (moduloFallback) {
                         console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
                         await initEmpresas(moduloFallback, contentArea);
-                    } else {
-                        console.warn('⚠️ No se pudo determinar el módulo de empresas para:', nombreArchivo);
                     }
                 } catch (error) {
                     console.error('❌ Error en fallback de empresas:', error);
