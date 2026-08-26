@@ -1,7 +1,7 @@
 <!-- app/static/Vistas_MP/Tarifas/DirectorioTarifas.html -->
 <div class="card form-view-card border-0 shadow-sm h-100">
     <!-- Header -->
-    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center flex-shrink-0">
         <div>
             <h5 class="mb-0 fw-semibold">Tarifas y Lugares</h5>
             <small class="text-white-50">Gestión de tarifas y catálogo de lugares</small>
@@ -11,32 +11,33 @@
         </div>
     </div>
 
-    <div class="card-body p-3 d-flex flex-column" style="height: calc(100% - 60px);">
+    <div class="card-body p-3 d-flex flex-column" style="height: calc(100% - 60px); min-height: 0; overflow: hidden;">
         
         <!-- TABS -->
-        <ul class="nav nav-tabs nav-fill mb-3 flex-shrink-0" id="tarifasTabs" role="tablist">
+        <ul class="nav nav-tabs nav-fill mb-2 flex-shrink-0" id="tarifasTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-tarifas" data-bs-toggle="tab" data-bs-target="#panel-tarifas" 
                         type="button" role="tab" aria-controls="panel-tarifas" aria-selected="true">
-                    <i class="fas fa-route me-2"></i> Tarifas
+                    Tarifas
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="tab-lugares" data-bs-toggle="tab" data-bs-target="#panel-lugares" 
                         type="button" role="tab" aria-controls="panel-lugares" aria-selected="false">
-                    <i class="fas fa-map-marker-alt me-2"></i> Lugares
+                    Lugares
                 </button>
             </li>
         </ul>
 
-        <!-- ✅ TAB CONTENT - CORREGIDO -->
-        <div class="tab-content" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
+        <!-- TAB CONTENT -->
+        <div class="tab-content flex-grow-1" style="min-height: 0; display: flex; flex-direction: column;">
             
+            <!-- ========================================== -->
             <!-- PANEL: TARIFAS -->
-            <div class="tab-pane fade show active" id="panel-tarifas" role="tabpanel" 
-                 style="flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%;">
+            <!-- ========================================== -->
+            <div class="tab-pane fade show active h-100 d-flex flex-column" id="panel-tarifas" role="tabpanel" style="min-height: 0;">
                 
-                <!-- Controles -->
+                <!-- Controles (fijos arriba) -->
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-shrink-0">
                     <div class="d-flex gap-2">
                         <button class="btn btn-sm" id="btn-nueva-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
@@ -51,9 +52,9 @@
                     </div>
                 </div>
 
-                <!-- Tabla de Tarifas -->
-                <div class="table-responsive rounded border" style="flex: 1; min-height: 0; max-height: 100%; overflow-y: auto;">
-                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;" id="tablaTarifas">
+                <!-- Tabla con scroll -->
+                <div class="table-responsive rounded border flex-grow-1" style="min-height: 0; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem; width: 100%;" id="tablaTarifas">
                         <thead class="bg-light border-bottom sticky-top" style="position: sticky; top: 0; z-index: 10;">
                             <tr>
                                 <th style="width: 40px; text-align:center;">#</th>
@@ -77,11 +78,12 @@
                 </div>
             </div>
 
-            <!-- ✅ PANEL: LUGARES - CORREGIDO -->
-            <div class="tab-pane fade" id="panel-lugares" role="tabpanel" 
-                 style="flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%;">
+            <!-- ========================================== -->
+            <!-- PANEL: LUGARES (IGUAL QUE TARIFAS) -->
+            <!-- ========================================== -->
+            <div class="tab-pane fade h-100 d-flex flex-column" id="panel-lugares" role="tabpanel" style="min-height: 0;">
                 
-                <!-- Controles -->
+                <!-- Controles (fijos arriba) -->
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-shrink-0">
                     <div class="d-flex gap-2">
                         <button class="btn btn-sm" id="btn-nuevo-lugar" style="background-color: #c6902f; color: white; border-color: #c6902f;">
@@ -96,9 +98,9 @@
                     </div>
                 </div>
 
-                <!-- ✅ Tabla de Lugares - CORREGIDA -->
-                <div class="table-responsive rounded border" style="flex: 1; min-height: 0; max-height: 100%; overflow-y: auto;">
-                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;" id="tablaLugares">
+                <!-- Tabla con scroll -->
+                <div class="table-responsive rounded border flex-grow-1" style="min-height: 0; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem; width: 100%;" id="tablaLugares">
                         <thead class="bg-light border-bottom sticky-top" style="position: sticky; top: 0; z-index: 10;">
                             <tr>
                                 <th style="width: 40px; text-align:center;">#</th>
@@ -121,13 +123,16 @@
     </div>
 </div>
 
-<!-- Modales (sin cambios) -->
+<!-- ========================================== -->
+<!-- MODALES -->
+<!-- ========================================== -->
+
 <!-- Modal: Nueva Tarifa -->
 <div class="modal fade" id="modalNuevaTarifa" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title"><i class="fas fa-route me-2"></i> Nueva Tarifa</h5>
+                <h5 class="modal-title">Nueva Tarifa</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -160,7 +165,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn" id="btn-guardar-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
-                    <i class="fas fa-save me-1"></i> Guardar Tarifa
+                    Guardar Tarifa
                 </button>
             </div>
         </div>
@@ -172,7 +177,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title"><i class="fas fa-edit me-2"></i> Editar Tarifa</h5>
+                <h5 class="modal-title">Editar Tarifa</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -196,7 +201,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn" id="btn-actualizar-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
-                    <i class="fas fa-save me-1"></i> Actualizar Tarifa
+                    Actualizar Tarifa
                 </button>
             </div>
         </div>
@@ -208,7 +213,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title"><i class="fas fa-map-marker-alt me-2"></i> Nuevo Lugar</h5>
+                <h5 class="modal-title">Nuevo Lugar</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -231,7 +236,7 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn" id="btn-guardar-lugar" style="background-color: #c6902f; color: white; border-color: #c6902f;">
-                    <i class="fas fa-save me-1"></i> Guardar Lugar
+                    Guardar Lugar
                 </button>
             </div>
         </div>
@@ -239,6 +244,7 @@
 </div>
 
 <style>
+    /* === ESTILOS GENERALES === */
     .btn-custom-anfermex {
         background-color: #c6902f !important;
         border-color: #c6902f !important;
@@ -249,6 +255,8 @@
         border-color: #a47421 !important;
         color: #ffffff !important;
     }
+
+    /* === SCROLLBAR PERSONALIZADA === */
     .table-responsive::-webkit-scrollbar {
         width: 6px;
         height: 6px;
@@ -264,49 +272,114 @@
     .table-responsive::-webkit-scrollbar-thumb:hover {
         background: #042431;
     }
-    .badge-vigente {
-        background-color: #d4edda;
-        color: #155724;
-    }
-    .badge-historica {
-        background-color: #e9ecef;
-        color: #6c757d;
-    }
+
+    /* === TABS === */
     .nav-tabs .nav-link {
         color: #495057;
         font-weight: 600;
+        font-size: 0.85rem;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 0.5rem 1rem;
     }
     .nav-tabs .nav-link.active {
         color: #063649;
         border-bottom: 2px solid #063649;
+        background: transparent;
     }
-    .nav-tabs .nav-link:hover {
-        border-color: #e9ecef #e9ecef #dee2e6;
+    .nav-tabs .nav-link:hover:not(.active) {
+        color: #063649;
+        border-bottom: 2px solid #dee2e6;
     }
+
+    /* === TABLAS === */
+    .table-responsive {
+        background: white;
+    }
+    .table-responsive thead th {
+        background-color: #f8f9fa !important;
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .table-responsive tbody td {
+        vertical-align: middle;
+        padding: 0.5rem 0.6rem;
+    }
+
+    /* === BADGES === */
+    .badge-vigente {
+        background-color: #d4edda;
+        color: #155724;
+        font-weight: 500;
+    }
+    .badge-historica {
+        background-color: #e9ecef;
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    /* === FILAS === */
     .tr-vigente {
-        background-color: #f0fdf4;
+        background-color: #f8fdf8;
+    }
+    .tr-vigente:hover {
+        background-color: #eaf7ea !important;
     }
     .tr-historica {
-        background-color: #f8f9fa;
+        background-color: #fafafa;
         color: #6c757d;
     }
     .tr-historica td {
         color: #6c757d;
     }
-    .tr-separador {
-        background-color: #e9ecef;
+    .tr-historica:hover {
+        background-color: #f0f0f0 !important;
     }
     .tr-separador td {
+        background-color: #e9ecef !important;
         font-weight: 700;
         color: #495057;
         text-align: center;
-        padding: 6px 4px;
+        padding: 6px 8px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
     }
+
+    /* === MODALES === */
     .modal-header {
         background-color: #063649;
         color: white;
     }
     .modal-header .btn-close {
         filter: invert(1);
+    }
+    .modal-footer {
+        background-color: #f8f9fa;
+    }
+
+    /* === CONTENEDORES FLEX === */
+    .tab-content {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .tab-pane {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .tab-pane.active.show {
+        display: flex !important;
+    }
+    .flex-grow-1 {
+        flex: 1;
+        min-height: 0;
     }
 </style>
