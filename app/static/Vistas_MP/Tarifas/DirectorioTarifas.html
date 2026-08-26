@@ -1,73 +1,75 @@
 <!-- app/static/Vistas_MP/Tarifas/DirectorioTarifas.html -->
-<div class="card form-view-card border-0 shadow-sm h-100 rounded-3 d-flex flex-column overflow-hidden">
+<div class="card form-view-card border-0 shadow-sm h-100">
     <!-- Header -->
-    <div class="card-header bg-dark-custom text-white py-3 px-4 d-flex justify-content-between align-items-center rounded-top-3 flex-shrink-0">
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center">
         <div>
-            <h5 class="mb-0 fw-bold tracking-wide">Tarifas y Lugares</h5>
+            <h5 class="mb-0 fw-semibold">Tarifas y Lugares</h5>
             <small class="text-white-50">Gestión de tarifas y catálogo de lugares</small>
         </div>
         <div>
-            <span class="badge bg-gold-subtle text-gold font-monospace px-3 py-2 border border-gold-subtle" id="contador-tarifas">0 tarifas</span>
+            <span class="badge bg-secondary font-monospace" id="contador-tarifas">0 tarifas</span>
         </div>
     </div>
 
-    <!-- Card Body con flexbox estricto -->
-    <div class="card-body p-4 d-flex flex-column flex-grow-1 overflow-hidden" style="min-height: 0;">
+    <div class="card-body p-3 d-flex flex-column" style="height: calc(100% - 60px);">
         
         <!-- TABS -->
-        <ul class="nav nav-tabs nav-tabs-custom mb-3 flex-shrink-0" id="tarifasTabs" role="tablist">
+        <ul class="nav nav-tabs nav-fill mb-3 flex-shrink-0" id="tarifasTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-tarifas" data-bs-toggle="tab" data-bs-target="#panel-tarifas" type="button" role="tab">
-                    Tarifas
+                <button class="nav-link active" id="tab-tarifas" data-bs-toggle="tab" data-bs-target="#panel-tarifas" 
+                        type="button" role="tab" aria-controls="panel-tarifas" aria-selected="true">
+                    <i class="fas fa-route me-2"></i> Tarifas
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-lugares" data-bs-toggle="tab" data-bs-target="#panel-lugares" type="button" role="tab">
-                    Lugares
+                <button class="nav-link" id="tab-lugares" data-bs-toggle="tab" data-bs-target="#panel-lugares" 
+                        type="button" role="tab" aria-controls="panel-lugares" aria-selected="false">
+                    <i class="fas fa-map-marker-alt me-2"></i> Lugares
                 </button>
             </li>
         </ul>
 
-        <!-- TAB CONTENT (Ocupa todo el espacio vertical restante) -->
-        <div class="tab-content flex-grow-1 overflow-hidden" id="tarifasTabsContent">
+        <!-- ✅ TAB CONTENT - CORREGIDO -->
+        <div class="tab-content" style="flex: 1; min-height: 0; display: flex; flex-direction: column;">
             
             <!-- PANEL: TARIFAS -->
-            <div class="tab-pane fade show active h-100 d-flex flex-column" id="panel-tarifas" role="tabpanel">
+            <div class="tab-pane fade show active" id="panel-tarifas" role="tabpanel" 
+                 style="flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%;">
                 
                 <!-- Controles -->
-                <div class="d-flex justify-content-between align-items-center mb-3 flex-shrink-0">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-shrink-0">
                     <div class="d-flex gap-2">
-                        <button class="btn btn-custom-anfermex btn-sm px-3 shadow-sm" id="btn-nueva-tarifa">
-                            + Nueva Tarifa
+                        <button class="btn btn-sm" id="btn-nueva-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                            <i class="fas fa-plus me-1"></i> Nueva Tarifa
                         </button>
-                        <button class="btn btn-sm btn-outline-secondary px-3" id="btn-recargar-tarifas">
-                            Actualizar
+                        <button class="btn btn-sm btn-outline-secondary" id="btn-recargar-tarifas">
+                            <i class="fas fa-sync me-1"></i> Actualizar
                         </button>
                     </div>
                     <div>
-                        <span class="badge bg-light text-secondary border px-2 py-1" id="contador-tarifas-tab">0 vigentes</span>
+                        <span class="badge bg-light text-dark" id="contador-tarifas-tab">0 vigentes</span>
                     </div>
                 </div>
 
-                <!-- Tabla de Tarifas con Scroll Interno -->
-                <div class="table-responsive rounded border border-light-subtle flex-grow-1 overflow-auto">
-                    <table class="table table-hover align-middle mb-0 custom-table" id="tablaTarifas">
-                        <thead>
+                <!-- Tabla de Tarifas -->
+                <div class="table-responsive rounded border" style="flex: 1; min-height: 0; max-height: 100%; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;" id="tablaTarifas">
+                        <thead class="bg-light border-bottom sticky-top" style="position: sticky; top: 0; z-index: 10;">
                             <tr>
-                                <th style="width: 50px;" class="text-center">#</th>
-                                <th style="min-width: 140px;">Origen</th>
-                                <th style="min-width: 140px;">Destino</th>
-                                <th style="width: 120px;" class="text-center">Distancia (km)</th>
-                                <th style="width: 110px;" class="text-center">Multiplicador</th>
-                                <th style="width: 150px;" class="text-center">Vigencia</th>
-                                <th style="width: 90px;" class="text-center">Estado</th>
-                                <th style="width: 90px;" class="text-center no-print">Acciones</th>
+                                <th style="width: 40px; text-align:center;">#</th>
+                                <th style="min-width: 120px;">Origen</th>
+                                <th style="min-width: 120px;">Destino</th>
+                                <th style="width: 80px; text-align:center;">Distancia (km)</th>
+                                <th style="width: 90px; text-align:center;">Multiplicador</th>
+                                <th style="width: 110px; text-align:center;">Vigencia</th>
+                                <th style="width: 40px; text-align:center;">Estado</th>
+                                <th style="width: 80px; text-align:center;" class="no-print">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="tarifas-body">
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-4">
-                                    Cargando tarifas...
+                                    <i class="fas fa-spinner fa-spin me-2"></i> Cargando tarifas...
                                 </td>
                             </tr>
                         </tbody>
@@ -75,39 +77,40 @@
                 </div>
             </div>
 
-            <!-- PANEL: LUGARES (Comienza exactamente arriba igual que Tarifas) -->
-            <div class="tab-pane fade h-100 d-flex flex-column" id="panel-lugares" role="tabpanel">
+            <!-- ✅ PANEL: LUGARES - CORREGIDO -->
+            <div class="tab-pane fade" id="panel-lugares" role="tabpanel" 
+                 style="flex: 1; display: flex; flex-direction: column; min-height: 0; height: 100%;">
                 
                 <!-- Controles -->
-                <div class="d-flex justify-content-between align-items-center mb-3 flex-shrink-0">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-shrink-0">
                     <div class="d-flex gap-2">
-                        <button class="btn btn-custom-anfermex btn-sm px-3 shadow-sm" id="btn-nuevo-lugar">
-                            + Nuevo Lugar
+                        <button class="btn btn-sm" id="btn-nuevo-lugar" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                            <i class="fas fa-plus me-1"></i> Nuevo Lugar
                         </button>
-                        <button class="btn btn-sm btn-outline-secondary px-3" id="btn-recargar-lugares">
-                            Actualizar
+                        <button class="btn btn-sm btn-outline-secondary" id="btn-recargar-lugares">
+                            <i class="fas fa-sync me-1"></i> Actualizar
                         </button>
                     </div>
                     <div>
-                        <span class="badge bg-light text-secondary border px-2 py-1" id="contador-lugares-tab">0 lugares</span>
+                        <span class="badge bg-light text-dark" id="contador-lugares-tab">0 lugares</span>
                     </div>
                 </div>
 
-                <!-- Tabla de Lugares con Scroll Interno -->
-                <div class="table-responsive rounded border border-light-subtle flex-grow-1 overflow-auto">
-                    <table class="table table-hover align-middle mb-0 custom-table" id="tablaLugares">
-                        <thead>
+                <!-- ✅ Tabla de Lugares - CORREGIDA -->
+                <div class="table-responsive rounded border" style="flex: 1; min-height: 0; max-height: 100%; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;" id="tablaLugares">
+                        <thead class="bg-light border-bottom sticky-top" style="position: sticky; top: 0; z-index: 10;">
                             <tr>
-                                <th style="width: 50px;" class="text-center">#</th>
-                                <th style="width: 90px;" class="text-center">ID</th>
-                                <th style="min-width: 200px;">Nombre</th>
-                                <th style="width: 120px;" class="text-center">Tipo</th>
+                                <th style="width: 40px; text-align:center;">#</th>
+                                <th style="width: 70px; text-align:center;">ID</th>
+                                <th style="min-width: 180px;">Nombre</th>
+                                <th style="width: 100px; text-align:center;">Tipo</th>
                             </tr>
                         </thead>
                         <tbody id="lugares-body">
                             <tr>
                                 <td colspan="4" class="text-center text-muted py-4">
-                                    Cargando lugares...
+                                    <i class="fas fa-spinner fa-spin me-2"></i> Cargando lugares...
                                 </td>
                             </tr>
                         </tbody>
@@ -118,231 +121,192 @@
     </div>
 </div>
 
-<!-- Modales -->
+<!-- Modales (sin cambios) -->
+<!-- Modal: Nueva Tarifa -->
 <div class="modal fade" id="modalNuevaTarifa" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-dark-custom text-white">
-                <h5 class="modal-title fs-6 fw-bold">Nueva Tarifa</h5>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-route me-2"></i> Nueva Tarifa</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body">
                 <div id="alerta-tarifa-modal" class="alert alert-danger d-none"></div>
                 
                 <div class="mb-3">
-                    <label class="form-label text-secondary small fw-bold">Origen <span class="text-danger">*</span></label>
-                    <select id="nueva-tarifa-origen" class="form-select form-select-sm">
+                    <label class="form-label fw-semibold">Origen <span class="text-danger">*</span></label>
+                    <select id="nueva-tarifa-origen" class="form-select">
                         <option value="">Seleccionar origen...</option>
                     </select>
                 </div>
                 
                 <div class="mb-3">
-                    <label class="form-label text-secondary small fw-bold">Destino <span class="text-danger">*</span></label>
-                    <select id="nueva-tarifa-destino" class="form-select form-select-sm">
+                    <label class="form-label fw-semibold">Destino <span class="text-danger">*</span></label>
+                    <select id="nueva-tarifa-destino" class="form-select">
                         <option value="">Seleccionar destino...</option>
                     </select>
                 </div>
                 
-                <div class="row g-2 mb-2">
-                    <div class="col-6">
-                        <label class="form-label text-secondary small fw-bold">Distancia (km) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" class="form-control form-control-sm" id="nueva-tarifa-distancia" placeholder="Ej: 45.5">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label text-secondary small fw-bold">Multiplicador <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" class="form-control form-control-sm" id="nueva-tarifa-multiplicador" placeholder="Ej: 1.5">
-                    </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Distancia (km) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" class="form-control" id="nueva-tarifa-distancia" placeholder="Ej: 45.5">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Multiplicador <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" class="form-control" id="nueva-tarifa-multiplicador" placeholder="Ej: 1.5">
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-sm btn-custom-anfermex" id="btn-guardar-tarifa">Guardar Tarifa</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-guardar-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-save me-1"></i> Guardar Tarifa
+                </button>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Modal: Editar Tarifa -->
 <div class="modal fade" id="modalEditarTarifa" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-dark-custom text-white">
-                <h5 class="modal-title fs-6 fw-bold">Editar Tarifa</h5>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i> Editar Tarifa</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body">
                 <div id="alerta-editar-tarifa" class="alert alert-danger d-none"></div>
                 <input type="hidden" id="editar-tarifa-id">
                 
-                <div class="row g-2 mb-3">
-                    <div class="col-6">
-                        <label class="form-label text-secondary small fw-bold">Distancia (km) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" class="form-control form-control-sm" id="editar-tarifa-distancia">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label text-secondary small fw-bold">Multiplicador <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" class="form-control form-control-sm" id="editar-tarifa-multiplicador">
-                    </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Distancia (km) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" class="form-control" id="editar-tarifa-distancia">
                 </div>
                 
-                <div class="alert alert-light border text-muted small mb-0">
-                    Al guardar, la tarifa actual finalizará vigencia y se generará una nueva versión activa.
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Multiplicador <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" class="form-control" id="editar-tarifa-multiplicador">
+                </div>
+                
+                <div class="alert alert-info small mb-0">
+                    <i class="fas fa-info-circle me-1"></i> Al guardar, la tarifa actual se cerrará y se creará una nueva versión.
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-sm btn-custom-anfermex" id="btn-actualizar-tarifa">Actualizar Tarifa</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-actualizar-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-save me-1"></i> Actualizar Tarifa
+                </button>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Modal: Nuevo Lugar -->
 <div class="modal fade" id="modalNuevoLugar" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-dark-custom text-white">
-                <h5 class="modal-title fs-6 fw-bold">Nuevo Lugar</h5>
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-map-marker-alt me-2"></i> Nuevo Lugar</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body">
                 <div id="alerta-lugar-modal" class="alert alert-danger d-none"></div>
                 
                 <div class="mb-3">
-                    <label class="form-label text-secondary small fw-bold">Nombre del Lugar <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm" id="nuevo-lugar-nombre" placeholder="Ej: Mina Santa Fe">
+                    <label class="form-label fw-semibold">Nombre del Lugar <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="nuevo-lugar-nombre" placeholder="Ej: Mina Santa Fe">
                 </div>
                 
                 <div class="mb-3">
-                    <label class="form-label text-secondary small fw-bold">Tipo <span class="text-danger">*</span></label>
-                    <select id="nuevo-lugar-tipo" class="form-select form-select-sm">
+                    <label class="form-label fw-semibold">Tipo <span class="text-danger">*</span></label>
+                    <select id="nuevo-lugar-tipo" class="form-select">
                         <option value="">Seleccionar tipo...</option>
                         <option value="Mina">Mina</option>
                         <option value="Tiro">Tiro</option>
                     </select>
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-sm btn-custom-anfermex" id="btn-guardar-lugar">Guardar Lugar</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-guardar-lugar" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-save me-1"></i> Guardar Lugar
+                </button>
             </div>
         </div>
     </div>
 </div>
 
 <style>
-    /* Estilos Generales */
-    .bg-dark-custom {
-        background-color: #063649 !important;
-    }
     .btn-custom-anfermex {
         background-color: #c6902f !important;
         border-color: #c6902f !important;
         color: #ffffff !important;
-        font-weight: 500;
     }
     .btn-custom-anfermex:hover {
-        background-color: #ac7c24 !important;
-        border-color: #ac7c24 !important;
+        background-color: #a47421 !important;
+        border-color: #a47421 !important;
         color: #ffffff !important;
     }
-    .bg-gold-subtle {
-        background-color: rgba(198, 144, 47, 0.15) !important;
-    }
-    .text-gold {
-        color: #e5ab42 !important;
-    }
-
-    /* Pestañas */
-    .nav-tabs-custom {
-        border-bottom: 2px solid #e9ecef;
-    }
-    .nav-tabs-custom .nav-link {
-        color: #6c757d;
-        font-weight: 600;
-        font-size: 0.875rem;
-        border: none;
-        padding: 0.5rem 1.25rem;
-        transition: color 0.2s ease, border-bottom 0.2s ease;
-    }
-    .nav-tabs-custom .nav-link.active {
-        color: #063649;
-        background: transparent;
-        border-bottom: 3px solid #063649;
-    }
-    .nav-tabs-custom .nav-link:hover:not(.active) {
-        color: #063649;
-        border-color: transparent;
-    }
-
-    /* CORRECCIÓN DE PESTAÑAS Y POSICIONAMIENTO SUPERIOR */
-    .tab-content {
-        position: relative;
-    }
-    /* Solo aplicamos flexbox cuando la pestaña esté activa Y visible */
-    .tab-content > .tab-pane.show.active {
-        display: flex !important;
-        flex-direction: column;
-        height: 100%;
-    }
-
-    /* Tablas y Encabezados Fijos */
-    .custom-table {
-        font-size: 0.8125rem;
-    }
-    .custom-table thead {
-        background-color: #f8f9fa;
-        color: #495057;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 0.725rem;
-        letter-spacing: 0.5px;
-        position: sticky;
-        top: 0;
-        z-index: 10;
-    }
-    .custom-table td, .custom-table th {
-        padding: 0.65rem 0.75rem;
-    }
-
-    /* Estados de filas y Badges */
-    .badge-vigente {
-        background-color: #e6f4ea;
-        color: #137333;
-        font-weight: 500;
-    }
-    .badge-historica {
-        background-color: #f1f3f4;
-        color: #5f6368;
-        font-weight: 500;
-    }
-    .tr-vigente {
-        background-color: #ffffff;
-    }
-    .tr-historica {
-        background-color: #fafafa;
-    }
-    .tr-separador td {
-        background-color: #f1f3f4;
-        font-weight: 700;
-        font-size: 0.75rem;
-        color: #5f6368;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 6px 12px;
-    }
-
-    /* Scrollbars internas */
     .table-responsive::-webkit-scrollbar {
         width: 6px;
         height: 6px;
     }
     .table-responsive::-webkit-scrollbar-track {
-        background: #f8f9fa;
+        background: #f1f1f1;
+        border-radius: 3px;
     }
     .table-responsive::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
+        background: #063649;
         border-radius: 3px;
     }
     .table-responsive::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
+        background: #042431;
+    }
+    .badge-vigente {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .badge-historica {
+        background-color: #e9ecef;
+        color: #6c757d;
+    }
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 600;
+    }
+    .nav-tabs .nav-link.active {
+        color: #063649;
+        border-bottom: 2px solid #063649;
+    }
+    .nav-tabs .nav-link:hover {
+        border-color: #e9ecef #e9ecef #dee2e6;
+    }
+    .tr-vigente {
+        background-color: #f0fdf4;
+    }
+    .tr-historica {
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+    .tr-historica td {
+        color: #6c757d;
+    }
+    .tr-separador {
+        background-color: #e9ecef;
+    }
+    .tr-separador td {
+        font-weight: 700;
+        color: #495057;
+        text-align: center;
+        padding: 6px 4px;
+    }
+    .modal-header {
+        background-color: #063649;
+        color: white;
+    }
+    .modal-header .btn-close {
+        filter: invert(1);
     }
 </style>
