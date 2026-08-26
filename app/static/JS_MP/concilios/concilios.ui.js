@@ -339,6 +339,7 @@ export async function leerConcilioUI(id) {
         
         // ✅ CREAR NUEVO MODAL CON CONFIGURACIÓN CORRECTA
         const modalElement = document.getElementById('modalVisorConcilio');
+        document.body.appendChild(modalElement);
         modalVisorGlobal = new bootstrap.Modal(modalElement, {
             backdrop: true,
             keyboard: true,
@@ -457,6 +458,7 @@ const btnNuevo = document.getElementById('btn-nuevo-concilio');
             ocultarAlerta('alerta-nuevo-concilio');
             
             const modalElement = document.getElementById('modalNuevoConcilio');
+            document.body.appendChild(modalElement);
             const modal = new bootstrap.Modal(modalElement, {
                 backdrop: true,
                 keyboard: true,
@@ -537,6 +539,7 @@ const btnNuevo = document.getElementById('btn-nuevo-concilio');
         ocultarAlerta('alerta-subir-archivo');
         
         const modalElement = document.getElementById('modalSubirArchivo');
+        document.body.appendChild(modalElement);
         const modal = new bootstrap.Modal(modalElement, {
             backdrop: true,
             keyboard: true,
