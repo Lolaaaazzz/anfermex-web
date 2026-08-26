@@ -8,6 +8,7 @@ import { initOperadores } from './operadores/operadores.init.js';
 import { initEmpresas } from './empresas/empresas.init.js';
 import { initContratos } from './contratos/contratos.init.js';
 import { initTarifas } from './tarifas/tarifas.init.js';
+import { initConcilios } from './concilios/concilios.init.js';
 
 export async function cargarVista(ruta) {
     const contentArea = document.getElementById('mainContentArea');
@@ -36,7 +37,7 @@ export async function cargarVista(ruta) {
             console.log(`🔍 Buscando vista sin carpeta: ${ruta}`);
             
             // ✅ AGREGAR 'Tarifas' A LA LISTA
-            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores', 'Empresas', 'Tarifas'];
+            const carpetas = ['Cargas', 'Descargas', 'Contratos', 'Concilios', 'Control', 'Pagos', 'Operadores', 'Empresas', 'Tarifas', 'Concilios'];
             let encontrado = false;
             for (const carp of carpetas) {
                 const url = `/app/static/Vistas_MP/${carp}/${ruta}.html`;
@@ -93,6 +94,9 @@ export async function cargarVista(ruta) {
         else if (nombreArchivo === 'CambiosOperador') modulo = 'vista-cambios-operador';
         else if (nombreArchivo === 'DirectorioOperadores') modulo = 'vista-directorio-operadores';
 
+        // En la sección de detección de módulos:
+        else if (nombreArchivo === 'DirectorioConcilios') modulo = 'vista-directorio-concilios';
+
         // === CONTRATOS ===
         else if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
         else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
@@ -136,6 +140,9 @@ export async function cargarVista(ruta) {
                 if (nombreArchivo === 'General') modulo = 'vista-control-general';
                 else if (nombreArchivo === 'Reportes') modulo = 'vista-control-reportes';
             }
+            else if (carpeta === 'Concilios') {
+                if (nombreArchivo === 'DirectorioConcilios') modulo = 'vista-directorio-concilios';
+            }
             else if (carpeta === 'Contratos') {
                 if (nombreArchivo === 'DirectorioContratos') modulo = 'vista-directorio-contratos';
                 else if (nombreArchivo === 'AltasContratos') modulo = 'vista-altas-contrato';
@@ -177,6 +184,7 @@ export async function cargarVista(ruta) {
             const esEmpresa = modulo.includes('empresa');
             const esContrato = modulo && modulo.includes('contrato');
             const esTarifa = modulo && modulo.includes('tarifa');
+            const esConcilio = modulo && modulo.includes('concilio');
 
             if (esControl) {
                 await initControl(modulo, contentArea);
@@ -192,6 +200,8 @@ export async function cargarVista(ruta) {
                 await initContratos(modulo, contentArea);
             } else if (esTarifa) {
                 await initTarifas(modulo, contentArea);
+            } else if (esConcilio) {
+                await initConcilios(modulo, contentArea);
             } else {
                 await initCargas(modulo, contentArea);
             }
@@ -262,6 +272,21 @@ export async function cargarVista(ruta) {
                     }
                 } catch (error) {
                     console.error('❌ Error en fallback de control:', error);
+                }
+            }
+            if (carpeta === 'Concilios') {
+                console.log('🔄 Intentando inicializar como concilios por fallback...');
+                try {
+                    const { initConcilios } = await import('./concilios/concilios.init.js');
+                    let moduloFallback = null;
+                    if (nombreArchivo === 'DirectorioConcilios') moduloFallback = 'vista-directorio-concilios';
+                    
+                    if (moduloFallback) {
+                        console.log(`🔄 Fallback: inicializando ${moduloFallback}`);
+                        await initConcilios(moduloFallback, contentArea);
+                    }
+                } catch (error) {
+                    console.error('❌ Error en fallback de concilios:', error);
                 }
             }
         }
