@@ -1,0 +1,250 @@
+<!-- app/static/Vistas_MP/Concilios/DirectorioConcilios.html -->
+<div class="card form-view-card border-0 shadow-sm h-100">
+    <!-- Header -->
+    <div class="card-header bg-dark text-white py-3 px-4 d-flex justify-content-between align-items-center flex-shrink-0">
+        <div>
+            <h5 class="mb-0 fw-semibold">Gestión de Concilios</h5>
+            <small class="text-white-50">Administración de concilios y documentos</small>
+        </div>
+        <div>
+            <span class="badge bg-secondary font-monospace" id="contador-concilios">0 concilios</span>
+        </div>
+    </div>
+
+    <div class="card-body p-3 d-flex flex-column" style="flex: 1; min-height: 0; overflow: hidden;">
+        
+        <!-- Controles principales -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-shrink-0">
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm" id="btn-nuevo-concilio" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-plus me-1"></i> Nuevo Concilio
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" id="btn-recargar-concilios">
+                    <i class="fas fa-sync me-1"></i> Actualizar
+                </button>
+            </div>
+            <div>
+                <span class="badge bg-light text-dark" id="contador-concilios-tab">0 registros</span>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="d-flex flex-wrap gap-2 mb-2 flex-shrink-0">
+            <div style="min-width: 200px; flex: 1;">
+                <label class="form-label fw-semibold small text-muted mb-1">Filtrar por Contrato</label>
+                <select class="form-select form-select-sm" id="filtro-contrato-concilios">
+                    <option value="">Todos los contratos</option>
+                </select>
+            </div>
+            <div class="d-flex align-items-end gap-2">
+                <button class="btn btn-sm btn-outline-secondary" id="btn-ordenar-concilios">
+                    <i class="fas fa-sort-numeric-down" id="icono-orden-concilios"></i> Ordenar
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" id="btn-limpiar-filtros-concilios">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabla con scroll -->
+        <div class="table-responsive rounded border flex-grow-1" style="flex: 1; min-height: 0; overflow-y: auto;">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem; width: 100%;" id="tablaConcilios">
+                <thead class="bg-light border-bottom sticky-top" style="position: sticky; top: 0; z-index: 10;">
+                    <tr>
+                        <th style="width: 60px; text-align:center;">ID</th>
+                        <th style="width: 100px; text-align:center;">Concilio</th>
+                        <th style="min-width: 150px;">Contrato</th>
+                        <th style="width: 120px; text-align:center;">Fecha</th>
+                        <th style="min-width: 150px;">Archivo</th>
+                        <th style="width: 200px; text-align:center;" class="no-print">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="concilios-body">
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="fas fa-spinner fa-spin me-2"></i> Cargando concilios...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- MODALES -->
+<!-- ========================================== -->
+
+<!-- Modal: Nuevo Concilio -->
+<div class="modal fade" id="modalNuevoConcilio" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">Nuevo Concilio</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="alerta-nuevo-concilio" class="alert alert-danger d-none"></div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Número de Concilio <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control" id="nuevo-numero-concilio" placeholder="Ej: 1024">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Contrato <span class="text-danger">*</span></label>
+                    <select class="form-select" id="nuevo-contrato-concilio">
+                        <option value="">Seleccionar contrato...</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Fecha de Concilio</label>
+                    <input type="date" class="form-control" id="nuevo-fecha-concilio">
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Observaciones</label>
+                    <textarea class="form-control" id="nuevo-observaciones-concilio" rows="2" placeholder="Añade detalles relevantes..."></textarea>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Archivo Adjunto (Opcional)</label>
+                    <input class="form-control" type="file" id="nuevo-archivo-concilio" accept=".pdf,.xls,.xlsx">
+                    <small class="text-muted">Formatos permitidos: PDF, Excel</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-guardar-concilio" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-save me-1"></i> Guardar Concilio
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Subir Archivo a Concilio Existente -->
+<div class="modal fade" id="modalSubirArchivo" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">Subir Archivo a Concilio</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="alerta-subir-archivo" class="alert alert-danger d-none"></div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Concilio <span class="text-danger">*</span></label>
+                    <select class="form-select" id="subir-concilio-select">
+                        <option value="">Seleccionar concilio sin archivo...</option>
+                    </select>
+                    <small class="text-muted">Solo muestra concilios que no tienen archivo</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Archivo <span class="text-danger">*</span></label>
+                    <input class="form-control" type="file" id="subir-archivo-input" accept=".pdf,.xls,.xlsx" required>
+                    <small class="text-muted">Formatos permitidos: PDF, Excel</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-subir-archivo" style="background-color: #c6902f; color: white; border-color: #c6902f;">
+                    <i class="fas fa-cloud-upload-alt me-1"></i> Subir Archivo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Visualizador -->
+<div class="modal fade" id="modalVisorConcilio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="modalVisorLabel">
+                    <i class="fas fa-file-alt"></i> Visualizador de Documento
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0" style="min-height: 400px;">
+                <iframe id="visorIframe" src="" style="display: none; width: 100%; height: 60vh; border: none;"></iframe>
+                <div id="mensajeExcel" class="text-center p-5" style="display: none;">
+                    <i class="fas fa-file-excel text-success" style="font-size: 4rem;"></i>
+                    <h4 class="mt-3">Archivo de Excel</h4>
+                    <p class="text-muted" id="nombreArchivoExcel"></p>
+                    <button class="btn btn-custom-anfermex" onclick="window.descargarDesdeModalConcilio()">
+                        <i class="fas fa-download"></i> Descargar Archivo
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="window.descargarDesdeModalConcilio()" id="btnDescargarModal">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .btn-custom-anfermex {
+        background-color: #c6902f !important;
+        border-color: #c6902f !important;
+        color: #ffffff !important;
+    }
+    .btn-custom-anfermex:hover {
+        background-color: #a47421 !important;
+        border-color: #a47421 !important;
+        color: #ffffff !important;
+    }
+    
+    .table-responsive::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .table-responsive::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 3px;
+    }
+    .table-responsive::-webkit-scrollbar-thumb {
+        background: #063649;
+        border-radius: 3px;
+    }
+    .table-responsive::-webkit-scrollbar-thumb:hover {
+        background: #042431;
+    }
+    
+    .table-responsive thead th {
+        background-color: #f8f9fa !important;
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .table-responsive tbody td {
+        vertical-align: middle;
+        padding: 0.5rem 0.6rem;
+    }
+    
+    .badge-pdf {
+        background-color: #dc3545 !important;
+        color: white;
+    }
+    .badge-excel {
+        background-color: #198754 !important;
+        color: white;
+    }
+    
+    .modal-header .btn-close {
+        filter: invert(1);
+    }
+    .modal-footer {
+        background-color: #f8f9fa;
+    }
+</style>
