@@ -258,6 +258,7 @@ function abrirNuevaTarifa() {
     cargarOpcionesTarifa();
     
     const modal = new bootstrap.Modal(document.getElementById('modalNuevaTarifa'));
+    document.body.appendChild(modal);
     modal.show();
 }
 
@@ -268,6 +269,7 @@ function abrirEditarTarifa(id, distancia, multiplicador) {
     ocultarAlerta('alerta-editar-tarifa');
     
     const modal = new bootstrap.Modal(document.getElementById('modalEditarTarifa'));
+    document.body.appendChild(modal);
     modal.show();
 }
 
@@ -277,6 +279,7 @@ function abrirNuevoLugar() {
     ocultarAlerta('alerta-lugar-modal');
     
     const modal = new bootstrap.Modal(document.getElementById('modalNuevoLugar'));
+    document.body.appendChild(modal);
     modal.show();
 }
 
