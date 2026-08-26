@@ -67,6 +67,28 @@ def historial_tarifas(origen_id: int, destino_id: int, db: Session = Depends(get
 
     return {"items": [dict(r) for r in rows]}
 
+@router.get("/todas")
+def list_todas_las_tarifas(db: Session = Depends(get_db)):
+    rows = db.execute(text("""
+        SELECT 
+            t.tarifas_id AS tarifa_id,
+            t.origen_id,
+            o.lugares_nombre AS origen_nombre,
+            t.destino_id,
+            d.lugares_nombre AS destino_nombre,
+            t.distancia_km,
+            t.multiplicador,
+            t.fecha_inicio,
+            t.fecha_fin,
+            (t.fecha_fin IS NULL) AS es_vigente
+        FROM tarifas t
+        INNER JOIN lugares o ON o.lugares_id = t.origen_id
+        INNER JOIN lugares d ON d.lugares_id = t.destino_id
+        ORDER BY es_vigente DESC, o.lugares_nombre, d.lugares_nombre, t.fecha_inicio DESC
+    """)).mappings().all()
+
+    return {"items": [dict(r) for r in rows]}
+
 @router.get("/vigente/{origen_id}/{destino_id}")
 def get_tarifa_vigente(origen_id: int, destino_id: int, db: Session = Depends(get_db)):
     row = db.execute(text("""
