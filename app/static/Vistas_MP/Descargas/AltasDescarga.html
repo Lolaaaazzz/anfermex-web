@@ -1,97 +1,181 @@
-<div class="card form-view-card h-100 d-flex flex-column border-0 shadow-sm">
-    <div class="card-header bg-white border-bottom py-2 px-3 flex-shrink-0 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0 text-anfermex fw-bold fs-6">
-            <i class="fas fa-plus me-2 text-anfermex-gold"></i> Nueva Descarga
+<!-- app/static/Vistas_MP/Descargas/CambiosDescarga.html -->
+
+<div class="card form-view-card border-warning shadow-sm h-100">
+    <div class="card-header bg-white border-bottom pt-3 pb-2 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 text-dark fw-bold">
+            <i class="fas fa-edit me-2 text-warning"></i> Editar Descarga
         </h5>
-        <button type="button" class="btn-close fs-7" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
+        <button type="button" class="btn-close" onclick="window.limpiarVista()" aria-label="Cerrar"></button>
     </div>
 
-    <div class="card-body p-3 flex-grow-1 overflow-auto">
-        <div id="alertaErrorDescarga" class="alert alert-danger py-1 px-2 mb-2 d-none fs-7"></div>
+    <div class="card-body p-3" style="overflow-y: auto;">
 
-        <form id="formNuevaDescarga">
-            <div class="row g-3">
-                <!-- Columna izquierda -->
-                <div class="col-md-6 col-lg-5">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Carga *</label>
-                        <select class="form-select form-select-sm" id="nueva-carga" required>
-                            <option value="">Seleccionar carga...</option>
-                        </select>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Fecha de Descarga *</label>
-                        <input type="date" class="form-control form-control-sm" id="nueva-fecha-descarga" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Hora de Descarga</label>
-                        <input type="time" class="form-control form-control-sm" id="nueva-hora-descarga">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G1 *</label>
-                        <input type="number" class="form-control form-control-sm" 
-                            id="nuevo-m3-descargados-g1" 
-                            step="0.01" 
-                            min="0" 
-                            required
-                            onwheel="this.blur()">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G2</label>
-                        <input type="number" class="form-control form-control-sm" id="nuevo-m3-descargados-g2" step="0.01" min="0">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Ticket G1</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevo-ticket-g1" placeholder="Código de barras G1">
-                    </div>
-                    <div class="mb-0">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Ticket G2</label>
-                        <input type="text" class="form-control form-control-sm" id="nuevo-ticket-g2" placeholder="Código de barras G2">
-                    </div>
+        <!-- BUSCADOR -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="text"
+                           class="form-control border-start-0 ps-0"
+                           id="buscador-folios-descarga"
+                           placeholder="Ingresa el número de folio..."
+                           autocomplete="off">
+                    <button type="button" class="btn text-white px-3 fw-semibold" id="btn-buscar-folio-descarga" style="background-color: #c6902f; border-color: #c6902f;">
+                        Buscar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="btn-limpiar-busqueda-descarga" title="Limpiar búsqueda">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mensajeSeleccionDescarga" class="alert alert-info py-2 px-3 small">
+            <i class="fas fa-info-circle me-1"></i> Ingresa el número de folio de la descarga que deseas editar y presiona "Buscar".
+        </div>
+
+        <div id="mensajeNoEncontradoDescarga" class="alert alert-warning d-none py-2 px-3 small">
+            <i class="fas fa-exclamation-triangle me-1"></i> No se encontró ninguna descarga con ese folio.
+        </div>
+
+        <div id="alertaErrorEdicionDescarga" class="alert alert-danger d-none py-2 px-3 small"></div>
+
+        <!-- FORMULARIO DE EDICIÓN -->
+        <form id="formEditarDescarga" style="display: none;">
+            <input type="hidden" id="editar-id-descarga">
+
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Folio</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-bold" id="editar-folio" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Fecha de Descarga</label>
+                    <input type="date" class="form-control form-control-sm" id="editar-fecha-descarga" required>
                 </div>
 
-                <!-- Columna derecha -->
-                <div class="col-md-6 col-lg-7">
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Operador</label>
-                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-operador-descarga" readonly>
-                        <input type="hidden" id="nuevo-operador-id">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">m³ Cargados</label>
-                        <input type="text" class="form-control form-control-sm bg-light fw-bold" id="nuevo-m3-cargados-mostrar" readonly>
-                        <input type="hidden" id="nuevo-m3-cargados-ref">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Tractocamión</label>
-                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-tracto" readonly>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 1</label>
-                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-gondola1" readonly>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Placas Góndola 2</label>
-                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-placas-gondola2" readonly>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Destino</label>
-                        <input type="text" class="form-control form-control-sm bg-light" id="nuevo-destino-descarga" readonly>
-                        <input type="hidden" id="nuevo-destino-id">
-                    </div>
-                    <!-- Proveedor eliminado -->
-                    <div class="mb-0">
-                        <label class="form-label form-label-sm mb-1 fw-semibold">Observaciones</label>
-                        <textarea class="form-control form-control-sm" id="nuevo-observaciones-descarga" rows="2" maxlength="500" placeholder="Observaciones opcionales..."></textarea>
-                    </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Hora de Descarga</label>
+                    <input type="time" class="form-control form-control-sm" id="editar-hora-descarga">
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Operador</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-operador-descarga" readonly>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">m³ Cargados</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-bold" id="editar-m3-cargados-mostrar" readonly>
+                    <input type="hidden" id="editar-m3-cargados-ref">
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G1 *</label>
+                    <input type="number" class="form-control form-control-sm" 
+                        id="editar-m3-descargados-g1"
+                        step="0.01" 
+                        min="0" 
+                        required
+                        onwheel="this.blur()">
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G2 *</label>
+                    <input type="number" class="form-control form-control-sm" 
+                        id="editar-m3-descargados-g2"
+                        step="0.01" 
+                        min="0" 
+                        required
+                        onwheel="this.blur()">
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Total Descargado</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-bold" id="editar-total-descargado" readonly>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Diferencia</label>
+                    <input type="text" class="form-control form-control-sm bg-light fw-bold" id="editar-diferencia" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Ticket G1</label>
+                    <input type="text" class="form-control form-control-sm" id="editar-ticket-g1" placeholder="Código de barras G1">
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Ticket G2</label>
+                    <input type="text" class="form-control form-control-sm" id="editar-ticket-g2" placeholder="Código de barras G2">
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas Tracto</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-placas-tracto" readonly>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas G1</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-placas-gondola1" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Placas G2</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-placas-gondola2" readonly>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Destino</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-destino" readonly>
+                </div>
+                <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Proveedor</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-proveedor" readonly>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Contrato</label>
+                    <input type="text" class="form-control form-control-sm bg-light" id="editar-contrato" readonly>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label form-label-sm fw-semibold mb-1">Observaciones</label>
+                    <textarea class="form-control form-control-sm" id="editar-observaciones-descarga" rows="2"></textarea>
                 </div>
             </div>
         </form>
     </div>
 
-    <div class="card-footer bg-white border-top text-end py-2 px-3 flex-shrink-0">
-        <button type="button" class="btn btn-sm btn-success px-3" onclick="window.crearDescargaDesdeVista()">
-            <i class="fas fa-save me-1"></i> Crear Descarga
-        </button>
+    <div class="card-footer bg-white border-top py-2 px-3">
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-sm btn-secondary px-3" onclick="window.limpiarVista()">
+                Cerrar
+            </button>
+            <button type="button" class="btn btn-sm text-white px-3 fw-semibold" id="btn-actualizar-descarga" style="background-color: #c6902f; border-color: #c6902f;" disabled>
+                <i class="fas fa-save me-1"></i> Actualizar Descarga
+            </button>
+        </div>
     </div>
 </div>
+
+<script>
+    // Función para recalcular total y diferencia en edición
+    document.addEventListener('DOMContentLoaded', function() {
+        const g1Input = document.getElementById('editar-m3-descargados-g1');
+        const g2Input = document.getElementById('editar-m3-descargados-g2');
+        const totalInput = document.getElementById('editar-total-descargado');
+        const diffInput = document.getElementById('editar-diferencia');
+        const m3RefInput = document.getElementById('editar-m3-cargados-ref');
+
+        function recalcularTotales() {
+            const g1 = parseFloat(g1Input.value) || 0;
+            const g2 = parseFloat(g2Input.value) || 0;
+            const total = g1 + g2;
+            const m3Ref = parseFloat(m3RefInput.value) || 0;
+            const diferencia = total - m3Ref;
+
+            totalInput.value = total.toFixed(2);
+            diffInput.value = diferencia.toFixed(2);
+            diffInput.style.color = diferencia > 0 ? '#dc3545' : diferencia < 0 ? '#198754' : '#6c757d';
+        }
+
+        if (g1Input) g1Input.addEventListener('input', recalcularTotales);
+        if (g2Input) g2Input.addEventListener('input', recalcularTotales);
+    });
+</script>
