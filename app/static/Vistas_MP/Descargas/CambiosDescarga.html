@@ -71,13 +71,22 @@
                     <input type="hidden" id="editar-m3-cargados-ref">
                 </div>
                 <div class="col-6">
-                    <label class="form-label form-label-sm fw-semibold mb-1">m³ Descargados G1 *</label>
-                    <input type="number" class="form-control form-control-sm" id="editar-m3-descargados-g1" step="0.01" min="0" required>
+                    <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G1 *</label>
+                    <input type="number" class="form-control form-control-sm" 
+                        id="editar-m3-descargados-g1"
+                        step="0.01" 
+                        min="0" 
+                        required
+                        onwheel="this.blur()">
                 </div>
-
                 <div class="col-6">
-                    <label class="form-label form-label-sm fw-semibold mb-1">m³ Descargados G2</label>
-                    <input type="number" class="form-control form-control-sm" id="editar-m3-descargados-g2" step="0.01" min="0" value="0">
+                    <label class="form-label form-label-sm mb-1 fw-semibold">m³ Descargados G2 *</label>
+                    <input type="number" class="form-control form-control-sm" 
+                        id="editar-m3-descargados-g2"
+                        step="0.01" 
+                        min="0" 
+                        required
+                        onwheel="this.blur()">
                 </div>
                 <div class="col-6">
                     <label class="form-label form-label-sm fw-semibold mb-1">Total Descargado</label>
