@@ -62,9 +62,8 @@
                             </div>
                             <div class="mb-2">
                                 <label class="form-label form-label-sm mb-1 fw-semibold">m³ Cargados</label>
-                                <input type="number" class="form-control form-control-sm" id="nuevo-m3-cargados" step="0.01" min="0" required>
+                                <input type="number" class="form-control form-control-sm" id="nuevo-m3-cargados" step="0.01" min="0" required onwheel="this.blur()">
                             </div>
-
                             <div class="mb-2">
                                 <label class="form-label form-label-sm mb-1 fw-semibold">
                                      Placas Tractocamión
@@ -110,3 +109,14 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const m3Input = document.getElementById('nuevo-m3-cargados');
+        if (m3Input) {
+            m3Input.addEventListener('wheel', function(e) {
+                e.preventDefault();
+            });
+        }
+    });
+</script>
