@@ -172,7 +172,8 @@ def registrar_auditoria(
             ) VALUES (
                 :entidad, :entidad_id, :folio, :accion,
                 :usuario_id, :usuario_nombre, :usuario_rol,
-                NOW(), :campo_modificado, :valor_anterior, :valor_nuevo,
+                CONVERT_TZ(NOW(), 'UTC', 'America/Mexico_City'),
+                :campo_modificado, :valor_anterior, :valor_nuevo,
                 :detalles_adicionales
             )
         """)
@@ -1747,7 +1748,7 @@ def _recalcular_montos_carga(db: Session, carga_id: int, carga: CargaUpdate, car
                         fecha_creacion, esta_pagado
                     ) VALUES (
                         :viaje_id, :tarifa_id, :monto, NULL, 'Pendiente',
-                        NOW(), 0
+                        CONVERT_TZ(NOW(), 'UTC', 'America/Mexico_City'), 0
                     )
                 """)
                 db.execute(query_insert_pago, {
