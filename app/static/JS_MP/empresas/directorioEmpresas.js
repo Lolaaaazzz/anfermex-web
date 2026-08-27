@@ -188,7 +188,6 @@ function renderizarTabla(container) {
 
         html += `
             <tr>
-                <td class="text-center fw-bold">${emp.id_empresa}</td>
                 <td>
                     <span class="fw-semibold">${escapeHtml(emp.nombre_empresa)}</span>
                 </td>
