@@ -510,7 +510,7 @@ function recalcularTotalesEdicion(container) {
 
     totalInput.value = total.toFixed(2);
     diffInput.value = diferencia.toFixed(2);
-    diffInput.style.color = diferencia > 0 ? '#dc3545' : diferencia < 0 ? '#198754' : '#6c757d';
+    diffInput.style.color = diferencia > 0 ? '#198754' : diferencia < 0 ? '#dc3545' : '#6c757d';
 }
 
 export async function manejarActualizacionDescarga(container) {
@@ -655,7 +655,7 @@ export function configurarBuscadorFoliosConsultaDescarga(container, descargas) {
         const diffInput = container.querySelector('#consulta-diferencia');
         if (diffInput) {
             diffInput.value = diff.toFixed(2);
-            diffInput.style.color = diff > 0 ? '#dc3545' : diff < 0 ? '#198754' : '#6c757d';
+            diffInput.style.color = diff > 0 ? '#198754' : diff < 0 ? '#dc3545' : '#6c757d';
         }
 
         console.log('✅ Formulario de CONSULTA DESCARGAS llenado completamente');
