@@ -42,9 +42,6 @@
                         <button class="btn btn-sm" id="btn-nueva-tarifa" style="background-color: #c6902f; color: white; border-color: #c6902f;">
                             <i class="fas fa-plus me-1"></i> Nueva Tarifa
                         </button>
-                        <button class="btn btn-sm btn-outline-secondary" id="btn-recargar-tarifas">
-                            <i class="fas fa-sync me-1"></i> Actualizar
-                        </button>
                     </div>
                     <div>
                         <span class="badge bg-light text-dark" id="contador-tarifas-tab">0 vigentes</span>
@@ -151,6 +148,13 @@
                 </div>
                 
                 <div class="mb-3">
+                    <label class="form-label fw-semibold">Contrato <span class="text-danger">*</span></label>
+                    <select id="nueva-tarifa-contrato" class="form-select">
+                        <option value="">Seleccionar contrato...</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
                     <label class="form-label fw-semibold">Distancia (km) <span class="text-danger">*</span></label>
                     <input type="number" step="0.01" class="form-control" id="nueva-tarifa-distancia" placeholder="Ej: 45.5">
                 </div>
@@ -181,6 +185,14 @@
             <div class="modal-body">
                 <div id="alerta-editar-tarifa" class="alert alert-danger d-none"></div>
                 <input type="hidden" id="editar-tarifa-id">
+                
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Contrato</label>
+                    <select id="editar-tarifa-contrato" class="form-select" disabled>
+                        <option value="">Seleccionar contrato...</option>
+                    </select>
+                    <small class="text-muted">El contrato no se puede modificar. Para cambiar el contrato, crea una nueva tarifa.</small>
+                </div>
                 
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Distancia (km) <span class="text-danger">*</span></label>
