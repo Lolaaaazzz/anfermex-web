@@ -258,6 +258,7 @@ function abrirNuevaTarifa() {
     cargarOpcionesTarifa();
     
     const modalElement = document.getElementById('modalNuevaTarifa');
+    document.body.appendChild(modalElement);
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static', 
         keyboard: true
@@ -272,6 +273,7 @@ function abrirEditarTarifa(id, distancia, multiplicador) {
     ocultarAlerta('alerta-editar-tarifa');
     
     const modalElement = document.getElementById('modalEditarTarifa');
+    document.body.appendChild(modalElement);
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static',
         keyboard: true
@@ -284,6 +286,7 @@ function abrirNuevoLugar() {
     ocultarAlerta('alerta-lugar-modal');
     
     const modalElement = document.getElementById('modalNuevoLugar');
+    document.body.appendChild(modalElement);
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static',
         keyboard: true
