@@ -1,5 +1,28 @@
 // app/static/JS_MP/tarifas/tarifas.visualizar.ui.js
 
+import {
+    obtenerTodasLasTarifas,
+    obtenerTodosLosLugares,
+    obtenerContratosActivos,
+    crearTarifa,
+    actualizarTarifa,
+    crearLugar
+} from './tarifas.service.js';
+
+import {
+    renderizarTarifas,
+    renderizarLugares,
+    cargarOpcionesTarifa,
+    cargarContratosEdicion,
+    abrirNuevaTarifa,
+    abrirEditarTarifa,
+    abrirNuevoLugar,
+    mostrarAlerta,
+    ocultarAlerta,
+    mostrarMensaje,
+    mostrarError
+} from './tarifas.ui.js';
+
 // ============================================
 // VARIABLES DE ESTADO
 // ============================================
@@ -7,6 +30,7 @@
 let containerGlobal = null;
 let todasLasTarifas = [];
 let todosLosLugares = [];
+let todosLosContratos = [];
 
 // ============================================
 // FUNCIÓN PRINCIPAL - Inicializar vista
@@ -16,367 +40,147 @@ export async function initVisualizarTarifas(container) {
     console.log('📊 Inicializando Tarifas y Lugares');
     
     containerGlobal = container;
+    todasLasTarifas = [];
+    todosLosLugares = [];
+    todosLosContratos = [];
 
     // 1. Configurar eventos
-    configurarEventos();
+    configurarEventos(container);
     
     // 2. Cargar datos
-    await cargarTarifas();
-    await cargarLugares();
+    await cargarDatosIniciales(container);
 }
 
 // ============================================
-// CARGA DE TARIFAS
+// CARGA DE DATOS INICIALES
 // ============================================
 
-async function cargarTarifas() {
+async function cargarDatosIniciales(container) {
     try {
-        const token = localStorage.getItem('token');
-        if (!token) return;
+        // Cargar todos los datos en paralelo
+        const [tarifas, lugares, contratos] = await Promise.all([
+            obtenerTodasLasTarifas(),
+            obtenerTodosLosLugares(),
+            obtenerContratosActivos()
+        ]);
 
-        // Una sola petición HTTP para traer todo
-        const response = await fetch('/api/tarifas/todas', {
-            headers: { 'Authorization': 'Bearer ' + token }
+        todasLasTarifas = tarifas;
+        todosLosLugares = lugares;
+        todosLosContratos = contratos;
+
+        // Renderizar tablas
+        renderizarTarifas(tarifas, container);
+        renderizarLugares(lugares, container);
+
+        // Cargar opciones para selects
+        cargarOpcionesTarifa(lugares, contratos, container);
+
+        console.log('✅ Datos cargados correctamente:', {
+            tarifas: tarifas.length,
+            lugares: lugares.length,
+            contratos: contratos.length
         });
 
-        if (!response.ok) throw new Error('Error cargando tarifas');
+    } catch (error) {
+        console.error('❌ Error cargando datos iniciales:', error);
+        mostrarError(container, 'Error al cargar datos: ' + error.message, 'tarifas-body');
+        mostrarError(container, 'Error al cargar datos: ' + error.message, 'lugares-body');
+    }
+}
 
-        const data = await response.json();
-        todasLasTarifas = data.items || [];
+// ============================================
+// FUNCIONES DE RECARGA
+// ============================================
+
+async function recargarTarifas(container) {
+    try {
+        const tarifas = await obtenerTodasLasTarifas();
+        todasLasTarifas = tarifas;
+        renderizarTarifas(tarifas, container);
+        mostrarMensaje('Tarifas actualizadas', 'success');
+    } catch (error) {
+        mostrarError(container, 'Error al recargar tarifas: ' + error.message, 'tarifas-body');
+    }
+}
+
+async function recargarLugares(container) {
+    try {
+        const lugares = await obtenerTodosLosLugares();
+        todosLosLugares = lugares;
+        renderizarLugares(lugares, container);
         
-        const vigentes = todasLasTarifas.filter(t => t.es_vigente);
-
-        renderizarTarifas();
-
-        const contador = document.getElementById('contador-tarifas');
-        if (contador) contador.textContent = `${vigentes.length} tarifas`;
-
-        const contadorTab = document.getElementById('contador-tarifas-tab');
-        if (contadorTab) contadorTab.textContent = `${vigentes.length} vigentes`;
-
+        // Actualizar selects de tarifas
+        cargarOpcionesTarifa(lugares, todosLosContratos, container);
+        mostrarMensaje('Lugares actualizados', 'success');
     } catch (error) {
-        console.error('❌ Error cargando tarifas:', error);
-        mostrarError('Error al cargar tarifas: ' + error.message, 'tarifas-body');
+        mostrarError(container, 'Error al recargar lugares: ' + error.message, 'lugares-body');
     }
 }
 
-// ============================================
-// CARGA DE LUGARES
-// ============================================
-
-async function cargarLugares() {
-    try {
-        const token = localStorage.getItem('token');
-        if (!token) return;
-
-        const response = await fetch('/api/lugares', {
-            headers: { 'Authorization': 'Bearer ' + token }
-        });
-
-        if (!response.ok) throw new Error('Error cargando lugares');
-
-        const data = await response.json();
-        todosLosLugares = data.items || [];
-
-        // Renderizar lugares
-        renderizarLugares();
-
-        // Actualizar contador
-        const contadorTab = document.getElementById('contador-lugares-tab');
-        if (contadorTab) {
-            contadorTab.textContent = `${todosLosLugares.length} lugares`;
-        }
-
-        // Cargar opciones para selects de tarifas
-        cargarOpcionesTarifa();
-
-    } catch (error) {
-        console.error('❌ Error cargando lugares:', error);
-        mostrarError('Error al cargar lugares: ' + error.message, 'lugares-body');
-    }
-}
-
-// ============================================
-// RENDERIZAR TARIFAS
-// ============================================
-
-function renderizarTarifas() {
-    const tbody = document.getElementById('tarifas-body');
-    if (!tbody) return;
-
-    const vigentes = todasLasTarifas.filter(t => t.es_vigente);
-    const historicas = todasLasTarifas.filter(t => !t.es_vigente);
-
-    if (todasLasTarifas.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center text-muted py-4">
-                    <i class="fas fa-inbox me-2"></i> No hay tarifas registradas
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    let html = '';
-
-    // Tarifas vigentes
-    vigentes.forEach((t, i) => {
-        html += `
-            <tr class="tr-vigente">
-                <td class="text-center">${i + 1}</td>
-                <td>${escapeHtml(t.origen_nombre)}</td>
-                <td>${escapeHtml(t.destino_nombre)}</td>
-                <td class="text-center">${t.distancia_km}</td>
-                <td class="text-center">${t.multiplicador}</td>
-                <td class="text-center">
-                    <span class="badge badge-vigente">Desde ${t.fecha_inicio}</span>
-                </td>
-                <td class="text-center">
-                    <span class="badge badge-vigente">Vigente</span>
-                </td>
-                <td class="text-center no-print">
-                    <button class="btn btn-sm btn-outline-primary" 
-                            onclick="window.abrirEditarTarifa(${t.tarifa_id}, ${t.distancia_km}, ${t.multiplicador})">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-    });
-
-    // Separador si hay históricas
-    if (historicas.length > 0) {
-        html += `
-            <tr class="tr-separador">
-                <td colspan="8">Históricas</td>
-            </tr>
-        `;
-    }
-
-    // Tarifas históricas
-    historicas.forEach((t, i) => {
-        html += `
-            <tr class="tr-historica">
-                <td class="text-center">${i + 1}</td>
-                <td>${escapeHtml(t.origen_nombre)}</td>
-                <td>${escapeHtml(t.destino_nombre)}</td>
-                <td class="text-center">${t.distancia_km}</td>
-                <td class="text-center">${t.multiplicador}</td>
-                <td class="text-center">
-                    <span class="badge badge-historica">${t.fecha_inicio} → ${t.fecha_fin}</span>
-                </td>
-                <td class="text-center">
-                    <span class="badge badge-historica">Histórica</span>
-                </td>
-                <td class="text-center no-print">
-                    <span class="text-muted">—</span>
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
-}
-
-// ============================================
-// RENDERIZAR LUGARES
-// ============================================
-
-function renderizarLugares() {
-    const tbody = document.getElementById('lugares-body');
-    if (!tbody) return;
-
-    if (todosLosLugares.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="4" class="text-center text-muted py-4">
-                    <i class="fas fa-inbox me-2"></i> No hay lugares registrados
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    // Ordenar por tipo y nombre
-    const ordenados = [...todosLosLugares].sort((a, b) => {
-        if (a.tipo !== b.tipo) return a.tipo.localeCompare(b.tipo);
-        return a.nombre.localeCompare(b.nombre);
-    });
-
-    tbody.innerHTML = ordenados.map((lugar, index) => `
-        <tr>
-            <td class="text-center">${index + 1}</td>
-            <td class="text-center">${lugar.id}</td>
-            <td>${escapeHtml(lugar.nombre)}</td>
-            <td class="text-center">
-                <span class="badge ${lugar.tipo === 'Mina' ? 'bg-primary' : 'bg-secondary'}">
-                    ${lugar.tipo}
-                </span>
-            </td>
-        </tr>
-    `).join('');
-}
-
-// ============================================
-// CARGAR OPCIONES PARA SELECTS DE TARIFAS
-// ============================================
-
-function cargarOpcionesTarifa() {
-    const origenSelect = document.getElementById('nueva-tarifa-origen');
-    const destinoSelect = document.getElementById('nueva-tarifa-destino');
-
-    if (!origenSelect || !destinoSelect) return;
-
-    const minas = todosLosLugares.filter(l => l.tipo === 'Mina');
-    const tiros = todosLosLugares.filter(l => l.tipo === 'Tiro');
-
-    origenSelect.innerHTML = '<option value="">Seleccionar origen...</option>';
-    destinoSelect.innerHTML = '<option value="">Seleccionar destino...</option>';
-
-    minas.forEach(l => {
-        origenSelect.innerHTML += `<option value="${l.id}">${escapeHtml(l.nombre)}</option>`;
-    });
-
-    tiros.forEach(l => {
-        destinoSelect.innerHTML += `<option value="${l.id}">${escapeHtml(l.nombre)}</option>`;
-    });
-}
-
-// ============================================
-// FUNCIONES DE MODALES
-// ============================================
-
-function abrirNuevaTarifa() {
-    // Resetear campos
-    document.getElementById('nueva-tarifa-origen').value = '';
-    document.getElementById('nueva-tarifa-destino').value = '';
-    document.getElementById('nueva-tarifa-distancia').value = '';
-    document.getElementById('nueva-tarifa-multiplicador').value = '';
-    ocultarAlerta('alerta-tarifa-modal');
-    
-    cargarOpcionesTarifa();
-    
-    const modalElement = document.getElementById('modalNuevaTarifa');
-    document.body.appendChild(modalElement);
-    const modal = new bootstrap.Modal(modalElement, {
-        backdrop: 'static', 
-        keyboard: true
-    });
-    modal.show();
-}
-
-function abrirEditarTarifa(id, distancia, multiplicador) {
-    document.getElementById('editar-tarifa-id').value = id;
-    document.getElementById('editar-tarifa-distancia').value = distancia;
-    document.getElementById('editar-tarifa-multiplicador').value = multiplicador;
-    ocultarAlerta('alerta-editar-tarifa');
-    
-    const modalElement = document.getElementById('modalEditarTarifa');
-    document.body.appendChild(modalElement);
-    const modal = new bootstrap.Modal(modalElement, {
-        backdrop: 'static',
-        keyboard: true
-    });
-    modal.show();
-}
-function abrirNuevoLugar() {
-    document.getElementById('nuevo-lugar-nombre').value = '';
-    document.getElementById('nuevo-lugar-tipo').value = '';
-    ocultarAlerta('alerta-lugar-modal');
-    
-    const modalElement = document.getElementById('modalNuevoLugar');
-    document.body.appendChild(modalElement);
-    const modal = new bootstrap.Modal(modalElement, {
-        backdrop: 'static',
-        keyboard: true
-    });
-    modal.show();
-}
 // ============================================
 // FUNCIONES DE CRUD - TARIFAS
 // ============================================
 
-async function guardarTarifa() {
-    const origenId = document.getElementById('nueva-tarifa-origen').value;
-    const destinoId = document.getElementById('nueva-tarifa-destino').value;
-    const distancia = parseFloat(document.getElementById('nueva-tarifa-distancia').value);
-    const multiplicador = parseFloat(document.getElementById('nueva-tarifa-multiplicador').value);
+async function guardarTarifa(container) {
+    const origenId = container.querySelector('#nueva-tarifa-origen')?.value;
+    const destinoId = container.querySelector('#nueva-tarifa-destino')?.value;
+    const contratoId = container.querySelector('#nueva-tarifa-contrato')?.value;
+    const distancia = parseFloat(container.querySelector('#nueva-tarifa-distancia')?.value);
+    const multiplicador = parseFloat(container.querySelector('#nueva-tarifa-multiplicador')?.value);
 
-    if (!origenId || !destinoId || !distancia || !multiplicador) {
-        mostrarAlerta('alerta-tarifa-modal', 'Todos los campos son obligatorios');
+    if (!origenId || !destinoId || !contratoId || !distancia || !multiplicador) {
+        mostrarAlerta(container, 'alerta-tarifa-modal', 'Todos los campos son obligatorios');
         return;
     }
 
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch('/api/tarifas', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                origen_id: parseInt(origenId),
-                destino_id: parseInt(destinoId),
-                distancia_km: distancia,
-                multiplicador: multiplicador
-            })
-        });
+        const data = {
+            origen_id: parseInt(origenId),
+            destino_id: parseInt(destinoId),
+            contrato_id: parseInt(contratoId),
+            distancia_km: distancia,
+            multiplicador: multiplicador
+        };
 
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.detail || 'Error al crear tarifa');
-        }
+        await crearTarifa(data);
 
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevaTarifa'));
-        modal.hide();
+        const modal = bootstrap.Modal.getInstance(container.querySelector('#modalNuevaTarifa'));
+        if (modal) modal.hide();
 
-        await cargarTarifas();
+        await recargarTarifas(container);
         mostrarMensaje('Tarifa creada exitosamente', 'success');
 
     } catch (error) {
-        mostrarAlerta('alerta-tarifa-modal', error.message);
+        mostrarAlerta(container, 'alerta-tarifa-modal', error.message);
     }
 }
 
-async function actualizarTarifa() {
-    const id = document.getElementById('editar-tarifa-id').value;
-    const distancia = parseFloat(document.getElementById('editar-tarifa-distancia').value);
-    const multiplicador = parseFloat(document.getElementById('editar-tarifa-multiplicador').value);
+async function actualizarTarifaHandler(container) {
+    const id = container.querySelector('#editar-tarifa-id')?.value;
+    const distancia = parseFloat(container.querySelector('#editar-tarifa-distancia')?.value);
+    const multiplicador = parseFloat(container.querySelector('#editar-tarifa-multiplicador')?.value);
 
-    if (!distancia || !multiplicador) {
-        mostrarAlerta('alerta-editar-tarifa', 'La distancia y el multiplicador son obligatorios');
+    if (!id || !distancia || !multiplicador) {
+        mostrarAlerta(container, 'alerta-editar-tarifa', 'La distancia y el multiplicador son obligatorios');
         return;
     }
 
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`/api/tarifas/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                distancia_km: distancia,
-                multiplicador: multiplicador
-            })
-        });
+        const data = {
+            distancia_km: distancia,
+            multiplicador: multiplicador
+        };
 
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.detail || 'Error al actualizar tarifa');
-        }
+        await actualizarTarifa(id, data);
 
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarTarifa'));
-        modal.hide();
+        const modal = bootstrap.Modal.getInstance(container.querySelector('#modalEditarTarifa'));
+        if (modal) modal.hide();
 
-        await cargarTarifas();
+        await recargarTarifas(container);
         mostrarMensaje('Tarifa actualizada exitosamente', 'success');
 
     } catch (error) {
-        mostrarAlerta('alerta-editar-tarifa', error.message);
+        mostrarAlerta(container, 'alerta-editar-tarifa', error.message);
     }
 }
 
@@ -384,167 +188,121 @@ async function actualizarTarifa() {
 // FUNCIONES DE CRUD - LUGARES
 // ============================================
 
-async function guardarLugar() {
-    const nombre = document.getElementById('nuevo-lugar-nombre').value.trim();
-    const tipo = document.getElementById('nuevo-lugar-tipo').value;
+async function guardarLugar(container) {
+    const nombre = container.querySelector('#nuevo-lugar-nombre')?.value.trim();
+    const tipo = container.querySelector('#nuevo-lugar-tipo')?.value;
 
     if (!nombre || !tipo) {
-        mostrarAlerta('alerta-lugar-modal', 'Todos los campos son obligatorios');
+        mostrarAlerta(container, 'alerta-lugar-modal', 'Todos los campos son obligatorios');
         return;
     }
 
     try {
-        const token = localStorage.getItem('token');
-        const response = await fetch('/api/', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ nombre, tipo })
-        });
+        await crearLugar({ nombre, tipo });
 
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.detail || 'Error al crear lugar');
-        }
+        const modal = bootstrap.Modal.getInstance(container.querySelector('#modalNuevoLugar'));
+        if (modal) modal.hide();
 
-        const modal = bootstrap.Modal.getInstance(document.getElementById('modalNuevoLugar'));
-        modal.hide();
-
-        await cargarLugares();
+        await recargarLugares(container);
         mostrarMensaje('Lugar creado exitosamente', 'success');
 
     } catch (error) {
-        mostrarAlerta('alerta-lugar-modal', error.message);
+        mostrarAlerta(container, 'alerta-lugar-modal', error.message);
     }
-}
-
-// ============================================
-// FUNCIONES DE UTILERÍA
-// ============================================
-
-function mostrarAlerta(id, mensaje) {
-    const alerta = document.getElementById(id);
-    if (alerta) {
-        alerta.textContent = mensaje;
-        alerta.classList.remove('d-none');
-    }
-}
-
-function ocultarAlerta(id) {
-    const alerta = document.getElementById(id);
-    if (alerta) {
-        alerta.classList.add('d-none');
-    }
-}
-
-function mostrarError(mensaje, tbodyId) {
-    const tbody = document.getElementById(tbodyId);
-    if (tbody) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="8" class="text-center text-danger py-4">
-                    <i class="fas fa-exclamation-triangle me-2"></i> ${escapeHtml(mensaje)}
-                </td>
-            </tr>
-        `;
-    }
-}
-
-function mostrarMensaje(mensaje, tipo = 'success') {
-    const alertaDiv = document.createElement('div');
-    alertaDiv.className = `alert alert-${tipo} alert-dismissible fade show position-fixed`;
-    alertaDiv.style.cssText = 'top: 80px; right: 20px; z-index: 9999; min-width: 300px; max-width: 500px;';
-    alertaDiv.innerHTML = `
-        ${mensaje}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
-    document.body.appendChild(alertaDiv);
-
-    setTimeout(() => {
-        alertaDiv.remove();
-    }, 5000);
-}
-
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 // ============================================
 // CONFIGURAR EVENTOS
 // ============================================
 
-function configurarEventos() {
+function configurarEventos(container) {
     // Botón Nueva Tarifa
-    const btnNuevaTarifa = document.getElementById('btn-nueva-tarifa');
+    const btnNuevaTarifa = container.querySelector('#btn-nueva-tarifa');
     if (btnNuevaTarifa) {
-        btnNuevaTarifa.addEventListener('click', abrirNuevaTarifa);
+        btnNuevaTarifa.addEventListener('click', () => {
+            // Asegurar que los selects tengan opciones actualizadas
+            cargarOpcionesTarifa(todosLosLugares, todosLosContratos, container);
+            abrirNuevaTarifa(container);
+        });
     }
 
     // Botón Guardar Tarifa
-    const btnGuardarTarifa = document.getElementById('btn-guardar-tarifa');
+    const btnGuardarTarifa = container.querySelector('#btn-guardar-tarifa');
     if (btnGuardarTarifa) {
-        btnGuardarTarifa.addEventListener('click', guardarTarifa);
+        btnGuardarTarifa.addEventListener('click', () => guardarTarifa(container));
     }
 
     // Botón Actualizar Tarifa
-    const btnActualizarTarifa = document.getElementById('btn-actualizar-tarifa');
+    const btnActualizarTarifa = container.querySelector('#btn-actualizar-tarifa');
     if (btnActualizarTarifa) {
-        btnActualizarTarifa.addEventListener('click', actualizarTarifa);
+        btnActualizarTarifa.addEventListener('click', () => actualizarTarifaHandler(container));
     }
 
     // Botón Nuevo Lugar
-    const btnNuevoLugar = document.getElementById('btn-nuevo-lugar');
+    const btnNuevoLugar = container.querySelector('#btn-nuevo-lugar');
     if (btnNuevoLugar) {
-        btnNuevoLugar.addEventListener('click', abrirNuevoLugar);
+        btnNuevoLugar.addEventListener('click', () => abrirNuevoLugar(container));
     }
 
     // Botón Guardar Lugar
-    const btnGuardarLugar = document.getElementById('btn-guardar-lugar');
+    const btnGuardarLugar = container.querySelector('#btn-guardar-lugar');
     if (btnGuardarLugar) {
-        btnGuardarLugar.addEventListener('click', guardarLugar);
+        btnGuardarLugar.addEventListener('click', () => guardarLugar(container));
     }
 
     // Botón Recargar Tarifas
-    const btnRecargarTarifas = document.getElementById('btn-recargar-tarifas');
+    const btnRecargarTarifas = container.querySelector('#btn-recargar-tarifas');
     if (btnRecargarTarifas) {
-        btnRecargarTarifas.addEventListener('click', cargarTarifas);
+        btnRecargarTarifas.addEventListener('click', () => recargarTarifas(container));
     }
 
     // Botón Recargar Lugares
-    const btnRecargarLugares = document.getElementById('btn-recargar-lugares');
+    const btnRecargarLugares = container.querySelector('#btn-recargar-lugares');
     if (btnRecargarLugares) {
-        btnRecargarLugares.addEventListener('click', cargarLugares);
+        btnRecargarLugares.addEventListener('click', () => recargarLugares(container));
+    }
+
+    // Eventos de edición en la tabla (delegación)
+    const tbodyTarifas = container.querySelector('#tarifas-body');
+    if (tbodyTarifas) {
+        tbodyTarifas.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-editar-tarifa]');
+            if (btn) {
+                const id = btn.dataset.editarTarifa;
+                const distancia = btn.dataset.distancia;
+                const multiplicador = btn.dataset.multiplicador;
+                const contratoId = btn.dataset.contratoId;
+
+                // Cargar contratos para el select de edición
+                cargarContratosEdicion(todosLosContratos, parseInt(contratoId), container);
+                abrirEditarTarifa(container, id, distancia, multiplicador, parseInt(contratoId));
+            }
+        });
     }
 
     // Enter en campos de modal
-    document.getElementById('nueva-tarifa-distancia')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            document.getElementById('btn-guardar-tarifa')?.click();
-        }
-    });
-    document.getElementById('nueva-tarifa-multiplicador')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            document.getElementById('btn-guardar-tarifa')?.click();
-        }
-    });
-    document.getElementById('nuevo-lugar-nombre')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            document.getElementById('btn-guardar-lugar')?.click();
+    const camposEnter = [
+        { id: 'nueva-tarifa-distancia', btnId: 'btn-guardar-tarifa' },
+        { id: 'nueva-tarifa-multiplicador', btnId: 'btn-guardar-tarifa' },
+        { id: 'nuevo-lugar-nombre', btnId: 'btn-guardar-lugar' }
+    ];
+
+    camposEnter.forEach(({ id, btnId }) => {
+        const input = container.querySelector(`#${id}`);
+        const btn = container.querySelector(`#${btnId}`);
+        if (input && btn) {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
         }
     });
 
-    // Exponer funciones globales
-    window.abrirEditarTarifa = abrirEditarTarifa;
-    window.guardarTarifa = guardarTarifa;
-    window.actualizarTarifa = actualizarTarifa;
-    window.guardarLugar = guardarLugar;
-    window.cargarTarifas = cargarTarifas;
-    window.cargarLugares = cargarLugares;
-    window.abrirNuevaTarifa = abrirNuevaTarifa;
-    window.abrirNuevoLugar = abrirNuevoLugar;
+    // Exponer funciones para uso en HTML (onclick)
+    window.abrirEditarTarifa = (id, distancia, multiplicador, contratoId) => {
+        cargarContratosEdicion(todosLosContratos, contratoId, container);
+        abrirEditarTarifa(container, id, distancia, multiplicador, contratoId);
+    };
 }
