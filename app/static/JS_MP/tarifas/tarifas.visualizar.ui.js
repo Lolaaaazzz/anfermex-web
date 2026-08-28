@@ -248,17 +248,20 @@ function cargarOpcionesTarifa() {
 // ============================================
 
 function abrirNuevaTarifa() {
+    // Resetear campos
     document.getElementById('nueva-tarifa-origen').value = '';
     document.getElementById('nueva-tarifa-destino').value = '';
     document.getElementById('nueva-tarifa-distancia').value = '';
     document.getElementById('nueva-tarifa-multiplicador').value = '';
     ocultarAlerta('alerta-tarifa-modal');
     
-    // Asegurar que los selects tengan opciones
     cargarOpcionesTarifa();
     
-    const modal = new bootstrap.Modal(document.getElementById('modalNuevaTarifa'));
-    document.body.appendChild(modal);
+    const modalElement = document.getElementById('modalNuevaTarifa');
+    const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static', 
+        keyboard: true
+    });
     modal.show();
 }
 
@@ -268,21 +271,25 @@ function abrirEditarTarifa(id, distancia, multiplicador) {
     document.getElementById('editar-tarifa-multiplicador').value = multiplicador;
     ocultarAlerta('alerta-editar-tarifa');
     
-    const modal = new bootstrap.Modal(document.getElementById('modalEditarTarifa'));
-    document.body.appendChild(modal);
+    const modalElement = document.getElementById('modalEditarTarifa');
+    const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: true
+    });
     modal.show();
 }
-
 function abrirNuevoLugar() {
     document.getElementById('nuevo-lugar-nombre').value = '';
     document.getElementById('nuevo-lugar-tipo').value = '';
     ocultarAlerta('alerta-lugar-modal');
     
-    const modal = new bootstrap.Modal(document.getElementById('modalNuevoLugar'));
-    document.body.appendChild(modal);
+    const modalElement = document.getElementById('modalNuevoLugar');
+    const modal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: true
+    });
     modal.show();
 }
-
 // ============================================
 // FUNCIONES DE CRUD - TARIFAS
 // ============================================
