@@ -13,3 +13,6 @@ export async function initTarifas(contexto, container) {
             console.warn(`⚠️ Contexto no reconocido: ${contexto}`);
     }
 }
+async function cargarVistaTarifas(container) {
+    await initVisualizarTarifas(container);
+}
