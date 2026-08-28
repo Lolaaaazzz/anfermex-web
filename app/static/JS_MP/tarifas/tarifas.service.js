@@ -45,7 +45,7 @@ export async function obtenerContratosActivos() {
         const token = localStorage.getItem('token');
         if (!token) throw new Error('No autenticado');
 
-        const response = await fetch('/api/contratos/activos', {
+        const response = await fetch('/api/contratos', {
             headers: { 'Authorization': 'Bearer ' + token }
         });
 
