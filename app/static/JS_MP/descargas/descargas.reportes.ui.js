@@ -613,10 +613,10 @@ function generarReporteRapidoDescargas() {
     const titulo = `Reporte Diario de Descargas - ${fecha}`;
     
     const columnasReporteRapido = [
-        'index', 'folio_carga', 'fecha_descarga', 'operador', 'origen',
+        'index', 'folio_carga', 'fecha_descarga', 'operador',
         'placas_tracto', 'placas_g1', 'placas_g2',
         'm3_cargados', 'm3_descargados_g1', 'm3_descargados_g2',
-        'total_m3_descargados', 'diferencia', 'destino'
+        'total_m3_descargados', 'diferencia', 'ticket_g1', 'ticket_g2'
     ];
     
     mostrarResultadosReporteDescargas(descargasFiltradas, titulo, columnasReporteRapido);
