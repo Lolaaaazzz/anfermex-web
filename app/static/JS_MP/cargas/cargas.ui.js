@@ -649,7 +649,7 @@ function generarReporteRapido() {
     const columnasReporteRapido = [
         'index', 'folio', 'fecha', 'operador', 
         'telefono', 'tracto', 'g1', 'g2', 
-        'm3', 'estado', 'observaciones'
+        'm3', 'destino'
     ];
     
     mostrarResultadosReporte(cargasFiltradas, titulo, columnasReporteRapido);
