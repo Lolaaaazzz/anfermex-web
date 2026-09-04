@@ -214,6 +214,8 @@ export function abrirNuevaTarifa(container) {
 
     ocultarAlerta(container, 'alerta-tarifa-modal');
 
+    document.body.appendChild(modalElement);  
+
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static',
         keyboard: true
@@ -237,6 +239,8 @@ export function abrirEditarTarifa(container, tarifaId, distancia, multiplicador,
 
     ocultarAlerta(container, 'alerta-editar-tarifa');
 
+    document.body.appendChild(modalElement);  
+
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static',
         keyboard: true
@@ -255,6 +259,8 @@ export function abrirNuevoLugar(container) {
     if (tipo) tipo.value = '';
 
     ocultarAlerta(container, 'alerta-lugar-modal');
+
+    document.body.appendChild(modalElement);   
 
     const modal = new bootstrap.Modal(modalElement, {
         backdrop: 'static',
