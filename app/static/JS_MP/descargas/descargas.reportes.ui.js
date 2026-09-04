@@ -610,7 +610,7 @@ function generarReporteRapidoDescargas() {
 
     descargasFiltradas.sort((a, b) => new Date(b.fecha_descarga) - new Date(a.fecha_descarga));
 
-    const titulo = `Reporte Diario de Descargas - ${fecha}`;
+    const titulo = `Reporte de Descargas - ${fecha}`;
     
     const columnasReporteRapido = [
         'index', 'folio_carga', 'fecha_descarga', 'operador',
