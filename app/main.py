@@ -54,7 +54,7 @@ def root():
 
 @app.get("/panel")
 def panel():
-    return RedirectResponse(url="/app/static/dashboardCargas.html", status_code=307)
+    return RedirectResponse(url="/app/static/MenuPrincipal.html", status_code=307)
 
 # ---------- Routers REST ----------
 app.include_router(auth.router)
